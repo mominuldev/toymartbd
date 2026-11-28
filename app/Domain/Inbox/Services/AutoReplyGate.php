@@ -47,15 +47,13 @@ final readonly class AutoReplyGate
             && $this->window->for($conversation)->state === ReplyState::Open;
     }
 
-    /** Has the AI already sent (or queued) {@see self::HOURLY_LIMIT} replies in the last hour? */
+    /**
+     * Have {@see self::HOURLY_LIMIT} automatic replies — the AI's and free saved replies together —
+     * gone (or been queued) in the last hour?
+     */
     public function overHourlyLimit(Conversation $conversation): bool
     {
-        return ConversationMessage::query()
-            ->where('conversation_id', $conversation->id)
-            ->where('direction', MessageDirection::Out->value)
-            ->where('meta->author', 'ai')
-            ->where('created_at', '>=', now()->subHour())
-            ->count() >= self::HOURLY_LIMIT;
+        return FreeReplyGate::overHourlyLimit($conversation);
     }
 
     /** An AI reply still waiting to go out (the admin's "typing" bubble). */

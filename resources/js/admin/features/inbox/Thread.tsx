@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
 import { Link } from 'react-router';
 import {
     ArrowCounterClockwiseIcon,
@@ -9,11 +9,13 @@ import {
     EyeSlashIcon,
     HeadsetIcon,
     InfoIcon,
+    LightningIcon,
     PaperPlaneRightIcon,
     RobotIcon,
     UserPlusIcon,
     UsersThreeIcon,
     WarningCircleIcon,
+    XIcon,
 } from '@phosphor-icons/react';
 import { useI18n } from '@/i18n/I18nProvider';
 import type { MessageKey } from '@/i18n/messages';
@@ -25,6 +27,8 @@ import { QueryError } from '@/components/ui/QueryError';
 import { useToast } from '@/components/ui/Toast';
 import { canReplyFreely, isWebForm, useAddNote, useAssign, useAssignees, useHandBack, useMessages, useResolve, useSendReply, useSetAiMode, useTakeOver, type ConversationDetail, type InboxMessage } from './api';
 import { TemplatePanel } from './TemplatePanel';
+import { usePickerReplies, useSendSavedReply, type RenderedSavedReply } from './savedReplies/api';
+import { SavedReplyPicker, SLASH } from './savedReplies/SavedReplyPicker';
 import { AiDraftButton, AiDraftCard } from '@/features/ai/inbox/AiDraftCard';
 import { useAiDraft } from '@/features/ai/inbox/api';
 import { AiChip, ChannelIcon, ContactAvatar, channelLabel, dhakaDayTime, dhakaTime, displayPhone, langProps, useContactName } from './parts';
@@ -41,7 +45,8 @@ type Mode = 'reply' | 'note';
  * features/ai/inbox). The AI auto-reply (Figma B · 46): the header's AI chip and controls (Turn
  * off / on, Take over, Hand back), AI bubbles marked "sent automatically" for staff only (the
  * customer sees an ordinary reply), an "AI is typing…" bubble while an AI reply waits out its typing
- * pause, and the handover banner. Still left out: the composer's quick-reply/attachment icons.
+ * pause, and the handover banner. Typing `/` opens the saved-reply picker (Figma B · 49). Still left
+ * out: the composer's attachment icons.
  */
 export function Thread({ detail }: { detail: ConversationDetail }) {
     const { t } = useI18n();
@@ -294,6 +299,24 @@ export function MessageItem({ message: m, channel }: { message: InboxMessage; ch
     const content = m.body ?? t('inbox.msg.unsupported', { type: m.unsupported_type ?? '' });
     const failed = m.delivery_status === 'failed';
     const ai = m.author === 'ai';
+    // A saved reply that answered by itself, free (F2; Figma 735:64549): green, not the AI's brand.
+    const auto = m.author === 'auto' ? m.auto : null;
+
+    if (auto && m.delivery_status === 'queued') {
+        return (
+            <li className="flex flex-col items-end gap-1" data-kind="auto-typing">
+                <div className="flex items-center gap-2 rounded-md border border-dashed border-feedback-success bg-success-subtle px-4 py-3" role="status" aria-label={t('savedReplies.thread.typing')}>
+                    <span aria-hidden className="flex items-center gap-1">
+                        {[0, 150, 300].map((delay) => (
+                            <span key={delay} className="size-1.5 animate-bounce rounded-full bg-feedback-success motion-reduce:animate-none" style={{ animationDelay: `${delay}ms` }} />
+                        ))}
+                    </span>
+                    <span className="t-admin-caption-strong text-fg-primary">{t('savedReplies.thread.typing')}</span>
+                </div>
+                <p className="max-w-[85%] text-right t-admin-caption text-fg-secondary">{t('savedReplies.thread.typingHint')}</p>
+            </li>
+        );
+    }
 
     // An AI reply waiting out its typing pause: the customer sees "typing…", staff see the same.
     if (ai && m.delivery_status === 'queued') {
@@ -314,7 +337,9 @@ export function MessageItem({ message: m, channel }: { message: InboxMessage; ch
 
     return (
         <li className={`flex flex-col gap-1 ${inbound ? 'items-start' : 'items-end'}`} data-kind={inbound ? 'in' : 'out'}>
-            <div className={`max-w-[85%] rounded-md px-4 py-3 ${inbound ? 'border border-line-default bg-surface' : ai ? 'border border-line-brand bg-brand-subtle' : 'bg-brand-subtle'} ${failed ? 'border border-line-danger' : ''}`}>
+            <div
+                className={`max-w-[85%] rounded-md px-4 py-3 ${inbound ? 'border border-line-default bg-surface' : auto ? 'border border-feedback-success bg-success-subtle' : ai ? 'border border-line-brand bg-brand-subtle' : 'bg-brand-subtle'} ${failed ? 'border border-line-danger' : ''}`}
+            >
                 {m.kind === 'template' && <p className="mb-1 t-admin-overline text-fg-secondary">{t('inbox.msg.template', { name: m.template?.name ?? '' })}</p>}
                 <p lang={body.lang} className={`t-admin-body whitespace-pre-wrap break-words text-fg-primary ${m.body ? body.className : 'italic text-fg-secondary'}`}>
                     {content}
@@ -328,7 +353,9 @@ export function MessageItem({ message: m, channel }: { message: InboxMessage; ch
                     </>
                 ) : (
                     <>
-                        {ai ? (
+                        {auto ? (
+                            <span className="t-admin-caption-strong text-feedback-success">{t('savedReplies.thread.author', { shortcut: auto.shortcut })}</span>
+                        ) : ai ? (
                             <span className="inline-flex items-center gap-1 text-fg-brand">
                                 <RobotIcon size={13} weight="fill" aria-hidden />
                                 {t('inbox.ai.author')} · {t(m.ai?.holding ? 'inbox.ai.holding' : 'inbox.ai.sentAuto')}
@@ -348,6 +375,11 @@ export function MessageItem({ message: m, channel }: { message: InboxMessage; ch
                 )}
             </p>
             {failed && <p className="t-admin-caption text-feedback-danger">{t(failureKey(m.failure_code))}</p>}
+            {auto && (
+                <p className="max-w-[85%] text-right t-admin-caption text-fg-tertiary">
+                    {t(auto.match === 'words' ? 'savedReplies.thread.matchWords' : 'savedReplies.thread.matchExact', { trigger: auto.trigger })}
+                </p>
+            )}
         </li>
     );
 }
@@ -375,33 +407,91 @@ export function Composer({ detail }: { detail: ConversationDetail }) {
     const [error, setError] = useState<string | null>(null);
     const reply = useSendReply(detail.id);
     const note = useAddNote(detail.id);
+    const sendSaved = useSendSavedReply(detail.id);
     const state = detail.reply.state;
     const replyBlocked = mode === 'reply' && !canReplyFreely(state);
-    const pending = reply.isPending || note.isPending;
+    const pending = reply.isPending || note.isPending || sendSaved.isPending;
     const aiDraft = useAiDraft(detail.id);
+    const contactName = useContactName();
+    const boxRef = useRef<HTMLTextAreaElement>(null);
+    const pickerId = useId();
+
+    // Saved replies (Figma B · 49): `/word` alone in the box opens the picker; a picked reply is
+    // sent through its own endpoint, which refuses an unfilled blank and adds its product cards.
+    const [picked, setPicked] = useState<RenderedSavedReply | null>(null);
+    const [pickerIndex, setPickerIndex] = useState(0);
+    const [pickerDismissed, setPickerDismissed] = useState(false);
+    const slash = mode === 'reply' && !replyBlocked ? SLASH.exec(text) : null;
+    const pickerOpen = slash !== null && !pickerDismissed;
+    const query = slash?.[1] ?? '';
+    const picker = usePickerReplies(detail.id, query, pickerOpen);
+    const pickerRows = pickerOpen ? (picker.data ?? []) : [];
+    const unfilled = picked ? picked.missing.filter((b) => text.includes(`{${b}}`)) : [];
+    const productsOnly = picked !== null && picked.products.length > 0;
 
     useEffect(() => {
         setText('');
         setError(null);
+        setPicked(null);
     }, [detail.id]);
+
+    const pick = (row: RenderedSavedReply) => {
+        setText(row.text);
+        setPicked(row);
+        setPickerIndex(0);
+        setError(null);
+        requestAnimationFrame(() => boxRef.current?.focus());
+    };
+
+    const openPicker = () => {
+        setMode('reply');
+        setText('/');
+        setPicked(null);
+        setPickerDismissed(false);
+        setPickerIndex(0);
+        requestAnimationFrame(() => boxRef.current?.focus());
+    };
 
     const submit = (event?: FormEvent) => {
         event?.preventDefault();
         const body = text.trim();
-        if (!body || replyBlocked || pending) return;
+        const savedReply = mode === 'reply' ? picked : null;
+        if ((!body && !(savedReply && productsOnly)) || replyBlocked || pending || pickerOpen) return;
         const done = {
             onSuccess: () => {
                 setText('');
                 setError(null);
+                setPicked(null);
                 notify(t(mode === 'reply' ? 'inbox.toast.sent' : 'inbox.toast.noted'));
             },
-            onError: (e: unknown) => setError(e instanceof ApiError ? (e.problem.detail ?? e.fieldError('body') ?? t('inbox.toast.failed')) : t('inbox.toast.failed')),
+            onError: (e: unknown) =>
+                setError(e instanceof ApiError ? (e.fieldError('text') ?? e.problem.detail ?? e.fieldError('body') ?? t('inbox.toast.failed')) : t('inbox.toast.failed')),
         };
-        if (mode === 'reply') reply.mutate({ body }, done);
+        if (savedReply) sendSaved.mutate({ id: savedReply.id, input: { text: body } }, done);
+        else if (mode === 'reply') reply.mutate({ body }, done);
         else note.mutate({ body }, done);
     };
 
     const onKeyDown = (e: KeyboardEvent<HTMLTextAreaElement>) => {
+        if (pickerOpen) {
+            if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+                e.preventDefault();
+                const n = pickerRows.length;
+                if (n > 0) setPickerIndex((i) => (i + (e.key === 'ArrowDown' ? 1 : n - 1)) % n);
+                return;
+            }
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                const row = pickerRows[pickerIndex];
+                if (row) pick(row);
+                return;
+            }
+            if (e.key === 'Escape') {
+                e.preventDefault();
+                setPickerDismissed(true);
+                return;
+            }
+        }
         if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) submit();
     };
 
@@ -439,7 +529,13 @@ export function Composer({ detail }: { detail: ConversationDetail }) {
                         </button>
                     ))}
                 </div>
-                <span className="ml-auto">
+                <span className="ml-auto flex items-center gap-1">
+                    {!replyBlocked && (
+                        <Button type="button" size="sm" variant="ghost" onClick={openPicker}>
+                            <LightningIcon size={16} aria-hidden />
+                            {t('savedReplies.composer.open')}
+                        </Button>
+                    )}
                     <AiDraftButton state={aiDraft} />
                 </span>
             </div>
@@ -471,16 +567,55 @@ export function Composer({ detail }: { detail: ConversationDetail }) {
                             {t('inbox.humanAgent.notice')}
                         </p>
                     )}
+                    {pickerOpen && (
+                        <SavedReplyPicker
+                            id={pickerId}
+                            query={query}
+                            rows={pickerRows}
+                            loading={picker.isPending}
+                            active={Math.min(pickerIndex, Math.max(0, pickerRows.length - 1))}
+                            contactName={contactName(detail)}
+                            onPick={pick}
+                            onHover={setPickerIndex}
+                        />
+                    )}
+                    {mode === 'reply' && picked && (
+                        <div className="flex flex-col gap-1 rounded-sm bg-brand-subtle px-3 py-2">
+                            <p className="flex items-center gap-2 t-admin-caption-strong text-fg-brand">
+                                <LightningIcon size={14} aria-hidden />
+                                <span className="min-w-0 flex-1 truncate">{t('savedReplies.picker.attached', { shortcut: picked.shortcut })}</span>
+                                <IconButton type="button" size="sm" aria-label={t('savedReplies.picker.detach')} onClick={() => setPicked(null)}>
+                                    <XIcon size={14} aria-hidden />
+                                </IconButton>
+                            </p>
+                            {picked.products.length > 0 && (
+                                <p className="t-admin-caption text-fg-secondary">{t('savedReplies.picker.alsoSends', { names: picked.products.map((p) => p.name).join(', ') })}</p>
+                            )}
+                            {unfilled.length > 0 && (
+                                <p className="t-admin-caption text-fg-primary">{t('savedReplies.picker.missing', { blanks: unfilled.map((b) => `{${b}}`).join(', ') })}</p>
+                            )}
+                        </div>
+                    )}
                     <label className="sr-only" htmlFor={`composer-${detail.id}`}>
                         {t(mode === 'reply' ? 'inbox.composer.reply' : 'inbox.composer.note')}
                     </label>
                     <textarea
+                        ref={boxRef}
                         id={`composer-${detail.id}`}
                         rows={2}
                         value={text}
                         disabled={replyBlocked}
-                        onChange={(e) => setText(e.target.value)}
+                        onChange={(e) => {
+                            setText(e.target.value);
+                            setPickerDismissed(false);
+                            setPickerIndex(0);
+                        }}
                         onKeyDown={onKeyDown}
+                        role={pickerOpen ? 'combobox' : undefined}
+                        aria-expanded={pickerOpen ? true : undefined}
+                        aria-controls={pickerOpen ? pickerId : undefined}
+                        aria-activedescendant={pickerOpen && pickerRows[pickerIndex] ? `${pickerId}-${pickerRows[pickerIndex].id}` : undefined}
+                        aria-autocomplete={pickerOpen ? 'list' : undefined}
                         placeholder={t(mode === 'reply' ? 'inbox.composer.replyPlaceholder' : 'inbox.composer.notePlaceholder')}
                         aria-invalid={error ? true : undefined}
                         className={`min-h-15 w-full resize-y rounded-sm border-2 px-3 py-2 t-admin-body text-fg-primary outline-none placeholder:text-fg-tertiary focus:border-line-focus disabled:cursor-not-allowed disabled:bg-disabled ${
@@ -498,7 +633,7 @@ export function Composer({ detail }: { detail: ConversationDetail }) {
                             )}
                             {!notice && <span>{t('inbox.composer.sendHint')}</span>}
                         </p>
-                        <Button type="submit" size="sm" variant={mode === 'note' ? 'outline' : 'primary'} disabled={!text.trim() || replyBlocked || pending}>
+                        <Button type="submit" size="sm" variant={mode === 'note' ? 'outline' : 'primary'} disabled={(!text.trim() && !(mode === 'reply' && productsOnly)) || replyBlocked || pending || pickerOpen}>
                             {mode === 'reply' && <PaperPlaneRightIcon size={16} aria-hidden />}
                             {t(mode === 'reply' ? 'inbox.composer.send' : 'inbox.composer.addNote')}
                         </Button>

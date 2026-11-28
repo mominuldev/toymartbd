@@ -7,6 +7,7 @@ namespace App\Domain\Ai\Inbox\AutoReply;
 use App\Domain\Ai\Enums\AiProvider;
 use App\Domain\Ai\Exceptions\AiException;
 use App\Domain\Ai\Services\AiSettings;
+use App\Domain\Inbox\Actions\AnswerWithSavedReply;
 use App\Domain\Inbox\Actions\HandOverConversation;
 use App\Domain\Inbox\Actions\QueueAiReply;
 use App\Domain\Inbox\Enums\HandoverReason;
@@ -16,6 +17,7 @@ use App\Domain\Inbox\Models\ConversationMessage;
 use App\Domain\Inbox\Services\AutoReplyGate;
 use App\Domain\Inbox\Services\AutoReplySettings;
 use App\Domain\Inbox\Services\TypingIndicator;
+use App\Domain\Inbox\Support\TypingDelay;
 use App\Support\DhakaDate;
 use Carbon\CarbonImmutable;
 use Illuminate\Bus\Queueable;
@@ -27,6 +29,9 @@ use Illuminate\Queue\InteractsWithQueue;
  * The AI auto-reply for one customer message (docs/_design/09-inbox-ai-auto-reply.md). Queued
  * `debounce_seconds` after the message, so a burst ("hi" · "price?" · "delivery to Sylhet?") gets
  * ONE answer: a job whose message is no longer the newest simply stops.
+ *
+ * First the free answer (F2, {@see AnswerWithSavedReply}): a saved reply that answers the burst by
+ * itself — no AI call, no tokens, and it works with the AI switched off. Only when none does:
  *
  * Then, outside any transaction (rule 4):
  *  1. the gate ({@see AutoReplyGate}): on for the channel, the thread's AI on, not paused or handed
@@ -60,7 +65,7 @@ final class AutoReplyToConversation implements ShouldQueue
         $this->onQueue(is_string($queue) ? $queue : 'notify');
     }
 
-    public function handle(AutoReplySettings $settings, AutoReplyGate $gate, AutoReplyWriter $writer, QueueAiReply $queue, HandOverConversation $handOver, TypingIndicator $typing, AiSettings $aiSettings): void
+    public function handle(AutoReplySettings $settings, AutoReplyGate $gate, AutoReplyWriter $writer, QueueAiReply $queue, HandOverConversation $handOver, TypingIndicator $typing, AiSettings $aiSettings, AnswerWithSavedReply $free): void
     {
         $this->settings = $settings;
         $conversation = Conversation::query()->find($this->conversationId);
@@ -68,7 +73,13 @@ final class AutoReplyToConversation implements ShouldQueue
         if ($conversation === null || $inbound === null || $inbound->direction !== MessageDirection::In) {
             return;
         }
-        if ($queue->superseded($conversation, $inbound->id) || ! $gate->mayAnswer($conversation) || ! self::providerConnected($aiSettings)) {
+        if ($queue->superseded($conversation, $inbound->id)) {
+            return;
+        }
+        if ($free->handle($conversation, $inbound)) {
+            return; // A saved reply answered, for free.
+        }
+        if (! $gate->mayAnswer($conversation) || ! self::providerConnected($aiSettings)) {
             return;
         }
 
@@ -147,12 +158,7 @@ final class AutoReplyToConversation implements ShouldQueue
     /** A human-looking typing time: grows with the reply, within the configured bounds, a little jitter. */
     public static function typingSeconds(string $text): int
     {
-        $min = self::int('inbox.auto_reply.typing_min_seconds', 4);
-        $max = max($min, self::int('inbox.auto_reply.typing_max_seconds', 15));
-        $cps = max(1, self::int('inbox.auto_reply.typing_chars_per_second', 14));
-        $seconds = $min + intdiv(mb_strlen($text), $cps) + random_int(0, 2);
-
-        return min($max, $seconds);
+        return TypingDelay::seconds($text);
     }
 
     public static function debounceSeconds(): int

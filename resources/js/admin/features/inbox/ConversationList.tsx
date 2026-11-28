@@ -1,12 +1,12 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
-import { FunnelIcon } from '@phosphor-icons/react';
+import { FunnelIcon, LightningIcon } from '@phosphor-icons/react';
 import { useI18n } from '@/i18n/I18nProvider';
 import type { MessageKey } from '@/i18n/messages';
 import { Button } from '@/components/ui/Button';
 import { CountBadge } from '@/components/ui/CountBadge';
 import { EmptyState } from '@/components/ui/EmptyState';
-import { IconButton } from '@/components/ui/IconButton';
+import { IconButton, iconButtonClass } from '@/components/ui/IconButton';
 import { QueryError } from '@/components/ui/QueryError';
 import { SearchField } from '@/components/ui/SearchField';
 import { Select } from '@/components/ui/Select';
@@ -54,6 +54,14 @@ export function ConversationList({ filters, onFilters, selectedId }: Props) {
             <div className="flex flex-col gap-3 px-4 pt-4 pb-2">
                 <div className="flex items-center justify-between gap-2">
                     <h1 className="t-admin-page-title text-fg-primary">{t('inbox.title')}</h1>
+                    <Link
+                        to="/inbox/saved-replies"
+                        aria-label={t('savedReplies.title')}
+                        title={t('savedReplies.title')}
+                        className={`ms-auto ${iconButtonClass('outline', 'sm')}`}
+                    >
+                        <LightningIcon size={16} aria-hidden />
+                    </Link>
                     <IconButton
                         variant="outline"
                         size="sm"

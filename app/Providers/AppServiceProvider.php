@@ -66,6 +66,8 @@ class AppServiceProvider extends ServiceProvider
         $this->app->bind(\App\Domain\Notification\Contracts\CustomerSegmentScope::class, \App\Domain\Reporting\Queries\Customers\CustomerSegmentScopeQuery::class);
         // The nightly stock reconciliation checks reserved against open orders (§7 invariant 5).
         $this->app->bind(\App\Domain\Inventory\Contracts\OpenOrderReservations::class, \App\Domain\Ordering\Queries\EloquentOpenOrderReservations::class);
+        // Saved replies fill their shop blanks (store name, hotline, rate card) through this seam (F1).
+        $this->app->bind(\App\Domain\Inbox\Contracts\ReplyShopFacts::class, \App\Http\Inbox\SettingsReplyShopFacts::class);
 
         // Media usage resolver (docs/api/media-library.md): every place a media row can be
         // referenced is a tagged provider. Blog covers, pages and banners add a line here.

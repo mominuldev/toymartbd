@@ -54,7 +54,8 @@ test('shows the inbox with its tabs, and no AI tab', async ({ page }) => {
 test('notes, replies, assigns and resolves a demo conversation', async ({ page }) => {
     await signIn(page);
     const list = page.getByRole('region', { name: 'Conversations' });
-    const rows = list.getByRole('link');
+    // Rows are the links inside list items (the header also links to Saved replies).
+    const rows = list.getByRole('listitem').getByRole('link');
     test.skip((await rows.count()) === 0, 'DemoInboxSeeder is not wired into the E2E seed yet');
 
     await rows.first().click();

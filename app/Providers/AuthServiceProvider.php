@@ -157,6 +157,8 @@ class AuthServiceProvider extends ServiceProvider
         \App\Domain\Inbox\Models\ConversationMessage::class => \App\Policies\ConversationPolicy::class,
         \App\Domain\Inbox\Models\InboxWebhookReceipt::class => \App\Policies\ConversationPolicy::class,
         \App\Domain\Inbox\Models\KnowledgeEntry::class => \App\Policies\KnowledgeEntryPolicy::class,
+        \App\Domain\Inbox\Models\SavedReply::class => \App\Policies\SavedReplyPolicy::class,
+        \App\Domain\Inbox\Models\SavedReplyMessage::class => \App\Policies\SavedReplyPolicy::class,
         // A live-chat visitor is read as part of their conversation (inbox.view); only the storefront writes it.
         \App\Domain\Inbox\Models\LiveChatSession::class => \App\Policies\ConversationPolicy::class,
     ];

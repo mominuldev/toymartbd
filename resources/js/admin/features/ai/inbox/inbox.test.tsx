@@ -45,6 +45,7 @@ const message: InboxMessage = {
     direction: 'in',
     author: 'customer',
     ai: null,
+    auto: null,
     reason: null,
     until: null,
     kind: 'text',

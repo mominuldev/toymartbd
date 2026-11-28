@@ -73,6 +73,7 @@ const msg = (m: Partial<InboxMessage> & Pick<InboxMessage, 'id'>): InboxMessage 
     direction: 'in',
     author: 'customer',
     ai: null,
+    auto: null,
     reason: null,
     until: null,
     kind: 'text',

@@ -67,6 +67,7 @@ import { printInvoiceBn, printInvoiceEn } from './messages.printInvoice';
 import { printReceiptBn, printReceiptEn } from './messages.printReceipt';
 import { printLabelsBn, printLabelsEn } from './messages.printLabels';
 import { inboxBn, inboxEn } from './messages.inbox';
+import { savedRepliesBn, savedRepliesEn } from './messages.savedReplies';
 import { deliverySettingsBn, deliverySettingsEn } from './messages.deliverySettings';
 import { shipmentsBoardBn, shipmentsBoardEn } from './messages.shipmentsBoard';
 import { bookingQueueBn, bookingQueueEn } from './messages.bookingQueue';
@@ -124,6 +125,7 @@ export const en = {
     ...printReceiptEn,
     ...printLabelsEn,
     ...inboxEn,
+    ...savedRepliesEn,
     ...deliverySettingsEn,
     ...shipmentsBoardEn,
     ...bookingQueueEn,
@@ -471,6 +473,7 @@ export const bn: Messages = {
     ...printReceiptBn,
     ...printLabelsBn,
     ...inboxBn,
+    ...savedRepliesBn,
     ...deliverySettingsBn,
     ...shipmentsBoardBn,
     ...bookingQueueBn,

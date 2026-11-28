@@ -17,7 +17,7 @@ use Illuminate\Http\Request;
  * message (image, audio…) the inbox cannot show yet.
  *
  * `author`: `customer`, `staff`, `ai` (the AI auto-reply wrote it — the customer sees an ordinary
- * reply, no label) or `system`. `ai` carries the AI's confidence and whether it was the handover
+ * reply, no label), `auto` (a saved reply answered by itself, free — F2; `auto` names it) or `system`. `ai` carries the AI's confidence and whether it was the handover
  * holding line; while an AI reply is `queued` the admin shows it as "typing…". `reason` (handover
  * system line) and `until` (pause system line) explain AI timeline lines.
  *
@@ -41,10 +41,11 @@ final class InboxMessageResource extends ApiResource
             'kind' => $m->kind->value,
             /** @var string|null */
             'body' => $m->body,
-            /** @var 'customer'|'staff'|'ai'|'system' */
+            /** @var 'customer'|'staff'|'ai'|'auto'|'system' */
             'author' => match (true) {
                 $m->direction->value === 'in' => 'customer',
                 ($meta['author'] ?? null) === 'ai' => 'ai',
+                ($meta['author'] ?? null) === 'auto' => 'auto',
                 $m->kind->value === 'system' => 'system',
                 default => 'staff',
             },
@@ -52,6 +53,13 @@ final class InboxMessageResource extends ApiResource
             'ai' => ($meta['author'] ?? null) === 'ai' ? [
                 'confidence' => is_int($meta['confidence'] ?? null) ? $meta['confidence'] : null,
                 'holding' => ($meta['holding'] ?? false) === true,
+            ] : null,
+            /** @var array{saved_reply_id: int, shortcut: string, match: 'exact'|'words', trigger: string}|null The saved reply that answered by itself (author `auto`). */
+            'auto' => ($meta['author'] ?? null) === 'auto' ? [
+                'saved_reply_id' => is_int($meta['saved_reply_id'] ?? null) ? $meta['saved_reply_id'] : 0,
+                'shortcut' => is_string($meta['shortcut'] ?? null) ? $meta['shortcut'] : '',
+                'match' => ($meta['match'] ?? null) === 'words' ? 'words' : 'exact',
+                'trigger' => is_string($meta['trigger'] ?? null) ? $meta['trigger'] : '',
             ] : null,
             /** @var string|null Handover reason code (system line `ai_handed_over`). */
             'reason' => is_string($meta['reason'] ?? null) ? $meta['reason'] : null,

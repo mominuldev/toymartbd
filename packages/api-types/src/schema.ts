@@ -6417,6 +6417,159 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/inbox/saved-replies": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * `GET /inbox/saved-replies` — every reply the viewer may see, by name. Archived ones only with
+         *     `filter[archived]=1`. Anything not listed is a 400 (rule 16)
+         */
+        get: operations["v1.admin.inbox.saved-replies.index"];
+        put?: never;
+        /** `POST /inbox/saved-replies` — 201 */
+        post: operations["v1.admin.inbox.saved-replies.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/inbox/saved-replies/blanks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * `GET /inbox/saved-replies/blanks` — the blanks a text may name, `{key}`, grouped for the
+         *     "Add a blank" menu. `example` is the shop's current value (shop blanks only, in Bangla);
+         *     null when the shop has not set it — such a blank stays unfilled when used
+         */
+        get: operations["v1.admin.inbox.saved-replies.blanks"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/inbox/saved-replies/match": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * `POST /inbox/saved-replies/match` — would this customer message get a free answer (F2)? The
+         *     same matcher the inbox uses; only replies with `auto_send` on answer. Sends nothing
+         */
+        post: operations["v1.admin.inbox.saved-replies.match"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/inbox/saved-replies/{savedReply}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** `PUT /inbox/saved-replies/{savedReply}` */
+        put: operations["v1.admin.inbox.saved-replies.update"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/inbox/saved-replies/{savedReply}/archive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** `POST /inbox/saved-replies/{savedReply}/archive` — out of the picker; kept, can be restored */
+        post: operations["v1.admin.inbox.saved-replies.archive"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/inbox/saved-replies/{savedReply}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** `POST /inbox/saved-replies/{savedReply}/restore` */
+        post: operations["v1.admin.inbox.saved-replies.restore"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/inbox/conversations/{conversation}/saved-replies": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * `GET /inbox/conversations/{conversation}/saved-replies` — up to 8, best match first (shortcut,
+         *     then name, then text; most used first), each filled in for this conversation's customer
+         */
+        get: operations["v1.admin.inbox.conversations.saved-replies.index"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/inbox/conversations/{conversation}/saved-replies/{savedReply}/send": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * `POST /inbox/conversations/{conversation}/saved-replies/{savedReply}/send` — the composer's
+         *     text as one reply, then the reply's product cards; 202, sent by queued jobs
+         */
+        post: operations["v1.admin.inbox.conversations.saved-replies.send"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/blog/posts": {
         parameters: {
             query?: never;
@@ -13247,10 +13400,18 @@ export interface components {
             kind: "text" | "template" | "note" | "system";
             body: string | null;
             /** @enum {string} */
-            author: "customer" | "staff" | "ai" | "system";
+            author: "customer" | "staff" | "ai" | "auto" | "system";
             ai: {
                 confidence: number | null;
                 holding: boolean;
+            } | null;
+            /** @description The saved reply that answered by itself (author `auto`). */
+            auto: {
+                saved_reply_id: number;
+                shortcut: string;
+                /** @enum {string} */
+                match: "exact" | "words";
+                trigger: string;
             } | null;
             /** @description Handover reason code (system line `ai_handed_over`). */
             reason: string | null;
@@ -13285,6 +13446,73 @@ export interface components {
             /** @description When it was written (inbound: the provider's timestamp). */
             at: string | null;
             read_at: string | null;
+        };
+        /** InboxRenderedSavedReply */
+        InboxRenderedSavedReply: {
+            id: number;
+            name: string;
+            shortcut: string;
+            folder: string | null;
+            shared: boolean;
+            /** @description The reply's text messages, filled in, joined by a blank line: what the composer receives. */
+            text: string;
+            products: {
+                id: number;
+                name: string;
+                available: boolean;
+            }[];
+            missing: string[];
+            /** @description Every blank filled and every product still on the store: it can go as it is. */
+            ready: boolean;
+        };
+        /** InboxSavedReply */
+        InboxSavedReply: {
+            id: number;
+            name: string;
+            shortcut: string;
+            folder: string | null;
+            /** @description Every staff member may send it; false = private to its owner. */
+            shared: boolean;
+            mine: boolean;
+            editable: boolean;
+            archived: boolean;
+            /** @description Answers matching customer messages by itself, free (F2). */
+            auto_send: boolean;
+            /** @description The lines and word rules, as written. */
+            triggers: {
+                exact: string[];
+                words: string[];
+            };
+            use_count: number;
+            last_used_at: string | null;
+            updated_by: {
+                id: number;
+                name: string;
+            } | null;
+            updated_at: string | null;
+            messages: {
+                /** @enum {string} */
+                kind: "text" | "product";
+                body: string | null;
+                product: {
+                    id: number;
+                    name: string;
+                } | null;
+            }[];
+        };
+        /** InboxSavedReplyMatch */
+        InboxSavedReplyMatch: {
+            matched: boolean;
+            filler: boolean;
+            reply: {
+                id: number;
+                name: string;
+                shortcut: string;
+            } | null;
+            /** @enum {string|null} */
+            kind: "exact" | "words" | null;
+            /** @description The line or rule that matched, as written. */
+            trigger: string | null;
         };
         /** InboxTemplate */
         InboxTemplate: {
@@ -14454,6 +14682,14 @@ export interface components {
                 revenue: "delivered_net_product_revenue";
             };
         };
+        /**
+         * MatchSavedReplyRequest
+         * @description `POST /inbox/saved-replies/match` — would this customer message get a free answer? inbox.view. Sends nothing.
+         */
+        MatchSavedReplyRequest: {
+            /** @description A message as a customer would write it. */
+            text: string;
+        };
         /** Media */
         Media: {
             id: number;
@@ -15428,7 +15664,7 @@ export interface components {
         /** PermissionInfoResource */
         PermissionInfoResource: {
             /** @enum {string} */
-            key: "dashboard.view" | "orders.view" | "orders.create" | "orders.update" | "orders.confirm" | "orders.cancel" | "orders.export" | "returns.view" | "returns.manage" | "refunds.view" | "refunds.create" | "refunds.approve" | "shipments.view" | "shipments.book" | "shipments.cancel" | "shipments.manage_locations" | "shipments.manage_rates" | "risk.view" | "risk.verify" | "risk.manage_lists" | "risk.manage_rules" | "customers.view" | "customers.create" | "customers.update" | "customers.view_pii" | "customers.export" | "loyalty.view" | "loyalty.adjust" | "inbox.view" | "inbox.reply" | "catalog.view" | "catalog.create" | "catalog.update" | "catalog.archive" | "catalog.import" | "catalog.update_price" | "catalog.view_cost" | "reviews.moderate" | "inventory.view" | "inventory.adjust" | "inventory.transfer" | "inventory.approve_adjustments" | "purchasing.view" | "purchasing.create" | "purchasing.receive" | "purchasing.manage_suppliers" | "finance.view" | "finance.manage_expenses" | "finance.reconcile_cod" | "finance.record_supplier_payments" | "finance.export" | "finance.manage_capital" | "marketing.view" | "marketing.manage" | "marketing.send_campaigns" | "content.view" | "content.manage" | "media.manage" | "media.delete" | "seo.view" | "seo.manage" | "reports.view" | "reports.export" | "settings.view" | "settings.update" | "settings.manage_integrations" | "staff.view" | "staff.manage" | "roles.manage" | "audit.view" | "pos.use" | "pos.manage" | "pos.sell_on_due";
+            key: "dashboard.view" | "orders.view" | "orders.create" | "orders.update" | "orders.confirm" | "orders.cancel" | "orders.export" | "returns.view" | "returns.manage" | "refunds.view" | "refunds.create" | "refunds.approve" | "shipments.view" | "shipments.book" | "shipments.cancel" | "shipments.manage_locations" | "shipments.manage_rates" | "risk.view" | "risk.verify" | "risk.manage_lists" | "risk.manage_rules" | "customers.view" | "customers.create" | "customers.update" | "customers.view_pii" | "customers.export" | "loyalty.view" | "loyalty.adjust" | "inbox.view" | "inbox.reply" | "inbox.manage_saved_replies" | "catalog.view" | "catalog.create" | "catalog.update" | "catalog.archive" | "catalog.import" | "catalog.update_price" | "catalog.view_cost" | "reviews.moderate" | "inventory.view" | "inventory.adjust" | "inventory.transfer" | "inventory.approve_adjustments" | "purchasing.view" | "purchasing.create" | "purchasing.receive" | "purchasing.manage_suppliers" | "finance.view" | "finance.manage_expenses" | "finance.reconcile_cod" | "finance.record_supplier_payments" | "finance.export" | "finance.manage_capital" | "marketing.view" | "marketing.manage" | "marketing.send_campaigns" | "content.view" | "content.manage" | "media.manage" | "media.delete" | "seo.view" | "seo.manage" | "reports.view" | "reports.export" | "settings.view" | "settings.update" | "settings.manage_integrations" | "staff.view" | "staff.manage" | "roles.manage" | "audit.view" | "pos.use" | "pos.manage" | "pos.sell_on_due";
             owner_only: boolean;
             reveals_money: boolean;
         };
@@ -18323,6 +18559,46 @@ export interface components {
             note?: string | null;
         };
         /**
+         * SaveSavedReplyRequest
+         * @description `POST /inbox/saved-replies` and `PUT /inbox/saved-replies/{savedReply}`. A shared reply needs
+         *     inbox.manage_saved_replies; a private one (`shared: false`) is the requester's own and needs
+         *     inbox.reply. Turning a private reply into a shared one needs both rights (SavedReplyPolicy).
+         *
+         *     A text body may name only the allowlisted blanks ({@see ReplyBlank}), written `{key}`; anything
+         *     else in braces is refused. At least one text message; at most {@see SavedReply::MAX_MESSAGES}
+         *     messages, of which at most {@see SavedReply::MAX_PRODUCTS} product cards.
+         *
+         *     F2 — answering by itself: `auto_send` (shared replies only) and `triggers` — `exact` lines and
+         *     `words` rules ("delivery + charge"). A line that is only greetings or punctuation, a rule with no
+         *     usable word, or one another reply already answers is refused, so one customer message can never
+         *     point at two replies. Triggers are kept when `auto_send` is off.
+         */
+        SaveSavedReplyRequest: {
+            /** @description What the team calls it, e.g. "Delivery charge". */
+            name: string;
+            /** @description Typed after `/` in the composer: lower-case letters, digits and dashes (a leading `/` is dropped). */
+            shortcut: string;
+            folder: string | null;
+            /** @description True: every staff member may send it (inbox.manage_saved_replies). False: only you. */
+            shared: boolean;
+            messages: {
+                /** @enum {string} */
+                kind: "text" | "product";
+                /** @description A text message; may name blanks such as {delivery_inside_dhaka}, filled in when it is used. */
+                body?: string | null;
+                /** @description A product message: the product whose card (name and link, no price) is sent. */
+                product_id?: number | null;
+            }[];
+            /** @description Answer matching customer messages by itself, free (shared replies only). */
+            auto_send?: boolean;
+            triggers?: {
+                /** @description Lines customers write, as they write them. Spacing, punctuation, case and Bangla/English digits do not matter. */
+                exact?: (string | null)[];
+                /** @description Word rules, words joined with `+` ("delivery + charge"): a short message holding all of them. */
+                words?: (string | null)[];
+            };
+        };
+        /**
          * SaveSeoMetaRequest
          * @description `PUT /seo/meta/{type}/{id}` — the whole SEO document of one page (SeoPanel). Every text
          *     field is optional (empty = the server default); a save replaces the stored document.
@@ -18392,6 +18668,16 @@ export interface components {
             /** @enum {string} */
             kind: "product_card" | "tracking_link";
             target_id: number;
+        };
+        /**
+         * SendSavedReplyRequest
+         * @description `POST /inbox/conversations/{conversation}/saved-replies/{savedReply}/send` — inbox.reply, and the
+         *     sender must be able to see the reply (the team's or their own). `text` is the composer's text —
+         *     the reply as the server filled it in, perhaps edited; when absent the filled-in text is sent.
+         */
+        SendSavedReplyRequest: {
+            /** @description The composer's text. Must not still hold an unfilled blank such as {order_number}. */
+            text?: string | null;
         };
         /**
          * SendTestSmsRequest
@@ -22262,7 +22548,7 @@ export interface components {
          *     the owner role itself is not editable (409 from the Action).
          */
         UpdateRolePermissionsRequest: {
-            permissions: ("dashboard.view" | "orders.view" | "orders.create" | "orders.update" | "orders.confirm" | "orders.cancel" | "orders.export" | "returns.view" | "returns.manage" | "refunds.view" | "refunds.create" | "refunds.approve" | "shipments.view" | "shipments.book" | "shipments.cancel" | "shipments.manage_locations" | "shipments.manage_rates" | "risk.view" | "risk.verify" | "risk.manage_lists" | "risk.manage_rules" | "customers.view" | "customers.create" | "customers.update" | "customers.view_pii" | "customers.export" | "loyalty.view" | "loyalty.adjust" | "inbox.view" | "inbox.reply" | "catalog.view" | "catalog.create" | "catalog.update" | "catalog.archive" | "catalog.import" | "catalog.update_price" | "catalog.view_cost" | "reviews.moderate" | "inventory.view" | "inventory.adjust" | "inventory.transfer" | "inventory.approve_adjustments" | "purchasing.view" | "purchasing.create" | "purchasing.receive" | "purchasing.manage_suppliers" | "finance.view" | "finance.manage_expenses" | "finance.reconcile_cod" | "finance.record_supplier_payments" | "finance.export" | "finance.manage_capital" | "marketing.view" | "marketing.manage" | "marketing.send_campaigns" | "content.view" | "content.manage" | "media.manage" | "media.delete" | "seo.view" | "seo.manage" | "reports.view" | "reports.export" | "settings.view" | "settings.update" | "settings.manage_integrations" | "staff.view" | "audit.view" | "pos.use" | "pos.manage" | "pos.sell_on_due")[];
+            permissions: ("dashboard.view" | "orders.view" | "orders.create" | "orders.update" | "orders.confirm" | "orders.cancel" | "orders.export" | "returns.view" | "returns.manage" | "refunds.view" | "refunds.create" | "refunds.approve" | "shipments.view" | "shipments.book" | "shipments.cancel" | "shipments.manage_locations" | "shipments.manage_rates" | "risk.view" | "risk.verify" | "risk.manage_lists" | "risk.manage_rules" | "customers.view" | "customers.create" | "customers.update" | "customers.view_pii" | "customers.export" | "loyalty.view" | "loyalty.adjust" | "inbox.view" | "inbox.reply" | "inbox.manage_saved_replies" | "catalog.view" | "catalog.create" | "catalog.update" | "catalog.archive" | "catalog.import" | "catalog.update_price" | "catalog.view_cost" | "reviews.moderate" | "inventory.view" | "inventory.adjust" | "inventory.transfer" | "inventory.approve_adjustments" | "purchasing.view" | "purchasing.create" | "purchasing.receive" | "purchasing.manage_suppliers" | "finance.view" | "finance.manage_expenses" | "finance.reconcile_cod" | "finance.record_supplier_payments" | "finance.export" | "finance.manage_capital" | "marketing.view" | "marketing.manage" | "marketing.send_campaigns" | "content.view" | "content.manage" | "media.manage" | "media.delete" | "seo.view" | "seo.manage" | "reports.view" | "reports.export" | "settings.view" | "settings.update" | "settings.manage_integrations" | "staff.view" | "audit.view" | "pos.use" | "pos.manage" | "pos.sell_on_due")[];
         };
         /**
          * UpdateShipmentRiderRequest
@@ -38659,6 +38945,364 @@ export interface operations {
                 };
             };
             422: components["responses"]["ValidationException"];
+        };
+    };
+    "v1.admin.inbox.saved-replies.index": {
+        parameters: {
+            query?: {
+                /** @description 1 = the archived replies instead. */
+                "filter[archived]"?: string;
+                /** @description Words in the name, shortcut or text. */
+                "filter[search]"?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Array of `InboxSavedReply` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["InboxSavedReply"][];
+                        meta: {
+                            can_manage_shared: boolean;
+                            can_create_own: boolean;
+                        };
+                    };
+                };
+            };
+            /** @description Unlisted parameter or filter (`bad-request`) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            /** @description Missing inbox.view (`forbidden`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "v1.admin.inbox.saved-replies.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveSavedReplyRequest"];
+            };
+        };
+        responses: {
+            /** @description `InboxSavedReply` */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InboxSavedReply"];
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            /** @description A shared reply needs inbox.manage_saved_replies; a private one inbox.reply (`forbidden`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "v1.admin.inbox.saved-replies.blanks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: unknown[];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            /** @description Missing inbox.view (`forbidden`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "v1.admin.inbox.saved-replies.match": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MatchSavedReplyRequest"];
+            };
+        };
+        responses: {
+            /** @description `InboxSavedReplyMatch` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InboxSavedReplyMatch"];
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            /** @description Missing inbox.view (`forbidden`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "v1.admin.inbox.saved-replies.update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The saved reply ID */
+                savedReply: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveSavedReplyRequest"];
+            };
+        };
+        responses: {
+            /** @description `InboxSavedReply` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InboxSavedReply"];
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            /** @description Not yours, or a shared reply without inbox.manage_saved_replies (`forbidden`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "v1.admin.inbox.saved-replies.archive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The saved reply ID */
+                savedReply: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `InboxSavedReply` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InboxSavedReply"];
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            /** @description Not yours, or a shared reply without inbox.manage_saved_replies (`forbidden`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "v1.admin.inbox.saved-replies.restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The saved reply ID */
+                savedReply: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `InboxSavedReply` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InboxSavedReply"];
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            /** @description Not yours, or a shared reply without inbox.manage_saved_replies (`forbidden`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "v1.admin.inbox.conversations.saved-replies.index": {
+        parameters: {
+            query?: {
+                /** @description What was typed after `/`. */
+                "filter[search]"?: string;
+            };
+            header?: never;
+            path: {
+                /** @description The conversation ID */
+                conversation: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Array of `InboxRenderedSavedReply` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["InboxRenderedSavedReply"][];
+                    };
+                };
+            };
+            /** @description Unlisted parameter or filter (`bad-request`) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            /** @description Missing inbox.reply (`forbidden`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "v1.admin.inbox.conversations.saved-replies.send": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The conversation ID */
+                conversation: number;
+                /** @description The saved reply ID */
+                savedReply: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["SendSavedReplyRequest"];
+            };
+        };
+        responses: {
+            /** @description Array of `InboxMessage` */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["InboxMessage"][];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            /** @description Outside the 24-hour window, the reply is archived, or a product is no longer on the store (`conflict`) — nothing was queued */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description The text still holds an unfilled blank (`validation-error`) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
         };
     };
     "v1.admin.blog.posts.index": {

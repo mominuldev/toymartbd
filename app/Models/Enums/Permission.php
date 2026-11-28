@@ -60,6 +60,12 @@ enum Permission: string
     // Inbox
     case InboxView = 'inbox.view';
     case InboxReply = 'inbox.reply';
+    /**
+     * Write the team's shared saved replies (docs/_design/10-inbox-free-replies.md, F1): what
+     * every staff member may send with `/`. A private reply needs only inbox.reply. Default:
+     * owner and manager.
+     */
+    case InboxManageSavedReplies = 'inbox.manage_saved_replies';
 
     // Catalog
     case CatalogView = 'catalog.view';

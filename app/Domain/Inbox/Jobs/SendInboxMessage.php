@@ -15,6 +15,7 @@ use App\Domain\Inbox\Enums\ReplyState;
 use App\Domain\Inbox\Models\Conversation;
 use App\Domain\Inbox\Models\ConversationMessage;
 use App\Domain\Inbox\Services\AutoReplyGate;
+use App\Domain\Inbox\Services\FreeReplyGate;
 use App\Domain\Inbox\Services\InboxChannels;
 use App\Domain\Inbox\Services\ReplyWindow;
 use App\Domain\Inbox\Support\MessagePreview;
@@ -44,6 +45,9 @@ use Throwable;
  * AI, the customer wrote again (the newer message gets its own answer) or the window is no longer
  * `open`, it is WITHDRAWN — deleted, since it never left. Once sent it becomes the thread's last
  * message and clears Needs human (a handover holding message leaves Needs human on).
+ *
+ * A free saved-reply answer (`meta.author = auto`, F2) is treated the same way, against
+ * {@see FreeReplyGate::stillAllowed()} instead of the AI's gate.
  */
 final class SendInboxMessage implements ShouldQueue
 {
@@ -67,7 +71,7 @@ final class SendInboxMessage implements ShouldQueue
         $this->backoff = is_array($backoff) ? array_values(array_map(intval(...), $backoff)) : [30, 120];
     }
 
-    public function handle(InboxChannels $channels, ReplyWindow $window, WhatsAppTemplateLibrary $library, AutoReplyGate $gate, QueueAiReply $queue): void
+    public function handle(InboxChannels $channels, ReplyWindow $window, WhatsAppTemplateLibrary $library, AutoReplyGate $gate, QueueAiReply $queue, FreeReplyGate $freeGate): void
     {
         $message = ConversationMessage::query()->with('conversation')->find($this->messageId);
         if ($message === null
@@ -80,9 +84,15 @@ final class SendInboxMessage implements ShouldQueue
 
         $conversation = $message->conversation;
         $state = $window->for($conversation)->state;
-        $ai = ($message->meta['author'] ?? null) === 'ai';
+        $author = $message->meta['author'] ?? null;
+        $ai = $author === 'ai' || $author === 'auto';
 
-        if ($ai && $this->withdrawn($message, $conversation, $state, $gate, $queue)) {
+        if ($author === 'ai' && $this->withdrawn($message, $conversation, $state, $gate, $queue)) {
+            $message->delete();
+
+            return;
+        }
+        if ($author === 'auto' && $this->autoWithdrawn($message, $conversation, $freeGate, $queue)) {
             $message->delete();
 
             return;
@@ -181,6 +191,14 @@ final class SendInboxMessage implements ShouldQueue
         }
 
         return ! $gate->mayAnswer($conversation) || $queue->superseded($conversation, $for);
+    }
+
+    /** Should this queued free answer no longer go? Staff stepped in, or the customer wrote again. */
+    private function autoWithdrawn(ConversationMessage $message, Conversation $conversation, FreeReplyGate $gate, QueueAiReply $queue): bool
+    {
+        $for = $message->meta['auto_for'] ?? null;
+
+        return ! $gate->stillAllowed($conversation) || $queue->superseded($conversation, is_int($for) ? $for : 0);
     }
 
     private function recordAiSent(ConversationMessage $message, Conversation $conversation): void

@@ -740,6 +740,12 @@ export const marginPreviewRequestSchema = z.object({
 });
 export type MarginPreviewRequestInput = z.input<typeof marginPreviewRequestSchema>;
 
+/** `POST /inbox/saved-replies/match` — would this customer message get a free answer? inbox.view. Sends nothing. */
+export const matchSavedReplyRequestSchema = z.object({
+    "text": z.string().min(1).max(1000),
+});
+export type MatchSavedReplyRequestInput = z.input<typeof matchSavedReplyRequestSchema>;
+
 /** `POST /media/folders` and `PATCH /media/folders/{folder}` — `{ name }`, 1–60 */
 export const mediaFolderRequestSchema = z.object({
     "name": z.string().min(1).max(60),
@@ -1213,6 +1219,25 @@ export const saveRedirectRequestSchema = z.object({
 });
 export type SaveRedirectRequestInput = z.input<typeof saveRedirectRequestSchema>;
 
+/** `POST /inbox/saved-replies` and `PUT /inbox/saved-replies/{savedReply}`. A shared reply needs */
+export const saveSavedReplyRequestSchema = z.object({
+    "name": z.string().min(1).max(80),
+    "shortcut": z.string().min(1).regex(new RegExp("^[a-z0-9][a-z0-9-]{0,39}$")),
+    "folder": z.string().min(1).max(40).nullable(),
+    "shared": z.boolean(),
+    "messages": z.array(z.object({
+    "kind": z.enum(["text","product"]),
+    "body": z.string().max(1000).nullable().optional(),
+    "product_id": z.number().int().nullable().optional(),
+})).min(1).max(5),
+    "auto_send": z.boolean().optional(),
+    "triggers": z.object({
+    "exact": z.array(z.string().max(200).nullable()).max(30).optional(),
+    "words": z.array(z.string().max(200).nullable()).max(10).optional(),
+}).optional(),
+});
+export type SaveSavedReplyRequestInput = z.input<typeof saveSavedReplyRequestSchema>;
+
 /** `PUT /seo/meta/{type}/{id}` — the whole SEO document of one page (SeoPanel). Every text */
 export const saveSeoMetaRequestSchema = z.object({
     "title": z.string().max(191).nullable().optional(),
@@ -1259,6 +1284,12 @@ export const sendQuickReplyRequestSchema = z.object({
     "target_id": z.number().int().min(1),
 });
 export type SendQuickReplyRequestInput = z.input<typeof sendQuickReplyRequestSchema>;
+
+/** `POST /inbox/conversations/{conversation}/saved-replies/{savedReply}/send` — inbox.reply, and the */
+export const sendSavedReplyRequestSchema = z.object({
+    "text": z.string().max(4000).nullable().optional(),
+});
+export type SendSavedReplyRequestInput = z.input<typeof sendSavedReplyRequestSchema>;
 
 /** `POST /settings/messaging/test` — one test SMS to a Bangladeshi mobile (rule 30: */
 export const sendTestSmsRequestSchema = z.object({
@@ -2614,7 +2645,7 @@ export type UpdateRobotsRequestInput = z.input<typeof updateRobotsRequestSchema>
 
 /** `PUT /staff/roles/{role}` — `{ permissions: string[] }`, the role's complete new list; */
 export const updateRolePermissionsRequestSchema = z.object({
-    "permissions": z.array(z.enum(["dashboard.view","orders.view","orders.create","orders.update","orders.confirm","orders.cancel","orders.export","returns.view","returns.manage","refunds.view","refunds.create","refunds.approve","shipments.view","shipments.book","shipments.cancel","shipments.manage_locations","shipments.manage_rates","risk.view","risk.verify","risk.manage_lists","risk.manage_rules","customers.view","customers.create","customers.update","customers.view_pii","customers.export","loyalty.view","loyalty.adjust","inbox.view","inbox.reply","catalog.view","catalog.create","catalog.update","catalog.archive","catalog.import","catalog.update_price","catalog.view_cost","reviews.moderate","inventory.view","inventory.adjust","inventory.transfer","inventory.approve_adjustments","purchasing.view","purchasing.create","purchasing.receive","purchasing.manage_suppliers","finance.view","finance.manage_expenses","finance.reconcile_cod","finance.record_supplier_payments","finance.export","finance.manage_capital","marketing.view","marketing.manage","marketing.send_campaigns","content.view","content.manage","media.manage","media.delete","seo.view","seo.manage","reports.view","reports.export","settings.view","settings.update","settings.manage_integrations","staff.view","audit.view","pos.use","pos.manage","pos.sell_on_due"])).max(73),
+    "permissions": z.array(z.enum(["dashboard.view","orders.view","orders.create","orders.update","orders.confirm","orders.cancel","orders.export","returns.view","returns.manage","refunds.view","refunds.create","refunds.approve","shipments.view","shipments.book","shipments.cancel","shipments.manage_locations","shipments.manage_rates","risk.view","risk.verify","risk.manage_lists","risk.manage_rules","customers.view","customers.create","customers.update","customers.view_pii","customers.export","loyalty.view","loyalty.adjust","inbox.view","inbox.reply","inbox.manage_saved_replies","catalog.view","catalog.create","catalog.update","catalog.archive","catalog.import","catalog.update_price","catalog.view_cost","reviews.moderate","inventory.view","inventory.adjust","inventory.transfer","inventory.approve_adjustments","purchasing.view","purchasing.create","purchasing.receive","purchasing.manage_suppliers","finance.view","finance.manage_expenses","finance.reconcile_cod","finance.record_supplier_payments","finance.export","finance.manage_capital","marketing.view","marketing.manage","marketing.send_campaigns","content.view","content.manage","media.manage","media.delete","seo.view","seo.manage","reports.view","reports.export","settings.view","settings.update","settings.manage_integrations","staff.view","audit.view","pos.use","pos.manage","pos.sell_on_due"])).max(74),
 });
 export type UpdateRolePermissionsRequestInput = z.input<typeof updateRolePermissionsRequestSchema>;
 

@@ -90,6 +90,21 @@ The one exception to "AI only suggests": when the owner switches it on, the AI a
 
 Phones are masked (`017****5678`) unless the viewer holds `customers.view_pii` (rule 20).
 
+## Saved replies (F1, 2026-11-29 — docs/_design/10-inbox-free-replies.md, Figma B · 48 / B · 49)
+
+Answers staff send from any chat by typing `/` and a shortcut. **F2 — free automatic answers:** a shared reply with `auto_send` answers a matching customer burst by itself before the AI is asked (no AI call, works with the AI off); its messages carry `author: auto` and `auto: {saved_reply_id, shortcut, match: exact|words, trigger}`. Rules and guards: docs/_design/10-inbox-free-replies.md §8. A reply is **shared** with the team (written with `inbox.manage_saved_replies`, default owner + manager) or **private** to its owner (written with `inbox.reply`; nobody else sees it). Archived, never deleted. A text message may name allowlisted blanks written `{key}` — `customer_name`, `store_name`, `hotline`, `delivery_inside_dhaka`, `delivery_dhaka_suburb`, `delivery_outside_dhaka`, `free_delivery_over`, `order_number`, `order_status`, `tracking_link` — which the **server** fills per conversation (rule 1). There is no price blank: a product goes as a product-card message (name + link, as the quick action). 403 role matrix: `tests/Feature/Inbox/SavedRepliesTest.php`.
+
+| Method & path | Permission | Notes |
+|---|---|---|
+| `GET /inbox/saved-replies` | inbox.view | The team's replies and the viewer's own, by name (at most 500). `filter[archived]=1` the archived ones; `filter[search]` name / shortcut / text. Anything else → 400. `meta: {can_manage_shared, can_create_own}`. Each: `id, name, shortcut, folder, shared, mine, editable, archived, auto_send, triggers {exact[], words[]}, use_count, last_used_at, updated_by {id,name}, updated_at, messages[] {kind: text\|product, body, product {id,name}}`. |
+| `GET /inbox/saved-replies/blanks` | inbox.view | `[{key, group: customer\|shop\|order, example}]` — `example` is the shop's current value for shop blanks (Bangla), null when unset. |
+| `POST /inbox/saved-replies` | shared: inbox.manage_saved_replies · private: inbox.reply | `{name ≤80, shortcut, folder\|null ≤40, shared, messages[1..5] {kind, body ≤1000 \| product_id}, auto_send?, triggers? {exact[≤30], words[≤10]}}`. **F2:** `auto_send` only on a shared reply, with at least one trigger. A line that is only a greeting/punctuation, a word rule with no word of 2+ letters, or a line another reply already answers (`triggers.exact.N` / `triggers.words.N`) → 422. Repeats in other words are kept once; blank lines dropped. Shortcut: lower-case letters, digits, dashes (a leading `/` is dropped), unique. At least one text message; at most 3 product cards; an unknown `{blank}` → 422. 201. |
+| `PUT /inbox/saved-replies/{id}` | as above, on the reply | Replaces messages. Making a private reply shared also needs inbox.manage_saved_replies. |
+| `POST /inbox/saved-replies/{id}/archive` · `/restore` | as above | Archived: out of the picker; shortcut kept. |
+| `POST /inbox/saved-replies/match` | inbox.view | **F2.** `{text ≤1000}` → `{matched, filler, reply {id,name,shortcut}\|null, kind: exact\|words\|null, trigger}` — would this customer message get a free answer? The inbox's own matcher; sends nothing. 60/min. |
+| `GET /inbox/conversations/{id}/saved-replies` | inbox.reply | The `/` picker: up to 8, shortcut match first, then name, then text; most used first. `filter[search]` (a leading `/` is ignored). Each filled in for this conversation: `id, name, shortcut, folder, shared, text` (text messages joined by a blank line), `products[] {id, name, available}`, `missing[]` (blanks left as `{key}`), `ready`. |
+| `POST /inbox/conversations/{id}/saved-replies/{replyId}/send` | inbox.reply + may see the reply | `{text?}` — the composer's text (the filled-in text when absent). Sends it as one reply (same window rule and AI pause as `/messages`), then each product card; 202 with `data[]` messages. **422** while the text still holds a `{blank}`; **409** outside the window, for an archived reply, or when a product left the store — nothing queued in any of these. Counts `use_count`. |
+
 ## Live updates (Laravel Reverb, 2026-11-28)
 
 With live updates on, the Inbox refreshes the moment something changes instead of on its polling timer.

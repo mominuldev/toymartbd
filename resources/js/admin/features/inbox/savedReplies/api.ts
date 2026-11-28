@@ -1,0 +1,113 @@
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import type { Schema } from '@toymart/api-types';
+import type { MatchSavedReplyRequestInput, SaveSavedReplyRequestInput, SendSavedReplyRequestInput } from '@toymart/api-types/zod';
+import { api } from '@/lib/api';
+import { inboxKeys, type InboxMessage } from '../api';
+
+/** A saved reply as written, blanks still `{key}` (Figma B · 48). */
+export type SavedReply = Schema<'InboxSavedReply'>;
+/** A saved reply filled in by the server for one conversation (the `/` picker, B · 49). */
+export type RenderedSavedReply = Schema<'InboxRenderedSavedReply'>;
+/** The POST/PUT body — generated from the FormRequest (rule 27). */
+export type SavedReplyInput = SaveSavedReplyRequestInput;
+export type SendSavedReplyInput = SendSavedReplyRequestInput;
+/** The free-answer tester's verdict (F2). */
+export type SavedReplyMatch = Schema<'InboxSavedReplyMatch'>;
+export type BlankGroup = 'customer' | 'shop' | 'order';
+/** A blank a text may name, `{key}`. `example`: the shop's current value (shop blanks only). */
+export type Blank = { key: string; group: BlankGroup; example: string | null };
+export type SavedReplyList = { data: SavedReply[]; meta: { can_manage_shared: boolean; can_create_own: boolean } };
+
+/** The pattern of a blank in a body — the server's ReplyBlank::PATTERN. */
+export const BLANK = /\{([a-z_]+)\}/g;
+export const MAX_BODY = 1000;
+export const MAX_MESSAGES = 5;
+export const MAX_PRODUCTS = 3;
+
+export const savedReplyKeys = {
+    all: ['inbox', 'saved-replies'] as const,
+    list: (archived: boolean) => ['inbox', 'saved-replies', 'list', archived] as const,
+    blanks: ['inbox', 'saved-replies', 'blanks'] as const,
+    picker: (conversationId: number, search: string) => ['inbox', 'saved-replies', 'picker', conversationId, search] as const,
+};
+
+/** Every reply the viewer may see — the team's and their own. Folder and scope are filtered on screen. */
+export function useSavedReplies(archived: boolean) {
+    return useQuery({
+        queryKey: savedReplyKeys.list(archived),
+        queryFn: () => api<SavedReplyList>(`/inbox/saved-replies${archived ? '?filter[archived]=1' : ''}`),
+    });
+}
+
+export function useBlanks(enabled = true) {
+    return useQuery({
+        queryKey: savedReplyKeys.blanks,
+        queryFn: () => api<{ data: Blank[] }>('/inbox/saved-replies/blanks').then((r) => r.data),
+        enabled,
+        staleTime: 60_000,
+    });
+}
+
+export function useSaveSavedReply() {
+    const client = useQueryClient();
+    return useMutation({
+        mutationFn: ({ id, input }: { id: number | null; input: SavedReplyInput }) =>
+            api<SavedReply>(id === null ? '/inbox/saved-replies' : `/inbox/saved-replies/${id}`, { method: id === null ? 'POST' : 'PUT', body: JSON.stringify(input) }),
+        onSuccess: () => void client.invalidateQueries({ queryKey: savedReplyKeys.all }),
+    });
+}
+
+export function useArchiveSavedReply() {
+    const client = useQueryClient();
+    return useMutation({
+        mutationFn: ({ id, restore }: { id: number; restore: boolean }) => api<SavedReply>(`/inbox/saved-replies/${id}/${restore ? 'restore' : 'archive'}`, { method: 'POST' }),
+        onSuccess: () => void client.invalidateQueries({ queryKey: savedReplyKeys.all }),
+    });
+}
+
+/** F2 tester: would this customer message get a free answer? Sends nothing. */
+export function useMatchSavedReply() {
+    return useMutation({
+        mutationFn: (input: MatchSavedReplyRequestInput) => api<SavedReplyMatch>('/inbox/saved-replies/match', { method: 'POST', body: JSON.stringify(input) }),
+    });
+}
+
+/** The `/` picker: up to 8 replies, best match first, each filled in by the server for this conversation. */
+export function usePickerReplies(conversationId: number, search: string, enabled: boolean) {
+    return useQuery({
+        queryKey: savedReplyKeys.picker(conversationId, search),
+        queryFn: () =>
+            api<{ data: RenderedSavedReply[] }>(`/inbox/conversations/${conversationId}/saved-replies${search ? `?filter[search]=${encodeURIComponent(search)}` : ''}`).then((r) => r.data),
+        enabled,
+        placeholderData: keepPreviousData,
+    });
+}
+
+/** Sends the composer's text as one reply, then the saved reply's product cards (202). */
+export function useSendSavedReply(conversationId: number) {
+    const client = useQueryClient();
+    return useMutation({
+        mutationFn: ({ id, input }: { id: number; input: SendSavedReplyInput }) =>
+            api<{ data: InboxMessage[] }>(`/inbox/conversations/${conversationId}/saved-replies/${id}/send`, { method: 'POST', body: JSON.stringify(input) }),
+        onSuccess: () => {
+            void client.invalidateQueries({ queryKey: inboxKeys.messages(conversationId) });
+            void client.invalidateQueries({ queryKey: inboxKeys.detail(conversationId) });
+            void client.invalidateQueries({ queryKey: inboxKeys.lists });
+            void client.invalidateQueries({ queryKey: savedReplyKeys.all });
+        },
+    });
+}
+
+/** The parts of a body: plain text and `{key}` blanks — for the editor preview and the list's first-message column. */
+export function splitBlanks(body: string): { text: string; blank: string | null }[] {
+    const parts: { text: string; blank: string | null }[] = [];
+    let last = 0;
+    for (const m of body.matchAll(BLANK)) {
+        const start = m.index ?? 0;
+        if (start > last) parts.push({ text: body.slice(last, start), blank: null });
+        parts.push({ text: m[0], blank: m[1] ?? null });
+        last = start + m[0].length;
+    }
+    if (last < body.length) parts.push({ text: body.slice(last), blank: null });
+    return parts;
+}
