@@ -12,6 +12,7 @@ import { useToast } from '@/components/ui/Toast';
 import { ApiError } from '@/lib/api';
 import { canReplyFreely, isWebForm, useProductOptions, useQuickReply, type ConversationDetail, type InboxCustomer } from './api';
 import { langProps } from './parts';
+import { VisitorPanel } from './VisitorPanel';
 
 const orderTone: Record<string, StatusTone> = {
     delivered: 'success',
@@ -34,6 +35,8 @@ export function CustomerPanel({ detail }: { detail: ConversationDetail }) {
 
     return (
         <aside aria-label={t('inbox.customer')} className="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto border-line-default bg-surface px-4 py-5 xl:border-s">
+            {detail.visitor && <VisitorPanel visitor={detail.visitor} />}
+
             <section className="flex flex-col gap-3">
                 <h2 className="t-admin-overline text-fg-secondary">{t('inbox.customer')}</h2>
                 {customer ? <CustomerFacts customer={customer} /> : <p className="t-admin-caption text-fg-secondary">{t(detail.channel === 'messenger' ? 'inbox.customer.noneMessenger' : 'inbox.customer.none')}</p>}

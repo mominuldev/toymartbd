@@ -46,7 +46,7 @@ export const permissionGroups = [
     { key: 'pos', prefixes: ['pos'] },
     { key: 'delivery', prefixes: ['shipments'] },
     { key: 'risk', prefixes: ['risk'] },
-    { key: 'customers', prefixes: ['customers', 'inbox'] },
+    { key: 'customers', prefixes: ['customers', 'loyalty', 'inbox'] },
     { key: 'catalog', prefixes: ['catalog', 'reviews'] },
     { key: 'stock', prefixes: ['inventory', 'purchasing'] },
     { key: 'money', prefixes: ['finance', 'reports'] },

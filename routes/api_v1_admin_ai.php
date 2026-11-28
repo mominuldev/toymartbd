@@ -24,3 +24,4 @@ require __DIR__.'/api_v1_admin_ai_advisor.php';
 require __DIR__.'/api_v1_admin_ai_product_copy.php';
 require __DIR__.'/api_v1_admin_ai_inbox.php';
 require __DIR__.'/api_v1_admin_ai_restock.php';
+require __DIR__.'/api_v1_admin_ai_auto_reply.php';

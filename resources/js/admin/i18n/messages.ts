@@ -31,12 +31,14 @@ import { settlementsBn, settlementsEn } from './messages.settlements';
 import { financePagesBn, financePagesEn } from './messages.financePages';
 import { seoBn, seoEn } from './messages.seo';
 import { marketingBn, marketingEn } from './messages.marketing';
+import { retargetingBn, retargetingEn } from './messages.retargeting';
 import { contentBn, contentEn } from './messages.content';
 import { contentHomeBn, contentHomeEn } from './messages.contentHome';
 import { blogBn, blogEn } from './messages.blog';
 import { trackingBn, trackingEn } from './messages.tracking';
 import { invoicesBn, invoicesEn } from './messages.invoices';
 import { customersBn, customersEn } from './messages.customers';
+import { customerDetailBn, customerDetailEn } from './messages.customerDetail';
 import { dashboardBn, dashboardEn } from './messages.dashboard';
 import { analyticsBn, analyticsEn } from './messages.analytics';
 import { analyticsProductsBn, analyticsProductsEn } from './messages.analyticsProducts';
@@ -55,6 +57,8 @@ import { aiSettingsBn, aiSettingsEn } from './messages.aiSettings';
 import { aiAdvisorBn, aiAdvisorEn } from './messages.aiAdvisor';
 import { aiCopyBn, aiCopyEn } from './messages.aiCopy';
 import { aiInboxBn, aiInboxEn } from './messages.aiInbox';
+import { aiAutoReplyBn, aiAutoReplyEn } from './messages.aiAutoReply';
+import { liveChatBn, liveChatEn } from './messages.liveChat';
 import { inboxChannelsBn, inboxChannelsEn } from './messages.inboxChannels';
 import { paymentGatewaysBn, paymentGatewaysEn } from './messages.paymentGateways';
 import { aiRestockBn, aiRestockEn } from './messages.aiRestock';
@@ -66,6 +70,7 @@ import { inboxBn, inboxEn } from './messages.inbox';
 import { deliverySettingsBn, deliverySettingsEn } from './messages.deliverySettings';
 import { shipmentsBoardBn, shipmentsBoardEn } from './messages.shipmentsBoard';
 import { bookingQueueBn, bookingQueueEn } from './messages.bookingQueue';
+import { loyaltyBn, loyaltyEn } from './messages.loyalty';
 
 export const en = {
     ...productsEn,
@@ -92,6 +97,7 @@ export const en = {
     ...financePagesEn,
     ...seoEn,
     ...marketingEn,
+    ...retargetingEn,
     ...contentEn,
     ...contentHomeEn,
     ...blogEn,
@@ -108,6 +114,8 @@ export const en = {
     ...aiAdvisorEn,
     ...aiCopyEn,
     ...aiInboxEn,
+    ...aiAutoReplyEn,
+    ...liveChatEn,
     ...inboxChannelsEn,
     ...paymentGatewaysEn,
     ...aiRestockEn,
@@ -119,8 +127,10 @@ export const en = {
     ...deliverySettingsEn,
     ...shipmentsBoardEn,
     ...bookingQueueEn,
+    ...loyaltyEn,
     ...invoicesEn,
     ...customersEn,
+    ...customerDetailEn,
     ...dashboardEn,
     ...analyticsEn,
     ...analyticsProductsEn,
@@ -165,6 +175,7 @@ export const en = {
     'nav.integrations.all': 'All integrations',
     'nav.integrations.messenger': 'Facebook Page',
     'nav.integrations.whatsapp': 'WhatsApp',
+    'nav.integrations.liveChat': 'Live chat',
     'nav.settings': 'Settings',
     'nav.primary': 'Main navigation',
 
@@ -433,6 +444,7 @@ export const bn: Messages = {
     ...financePagesBn,
     ...seoBn,
     ...marketingBn,
+    ...retargetingBn,
     ...contentBn,
     ...contentHomeBn,
     ...blogBn,
@@ -449,6 +461,8 @@ export const bn: Messages = {
     ...aiAdvisorBn,
     ...aiCopyBn,
     ...aiInboxBn,
+    ...aiAutoReplyBn,
+    ...liveChatBn,
     ...inboxChannelsBn,
     ...paymentGatewaysBn,
     ...aiRestockBn,
@@ -460,8 +474,10 @@ export const bn: Messages = {
     ...deliverySettingsBn,
     ...shipmentsBoardBn,
     ...bookingQueueBn,
+    ...loyaltyBn,
     ...invoicesBn,
     ...customersBn,
+    ...customerDetailBn,
     ...dashboardBn,
     ...analyticsBn,
     ...analyticsProductsBn,
@@ -506,6 +522,7 @@ export const bn: Messages = {
     'nav.integrations.all': 'সব ইন্টিগ্রেশন',
     'nav.integrations.messenger': 'ফেসবুক পেজ',
     'nav.integrations.whatsapp': 'হোয়াটসঅ্যাপ',
+    'nav.integrations.liveChat': 'লাইভ চ্যাট',
     'nav.settings': 'সেটিংস',
     'nav.primary': 'প্রধান নেভিগেশন',
 

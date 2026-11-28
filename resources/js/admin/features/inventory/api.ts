@@ -3,6 +3,7 @@ import type { Schema } from '@toymart/api-types';
 import type {
     AcknowledgeInventoryAlertRequestInput,
     ApproveStockAdjustmentRequestInput,
+    QuoteReplenishmentRequestInput,
     RejectStockAdjustmentRequestInput,
     StoreStockAdjustmentRequestInput,
     StoreStockTransferRequestInput,
@@ -25,6 +26,12 @@ export type Transfer = Schema<'InventoryTransfer'>;
 export type TransferInput = StoreStockTransferRequestInput;
 export type InventoryAlert = Schema<'InventoryAlert'>;
 export type AlertKind = InventoryAlert['kind'];
+export type ReplenishmentQuote = Schema<'InventoryReplenishmentQuote'>;
+export type ReplenishmentSource = ReplenishmentQuote['sources'][number];
+/** The quote body — the generated request type (rule 27). */
+export type ReplenishmentInput = QuoteReplenishmentRequestInput;
+/** The quote endpoint's cap: the bulk bar never selects more. */
+export const MAX_SELECTION = 100;
 
 export const stockStates = ['low', 'out', 'overstock', 'idle'] as const;
 export type StockState = (typeof stockStates)[number];
@@ -63,7 +70,23 @@ const keys = {
     reconciliation: (filters: MovementFilters) => ['inventory', 'reconciliation', filters] as const,
     adjustments: (filters: AdjustmentFilters) => ['inventory', 'adjustments', filters] as const,
     alerts: (filters: AlertFilters) => ['inventory', 'alerts', filters] as const,
+    quote: (input: ReplenishmentInput) => ['inventory', 'replenishment', input] as const,
 };
+
+/**
+ * `GET /inventory/stock/export`: the same list as a file, with the list's filters (the server's
+ * allowlist) — a plain download link, so the cookie session authorises it and nothing is built
+ * in the browser.
+ */
+export function stockExportUrl(filters: StockFilters, format: 'csv' | 'xlsx' = 'csv'): string {
+    return `/api/v1/admin/inventory/stock/export${query({
+        'filter[location_id]': filters.location,
+        'filter[state]': filters.state,
+        'filter[search]': filters.search,
+        'filter[variant_id]': filters.variant,
+        format,
+    })}`;
+}
 
 function query(entries: Record<string, string | null | undefined>): string {
     const params = new URLSearchParams();
@@ -130,6 +153,20 @@ export function useStock(filters: StockFilters, enabled = true) {
         placeholderData: keepPreviousData,
         refetchOnWindowFocus: true,
         enabled,
+    });
+}
+
+/**
+ * The bulk bar's plan for the selected variants (`POST /inventory/replenishment/quote`,
+ * read-only): need, order quantity, and what each other branch can send without going short
+ * itself. Every figure is the server's (rule 1).
+ */
+export function useReplenishmentQuote(input: ReplenishmentInput | null) {
+    return useQuery({
+        queryKey: keys.quote(input ?? { variant_ids: [] }),
+        queryFn: () => api<ReplenishmentQuote>('/inventory/replenishment/quote', { method: 'POST', body: JSON.stringify(input) }),
+        enabled: input !== null && input.variant_ids.length > 0,
+        placeholderData: keepPreviousData,
     });
 }
 

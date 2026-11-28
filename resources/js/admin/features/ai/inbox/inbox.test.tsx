@@ -35,12 +35,18 @@ const rafi: Conversation = {
     last_message_direction: 'in',
     window: { applies: true, open: true, expires_at: soon },
     reply: { state: 'open', window_closes_at: soon },
+    ai: { state: 'unavailable', mode: 'auto', paused_until: null, handover_reason: null, typing: false },
+    visitor: null,
 };
 const detail: ConversationDetail = { ...rafi, customer: null };
 
 const message: InboxMessage = {
     id: 11,
     direction: 'in',
+    author: 'customer',
+    ai: null,
+    reason: null,
+    until: null,
     kind: 'text',
     body: 'আমার অর্ডার TMB-26-00126 কবে পাব?',
     system_event: null,

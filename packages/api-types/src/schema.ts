@@ -1460,6 +1460,45 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/inventory/stock/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["v1.admin.inventory.stock.export"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/inventory/replenishment/quote": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * `POST /inventory/replenishment/quote` — the bulk bar's plan for the selected variants:
+         *     each one's need and order quantity at the location, and what every other location can
+         *     send without going short itself. Read-only; send a source's lines as
+         *     `POST /inventory/transfers`, or the order quantities as `POST /purchases`. Needs
+         *     inventory.view
+         */
+        post: operations["v1.admin.inventory.replenishment.quote"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/inventory/low-stock-count": {
         parameters: {
             query?: never;
@@ -5680,6 +5719,132 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/settings/inbox-auto-reply": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** `GET /settings/inbox-auto-reply` */
+        get: operations["v1.admin.settings.inbox-auto-reply.show"];
+        /** `PUT /settings/inbox-auto-reply` */
+        put: operations["v1.admin.settings.inbox-auto-reply.update"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/settings/inbox-auto-reply/test": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * `POST /settings/inbox-auto-reply/test` — dry run: what the AI would answer to `message`,
+         *     with the facts it used. NEVER sends or stores a message; works whether or not auto-reply is on.
+         *     503 `ai-unavailable` when no provider is connected or the cap is reached
+         */
+        post: operations["v1.admin.settings.inbox-auto-reply.test"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/settings/inbox-auto-reply/knowledge": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** `GET /settings/inbox-auto-reply/knowledge` — every article, newest change first (at most 200) */
+        get: operations["v1.admin.settings.inbox-auto-reply.knowledge.index"];
+        put?: never;
+        /** `POST /settings/inbox-auto-reply/knowledge` */
+        post: operations["v1.admin.settings.inbox-auto-reply.knowledge.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/settings/inbox-auto-reply/knowledge/{entry}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** `PUT /settings/inbox-auto-reply/knowledge/{entry}` */
+        put: operations["v1.admin.settings.inbox-auto-reply.knowledge.update"];
+        post?: never;
+        /** `DELETE /settings/inbox-auto-reply/knowledge/{entry}` */
+        delete: operations["v1.admin.settings.inbox-auto-reply.knowledge.destroy"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/inbox/conversations/{conversation}/ai": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** `POST /inbox/conversations/{conversation}/ai` — `{mode: auto|off}`: the chat's AI switch; inbox.reply */
+        post: operations["v1.admin.inbox.conversations.ai"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/inbox/conversations/{conversation}/ai/take-over": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** `POST /inbox/conversations/{conversation}/ai/take-over` — a person takes the chat; the AI stays silent until resolved or handed back. inbox.reply */
+        post: operations["v1.admin.inbox.conversations.ai.take-over"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/inbox/conversations/{conversation}/ai/hand-back": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** `POST /inbox/conversations/{conversation}/ai/hand-back` — clears a pause or handover; the AI answers an unanswered customer message. inbox.reply */
+        post: operations["v1.admin.inbox.conversations.ai.hand-back"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/inbox/conversations": {
         parameters: {
             query?: never;
@@ -6228,6 +6393,24 @@ export interface paths {
          *     also asks Meta to stop sending the Page's chats (best effort). Audited. Conversations stay
          */
         post: operations["v1.admin.settings.inbox-channels.disconnect"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/settings/live-chat": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** `GET /settings/live-chat` */
+        get: operations["v1.admin.settings.live-chat.show"];
+        /** `PUT /settings/live-chat` — the whole screen; one audit row naming what changed */
+        put: operations["v1.admin.settings.live-chat.update"];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -6974,6 +7157,52 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/customers/{customer}/activity": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * `GET /customers/{customer}/activity` — needs customers.view. Orders placed, delivered and
+         *     cancelled, returns, refunds paid, staff notes and — only for a viewer with inbox.view —
+         *     Inbox conversations (latest message preview only), newest first in Dhaka-agnostic UTC
+         *     instants. Cursor-paginated, 20 a page; `meta.next_cursor` is null on the last page.
+         *     Anything not listed below is a 400 (rule 16)
+         */
+        get: operations["v1.admin.customers.activity"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/customers/{customer}/courier-record": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * `GET /customers/{customer}/courier-record` — needs customers.view and risk.view. What each
+         *     courier officially reports about the customer's phone, beside our score and never added
+         *     to it (rule 24); a courier that cannot answer says why, never a zero (rule 33b). Asked on
+         *     demand and cached per phone by CourierHistoryLookup; never inside a transaction (rule 4).
+         *     Carries no phone number
+         */
+        get: operations["v1.admin.customers.courier-record"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/customers/{customer}/children": {
         parameters: {
             query?: never;
@@ -7020,6 +7249,284 @@ export interface paths {
         get: operations["v1.admin.reports.customers"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/loyalty/overview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** `GET /loyalty/overview` — every figure on B · 49, computed by the server */
+        get: operations["v1.admin.loyalty.overview"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/loyalty/members": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * `GET /loyalty/members` — page-numbered, 25 a page. Phones are masked (rule 20). Anything
+         *     not listed is a 400 (rule 16)
+         */
+        get: operations["v1.admin.loyalty.members"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/loyalty/ledger": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** `GET /loyalty/ledger` — every member's ledger rows, newest first, cursor-paginated (20) */
+        get: operations["v1.admin.loyalty.ledger"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/loyalty/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** `GET /loyalty/settings` — the program (placeholder defaults until saved) */
+        get: operations["v1.admin.loyalty.settings.show"];
+        /** `PUT /loyalty/settings` — save the whole program (settings.update; audited) */
+        put: operations["v1.admin.loyalty.settings.update"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/customers/{customer}/loyalty": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** `GET /customers/{customer}/loyalty` */
+        get: operations["v1.admin.customers.loyalty.show"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/customers/{customer}/loyalty/ledger": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** `GET /customers/{customer}/loyalty/ledger` — newest first, cursor-paginated (10), with the running balance */
+        get: operations["v1.admin.customers.loyalty.ledger"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/customers/{customer}/loyalty/adjustments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * `POST /customers/{customer}/loyalty/adjustments` — needs `Idempotency-Key`. 201 with the
+         *     customer's loyalty after the adjustment. 422 when above the limit (not the owner) or when
+         *     a deduction would take the balance below zero
+         */
+        post: operations["v1.admin.customers.loyalty.adjustments.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/retargeting/overview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * `GET /retargeting/overview?from=&to=` — KPIs, the six audience cards, channels and
+         *     guardrails for a Dhaka-date range (default the last 30 days, at most 366)
+         */
+        get: operations["v1.admin.retargeting.overview"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/retargeting/options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * `GET /retargeting/options` — what the builder may pick (B · 53): the staff-made MARKETING
+         *     templates per channel with their Meta approval state, active shared coupons (named by code,
+         *     never priced here), districts, and each audience's delay unit and range
+         */
+        get: operations["v1.admin.retargeting.options"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/retargeting/reach": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * `POST /retargeting/reach` — who the builder's campaign reaches right now (consent-filtered),
+         *     its estimated cost, first send and the message preview in Bangla and English. Reads only
+         */
+        post: operations["v1.admin.retargeting.reach"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/retargeting/test": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** `POST /retargeting/test` — the builder's message with sample values to ONE staff number */
+        post: operations["v1.admin.retargeting.test"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/retargeting/campaigns": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** `GET /retargeting/campaigns` — newest first, with figures. Filter: `filter[status]` */
+        get: operations["v1.admin.retargeting.campaigns.index"];
+        put?: never;
+        /** `POST /retargeting/campaigns` — save the builder as a DRAFT. Sends nothing */
+        post: operations["v1.admin.retargeting.campaigns.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/retargeting/campaigns/{campaign}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["v1.admin.retargeting.campaigns.show"];
+        /** `PUT /retargeting/campaigns/{id}` — edit a draft or paused campaign */
+        put: operations["v1.admin.retargeting.campaigns.update"];
+        post?: never;
+        /** `DELETE /retargeting/campaigns/{id}` — a draft that never sent */
+        delete: operations["v1.admin.retargeting.campaigns.destroy"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/retargeting/campaigns/{campaign}/schedule": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * `POST /retargeting/campaigns/{id}/schedule` — the explicit step that lets a campaign send
+         *     (marketing.send_campaigns). Also resumes a paused one
+         */
+        post: operations["v1.admin.retargeting.campaigns.schedule"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/retargeting/campaigns/{campaign}/pause": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** `POST /retargeting/campaigns/{id}/pause` — stop queuing (marketing.send_campaigns) */
+        post: operations["v1.admin.retargeting.campaigns.pause"];
         delete?: never;
         options?: never;
         head?: never;
@@ -8050,6 +8557,174 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/storefront/live-chat/config": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** `GET /live-chat/config` — the widget's public settings in one language */
+        get: operations["v1.storefront.live-chat.config"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/storefront/live-chat/session": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * `POST /live-chat/session` — start a session (201, with its `token`, shown once) or resume the
+         *     one `X-Chat-Session` names (200, no token). An unknown or expired token starts a new one
+         */
+        post: operations["v1.storefront.live-chat.session.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/storefront/live-chat/identity": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** `PUT /live-chat/identity` — the visitor's optional name and mobile (rule 30, stored E.164) */
+        put: operations["v1.storefront.live-chat.identity.update"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/storefront/live-chat/messages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** `GET /live-chat/messages?after={id}` — new lines since `after`; shop lines returned are marked delivered */
+        get: operations["v1.storefront.live-chat.messages.index"];
+        put?: never;
+        /**
+         * `POST /live-chat/messages` — a visitor message. 201 the first time; a retry with the same
+         *     `client_message_id` returns the stored message with 200, never a copy
+         */
+        post: operations["v1.storefront.live-chat.messages.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/storefront/live-chat/presence": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** `POST /live-chat/presence` — heartbeat: the page the visitor is on. 204 */
+        post: operations["v1.storefront.live-chat.presence"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/storefront/live-chat/typing": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** `POST /live-chat/typing` — `{typing}`; staff see "visitor is typing". 204 */
+        post: operations["v1.storefront.live-chat.typing"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/storefront/live-chat/leave": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** `POST /live-chat/leave` — the visitor closed the tab or left the store. 204 */
+        post: operations["v1.storefront.live-chat.leave"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/storefront/live-chat/leave-message": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * `POST /live-chat/leave-message` — the out-of-hours form: the message, and optionally a name and
+         *     mobile for a call back. Creates (or extends) the conversation. 201, or 200 on a retry
+         */
+        post: operations["v1.storefront.live-chat.leave-message.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/storefront/live-chat/orders/track": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * `POST /live-chat/orders/track` — "Where is my order" inside the chat: `{number, phone}` exactly
+         *     as on the tracking page (rule 22: the order number PLUS the phone's last 4 digits or the full
+         *     number). The result card is the tracking page's answer; any mismatch is the same 404, never a
+         *     hint which part was wrong
+         */
+        post: operations["v1.storefront.live-chat.orders.track"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/storefront/payment-methods": {
         parameters: {
             query?: never;
@@ -8753,6 +9428,24 @@ export interface components {
          * @enum {string}
          */
         AddressType: "home" | "office" | "other";
+        /**
+         * AdjustLoyaltyPointsRequest
+         * @description `POST /customers/{customer}/loyalty/adjustments` — add or deduct points (Figma B · 51); needs
+         *     loyalty.adjust. Above the program's limit only the owner may adjust (checked by the Action).
+         */
+        AdjustLoyaltyPointsRequest: {
+            /** @enum {string} */
+            direction: "add" | "deduct";
+            /** @description Whole points, e.g. `200`. */
+            points: number;
+            /**
+             * @description A code from the fixed list.
+             * @enum {string}
+             */
+            reason: "goodwill_late_delivery" | "goodwill_damaged_item" | "goodwill_complaint" | "missing_points" | "correction" | "abuse" | "other";
+            /** @description Staff only — never shown to the customer. */
+            note?: string | null;
+        };
         /** AdminBlogPost */
         AdminBlogPost: {
             id: number;
@@ -9008,6 +9701,12 @@ export interface components {
             reply_state: "open" | "human_agent" | "template_only" | "closed";
         };
         /**
+         * AiMode
+         * @description A conversation's AI switch (chat header): `auto` follows the auto-reply settings, `off` never auto-answers.
+         * @enum {string}
+         */
+        AiMode: "auto" | "off";
+        /**
          * AiProvider
          * @description The AI providers a feature can use (owner decision 2026-11-17: Anthropic Claude, OpenAI and Google Gemini, chosen per feature). Model ids and list prices are the providers' own, read from their docs on 2026-11-17 (USD per 1M tokens, input / output) — {@see self::models()}. A price is only used to estimate spend for the monthly cap; the provider's bill is the truth.
          * @enum {string}
@@ -9128,9 +9827,9 @@ export interface components {
             /** @description `App\Models\Enums\AuditAction` */
             action: string;
             /** @enum {string} */
-            kind: "price_changed" | "cost_changed" | "refund_created" | "refund_approved" | "staff_added" | "staff_reactivated" | "role_changed" | "staff_deactivated" | "permissions_changed" | "rider_recorded" | "report_resent" | "capital_drawing_recorded" | "capital_contribution_recorded" | "capital_entry_reversed" | "capital_holder_added" | "capital_holder_changed" | "ad_spend_added" | "ad_spend_changed" | "ad_spend_deleted" | "password_reset" | "two_factor_enabled" | "two_factor_disabled" | "two_factor_reset" | "two_factor_recovery_used" | "two_factor_codes_regenerated" | "two_factor_changed" | "two_factor_required" | "two_factor_optional" | "messaging_settings" | "tracking_settings" | "connection_tested" | "courier_credentials" | "credentials_changed";
+            kind: "price_changed" | "cost_changed" | "refund_created" | "refund_approved" | "staff_added" | "staff_reactivated" | "role_changed" | "staff_deactivated" | "permissions_changed" | "rider_recorded" | "report_resent" | "capital_drawing_recorded" | "capital_contribution_recorded" | "capital_entry_reversed" | "capital_holder_added" | "capital_holder_changed" | "ad_spend_added" | "ad_spend_changed" | "ad_spend_deleted" | "loyalty_points_deducted" | "loyalty_points_added" | "loyalty_settings_changed" | "password_reset" | "two_factor_enabled" | "two_factor_disabled" | "two_factor_reset" | "two_factor_recovery_used" | "two_factor_codes_regenerated" | "two_factor_changed" | "two_factor_required" | "two_factor_optional" | "messaging_settings" | "tracking_settings" | "connection_tested" | "courier_credentials" | "credentials_changed";
             /** @enum {string} */
-            area: "catalog" | "refunds" | "staff" | "integrations" | "fulfilment" | "reports" | "finance";
+            area: "catalog" | "refunds" | "staff" | "integrations" | "fulfilment" | "reports" | "finance" | "loyalty";
             actor: {
                 id: number;
                 name: string;
@@ -10889,6 +11588,49 @@ export interface components {
             width: number;
             height: number;
         };
+        /** CustomerActivityEvent */
+        CustomerActivityEvent: {
+            /** @description Stable per event: `{type}:{row id}`. */
+            key: string;
+            /** @enum {string} */
+            type: "order_placed" | "order_delivered" | "order_cancelled" | "return" | "refund" | "note" | "conversation";
+            /**
+             * @description The `filter[type]` it answers to.
+             * @enum {string}
+             */
+            group: "orders" | "messages" | "returns" | "notes";
+            occurred_at: string;
+            order: {
+                id: number;
+                number: string;
+            } | null;
+            amount: string | null;
+            /** @description Order lines, on `order_placed`. */
+            items_count: number | null;
+            /** @description The order's source (web, phone, facebook, whatsapp, admin, pos), on `order_placed`. */
+            source: string | null;
+            /** @description The order's payment method, or the refund's. */
+            payment_method: string | null;
+            /** @description The return's status, or the conversation's (open|resolved). */
+            status: string | null;
+            /** @description The return reason, or the cancellation reason. */
+            reason: string | null;
+            /** @description The RMA number (a return, or the return a refund paid). */
+            reference: string | null;
+            /** @description A note's text, or a conversation's latest message preview. */
+            body: string | null;
+            pinned: boolean | null;
+            conversation_id: number | null;
+            /** @enum {string|null} */
+            channel: "whatsapp" | "messenger" | "live_chat" | "web_form" | null;
+            /**
+             * @description Who sent the conversation's latest message.
+             * @enum {string|null}
+             */
+            direction: "in" | "out" | null;
+            /** @description The staff member who wrote the note or paid the refund. */
+            actor: string | null;
+        };
         /** CustomerAnalytics */
         CustomerAnalytics: {
             range: {
@@ -11009,6 +11751,29 @@ export interface components {
             last_order_at: string | null;
             created_at: string | null;
         };
+        /** CustomerLoyalty */
+        CustomerLoyalty: {
+            customer_id: number;
+            member: boolean;
+            /** @description The program is switched on. */
+            enabled: boolean;
+            points_balance: number;
+            points_earned: number;
+            points_reversed: number;
+            points_adjusted: number;
+            /** @description Delivered goods value in the last 12 months (Dhaka dates). */
+            spend_12m: string;
+            tier: components["schemas"]["LoyaltyTier"];
+            next_tier: components["schemas"]["LoyaltyTier"] | null;
+            /** @description Spend still needed for the next tier; null at the top. */
+            to_next_tier: string | null;
+            progress_percent: number;
+            last_activity_at: string | null;
+            /** @description The most points one adjustment may move without the owner. */
+            adjust_limit_points: number;
+            /** @description The signed-in user may adjust above the limit (the owner). */
+            can_exceed_limit: boolean;
+        };
         /** CustomerNote */
         CustomerNote: {
             id: number;
@@ -11091,6 +11856,7 @@ export interface components {
                 number: string;
                 status: string;
                 payment_status: string;
+                payment_method: string | null;
                 grand_total: string;
                 placed_at: string | null;
                 delivered_at: string | null;
@@ -12032,6 +12798,18 @@ export interface components {
             customer_name?: string | null;
         };
         /**
+         * IdentifyLiveChatRequest
+         * @description `PUT /storefront/live-chat/identity` — the visitor's optional name and mobile (owner decision
+         *     2026-11-28). At least one. The phone is a Bangladeshi mobile 013–019 only (rule 30: 010/011/012
+         *     and 06x refused) and is stored E.164; an invalid one is never echoed. 409 when Integrations ›
+         *     Live chat says not to ask (`ask_identity: off`).
+         */
+        IdentifyLiveChatRequest: {
+            name?: string | null;
+            /** @description A Bangladeshi mobile, 013–019 (rule 30), e.g. "01712345678" or "+8801712345678". */
+            phone?: string | null;
+        };
+        /**
          * ImportRedirectsRequest
          * @description `POST /seo/redirects/import` — a CSV `from_path,to_path,status_code[,note]`, ≤ 1 MB.
          */
@@ -12074,6 +12852,68 @@ export interface components {
                 return_charge?: string | null;
                 net_amount?: string | null;
             }[];
+        };
+        /** InboxAutoReplySettings */
+        InboxAutoReplySettings: {
+            enabled: boolean;
+            channels: {
+                whatsapp: boolean;
+                messenger: boolean;
+                live_chat: boolean;
+            };
+            resume_hours: number;
+            confidence: number;
+            skills: {
+                orders: boolean;
+                delivery: boolean;
+                products: boolean;
+                returns: boolean;
+            };
+            /** @enum {string} */
+            tone: "friendly" | "formal";
+            /** @enum {string} */
+            language: "customer" | "bn" | "en";
+            order_facts: boolean;
+            office_hours: {
+                open: string;
+                close: string;
+            } | null;
+            custom_instructions: string;
+            provider_connected: boolean;
+            /** @description Last 7 days: `conversations` = chats with a customer message; `replied` = chats the AI answered; `handed_over` = handovers. */
+            stats: {
+                conversations: number;
+                replied: number;
+                handed_over: number;
+                reasons: {
+                    [key: string]: number;
+                };
+                median_first_reply_seconds: {
+                    ai: number | null;
+                    humans: number | null;
+                };
+            };
+            /** @description Listed products the AI can quote; active knowledge-base articles; the courier whose rate card it quotes (null: none). */
+            sources: {
+                products: number;
+                knowledge: number;
+                rate_card: string | null;
+            };
+            can: {
+                update: boolean;
+            };
+        };
+        /** InboxAutoReplyTest */
+        InboxAutoReplyTest: {
+            /** @description The reply that would be sent; null on handover. */
+            reply: string | null;
+            /** @description A HandoverReason code when the AI would hand over. */
+            handover_reason: string | null;
+            confidence: number;
+            /** @enum {string} */
+            language: "bn" | "en";
+            model: string;
+            used: string[];
         };
         /** InboxChannelCredentials */
         InboxChannelCredentials: {
@@ -12242,6 +13082,49 @@ export interface components {
                 state: "open" | "human_agent" | "template_only" | "closed";
                 window_closes_at: string | null;
             };
+            ai: {
+                /** @enum {string} */
+                state: "unavailable" | "off" | "handed_over" | "paused" | "active";
+                /** @enum {string} */
+                mode: "auto" | "off";
+                paused_until: string | null;
+                handover_reason: string | null;
+                typing: boolean;
+            };
+            /**
+             * @description Live chat only (null elsewhere): the visitor's presence and what they told us — see InboxVisitor.
+             *     The phone is masked without customers.view_pii; a matched customer is never verified.
+             */
+            visitor: {
+                online: boolean;
+                typing: boolean;
+                last_seen_at: string | null;
+                left_at: string | null;
+                returning: boolean;
+                visits: number;
+                /** @enum {string|null} */
+                device: "mobile" | "tablet" | "desktop" | null;
+                /** @enum {string} */
+                locale: "bn" | "en";
+                current_page: string | null;
+                source: string | null;
+                started_on: {
+                    path: string | null;
+                    source: string | null;
+                };
+                pages: {
+                    path: string;
+                    at: string;
+                }[];
+                left_message_at: string | null;
+                name: string | null;
+                phone_masked: string | null;
+                phone: string | null;
+                customer: {
+                    id: number;
+                    verified: boolean;
+                } | null;
+            } | null;
         };
         /** InboxConversationDetail */
         InboxConversationDetail: {
@@ -12277,6 +13160,49 @@ export interface components {
                 state: "open" | "human_agent" | "template_only" | "closed";
                 window_closes_at: string | null;
             };
+            ai: {
+                /** @enum {string} */
+                state: "unavailable" | "off" | "handed_over" | "paused" | "active";
+                /** @enum {string} */
+                mode: "auto" | "off";
+                paused_until: string | null;
+                handover_reason: string | null;
+                typing: boolean;
+            };
+            /**
+             * @description Live chat only (null elsewhere): the visitor's presence and what they told us — see InboxVisitor.
+             *     The phone is masked without customers.view_pii; a matched customer is never verified.
+             */
+            visitor: {
+                online: boolean;
+                typing: boolean;
+                last_seen_at: string | null;
+                left_at: string | null;
+                returning: boolean;
+                visits: number;
+                /** @enum {string|null} */
+                device: "mobile" | "tablet" | "desktop" | null;
+                /** @enum {string} */
+                locale: "bn" | "en";
+                current_page: string | null;
+                source: string | null;
+                started_on: {
+                    path: string | null;
+                    source: string | null;
+                };
+                pages: {
+                    path: string;
+                    at: string;
+                }[];
+                left_message_at: string | null;
+                name: string | null;
+                phone_masked: string | null;
+                phone: string | null;
+                customer: {
+                    id: number;
+                    verified: boolean;
+                } | null;
+            } | null;
             customer: {
                 id: number;
                 name: string;
@@ -12303,6 +13229,15 @@ export interface components {
                 } | null;
             } | null;
         };
+        /** InboxKnowledgeEntry */
+        InboxKnowledgeEntry: {
+            id: number;
+            title: string;
+            keywords: string | null;
+            body: string;
+            is_active: boolean;
+            updated_at: string | null;
+        };
         /** InboxMessage */
         InboxMessage: {
             id: number;
@@ -12311,8 +13246,18 @@ export interface components {
             /** @enum {string} */
             kind: "text" | "template" | "note" | "system";
             body: string | null;
+            /** @enum {string} */
+            author: "customer" | "staff" | "ai" | "system";
+            ai: {
+                confidence: number | null;
+                holding: boolean;
+            } | null;
+            /** @description Handover reason code (system line `ai_handed_over`). */
+            reason: string | null;
+            /** @description Pause end (system line `ai_paused`). */
+            until: string | null;
             /** @enum {string|null} */
-            system_event: "assigned" | "unassigned" | "resolved" | "reopened" | null;
+            system_event: "assigned" | "unassigned" | "resolved" | "reopened" | "ai_handed_over" | "ai_paused" | "ai_handed_back" | "ai_turned_off" | "ai_turned_on" | null;
             /** @description Who was assigned (system line). */
             assignee_name: string | null;
             /** @description Who did it: a staff name, or `customer` for an automatic reopen. */
@@ -12561,6 +13506,58 @@ export interface components {
             /** @description Current stock value at cost in scope; only with catalog.view_cost. */
             stock_value?: string;
         };
+        /** InventoryReplenishmentQuote */
+        InventoryReplenishmentQuote: {
+            /** @description The location the variants are short at. */
+            location_id: number;
+            /**
+             * @description One line per selected variant, in the order sent. `need`: units that bring a
+             *     low or out variant back above its reorder point (0 when not short).
+             *     `order_quantity`: what a purchase order would bring in — the reorder quantity,
+             *     or the need when larger; 0 when neither is set.
+             */
+            lines: {
+                variant_id: number;
+                sku: string;
+                on_hand: number;
+                reserved: number;
+                available: number;
+                reorder_point: number;
+                reorder_quantity: number;
+                /** @enum {string|null} */
+                state: "low" | "out" | "overstock" | null;
+                need: number;
+                order_quantity: number;
+            }[];
+            /** @description How many of the selected variants are short (need > 0). */
+            short: number;
+            /**
+             * @description Every other active location, best first: most short variants covered in full,
+             *     then most units, then location order. Per line, `spare` is its available minus
+             *     its own reorder point and `quantity` = min(need, spare) — a transfer body.
+             *     `covers_all`: it can cover every short variant in full.
+             */
+            sources: {
+                location_id: number;
+                code: string;
+                name: string;
+                name_bn: string | null;
+                lines: {
+                    variant_id: number;
+                    available: number;
+                    spare: number;
+                    quantity: number;
+                }[];
+                units: number;
+                covers: number;
+                covers_all: boolean;
+            }[];
+            /**
+             * @description The first source that covers every short variant ("Chattogram has stock for all
+             *                  * selected"); null when none does or nothing selected is short.
+             */
+            suggested_source_id: number | null;
+        };
         /** InventoryStockRow */
         InventoryStockRow: {
             variant_id: number;
@@ -12599,14 +13596,27 @@ export interface components {
                 available: number;
             }[];
             /**
-             * @description For a low or out-of-stock row: the other location with the most units
-             *     available, the source a transfer would draw from; null when no other
-             *     location has any, or the row is not short.
+             * @description Units that bring a low or out row back above its reorder point (up to reorder
+             *     point + reorder quantity when one is set, else reorder point + 1); 0 when the
+             *     row is not short.
+             */
+            need: number;
+            /**
+             * @description Units a purchase order would bring in: the reorder quantity, or the need when
+             *     that is larger; 0 when neither is set.
+             */
+            order_quantity: number;
+            /**
+             * @description For a low or out-of-stock row: the other location with the most spare units
+             *     (its available minus its own reorder point, so a transfer never leaves the
+             *     source short), and `quantity` — the units to suggest, min(need, spare). Null
+             *     when the row is not short or no other location has spare.
              */
             transfer_from: {
                 location_id: number;
                 code: string;
                 available: number;
+                quantity: number;
             } | null;
         };
         /** InventorySummary */
@@ -12942,6 +13952,20 @@ export interface components {
          * @enum {string}
          */
         LandedCostMethod: "value" | "quantity" | "weight";
+        /**
+         * LeaveLiveChatMessageRequest
+         * @description `POST /storefront/live-chat/leave-message` — the out-of-hours "Leave a message" form: the message,
+         *     and optionally a name and a mobile so staff can call or WhatsApp back (owner decision 2026-11-29;
+         *     the phone is optional). Phone per rule 30, stored E.164. Asked whatever `ask_identity` says: it is
+         *     the visitor's own choice to leave a number for a call back.
+         */
+        LeaveLiveChatMessageRequest: {
+            /** Format: uuid */
+            client_message_id: string;
+            body: string;
+            name?: string | null;
+            phone?: string | null;
+        };
         /** LiveAnalytics */
         LiveAnalytics: {
             /** @description UTC ISO 8601 — the server clock every window is measured from. */
@@ -13017,6 +14041,129 @@ export interface components {
                 value: string;
             }[];
         };
+        /** LiveChatConfig */
+        LiveChatConfig: {
+            enabled: boolean;
+            /** @enum {string} */
+            locale: "bn" | "en";
+            team_name: string;
+            greeting: string;
+            quick_questions: ("order_status" | "delivery_charge" | "stock" | "talk_to_person")[];
+            /** @enum {string} */
+            ask_identity: "off" | "optional";
+            online: boolean;
+            /** @description When the team is next in (ISO 8601), while offline. */
+            back_at: string | null;
+            /** @description The offline message with `{back_at}` filled in; null while online. */
+            offline_message: string | null;
+            hide_on_checkout: boolean;
+        };
+        /** LiveChatFeed */
+        LiveChatFeed: {
+            data: components["schemas"]["LiveChatMessage"][];
+            next_after: number;
+            shop_typing: boolean;
+            online: boolean;
+        };
+        /** LiveChatMessage */
+        LiveChatMessage: {
+            id: number;
+            /** @enum {string} */
+            from: "visitor" | "shop";
+            sender_name: string | null;
+            body: string;
+            card: {
+                /** @constant */
+                type: "product";
+                name: string;
+                url: string;
+            } | null;
+            at: string | null;
+        };
+        /**
+         * LiveChatPresenceRequest
+         * @description `POST /storefront/live-chat/presence` — the widget's heartbeat (every ~30 s, and on each page
+         *     change): which page the visitor is on. Same fields as starting a session; the path is stored
+         *     without its query string, the referrer only as a source label.
+         */
+        LiveChatPresenceRequest: {
+            /** @enum {string|null} */
+            locale?: "bn" | "en" | null;
+            path: string;
+            referrer?: string | null;
+            utm_source?: string | null;
+        };
+        /** LiveChatSession */
+        LiveChatSession: {
+            id: string;
+            /** @description Only when the session was just created. */
+            token: string | null;
+            expires_at: string;
+            /** @enum {string} */
+            locale: "bn" | "en";
+            /** @description More than one visit on this browser. */
+            returning: boolean;
+            /** @description The visitor has written at least once (the thread exists). */
+            conversation_started: boolean;
+            identity: {
+                name: string | null;
+                phone_masked: string | null;
+            } | null;
+            /** @description The team is in (office hours). */
+            online: boolean;
+            /** @description The shop is typing a reply (staff or the AI's typing pause). */
+            shop_typing: boolean;
+        };
+        /** LiveChatSettings */
+        LiveChatSettings: {
+            enabled: boolean;
+            greeting: {
+                bn: string;
+                en: string;
+            };
+            team_name: {
+                bn: string;
+                en: string;
+            };
+            show_staff_names: boolean;
+            quick_questions: {
+                order_status: boolean;
+                delivery_charge: boolean;
+                stock: boolean;
+                talk_to_person: boolean;
+            };
+            /** @enum {string} */
+            ask_identity: "off" | "optional";
+            office_hours: {
+                open: string;
+                close: string;
+            } | null;
+            offline_message: {
+                bn: string;
+                en: string;
+            };
+            allowed_domains: string[];
+            hide_on_checkout: boolean;
+            ai_enabled: boolean;
+            ai_active: boolean;
+            online_now: boolean;
+            /** @description Open live-chat threads, those waiting on a person, visitors seen in the last minute. */
+            stats: {
+                open: number;
+                waiting: number;
+                visitors_online: number;
+            };
+            can: {
+                update: boolean;
+            };
+        };
+        /**
+         * LiveChatTypingRequest
+         * @description `POST /storefront/live-chat/typing` — `{typing: true}` while the visitor types (every few seconds), `false` when they stop.
+         */
+        LiveChatTypingRequest: {
+            typing: boolean;
+        };
         /**
          * LogVerificationCallRequest
          * @description `POST /risk/orders/{order}/calls` — `outcome` (CallOutcome) and an optional `note`. Needs risk.verify.
@@ -13035,6 +14182,137 @@ export interface components {
             email: string;
             password: string;
             remember?: boolean;
+        };
+        /** LoyaltyEntry */
+        LoyaltyEntry: {
+            id: number;
+            /** @enum {string} */
+            type: "earned" | "bonus" | "adjusted" | "reversed";
+            /** @description Signed: + credit, − debit. */
+            points: number;
+            /** @description The member's balance once this row applied. */
+            balance_after: number;
+            /** @description Goods value toward the tier, e.g. `6000.00` (negative on a reversal). */
+            basis_amount: string;
+            /** @description order | refund | return | adjustment | first_order_bonus */
+            source_type: string | null;
+            order: {
+                id: number | null;
+                number: string | null;
+            } | null;
+            tier_code: string | null;
+            /** @description e.g. `2.00` */
+            multiplier: string | null;
+            /** @enum {string|null} */
+            reason: "goodwill_late_delivery" | "goodwill_damaged_item" | "goodwill_complaint" | "missing_points" | "correction" | "abuse" | "other" | null;
+            /** @description Staff-only note. */
+            note: string | null;
+            created_by: {
+                id: number | null;
+                name: string | null;
+            } | null;
+            customer: {
+                id: number;
+                name: string;
+            };
+            /** @description Dhaka date. */
+            occurred_on: string;
+            created_at: string | null;
+        };
+        /** LoyaltyMember */
+        LoyaltyMember: {
+            customer_id: number;
+            name: string;
+            /** @description e.g. `01711•••482` */
+            phone_masked: string | "***";
+            /** @description Tier code, e.g. `gold`. */
+            tier: string;
+            points_balance: number;
+            /** @description Delivered goods value in the last 12 months (Dhaka dates), e.g. `48600.00`. */
+            spend_12m: string;
+            last_order_at: string | null;
+            last_activity_at: string | null;
+        };
+        /** LoyaltyOverview */
+        LoyaltyOverview: {
+            /** @description The program is switched on. */
+            enabled: boolean;
+            /** @description The owner has saved the settings (false: placeholder defaults). */
+            saved: boolean;
+            members: number;
+            customers_with_delivered: number;
+            /** @description Members as a share of customers with a delivered order, 0–100. */
+            members_share_percent: number;
+            points_outstanding: number;
+            /** @description Share of customers with a delivered order who have two or more, 0–100 (null: nobody to count). */
+            repeat_rate: {
+                overall_percent: number | null;
+                members_percent: number | null;
+                others_percent: number | null;
+            };
+            tiers: {
+                code: string;
+                name_en: string;
+                name_bn: string;
+                threshold: string;
+                multiplier: string;
+                perk_en: string | null;
+                perk_bn: string | null;
+                members: number;
+                share_percent: number;
+            }[];
+            /** @description Points in the last 30 Dhaka days (`from`, `to` are Y-m-d). Signed: `reversed` is ≤ 0. */
+            flow: {
+                from: string;
+                to: string;
+                issued: number;
+                reversed: number;
+                adjusted: number;
+                net: number;
+            };
+            /** @description By delivered spend in the last 12 months, top 5. */
+            top_members: components["schemas"]["LoyaltyMember"][];
+            /** @description Newest 5 ledger rows. */
+            recent: components["schemas"]["LoyaltyEntry"][];
+        };
+        /** LoyaltySettings */
+        LoyaltySettings: {
+            enabled: boolean;
+            points_per_100: number;
+            /** @enum {string} */
+            rounding: "down" | "nearest";
+            /** @description Always true: website, Messenger, WhatsApp, phone and admin orders earn. */
+            earn_online: boolean;
+            earn_pos: boolean;
+            first_order_bonus_enabled: boolean;
+            first_order_bonus_points: number;
+            adjust_limit_points: number;
+            tiers: components["schemas"]["LoyaltyTier"][];
+            /** @description False while the placeholder defaults apply. */
+            saved: boolean;
+            updated_at: string | null;
+            updated_by: {
+                id: number;
+                name: string;
+            } | null;
+            example: {
+                basis: string;
+                points: number;
+            };
+            redeem_available: boolean;
+            expiry_available: boolean;
+            store_credit_available: boolean;
+            review_bonus_available: boolean;
+        };
+        /** LoyaltyTier */
+        LoyaltyTier: {
+            code: string;
+            name_en: string;
+            name_bn: string;
+            threshold: string;
+            multiplier: string;
+            perk_en: string | null;
+            perk_bn: string | null;
         };
         /** ManualCodReceipt */
         ManualCodReceipt: {
@@ -13473,9 +14751,9 @@ export interface components {
             channel: "sms" | "whatsapp" | "email";
             /** @enum {string} */
             category: "security" | "order_updates" | "marketing";
-            enabled: string;
-            is_default: string;
-            can_opt_out: string;
+            enabled: boolean;
+            is_default: boolean;
+            can_opt_out: boolean;
         };
         /** NotificationSummary */
         NotificationSummary: {
@@ -14150,7 +15428,7 @@ export interface components {
         /** PermissionInfoResource */
         PermissionInfoResource: {
             /** @enum {string} */
-            key: "dashboard.view" | "orders.view" | "orders.create" | "orders.update" | "orders.confirm" | "orders.cancel" | "orders.export" | "returns.view" | "returns.manage" | "refunds.view" | "refunds.create" | "refunds.approve" | "shipments.view" | "shipments.book" | "shipments.cancel" | "shipments.manage_locations" | "shipments.manage_rates" | "risk.view" | "risk.verify" | "risk.manage_lists" | "risk.manage_rules" | "customers.view" | "customers.create" | "customers.update" | "customers.view_pii" | "customers.export" | "inbox.view" | "inbox.reply" | "catalog.view" | "catalog.create" | "catalog.update" | "catalog.archive" | "catalog.import" | "catalog.update_price" | "catalog.view_cost" | "reviews.moderate" | "inventory.view" | "inventory.adjust" | "inventory.transfer" | "inventory.approve_adjustments" | "purchasing.view" | "purchasing.create" | "purchasing.receive" | "purchasing.manage_suppliers" | "finance.view" | "finance.manage_expenses" | "finance.reconcile_cod" | "finance.record_supplier_payments" | "finance.export" | "finance.manage_capital" | "marketing.view" | "marketing.manage" | "marketing.send_campaigns" | "content.view" | "content.manage" | "media.manage" | "media.delete" | "seo.view" | "seo.manage" | "reports.view" | "reports.export" | "settings.view" | "settings.update" | "settings.manage_integrations" | "staff.view" | "staff.manage" | "roles.manage" | "audit.view" | "pos.use" | "pos.manage" | "pos.sell_on_due";
+            key: "dashboard.view" | "orders.view" | "orders.create" | "orders.update" | "orders.confirm" | "orders.cancel" | "orders.export" | "returns.view" | "returns.manage" | "refunds.view" | "refunds.create" | "refunds.approve" | "shipments.view" | "shipments.book" | "shipments.cancel" | "shipments.manage_locations" | "shipments.manage_rates" | "risk.view" | "risk.verify" | "risk.manage_lists" | "risk.manage_rules" | "customers.view" | "customers.create" | "customers.update" | "customers.view_pii" | "customers.export" | "loyalty.view" | "loyalty.adjust" | "inbox.view" | "inbox.reply" | "catalog.view" | "catalog.create" | "catalog.update" | "catalog.archive" | "catalog.import" | "catalog.update_price" | "catalog.view_cost" | "reviews.moderate" | "inventory.view" | "inventory.adjust" | "inventory.transfer" | "inventory.approve_adjustments" | "purchasing.view" | "purchasing.create" | "purchasing.receive" | "purchasing.manage_suppliers" | "finance.view" | "finance.manage_expenses" | "finance.reconcile_cod" | "finance.record_supplier_payments" | "finance.export" | "finance.manage_capital" | "marketing.view" | "marketing.manage" | "marketing.send_campaigns" | "content.view" | "content.manage" | "media.manage" | "media.delete" | "seo.view" | "seo.manage" | "reports.view" | "reports.export" | "settings.view" | "settings.update" | "settings.manage_integrations" | "staff.view" | "staff.manage" | "roles.manage" | "audit.view" | "pos.use" | "pos.manage" | "pos.sell_on_due";
             owner_only: boolean;
             reveals_money: boolean;
         };
@@ -15936,6 +17214,19 @@ export interface components {
             }[];
         };
         /**
+         * QuoteReplenishmentRequest
+         * @description `POST /inventory/replenishment/quote` — the inventory list's selection (bulk bar): how
+         *     short each variant is at a location and which other location can send what. Read-only,
+         *     so no `Idempotency-Key`; needs inventory.view. At most as many variants as one transfer
+         *     takes, so a plan can always be sent as a single `POST /inventory/transfers`.
+         */
+        QuoteReplenishmentRequest: {
+            /** @description The location the variants are short at; the default location when omitted. */
+            location_id?: number | null;
+            /** @description The selected variants, in the order the plan should list them. */
+            variant_ids: number[];
+        };
+        /**
          * ReceivePurchaseRequest
          * @description `POST /purchases/{purchase}/receipts` and `…/receipts/quote` — the units arriving per
          *     PO line, where they go, and the landed costs to split across them. The quote takes
@@ -16425,6 +17716,125 @@ export interface components {
         RestoreCartRequest: {
             token: string;
         };
+        /** RetargetingCampaign */
+        RetargetingCampaign: {
+            id: number;
+            name: string;
+            /** @enum {string} */
+            audience: "lapsed" | "vip_at_risk" | "abandoned_cart" | "birthday" | "back_in_stock" | "viewed_not_bought";
+            filters: {
+                /** @enum {string|null} */
+                last_order: "any" | "90_180" | "180_365" | "365_plus" | null;
+                district_id: number | null;
+                min_lifetime_value: string | null;
+            };
+            /** @enum {string} */
+            channel: "sms" | "whatsapp" | "email";
+            template_key: string | null;
+            template_name: string | null;
+            coupon_id: number | null;
+            coupon_code: string | null;
+            utm_campaign: string;
+            link: string;
+            /** @enum {string} */
+            timing: "trigger" | "once";
+            delay: number | null;
+            /** @enum {string} */
+            delay_unit: "days" | "hours";
+            send_on: string | null;
+            window_from: string;
+            window_to: string;
+            frequency_cap_days: number;
+            stop_on_order: boolean;
+            stop_on_reply: boolean;
+            /** @enum {string} */
+            status: "draft" | "scheduled" | "live" | "paused" | "completed";
+            /** @enum {string|null} */
+            blocker: "template_missing" | "template_inactive" | "not_approved" | "whatsapp_off" | "channel_unavailable" | null;
+            scheduled_at: string | null;
+            paused_at: string | null;
+            paused_by: string | null;
+            last_run_at: string | null;
+            created_at: string | null;
+            stats: {
+                sent: number;
+                queued: number;
+                delivered: number | null;
+                clicked: null;
+                orders: number;
+                delivered_orders: number;
+                revenue: string;
+                cost: string;
+            };
+        };
+        /**
+         * RetargetingReachRequest
+         * @description `POST /retargeting/reach` — count who an (unsaved) campaign would reach right now, split by
+         *     consent, opt-out and the frequency cap, with the estimated cost and the message preview
+         *     (B · 53 reach bar, preview, "Before you schedule"). Reads only; marketing.view. Same fields as
+         *     the builder; the name may be empty while the campaign is being built.
+         */
+        RetargetingReachRequest: {
+            name?: string | null;
+            /** @enum {string} */
+            audience: "lapsed" | "vip_at_risk" | "abandoned_cart" | "birthday";
+            filters?: {
+                /** @enum {string|null} */
+                last_order?: "any" | "90_180" | "180_365" | "365_plus" | null;
+                district_id?: number | null;
+                min_lifetime_value?: string | null;
+            };
+            /** @enum {string} */
+            channel: "sms" | "whatsapp";
+            template_key?: string | null;
+            coupon_id?: number | null;
+            utm_campaign?: string | null;
+            /** @enum {string} */
+            timing: "trigger" | "once";
+            delay?: number | null;
+            /** Format: date */
+            send_on?: string | null;
+            window_from: string;
+            window_to: string;
+            frequency_cap_days: number;
+            stop_on_order: boolean;
+            stop_on_reply: boolean;
+        };
+        /**
+         * RetargetingTestRequest
+         * @description `POST /retargeting/test` — send the builder's message, with sample values, to ONE staff number
+         *     (B · 53 "Send a test to my WhatsApp"); marketing.manage. `phone` is a Bangladesh mobile
+         *     (013–019, rule 30); `locale` picks the Bangla or English copy.
+         */
+        RetargetingTestRequest: {
+            name?: string | null;
+            phone: string;
+            /** @enum {string} */
+            locale: "bn" | "en";
+            template_key: string;
+            /** @enum {string} */
+            audience: "lapsed" | "vip_at_risk" | "abandoned_cart" | "birthday";
+            filters?: {
+                /** @enum {string|null} */
+                last_order?: "any" | "90_180" | "180_365" | "365_plus" | null;
+                district_id?: number | null;
+                min_lifetime_value?: string | null;
+            };
+            /** @enum {string} */
+            channel: "sms" | "whatsapp";
+            coupon_id?: number | null;
+            utm_campaign?: string | null;
+            /** @enum {string} */
+            timing: "trigger" | "once";
+            delay?: number | null;
+            /** Format: date */
+            send_on?: string | null;
+            window_from: string;
+            window_to: string;
+            frequency_cap_days: number;
+            stop_on_order: boolean;
+            stop_on_reply: boolean;
+        };
         /**
          * ReturnReason
          * @description Why a customer sent goods back. Counted by cause, so a fixed list; `other` needs a note.
@@ -16887,6 +18297,19 @@ export interface components {
             birth_year: number | null;
         };
         /**
+         * SaveKnowledgeEntryRequest
+         * @description `POST /settings/inbox-auto-reply/knowledge` and `PUT …/knowledge/{entry}` — settings.manage_integrations.
+         */
+        SaveKnowledgeEntryRequest: {
+            /** @description A question or topic, e.g. "Do you gift-wrap?" */
+            title: string;
+            /** @description Other words customers use for it, comma separated (Bangla, Banglish or English). */
+            keywords: string | null;
+            /** @description The answer, in the shop's own words. The AI may quote figures written here. */
+            body: string;
+            is_active: boolean;
+        };
+        /**
          * SaveRedirectRequest
          * @description `POST /seo/redirects` and `PATCH /seo/redirects/{redirect}`. Shape only; the
          *     conflict, loop and chain rules live in App\Domain\Seo\Actions\SaveRedirect.
@@ -16947,6 +18370,17 @@ export interface components {
             /** @enum {string} */
             language: "en" | "bn";
             parameters: string[];
+        };
+        /**
+         * SendLiveChatMessageRequest
+         * @description `POST /storefront/live-chat/messages` — one visitor message. `client_message_id` is a UUID the
+         *     widget makes once per message and re-sends on every retry: a retry returns the stored message
+         *     (200) instead of a second copy (201 the first time).
+         */
+        SendLiveChatMessageRequest: {
+            /** Format: uuid */
+            client_message_id: string;
+            body: string;
         };
         /**
          * SendQuickReplyRequest
@@ -17086,6 +18520,14 @@ export interface components {
             marketing_consent: boolean;
             /** @enum {string} */
             locale?: "en" | "bn";
+        };
+        /**
+         * SetConversationAiRequest
+         * @description `POST /inbox/conversations/{conversation}/ai` — `{mode: auto|off}`; inbox.reply.
+         */
+        SetConversationAiRequest: {
+            /** @description `off` stops the AI in this chat until switched back on. */
+            mode: components["schemas"]["AiMode"];
         };
         /**
          * SetPhoneStatusRequest
@@ -17571,6 +19013,23 @@ export interface components {
             ][];
         };
         /**
+         * StartLiveChatRequest
+         * @description `POST /storefront/live-chat/session` — start a session, or resume the one `X-Chat-Session` names
+         *     (the header is optional here). `path` is the page the widget is on — anything from `?` on is
+         *     dropped, never stored. `referrer` is reduced to a source label (`google`, `facebook`, a host),
+         *     `utm_source` wins when present. The visitor's user agent (forwarded as `User-Agent`) becomes
+         *     only `mobile|tablet|desktop`.
+         */
+        StartLiveChatRequest: {
+            /** @enum {string} */
+            locale: "bn" | "en";
+            /** @description The page path, e.g. "/products/baby-activity-gym-mat". */
+            path?: string | null;
+            /** @description `document.referrer`; only a source label is kept. */
+            referrer?: string | null;
+            utm_source?: string | null;
+        };
+        /**
          * StockAdjustmentReason
          * @description `stock_adjustments.reason` (DATABASE-DESIGN §3.2), plus `gift_sample` — stock given away as a gift, giveaway or influencer sample, which is a real outflow but neither a loss nor a sale — and `theft` (P5-INV), a loss kept apart from `loss` so shrinkage by theft is reportable on its own. Each reason fixes the direction it may move stock and the movement type it writes: damage → damage_out; loss, theft, expiry, gift/sample → adjustment_out; found → adjustment_in; a recount or a correction may go either way.  Damage, loss, theft and expiry are write-offs: the units are gone with no sale, so Finance books their weighted-average cost as an `inventory_write_off` expense (StockWrittenOff). A gift/sample is a marketing cost, not a write-off, and is left for the expense module.
          * @enum {string}
@@ -17913,7 +19372,7 @@ export interface components {
             /** @enum {string} */
             kind: "marketing" | "manual";
             channels: ("sms" | "whatsapp" | "email")[];
-            variables: ("name" | "order_number" | "store_name" | "hotline" | "store_url" | "track_url")[];
+            variables: ("name" | "order_number" | "store_name" | "hotline" | "store_url" | "track_url" | "coupon_code" | "campaign_url")[];
             body_en: string;
             body_bn: string;
             subject_en?: string | null;
@@ -18210,6 +19669,48 @@ export interface components {
                 recommended_product_id: number;
                 variant_id?: number | null;
             }[];
+        };
+        /**
+         * StoreRetargetingCampaignRequest
+         * @description `POST /retargeting/campaigns` (and `PUT /retargeting/campaigns/{id}`) — a campaign from the
+         *     builder (B · 53), saved as a draft (marketing.manage). Saving never sends.
+         *
+         *      - `audience`: lapsed, vip_at_risk, abandoned_cart or birthday. `back_in_stock` and
+         *        `viewed_not_bought` are refused: they have no data yet.
+         *      - `channel`: sms or whatsapp. Email is refused (no campaign email path); WhatsApp needs an
+         *        approved MARKETING template, checked again at Schedule.
+         *      - `template_key`: a staff-made marketing template on that channel (Message templates).
+         *      - `coupon_id`: an active coupon; the message names its code, the server prices it at checkout.
+         *      - `timing`: `trigger` with `delay` in the audience's unit and range (segments 30–730 days
+         *        after the last order, carts 1–48 hours, birthdays 1–30 days before), or `once` (segments only) with
+         *        `send_on`, a Dhaka date. `window_from`/`window_to`: the Dhaka send window, HH:MM.
+         *      - `frequency_cap_days`: at least the store-wide floor (config/retargeting.php).
+         */
+        StoreRetargetingCampaignRequest: {
+            name: string;
+            /** @enum {string} */
+            audience: "lapsed" | "vip_at_risk" | "abandoned_cart" | "birthday";
+            filters?: {
+                /** @enum {string|null} */
+                last_order?: "any" | "90_180" | "180_365" | "365_plus" | null;
+                district_id?: number | null;
+                min_lifetime_value?: string | null;
+            };
+            /** @enum {string} */
+            channel: "sms" | "whatsapp";
+            template_key?: string | null;
+            coupon_id?: number | null;
+            utm_campaign?: string | null;
+            /** @enum {string} */
+            timing: "trigger" | "once";
+            delay?: number | null;
+            /** Format: date */
+            send_on?: string | null;
+            window_from: string;
+            window_to: string;
+            frequency_cap_days: number;
+            stop_on_order: boolean;
+            stop_on_reply: boolean;
         };
         /**
          * StoreReturnRequest
@@ -19423,6 +20924,14 @@ export interface components {
          * @enum {string}
          */
         SupplierStatus: "active" | "archived";
+        /**
+         * TestInboxAutoReplyRequest
+         * @description `POST /settings/inbox-auto-reply/test` — settings.manage_integrations (each run is a paid AI call).
+         */
+        TestInboxAutoReplyRequest: {
+            /** @description A message as a customer would write it (Bangla, Banglish or English). */
+            message: string;
+        };
         /** Testimonial */
         Testimonial: {
             id: number;
@@ -20015,6 +21524,44 @@ export interface components {
             free_shipping_threshold: string | null;
         };
         /**
+         * UpdateInboxAutoReplyRequest
+         * @description `PUT /settings/inbox-auto-reply` — settings.manage_integrations: it lets the shop answer customers by itself.
+         */
+        UpdateInboxAutoReplyRequest: {
+            enabled: boolean;
+            channels: {
+                whatsapp: boolean;
+                messenger: boolean;
+                /** @description Live chat (owner decision 2026-11-29, default on). Absent = keep the saved switch. */
+                live_chat?: boolean;
+            };
+            skills: {
+                orders: boolean;
+                delivery: boolean;
+                products: boolean;
+                returns: boolean;
+            };
+            /** @enum {string} */
+            tone: "friendly" | "formal";
+            /**
+             * @description `customer` replies in the customer's language and script.
+             * @enum {string}
+             */
+            language: "customer" | "bn" | "en";
+            /** @description Hours a staff reply pauses the AI in that chat. */
+            resume_hours: number;
+            /** @description Below this confidence (%) the AI hands over. */
+            confidence: number;
+            /** @description WhatsApp only: may the AI read the linked customer's orders? */
+            order_facts: boolean;
+            /** @description Office hours in Dhaka time, or null when someone is always in. */
+            office_hours: {
+                open?: string;
+                close?: string;
+            } | null;
+            custom_instructions: string | null;
+        };
+        /**
          * UpdateInboxChannelSettingsRequest
          * @description `PUT /settings/inbox-channels` — the WhatsApp and Messenger inbox credentials on Admin →
          *     Integrations → Messaging; needs settings.manage_integrations. Driver and account id are the
@@ -20084,6 +21631,90 @@ export interface components {
             logo_media_id?: number | null;
             footer_en?: string | null;
             footer_bn?: string | null;
+        };
+        /**
+         * UpdateLiveChatSettingsRequest
+         * @description `PUT /settings/live-chat` — settings.manage_integrations: it decides what the shop tells every
+         *     visitor and whether the AI answers them. The whole screen is sent; every field is required.
+         */
+        UpdateLiveChatSettingsRequest: {
+            /** @description Show the chat bubble on the store. */
+            enabled: boolean;
+            greeting: {
+                bn: string;
+                en: string;
+            };
+            /** @description The one name every shop message carries (staff replies add the first name). */
+            team_name: {
+                bn: string;
+                en: string;
+            };
+            /** @description Staff replies show "{first name} · {team name}"; off → the team name only. */
+            show_staff_names: boolean;
+            quick_questions: {
+                order_status: boolean;
+                delivery_charge: boolean;
+                stock: boolean;
+                /**
+                 * @description Always on; `false` is refused.
+                 * @enum {unknown}
+                 */
+                talk_to_person?: "yes" | "on" | "1" | 1 | "true" | true;
+            };
+            /**
+             * @description `off` or `optional` (owner decision 2026-11-28: there is no "required").
+             * @enum {string}
+             */
+            ask_identity: "off" | "optional";
+            /** @description Every day, Dhaka time; `close` may be after midnight ("00:00" = midnight). Null: always staffed. */
+            office_hours: {
+                open?: string;
+                close?: string;
+            } | null;
+            /** @description May contain `{back_at}`, filled by the server ("tomorrow at 9:00 am"). */
+            offline_message: {
+                bn: string;
+                en: string;
+            };
+            /** @description Hosts the widget may run on, e.g. "smartjunior.com.bd", "www.smartjunior.com.bd". Empty: not checked. */
+            allowed_domains: string[];
+            hide_on_checkout: boolean;
+            /** @description The AI auto-reply on live chat (the Auto-reply screen's live-chat switch). */
+            ai_enabled: boolean;
+        };
+        /**
+         * UpdateLoyaltySettingsRequest
+         * @description `PUT /loyalty/settings` — the whole program (Figma B · 50); needs settings.update. Earn side
+         *     only (owner decision 2026-11-28): there are no redeem or expiry fields to send yet.
+         */
+        UpdateLoyaltySettingsRequest: {
+            /** @description Program on: delivered orders earn points. Off: nothing new is earned; balances are kept. */
+            enabled: boolean;
+            /** @description Whole points per ৳100 of delivered goods value after discounts (delivery excluded), e.g. `1`. */
+            points_per_100: number;
+            /** @enum {string} */
+            rounding: "down" | "nearest";
+            /** @description Counter (POS) sales earn too. A sale needs a known customer with a valid phone. */
+            earn_pos: boolean;
+            first_order_bonus_enabled: boolean;
+            /** @description Points credited with a customer's first delivered order, e.g. `200`. */
+            first_order_bonus_points: number;
+            /** @description The most points staff other than the owner may add or deduct at once, e.g. `1000`. */
+            adjust_limit_points: number;
+            /** @description 1–6 tiers, lowest first; the first qualifies from ৳0. */
+            tiers: {
+                /** @description Stable id, e.g. `gold` (lowercase letters, digits, `_`). */
+                code: string;
+                name_en: string;
+                name_bn: string;
+                /** @description Delivered spend in the last 12 months to qualify, in taka, e.g. `20000`. */
+                threshold: string;
+                /** @description Points multiplier, e.g. `1.5`. */
+                multiplier: string;
+                /** @description Shown to the customer only; no perk changes a price. */
+                perk_en?: string | null;
+                perk_bn?: string | null;
+            }[];
         };
         /**
          * UpdateMediaRequest
@@ -20631,7 +22262,7 @@ export interface components {
          *     the owner role itself is not editable (409 from the Action).
          */
         UpdateRolePermissionsRequest: {
-            permissions: ("dashboard.view" | "orders.view" | "orders.create" | "orders.update" | "orders.confirm" | "orders.cancel" | "orders.export" | "returns.view" | "returns.manage" | "refunds.view" | "refunds.create" | "refunds.approve" | "shipments.view" | "shipments.book" | "shipments.cancel" | "shipments.manage_locations" | "shipments.manage_rates" | "risk.view" | "risk.verify" | "risk.manage_lists" | "risk.manage_rules" | "customers.view" | "customers.create" | "customers.update" | "customers.view_pii" | "customers.export" | "inbox.view" | "inbox.reply" | "catalog.view" | "catalog.create" | "catalog.update" | "catalog.archive" | "catalog.import" | "catalog.update_price" | "catalog.view_cost" | "reviews.moderate" | "inventory.view" | "inventory.adjust" | "inventory.transfer" | "inventory.approve_adjustments" | "purchasing.view" | "purchasing.create" | "purchasing.receive" | "purchasing.manage_suppliers" | "finance.view" | "finance.manage_expenses" | "finance.reconcile_cod" | "finance.record_supplier_payments" | "finance.export" | "finance.manage_capital" | "marketing.view" | "marketing.manage" | "marketing.send_campaigns" | "content.view" | "content.manage" | "media.manage" | "media.delete" | "seo.view" | "seo.manage" | "reports.view" | "reports.export" | "settings.view" | "settings.update" | "settings.manage_integrations" | "staff.view" | "audit.view" | "pos.use" | "pos.manage" | "pos.sell_on_due")[];
+            permissions: ("dashboard.view" | "orders.view" | "orders.create" | "orders.update" | "orders.confirm" | "orders.cancel" | "orders.export" | "returns.view" | "returns.manage" | "refunds.view" | "refunds.create" | "refunds.approve" | "shipments.view" | "shipments.book" | "shipments.cancel" | "shipments.manage_locations" | "shipments.manage_rates" | "risk.view" | "risk.verify" | "risk.manage_lists" | "risk.manage_rules" | "customers.view" | "customers.create" | "customers.update" | "customers.view_pii" | "customers.export" | "loyalty.view" | "loyalty.adjust" | "inbox.view" | "inbox.reply" | "catalog.view" | "catalog.create" | "catalog.update" | "catalog.archive" | "catalog.import" | "catalog.update_price" | "catalog.view_cost" | "reviews.moderate" | "inventory.view" | "inventory.adjust" | "inventory.transfer" | "inventory.approve_adjustments" | "purchasing.view" | "purchasing.create" | "purchasing.receive" | "purchasing.manage_suppliers" | "finance.view" | "finance.manage_expenses" | "finance.reconcile_cod" | "finance.record_supplier_payments" | "finance.export" | "finance.manage_capital" | "marketing.view" | "marketing.manage" | "marketing.send_campaigns" | "content.view" | "content.manage" | "media.manage" | "media.delete" | "seo.view" | "seo.manage" | "reports.view" | "reports.export" | "settings.view" | "settings.update" | "settings.manage_integrations" | "staff.view" | "audit.view" | "pos.use" | "pos.manage" | "pos.sell_on_due")[];
         };
         /**
          * UpdateShipmentRiderRequest
@@ -24658,6 +26289,96 @@ export interface operations {
             };
             401: components["responses"]["AuthenticationException"];
             403: components["responses"]["AuthorizationException"];
+        };
+    };
+    "v1.admin.inventory.stock.export": {
+        parameters: {
+            query?: {
+                /** @description As on GET /inventory/stock. */
+                "filter[location_id]"?: number;
+                /** @description As on GET /inventory/stock. */
+                "filter[state]"?: "low" | "out" | "overstock" | "idle";
+                /** @description As on GET /inventory/stock. */
+                "filter[search]"?: string;
+                /** @description As on GET /inventory/stock. */
+                "filter[product_id]"?: number;
+                /** @description As on GET /inventory/stock. */
+                "filter[variant_id]"?: number;
+                /** @description File format. */
+                format?: "csv" | "xlsx";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    /** @example attachment; filename=.csv */
+                    "Content-Disposition"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": Record<string, never>;
+                    "text/csv; charset=UTF-8": string;
+                };
+            };
+            /** @description Unknown format, or an unlisted filter, a `sort`, or an invalid filter value (`bad-request`) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            /** @description Missing inventory.view (`forbidden`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "v1.admin.inventory.replenishment.quote": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["QuoteReplenishmentRequest"];
+            };
+        };
+        responses: {
+            /** @description `InventoryReplenishmentQuote` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InventoryReplenishmentQuote"];
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            /** @description Missing inventory.view (`forbidden`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            422: components["responses"]["ValidationException"];
         };
     };
     "v1.admin.inventory.low-stock-count": {
@@ -35272,6 +36993,360 @@ export interface operations {
             422: components["responses"]["ValidationException"];
         };
     };
+    "v1.admin.settings.inbox-auto-reply.show": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `InboxAutoReplySettings` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InboxAutoReplySettings"];
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            /** @description Missing settings.view (`forbidden`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "v1.admin.settings.inbox-auto-reply.update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateInboxAutoReplyRequest"];
+            };
+        };
+        responses: {
+            /** @description `InboxAutoReplySettings` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InboxAutoReplySettings"];
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            /** @description Missing settings.manage_integrations (`forbidden`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "v1.admin.settings.inbox-auto-reply.test": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TestInboxAutoReplyRequest"];
+            };
+        };
+        responses: {
+            /** @description `InboxAutoReplyTest` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InboxAutoReplyTest"];
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            /** @description Missing settings.manage_integrations (`forbidden`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            422: components["responses"]["ValidationException"];
+            /** @description No AI provider, cap reached or the provider failed (`ai-unavailable`) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "v1.admin.settings.inbox-auto-reply.knowledge.index": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Array of `InboxKnowledgeEntry` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["InboxKnowledgeEntry"][];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            /** @description Missing settings.view (`forbidden`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "v1.admin.settings.inbox-auto-reply.knowledge.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveKnowledgeEntryRequest"];
+            };
+        };
+        responses: {
+            /** @description `InboxKnowledgeEntry` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InboxKnowledgeEntry"];
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            /** @description Missing settings.manage_integrations (`forbidden`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "v1.admin.settings.inbox-auto-reply.knowledge.update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The entry ID */
+                entry: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveKnowledgeEntryRequest"];
+            };
+        };
+        responses: {
+            /** @description `InboxKnowledgeEntry` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InboxKnowledgeEntry"];
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            /** @description Missing settings.manage_integrations (`forbidden`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "v1.admin.settings.inbox-auto-reply.knowledge.destroy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The entry ID */
+                entry: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["AuthenticationException"];
+            /** @description Missing settings.manage_integrations (`forbidden`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "v1.admin.inbox.conversations.ai": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The conversation ID */
+                conversation: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetConversationAiRequest"];
+            };
+        };
+        responses: {
+            /** @description `InboxConversationDetail` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InboxConversationDetail"];
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            /** @description Missing inbox.reply (`forbidden`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "v1.admin.inbox.conversations.ai.take-over": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The conversation ID */
+                conversation: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `InboxConversationDetail` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InboxConversationDetail"];
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            /** @description Missing inbox.reply (`forbidden`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "v1.admin.inbox.conversations.ai.hand-back": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The conversation ID */
+                conversation: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `InboxConversationDetail` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InboxConversationDetail"];
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            /** @description Missing inbox.reply (`forbidden`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
     "v1.admin.inbox.conversations.index": {
         parameters: {
             query?: {
@@ -35283,6 +37358,8 @@ export interface operations {
                 "filter[status]"?: string;
                 /** @description A name, 4+ phone digits, or an order number prefix. */
                 "filter[search]"?: string;
+                /** @description One customer's conversations (the customer details page's Conversations tab). */
+                "filter[customer_id]"?: number;
                 /** @description The `meta.next_cursor` of the previous page. */
                 cursor?: string;
             };
@@ -36516,6 +38593,71 @@ export interface operations {
             };
             401: components["responses"]["AuthenticationException"];
             403: components["responses"]["AuthorizationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "v1.admin.settings.live-chat.show": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `LiveChatSettings` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LiveChatSettings"];
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            /** @description Missing settings.view (`forbidden`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "v1.admin.settings.live-chat.update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateLiveChatSettingsRequest"];
+            };
+        };
+        responses: {
+            /** @description `LiveChatSettings` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LiveChatSettings"];
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            /** @description Missing settings.manage_integrations (`forbidden`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
             422: components["responses"]["ValidationException"];
         };
     };
@@ -38505,6 +40647,95 @@ export interface operations {
             422: components["responses"]["ValidationException"];
         };
     };
+    "v1.admin.customers.activity": {
+        parameters: {
+            query?: {
+                /** @description orders|messages|returns|notes (all when absent). */
+                "filter[type]"?: string;
+                /** @description Opaque cursor from `meta.next_cursor`. */
+                cursor?: string;
+            };
+            header?: never;
+            path: {
+                /** @description The customer ID */
+                customer: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Array of `CustomerActivityEvent` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["CustomerActivityEvent"][];
+                        meta: {
+                            /** @constant */
+                            per_page: 20;
+                            next_cursor: string | null;
+                        };
+                    };
+                };
+            };
+            /** @description Unlisted parameter or filter, an invalid value, or a cursor this feed did not issue (`bad-request`) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            /** @description Missing customers.view (`forbidden`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "v1.admin.customers.courier-record": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The customer ID */
+                customer: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `CourierRecord` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CourierRecord"];
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            /** @description Missing customers.view or risk.view (`forbidden`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
     "v1.admin.customers.children.store": {
         parameters: {
             query?: never;
@@ -38686,6 +40917,941 @@ export interface operations {
             401: components["responses"]["AuthenticationException"];
             /** @description Missing reports.view or customers.view (`forbidden`) */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "v1.admin.loyalty.overview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `LoyaltyOverview` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LoyaltyOverview"];
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            /** @description Missing loyalty.view (`forbidden`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "v1.admin.loyalty.members": {
+        parameters: {
+            query?: {
+                /** @description Name, or 4+ phone digits. */
+                "filter[search]"?: string;
+                /** @description A tier code, e.g. `gold`. */
+                "filter[tier]"?: string;
+                /** @description Sort field; prefix `-` for descending. */
+                sort?: "spend" | "-spend" | "points" | "-points" | "last_order" | "-last_order";
+                /** @description Page number, from 1. */
+                page?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Paginated set of `LoyaltyMember` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["LoyaltyMember"][];
+                        links: {
+                            first: string | null;
+                            last: string | null;
+                            prev: string | null;
+                            next: string | null;
+                        };
+                        meta: {
+                            current_page: number;
+                            from: number | null;
+                            last_page: number;
+                            /** @description Generated paginator links. */
+                            links: {
+                                url: string | null;
+                                label: string;
+                                active: boolean;
+                            }[];
+                            /** @description Base path for paginator generated URLs. */
+                            path: string | null;
+                            /** @description Number of items shown per page. */
+                            per_page: number;
+                            /** @description Number of the last item in the slice. */
+                            to: number | null;
+                            /** @description Total number of items being paginated. */
+                            total: number;
+                        };
+                    };
+                };
+            };
+            /** @description Unlisted parameter, filter or sort (`bad-request`) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            /** @description Missing loyalty.view (`forbidden`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "v1.admin.loyalty.ledger": {
+        parameters: {
+            query?: {
+                /** @description earned|bonus|adjusted|reversed */
+                "filter[type]"?: string;
+                /** @description From the previous page's `meta.next_cursor`. */
+                cursor?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Paginated set of `LoyaltyEntry` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["LoyaltyEntry"][];
+                        links: {
+                            first: string | null;
+                            last: string | null;
+                            prev: string | null;
+                            next: string | null;
+                        };
+                        meta: {
+                            /** @description Base path for paginator generated URLs. */
+                            path: string | null;
+                            /** @description Number of items shown per page. */
+                            per_page: number;
+                            /** @description The "cursor" that points to the next set of items. */
+                            next_cursor: string | null;
+                            /** @description The "cursor" that points to the previous set of items. */
+                            prev_cursor: string | null;
+                        };
+                    };
+                };
+            };
+            /** @description Unlisted parameter or filter (`bad-request`) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            /** @description Missing loyalty.view (`forbidden`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "v1.admin.loyalty.settings.show": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `LoyaltySettings` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LoyaltySettings"];
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            /** @description Missing loyalty.view (`forbidden`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "v1.admin.loyalty.settings.update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateLoyaltySettingsRequest"];
+            };
+        };
+        responses: {
+            /** @description `LoyaltySettings` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LoyaltySettings"];
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            /** @description Missing settings.update (`forbidden`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "v1.admin.customers.loyalty.show": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The customer ID */
+                customer: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `CustomerLoyalty` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerLoyalty"];
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            /** @description Missing loyalty.view (`forbidden`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "v1.admin.customers.loyalty.ledger": {
+        parameters: {
+            query?: {
+                /** @description From the previous page's `meta.next_cursor`. */
+                cursor?: string;
+            };
+            header?: never;
+            path: {
+                /** @description The customer ID */
+                customer: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Paginated set of `LoyaltyEntry` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["LoyaltyEntry"][];
+                        links: {
+                            first: string | null;
+                            last: string | null;
+                            prev: string | null;
+                            next: string | null;
+                        };
+                        meta: {
+                            /** @description Base path for paginator generated URLs. */
+                            path: string | null;
+                            /** @description Number of items shown per page. */
+                            per_page: number;
+                            /** @description The "cursor" that points to the next set of items. */
+                            next_cursor: string | null;
+                            /** @description The "cursor" that points to the previous set of items. */
+                            prev_cursor: string | null;
+                            total: number;
+                        };
+                    };
+                };
+            };
+            /** @description Unlisted parameter (`bad-request`) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            /** @description Missing loyalty.view (`forbidden`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "v1.admin.customers.loyalty.adjustments.store": {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Client-generated unique key (a UUID v4 is ideal), 8–255 printable ASCII characters. Retrying with the same key and body replays the stored 2xx response for 24h with `Idempotent-Replayed: true`; the same key with a different body is 422 `idempotency-key-reused`; while the first request runs, 409 `request-in-progress`. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                /** @description The customer ID */
+                customer: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdjustLoyaltyPointsRequest"];
+            };
+        };
+        responses: {
+            /** @description `CustomerLoyalty` */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerLoyalty"];
+                };
+            };
+            /** @description Idempotency-Key missing or invalid */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            /** @description Missing loyalty.adjust (`forbidden`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            404: components["responses"]["ModelNotFoundException"];
+            /** @description A request with this key is still in progress */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Invalid, above the staff limit, or below zero */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "v1.admin.retargeting.overview": {
+        parameters: {
+            query?: {
+                /** @description First Dhaka date (Y-m-d). */
+                from?: string;
+                /** @description Last Dhaka date (Y-m-d). */
+                to?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        from: string | unknown[] | null;
+                        to: string | unknown[] | null;
+                        kpis: {
+                            sent: number;
+                            /** @constant */
+                            sent_whatsapp: 0;
+                            /** @constant */
+                            sent_sms: 0;
+                            clicked: null;
+                            links_opened: number;
+                            /** @constant */
+                            recovered_orders: 0;
+                            revenue_recovered: string;
+                            cost: string;
+                            cost_per_order: string | null;
+                        };
+                        audiences: {
+                            audience: string;
+                            available: string;
+                            /** @enum {string} */
+                            status: "unavailable" | "live" | "scheduled" | "paused" | "none";
+                            size: number | null;
+                            reachable: number | null;
+                            channels: unknown[];
+                            delay: string;
+                            segment_days: number | null;
+                            cart_max_age_hours: number;
+                            paused_by: unknown;
+                            paused_at: string | null;
+                            performance: {
+                                /** @constant */
+                                sent: 0;
+                                clicked: null;
+                                links_opened: number;
+                                /** @constant */
+                                orders: 0;
+                                revenue: string;
+                            } | null;
+                        }[];
+                        automations: {
+                            cart_recovery: {
+                                enabled: boolean;
+                                sent: number;
+                                links_opened: number;
+                                orders: number;
+                                revenue: string;
+                                cost: string;
+                            };
+                            birthday: {
+                                enabled: boolean;
+                                /** @enum {string} */
+                                channel: "whatsapp" | "sms";
+                                sent: number;
+                                cost: string;
+                            };
+                        };
+                        channels: {
+                            whatsapp: {
+                                enabled: boolean;
+                                approved: number;
+                                pending: number;
+                                rate_confirmed: boolean;
+                            };
+                            sms: {
+                                driver: string;
+                                cost_per_segment: string;
+                                marketing_templates: number;
+                            };
+                            email: {
+                                available: boolean;
+                                customers_with_email_percent: number;
+                            };
+                            meta_audience: {
+                                connected: boolean;
+                            };
+                        };
+                        guardrails: {
+                            quiet_from: unknown;
+                            quiet_to: unknown;
+                            frequency_cap_days: unknown;
+                            attribution_days: unknown;
+                        };
+                        campaign_count: number;
+                        generated_at: string;
+                    };
+                };
+            };
+            /** @description Bad date range (`bad-request`) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+        };
+    };
+    "v1.admin.retargeting.options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        templates: {
+                            key: string;
+                            channel: string;
+                            name_en: string | null;
+                            name_bn: string | null;
+                            is_active: boolean;
+                            whatsapp_status: string | null;
+                            segments_en: number | null;
+                            segments_bn: number | null;
+                        }[];
+                        coupons: {
+                            id: number;
+                            code: string;
+                        }[];
+                        districts: {
+                            id: number;
+                            name: string;
+                            name_bn: string | null;
+                        }[];
+                        audiences: {
+                            audience: string;
+                            available: boolean;
+                            allows_once: boolean;
+                            delay: {
+                                unit: string;
+                                min: number;
+                                max: number;
+                                default: number;
+                            };
+                        }[];
+                        frequency_cap_floor: number;
+                        window: {
+                            from: string;
+                            to: string;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+        };
+    };
+    "v1.admin.retargeting.reach": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RetargetingReachRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        in_audience: number;
+                        reachable: number;
+                        /** @constant */
+                        no_consent: 0;
+                        /** @constant */
+                        opted_out: 0;
+                        /** @constant */
+                        recently_messaged: 0;
+                        /** @constant */
+                        unreachable: 0;
+                        with_email: number;
+                        frequency_cap_days: number;
+                        estimated_cost: string | null;
+                        rate_confirmed: boolean;
+                        first_send_at: string | null;
+                        /** @enum {string|null} */
+                        blocker: "not_approved" | "whatsapp_off" | "template_inactive" | "template_missing" | "channel_unavailable" | null;
+                        link: string;
+                        preview: {
+                            bn: string | null;
+                            en: string | null;
+                            sample_name: {
+                                bn: string;
+                                en: string;
+                            };
+                        };
+                        counted_at: string;
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            /** @description Validation failed (`validation-failed`) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "v1.admin.retargeting.test": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RetargetingTestRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        accepted: boolean;
+                        /** @enum {string} */
+                        channel: "sms" | "whatsapp" | "email";
+                        recipient: string;
+                        error: string | null;
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            /** @description Validation failed, or the channel cannot send (`validation-failed`) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "v1.admin.retargeting.campaigns.index": {
+        parameters: {
+            query?: {
+                /** @description Campaign status. */
+                "filter[status]"?: "draft" | "scheduled" | "live" | "paused" | "completed";
+                /** @description Opaque cursor from `meta.next_cursor`. */
+                cursor?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Paginated set of `RetargetingCampaign` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["RetargetingCampaign"][];
+                        links: {
+                            first: string | null;
+                            last: string | null;
+                            prev: string | null;
+                            next: string | null;
+                        };
+                        meta: {
+                            /** @description Base path for paginator generated URLs. */
+                            path: string | null;
+                            /** @description Number of items shown per page. */
+                            per_page: number;
+                            /** @description The "cursor" that points to the next set of items. */
+                            next_cursor: string | null;
+                            /** @description The "cursor" that points to the previous set of items. */
+                            prev_cursor: string | null;
+                        };
+                    };
+                };
+            };
+            /** @description Unlisted filter (`bad-request`) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+        };
+    };
+    "v1.admin.retargeting.campaigns.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StoreRetargetingCampaignRequest"];
+            };
+        };
+        responses: {
+            /** @description `RetargetingCampaign` */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RetargetingCampaign"];
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            /** @description Validation failed (`validation-failed`) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "v1.admin.retargeting.campaigns.show": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The campaign ID */
+                campaign: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `RetargetingCampaign` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RetargetingCampaign"];
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "v1.admin.retargeting.campaigns.update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The campaign ID */
+                campaign: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StoreRetargetingCampaignRequest"];
+            };
+        };
+        responses: {
+            /** @description `RetargetingCampaign` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RetargetingCampaign"];
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            /** @description Validation failed, or the campaign is scheduled or live (`validation-failed`) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "v1.admin.retargeting.campaigns.destroy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The campaign ID */
+                campaign: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            /** @description Not a draft (`validation-failed`) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "v1.admin.retargeting.campaigns.schedule": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The campaign ID */
+                campaign: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `RetargetingCampaign` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RetargetingCampaign"];
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            /** @description Not schedulable: channel, template, date or nobody reachable (`validation-failed`) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "v1.admin.retargeting.campaigns.pause": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The campaign ID */
+                campaign: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `RetargetingCampaign` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RetargetingCampaign"];
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            /** @description Not scheduled or live (`validation-failed`) */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -41117,6 +44283,464 @@ export interface operations {
                 };
             };
             /** @description Too many messages from this phone or client (`too-many-requests`) */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "v1.storefront.live-chat.config": {
+        parameters: {
+            query: {
+                locale: "bn" | "en";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `LiveChatConfig` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LiveChatConfig"];
+                };
+            };
+            /** @description An unknown query parameter (`bad-request`) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "v1.storefront.live-chat.session.store": {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description The visitor token from a previous start, to resume. */
+                "X-Chat-Session"?: string;
+                /** @description The visitor's browser Origin; checked against Allowed websites. */
+                "X-Visitor-Origin"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StartLiveChatRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": string;
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            /** @description The Origin is not an allowed website (`forbidden`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Live chat is switched off (`conflict`) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            422: components["responses"]["ValidationException"];
+            /** @description Too many new sessions from this client (`too-many-requests`) */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "v1.storefront.live-chat.identity.update": {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The visitor token. */
+                "X-Chat-Session": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["IdentifyLiveChatRequest"];
+            };
+        };
+        responses: {
+            /** @description `LiveChatSession` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LiveChatSession"];
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            /** @description Unknown or expired session (`not-found`) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Live chat is off, or the shop does not ask who visitors are (`conflict`) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description No name and no phone, or the phone is not a Bangladeshi mobile 013–019 (`validation-error`) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "v1.storefront.live-chat.messages.index": {
+        parameters: {
+            query?: {
+                after?: number;
+            };
+            header: {
+                /** @description The visitor token. */
+                "X-Chat-Session": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `LiveChatFeed` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LiveChatFeed"];
+                };
+            };
+            /** @description An unknown query parameter (`bad-request`) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            /** @description Unknown or expired session (`not-found`) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "v1.storefront.live-chat.messages.store": {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The visitor token. */
+                "X-Chat-Session": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SendLiveChatMessageRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": string;
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            /** @description Unknown or expired session (`not-found`) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Live chat is switched off (`conflict`) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            422: components["responses"]["ValidationException"];
+            /** @description Too many messages (`too-many-requests`) */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "v1.storefront.live-chat.presence": {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The visitor token. */
+                "X-Chat-Session": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LiveChatPresenceRequest"];
+            };
+        };
+        responses: {
+            /** @description No content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["AuthenticationException"];
+            /** @description Unknown or expired session (`not-found`) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "v1.storefront.live-chat.typing": {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The visitor token. */
+                "X-Chat-Session": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LiveChatTypingRequest"];
+            };
+        };
+        responses: {
+            /** @description No content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["AuthenticationException"];
+            /** @description Unknown or expired session (`not-found`) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "v1.storefront.live-chat.leave": {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The visitor token. */
+                "X-Chat-Session": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["AuthenticationException"];
+            /** @description Unknown or expired session (`not-found`) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "v1.storefront.live-chat.leave-message.store": {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The visitor token. */
+                "X-Chat-Session": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LeaveLiveChatMessageRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": string;
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            /** @description Unknown or expired session (`not-found`) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Empty message or an invalid phone (`validation-error`) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Too many messages (`too-many-requests`) */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "v1.storefront.live-chat.orders.track": {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The visitor token. */
+                "X-Chat-Session": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OrderTrackRequest"];
+            };
+        };
+        responses: {
+            /** @description `StorefrontOrder` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StorefrontOrder"] | string;
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            /** @description Unknown session, or no order matches that number and phone (`not-found`) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description A field is empty or malformed (`validation-error`) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Too many look-ups (`too-many-requests`) */
             429: {
                 headers: {
                     [name: string]: unknown;

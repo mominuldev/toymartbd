@@ -27,8 +27,11 @@ final class NotificationPreferenceResource extends ApiResource
             'channel' => $this->resource['channel']->value,
             /** @var 'security'|'order_updates'|'marketing' */
             'category' => $this->resource['category']->value,
+            /** @var bool */
             'enabled' => $this->resource['enabled'],
+            /** @var bool */
             'is_default' => $this->resource['is_default'],
+            /** @var bool */
             'can_opt_out' => $this->resource['can_opt_out'],
         ];
     }

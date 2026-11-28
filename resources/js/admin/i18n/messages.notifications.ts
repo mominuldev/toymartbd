@@ -242,6 +242,8 @@ export const notificationsEn = {
     'notif.var.date': 'Date',
     'notif.var.refund_sentence': 'Refund sentence (may be empty)',
     'notif.var.restore_url': 'Cart restore link',
+    'notif.var.campaign_url': 'Campaign link (with tracking tags)',
+    'notif.var.coupon_code': 'Coupon code',
 };
 
 export const notificationsBn: Record<keyof typeof notificationsEn, string> = {
@@ -481,4 +483,6 @@ export const notificationsBn: Record<keyof typeof notificationsEn, string> = {
     'notif.var.date': 'তারিখ',
     'notif.var.refund_sentence': 'রিফান্ডের বাক্য (খালি থাকতে পারে)',
     'notif.var.restore_url': 'কার্ট ফেরানোর লিংক',
+    'notif.var.campaign_url': 'ক্যাম্পেইন লিংক (ট্র্যাকিং ট্যাগসহ)',
+    'notif.var.coupon_code': 'কুপন কোড',
 };

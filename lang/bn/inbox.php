@@ -4,6 +4,16 @@ declare(strict_types=1);
 
 // Unified inbox (P10). NEEDS NATIVE-SPEAKER REVIEW. Digits stay Western (rule 36).
 return [
+    // Auto-reply test console: "why this answer" (admin, Figma B · 45).
+    'knowledge' => [
+        'full' => 'নলেজ বেস পূর্ণ (:max টি লেখা)। আগে একটি মুছুন।',
+    ],
+    'auto_reply' => [
+        'knowledge' => 'নলেজ: :title',
+        'delivery_zone' => 'ডেলিভারি :zone · :charge · :days দিন',
+        'district' => ':name → :zone',
+        'notes' => 'আপনার নিজস্ব নির্দেশনা',
+    ],
     'errors' => [
         'outside_window' => '24 ঘণ্টার কাস্টমার-সার্ভিস উইন্ডো বন্ধ হয়ে গেছে। এখন শুধু অনুমোদিত টেমপ্লেট পাঠানো যাবে।',
         'reply_closed' => 'এই কথোপকথনে আর উত্তর দেওয়া যাবে না: Messenger-এ কাস্টমারের শেষ মেসেজের 24 ঘণ্টার মধ্যে উত্তর দেওয়া যায় (হিউম্যান-এজেন্ট ট্যাগ চালু থাকলে 7 দিন)।',

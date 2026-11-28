@@ -77,7 +77,7 @@ export function Taka({ amount, signClass = 't-admin-currency-num' }: { amount: s
 export function LocationCards({ locations, selected, showValue, onSelect }: { locations: InventoryLocation[]; selected: number; showValue: boolean; onSelect: (id: number) => void }) {
     const { t, locale } = useI18n();
     return (
-        <div role="group" aria-label={t('inventory.locations')} className="scrollbar-none -mx-4 flex snap-x gap-3 overflow-x-auto px-4 md:-mx-5 md:px-5 lg:mx-0 lg:flex-wrap lg:gap-4 lg:overflow-visible lg:px-0">
+        <div role="group" aria-label={t('inventory.locations')} className="scrollbar-none -mx-4 flex snap-x gap-3 overflow-x-auto px-4 py-1 md:-mx-5 md:px-5 lg:mx-0 lg:flex-wrap lg:gap-4 lg:overflow-visible lg:px-0 lg:py-0">
             {locations.map((location) => {
                 const active = location.id === selected;
                 const Icon = location.is_default ? WarehouseIcon : BuildingsIcon;
@@ -87,16 +87,16 @@ export function LocationCards({ locations, selected, showValue, onSelect }: { lo
                         type="button"
                         aria-pressed={active}
                         onClick={() => onSelect(location.id)}
-                        className={`flex min-w-0 shrink-0 basis-80 snap-start items-center gap-3 rounded-md border px-4 py-3 text-start transition-colors duration-150 ease-standard lg:flex-1 ${
-                            active ? 'border-line-brand bg-brand-subtle ring-1 ring-inset ring-line-brand' : 'border-line-default bg-surface hover:bg-subtle'
+                        className={`flex min-w-0 shrink-0 basis-80 snap-start items-center gap-3 self-start rounded-md px-4 py-3 text-start shadow-e1 transition-colors duration-150 ease-standard lg:flex-1 ${
+                            active ? 'border-2 border-line-brand bg-brand-subtle' : 'border border-line-default bg-surface hover:bg-subtle'
                         }`}
                     >
-                        <span aria-hidden className={`grid size-9 shrink-0 place-items-center rounded-sm ${active ? 'bg-surface text-fg-brand' : 'bg-subtle text-fg-secondary'}`}>
-                            {active ? <CheckCircleIcon size={20} weight="fill" /> : <Icon size={20} />}
+                        <span aria-hidden className={`grid size-8 shrink-0 place-items-center rounded-xs-plus ${active ? 'bg-surface text-fg-brand' : 'bg-subtle text-fg-secondary'}`}>
+                            {active ? <CheckCircleIcon size={18} /> : <Icon size={18} />}
                         </span>
                         <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                             <span className="truncate t-admin-body-strong text-fg-primary">{locale === 'bn' ? (location.name_bn ?? location.name) : location.name}</span>
-                            <span className="truncate t-admin-caption text-fg-tertiary">
+                            <span className="truncate t-admin-caption text-fg-secondary">
                                 {(locale === 'bn' ? (location.description_bn ?? location.description) : location.description) ??
                                     (location.is_default ? t('inventory.location.default') : location.code.toUpperCase())}
                             </span>
@@ -104,7 +104,7 @@ export function LocationCards({ locations, selected, showValue, onSelect }: { lo
                         <span className="flex shrink-0 flex-col items-end">
                             <span className="t-admin-num tabular text-fg-primary">{t('inventory.location.units', { count: formatUnits(location.on_hand) })}</span>
                             {showValue && location.value !== undefined && (
-                                <span className="t-admin-caption tabular text-fg-tertiary">
+                                <span className="t-admin-caption tabular text-fg-secondary">
                                     <Taka amount={location.value} signClass="t-admin-currency-caption" />
                                 </span>
                             )}
@@ -224,5 +224,77 @@ export function MovementTypeChip({ type }: { type: MovementType }) {
             <Icon size={14} aria-hidden className={`shrink-0 ${tint}`} />
             {t(movementTypeLabel(type))}
         </span>
+    );
+}
+
+/*
+ * Level bar colour per server state (Figma B · 48 "meter" 688:55630): the state is the server's,
+ * the colour only follows it.
+ */
+const levelTint: Record<'ok' | 'low' | 'out' | 'overstock', string> = {
+    ok: 'bg-status-in-stock',
+    low: 'bg-status-low-stock',
+    out: 'bg-status-out-of-stock',
+    overstock: 'bg-feedback-info',
+};
+
+/**
+ * The Available cell (Figma B · 48 688:55627): the figure in Admin/num-md with "reorder at N"
+ * beside it, and a 120 × 4 level bar under it. The bar's length (available ÷ 2 × reorder point,
+ * capped) is drawn for the eye only (06-admin-feature-checklist, Inventory premium): it decides
+ * nothing, and its colour comes from the server's `state`.
+ */
+export function AvailableLevel({ row }: { row: Pick<StockRow, 'available' | 'reorder_point' | 'state'> }) {
+    const { t } = useI18n();
+    const scale = Math.max(row.reorder_point * 2, 1);
+    const fill = row.available <= 0 ? 0 : Math.min(1, row.available / scale);
+    return (
+        <div className="flex flex-col gap-1.5">
+            <p className="flex items-baseline gap-1.5 whitespace-nowrap">
+                <span className="t-admin-num-md tabular text-fg-primary">{formatUnits(row.available)}</span>
+                <span className="t-admin-caption tabular text-fg-tertiary">{t('inventory.reorderAt', { count: formatUnits(row.reorder_point) })}</span>
+            </p>
+            <span aria-hidden className="relative block h-1 w-30 max-w-full overflow-clip rounded-3xs bg-subtle">
+                <span className={`absolute inset-y-0 start-0 rounded-3xs ${levelTint[row.state ?? 'ok']}`} style={{ width: `${fill * 100}%` }} />
+            </span>
+        </div>
+    );
+}
+
+/**
+ * Other branches (Figma B · 48 BranchChip 687:55310): a code + available chip per branch, the
+ * full branch name as tooltip and for screen readers. The branch the server suggests a transfer
+ * from (`transfer_from`) is highlighted in the brand tint.
+ */
+export function BranchChips({ row, locations }: { row: Pick<StockRow, 'elsewhere' | 'transfer_from'>; locations: InventoryLocation[] }) {
+    const { t, locale } = useI18n();
+    if (row.elsewhere.length === 0) return <span className="t-admin-caption text-fg-tertiary">{t('inventory.noOtherStock')}</span>;
+    return (
+        <ul className="inline-flex flex-nowrap gap-1">
+            {row.elsewhere.map((e) => {
+                const l = locations.find((x) => x.id === e.location_id);
+                const name = l ? (locale === 'bn' ? (l.name_bn ?? l.name) : l.name) : e.code.toUpperCase();
+                const full = t('inventory.branchAvailable', { name, count: formatUnits(e.available) });
+                const suggested = row.transfer_from?.location_id === e.location_id;
+                return (
+                    <li
+                        key={e.location_id}
+                        title={full}
+                        data-suggested={suggested || undefined}
+                        className={`inline-flex items-center gap-1 rounded-2xs border px-1.5 py-px t-admin-caption-strong tabular whitespace-nowrap ${
+                            suggested ? 'border-line-brand bg-brand-subtle text-fg-brand' : 'border-line-default'
+                        }`}
+                    >
+                        <span aria-hidden className={suggested ? '' : 'text-fg-secondary'}>
+                            {e.code.toUpperCase()}
+                        </span>
+                        <span aria-hidden className={suggested ? '' : e.available > 0 ? 'text-fg-primary' : 'text-fg-tertiary'}>
+                            {formatUnits(e.available)}
+                        </span>
+                        <span className="sr-only">{full}</span>
+                    </li>
+                );
+            })}
+        </ul>
     );
 }

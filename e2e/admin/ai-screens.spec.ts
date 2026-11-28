@@ -36,6 +36,23 @@ test('AI settings, Growth advisor and Restock forecast render without a provider
     if (shots) await page.screenshot({ path: `${shots}/ai-restock.png`, fullPage: true });
 });
 
+test('AI auto-reply settings (Figma B · 45) render and save without a provider', async ({ page }) => {
+    await signIn(page);
+    await page.goto('/admin/integrations/ai/auto-reply');
+    await expect(page.getByRole('heading', { level: 1, name: 'AI auto-reply' })).toBeVisible();
+    await expect(page.getByText(/No AI provider is connected/)).toBeVisible();
+    await expect(page.getByText('Test console')).toBeVisible();
+    if (shots) await page.screenshot({ path: `${shots}/ai-auto-reply.png`, fullPage: true });
+
+    await page.getByRole('switch', { name: 'Answer customers automatically' }).click();
+    await page.getByLabel('Tone').selectOption('formal');
+    await page.getByRole('button', { name: 'Save changes' }).click();
+    await expect(page.getByRole('status').filter({ hasText: 'Saved' })).toBeVisible();
+    await page.reload();
+    await expect(page.getByRole('switch', { name: 'Answer customers automatically' })).toHaveAttribute('aria-checked', 'true');
+    await expect(page.getByLabel('Tone')).toHaveValue('formal');
+});
+
 test('Ask AI pushes the page on a wide screen and docks over it on a narrower one', async ({ page }) => {
     await page.setViewportSize({ width: 1920, height: 1000 });
     await signIn(page);

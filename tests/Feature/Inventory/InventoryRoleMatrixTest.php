@@ -29,6 +29,14 @@ it('guards the inventory read endpoints with inventory.view', function (string $
     RoleMatrix::assert($this, Permission::InventoryView, fn () => $this->getJson('/api/v1/admin/inventory/'.$uri));
 })->with(['summary', 'stock', 'low-stock-count', 'movements', 'movements/reconciliation']);
 
+it('guards GET /inventory/stock/export with inventory.view', function (): void {
+    RoleMatrix::assert($this, Permission::InventoryView, fn () => $this->get('/api/v1/admin/inventory/stock/export', ['Accept' => 'application/json']));
+});
+
+it('guards POST /inventory/replenishment/quote with inventory.view', function (): void {
+    RoleMatrix::assert($this, Permission::InventoryView, fn () => $this->postJson('/api/v1/admin/inventory/replenishment/quote', ['variant_ids' => [$this->variant->id]]));
+});
+
 it('guards POST /inventory/adjustments with inventory.adjust', function (): void {
     RoleMatrix::assert($this, Permission::InventoryAdjust, fn () => $this->postJson(
         '/api/v1/admin/inventory/adjustments',
@@ -50,5 +58,7 @@ it('refuses a guest with 401 on every admin inventory endpoint', function (strin
     ['GET', 'low-stock-count'],
     ['GET', 'movements'],
     ['GET', 'movements/reconciliation'],
+    ['GET', 'stock/export'],
+    ['POST', 'replenishment/quote'],
     ['POST', 'adjustments'],
 ]);

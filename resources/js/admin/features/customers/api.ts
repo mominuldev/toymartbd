@@ -1,4 +1,4 @@
-import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { Schema } from '@toymart/api-types';
 import type { SaveCustomerChildRequestInput, StoreCustomerNoteRequestInput, UpdateMessageConsentRequestInput } from '@toymart/api-types/zod';
 import { api } from '@/lib/api';
@@ -60,6 +60,9 @@ export const customerKeys = {
     notes: (id: number) => ['customers', 'notes', id] as const,
     preferences: (id: number) => ['customers', 'preferences', id] as const,
     consents: (id: number) => ['customers', 'consents', id] as const,
+    activity: (id: number, group: ActivityGroup | '') => ['customers', 'activity', id, group] as const,
+    courierRecord: (id: number) => ['customers', 'courier-record', id] as const,
+    conversations: (id: number) => ['customers', 'conversations', id] as const,
 };
 
 export function customersPath(f: CustomerFilters): string {
@@ -111,6 +114,7 @@ export function useAddCustomerNote(id: number) {
         onSuccess: () => {
             void client.invalidateQueries({ queryKey: customerKeys.notes(id) });
             void client.invalidateQueries({ queryKey: customerKeys.detail(id) });
+            void client.invalidateQueries({ queryKey: ['customers', 'activity', id] });
         },
     });
 }
@@ -169,5 +173,53 @@ export function useRemoveChild(customerId: number) {
     return useMutation({
         mutationFn: (id: number) => api<null>(`/customers/${customerId}/children/${id}`, { method: 'DELETE' }),
         onSuccess: () => void client.invalidateQueries({ queryKey: customerKeys.detail(customerId) }),
+    });
+}
+
+/* ── Customer details (Figma B · 55 703:59796) ─────────────────────────────────────────── */
+
+export type ActivityEvent = Schema<'CustomerActivityEvent'>;
+export type ActivityGroup = ActivityEvent['group'];
+export const activityGroups: ActivityGroup[] = ['orders', 'messages', 'returns', 'notes'];
+export type ActivityPage = { data: ActivityEvent[]; meta: { per_page: number; next_cursor: string | null } };
+
+/** One line per order, return, refund, note and (with inbox.view) conversation — newest first, cursor-paginated by the server. */
+export function useCustomerActivity(id: number, group: ActivityGroup | '') {
+    return useInfiniteQuery({
+        queryKey: customerKeys.activity(id, group),
+        queryFn: ({ pageParam }) => {
+            const params = new URLSearchParams();
+            if (group) params.set('filter[type]', group);
+            if (pageParam) params.set('cursor', pageParam);
+            const text = params.toString();
+            return api<ActivityPage>(`/customers/${id}/activity${text ? `?${text}` : ''}`);
+        },
+        initialPageParam: null as string | null,
+        getNextPageParam: (last) => last.meta.next_cursor,
+        enabled: id > 0,
+    });
+}
+
+export type CustomerCourierRecord = Schema<'CourierRecord'>;
+export type CourierProviderRecord = CustomerCourierRecord['providers'][number];
+
+/** What each courier officially reports about the customer's phone (customers.view + risk.view) — beside our score, never added to it (rule 24). */
+export function useCustomerCourierRecord(id: number, enabled: boolean) {
+    return useQuery({
+        queryKey: customerKeys.courierRecord(id),
+        queryFn: () => api<CustomerCourierRecord>(`/customers/${id}/courier-record`),
+        enabled: enabled && id > 0,
+        staleTime: 5 * 60 * 1000,
+    });
+}
+
+export type CustomerConversation = Schema<'InboxConversation'>;
+
+/** The customer's Inbox conversations (inbox.view) — the Inbox list's allowlisted `filter[customer_id]`. */
+export function useCustomerConversations(id: number, enabled: boolean) {
+    return useQuery({
+        queryKey: customerKeys.conversations(id),
+        queryFn: () => api<{ data: CustomerConversation[]; meta: { counts: { all: number } } }>(`/inbox/conversations?filter[customer_id]=${id}`),
+        enabled: enabled && id > 0,
     });
 }

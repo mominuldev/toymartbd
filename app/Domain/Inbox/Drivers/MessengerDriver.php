@@ -6,6 +6,7 @@ namespace App\Domain\Inbox\Drivers;
 
 use App\Domain\Inbox\Contracts\InboxChannelDriver;
 use App\Domain\Inbox\Contracts\ReceivesWebhooks;
+use App\Domain\Inbox\Contracts\ShowsTypingIndicator;
 use App\Domain\Inbox\DTOs\InboundMessage;
 use App\Domain\Inbox\DTOs\OutboundMessage;
 use App\Domain\Inbox\DTOs\SendResult;
@@ -45,8 +46,11 @@ use RuntimeException;
  *    Whether the tag needs Meta app review / a permission could NOT be confirmed.
  *  - The sender's name is not in the webhook (it needs a separate User Profile call, which
  *    is not built); a Messenger thread has no name and no phone until linked.
+ *  - Typing: the same endpoint with `{recipient, sender_action: mark_seen}` then
+ *    `typing_on` (…/messenger-platform/send-messages/sender-actions). Meta shows the indicator
+ *    for about 20 seconds or until the reply arrives.
  */
-final readonly class MessengerDriver implements InboxChannelDriver, ReceivesWebhooks
+final readonly class MessengerDriver implements InboxChannelDriver, ReceivesWebhooks, ShowsTypingIndicator
 {
     public function __construct(private InboxChannelSettings $settings) {}
 
@@ -172,6 +176,27 @@ final readonly class MessengerDriver implements InboxChannelDriver, ReceivesWebh
         $title = $response->json('error.message');
 
         return SendResult::rejected('provider_error:'.$code, is_string($title) ? $title : 'Messenger refused the message.');
+    }
+
+    public function typing(string $recipient, ?string $replyTo): void
+    {
+        $pageId = $this->settings->get(InboxChannel::Messenger, 'page_id');
+        $token = $this->settings->get(InboxChannel::Messenger, 'page_access_token');
+        if ($pageId === null || $token === null) {
+            return;
+        }
+        $url = rtrim((string) config('inbox.graph_base_url'), '/').'/'.config('inbox.graph_version').'/'.rawurlencode($pageId).'/messages';
+
+        foreach (['mark_seen', 'typing_on'] as $action) {
+            try {
+                $response = Http::withToken($token)->acceptJson()->timeout(5)->post($url, ['recipient' => ['id' => $recipient], 'sender_action' => $action]);
+                if (! $response->successful()) {
+                    Log::info('inbox.messenger.typing_refused', ['action' => $action, 'status' => $response->status()]);
+                }
+            } catch (ConnectionException) {
+                Log::info('inbox.messenger.typing_unreachable', ['action' => $action]);
+            }
+        }
     }
 
     private static function ms(mixed $value): Carbon

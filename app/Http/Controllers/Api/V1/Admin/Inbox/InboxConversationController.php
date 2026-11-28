@@ -6,9 +6,12 @@ namespace App\Http\Controllers\Api\V1\Admin\Inbox;
 
 use App\Domain\Customer\Models\Customer;
 use App\Domain\Inbox\Actions\AssignConversation;
+use App\Domain\Inbox\Actions\HandOverConversation;
 use App\Domain\Inbox\Actions\MarkConversationRead;
+use App\Domain\Inbox\Actions\SetConversationAi;
 use App\Domain\Inbox\Actions\SetConversationStatus;
 use App\Domain\Inbox\Enums\ConversationStatus;
+use App\Domain\Inbox\Enums\HandoverReason;
 use App\Domain\Inbox\Enums\InboxChannel;
 use App\Domain\Inbox\Models\Conversation;
 use App\Domain\Inbox\Queries\ConversationList;
@@ -17,6 +20,7 @@ use App\Domain\Reporting\Queries\Customers\CustomerLedgerValues;
 use App\Domain\Risk\Models\CustomerRiskProfile;
 use App\Http\Controllers\Api\V1\ApiController;
 use App\Http\Requests\Admin\Inbox\AssignConversationRequest;
+use App\Http\Requests\Admin\Inbox\SetConversationAiRequest;
 use App\Http\Requests\Admin\Reports\ReportQuery;
 use App\Http\Resources\Admin\Inbox\InboxConversationDetail;
 use App\Http\Resources\Admin\Inbox\InboxConversationDetailResource;
@@ -37,7 +41,7 @@ final class InboxConversationController extends ApiController
 {
     public const int PER_PAGE = 30;
 
-    private const array FILTERS = ['view', 'channel', 'status', 'search'];
+    private const array FILTERS = ['view', 'channel', 'status', 'search', 'customer_id'];
 
     /**
      * `GET /inbox/conversations` — newest activity first, cursor-paginated (`cursor`).
@@ -49,6 +53,7 @@ final class InboxConversationController extends ApiController
     #[QueryParameter('filter[channel]', 'whatsapp|messenger|live_chat|web_form', type: 'string')]
     #[QueryParameter('filter[status]', 'open|resolved (both when absent).', type: 'string')]
     #[QueryParameter('filter[search]', 'A name, 4+ phone digits, or an order number prefix.', type: 'string')]
+    #[QueryParameter('filter[customer_id]', "One customer's conversations (the customer details page's Conversations tab).", type: 'int')]
     #[QueryParameter('cursor', 'The `meta.next_cursor` of the previous page.', type: 'string')]
     #[OpenApiResponse(400, 'Unlisted parameter or filter, or an invalid value (`bad-request`)')]
     #[OpenApiResponse(403, 'Missing inbox.view (`forbidden`)')]
@@ -62,6 +67,7 @@ final class InboxConversationController extends ApiController
             'channel' => $query->filterIn('channel', InboxChannel::values()),
             'status' => $query->filterIn('status', ConversationStatus::values()),
             'search' => $query->search(),
+            'customer_id' => $query->id('customer_id'),
         ];
         /** @var User $user */
         $user = $request->user();
@@ -117,6 +123,39 @@ final class InboxConversationController extends ApiController
     public function reopen(Request $request, Conversation $conversation, SetConversationStatus $action): InboxConversationDetailResource
     {
         return $this->setStatus($request, $conversation, $action, ConversationStatus::Open);
+    }
+
+    /** `POST /inbox/conversations/{conversation}/ai` — `{mode: auto|off}`: the chat's AI switch; inbox.reply. */
+    #[OpenApiResponse(403, 'Missing inbox.reply (`forbidden`)')]
+    public function aiMode(SetConversationAiRequest $request, Conversation $conversation, SetConversationAi $action): InboxConversationDetailResource
+    {
+        /** @var User $user */
+        $user = $request->user();
+
+        return new InboxConversationDetailResource($this->detail($request, $action->mode($conversation, $request->mode(), $user)));
+    }
+
+    /** `POST /inbox/conversations/{conversation}/ai/take-over` — a person takes the chat; the AI stays silent until resolved or handed back. inbox.reply. */
+    #[OpenApiResponse(403, 'Missing inbox.reply (`forbidden`)')]
+    public function takeOver(Request $request, Conversation $conversation, HandOverConversation $action): InboxConversationDetailResource
+    {
+        $this->authorize('reply', $conversation);
+        /** @var User $user */
+        $user = $request->user();
+        $action->handle($conversation, HandoverReason::TakenOver, $user);
+
+        return new InboxConversationDetailResource($this->detail($request, $conversation->refresh()));
+    }
+
+    /** `POST /inbox/conversations/{conversation}/ai/hand-back` — clears a pause or handover; the AI answers an unanswered customer message. inbox.reply. */
+    #[OpenApiResponse(403, 'Missing inbox.reply (`forbidden`)')]
+    public function handBack(Request $request, Conversation $conversation, SetConversationAi $action): InboxConversationDetailResource
+    {
+        $this->authorize('reply', $conversation);
+        /** @var User $user */
+        $user = $request->user();
+
+        return new InboxConversationDetailResource($this->detail($request, $action->handBack($conversation, $user)));
     }
 
     /**

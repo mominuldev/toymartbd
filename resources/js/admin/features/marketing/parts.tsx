@@ -94,6 +94,7 @@ export function MarketingTabs() {
             <TabLink to="/marketing/promotions" label={t('mkt.tab.promotions')} />
             <TabLink to="/marketing/flash-sales" label={t('mkt.tab.flash')} />
             <TabLink to="/marketing/abandoned-carts" label={t('mkt.tab.abandoned')} />
+            <TabLink to="/marketing/retargeting" label={t('rt.crumb')} />
         </TabList>
     );
 }

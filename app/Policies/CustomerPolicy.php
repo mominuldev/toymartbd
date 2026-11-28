@@ -49,6 +49,15 @@ final class CustomerPolicy extends Policy
         return $this->allows($user, Permission::CustomersUpdate) && $this->allows($user, Permission::CustomersViewPii);
     }
 
+    /**
+     * The customer's risk side on the details page — the couriers' record of their phone
+     * (rule 24). customers.view AND risk.view.
+     */
+    public function viewRisk(User $user, Model $customer): bool
+    {
+        return $this->allows($user, Permission::CustomersView) && $this->allows($user, Permission::RiskView);
+    }
+
     public function viewPii(User $user): bool
     {
         return $this->allows($user, Permission::CustomersViewPii);

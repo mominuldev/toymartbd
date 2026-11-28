@@ -10,13 +10,16 @@ use App\Domain\Inventory\Enums\StockMovementType;
 use App\Domain\Inventory\Models\StockLevel;
 use App\Domain\Inventory\Models\StockLocation;
 use App\Domain\Inventory\Models\StockMovement;
+use App\Domain\Inventory\Services\Replenishment;
 use App\Domain\Inventory\Services\StockLedgerReport;
 use App\Domain\Inventory\Services\StockOverview;
 use App\Http\Controllers\Api\V1\ApiController;
 use App\Http\Requests\Admin\Inventory\InventoryFilters;
+use App\Http\Requests\Admin\Inventory\QuoteReplenishmentRequest;
 use App\Http\Resources\Admin\InventoryLowStockCountResource;
 use App\Http\Resources\Admin\InventoryMovementResource;
 use App\Http\Resources\Admin\InventoryReconciliationResource;
+use App\Http\Resources\Admin\InventoryReplenishmentQuoteResource;
 use App\Http\Resources\Admin\InventoryStockRowResource;
 use App\Http\Resources\Admin\InventorySummaryResource;
 use App\Http\Resources\Admin\InventoryVariantPart;
@@ -81,23 +84,7 @@ final class InventoryController extends ApiController
         $filters = InventoryFilters::from($request, ['location_id', 'state', 'search', 'product_id', 'variant_id']);
         $locationId = (int) $filters->locationId();
 
-        $query = $overview->rows($locationId);
-        if (($state = $filters->state()) !== null) {
-            $overview->whereState($query, $state, $locationId);
-        }
-        if (($search = $filters->search()) !== null) {
-            $overview->whereSearch($query, $search);
-        }
-        if (($productId = $filters->id('product_id')) !== null) {
-            $query->where('product_variants.product_id', $productId);
-        }
-        if (($variantId = $filters->id('variant_id')) !== null) {
-            $query->where('product_variants.id', $variantId);
-        }
-
-        $page = $query
-            ->orderBy('product_variants.product_id')
-            ->orderBy('product_variants.id')
+        $page = $overview->listQuery($locationId, $filters->state(), $filters->search(), $filters->id('product_id'), $filters->id('variant_id'))
             ->with(InventoryVariantPart::RELATIONS)
             ->cursorPaginate(self::PER_PAGE)
             ->withQueryString();
@@ -107,6 +94,19 @@ final class InventoryController extends ApiController
         $page->getCollection()->each(static fn (ProductVariant $v) => $v->setAttribute('elsewhere', $elsewhere[$v->id] ?? []));
 
         return InventoryStockRowResource::collection($page);
+    }
+
+    /**
+     * `POST /inventory/replenishment/quote` — the bulk bar's plan for the selected variants:
+     * each one's need and order quantity at the location, and what every other location can
+     * send without going short itself. Read-only; send a source's lines as
+     * `POST /inventory/transfers`, or the order quantities as `POST /purchases`. Needs
+     * inventory.view.
+     */
+    #[OpenApiResponse(403, 'Missing inventory.view (`forbidden`)')]
+    public function replenishment(QuoteReplenishmentRequest $request, Replenishment $replenishment): InventoryReplenishmentQuoteResource
+    {
+        return new InventoryReplenishmentQuoteResource($replenishment->quote($request->locationId(), $request->variantIds()));
     }
 
     /**

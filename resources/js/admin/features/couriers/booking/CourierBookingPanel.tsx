@@ -20,6 +20,7 @@ import {
 } from '../api';
 import { GRAM, Taka, dhaka, grams, kilos, takaText } from '../format';
 import { FAILED_BOOKINGS_PATH, LOCATION_MAPPING_PATH, ShipmentStateChip, TrustChip, UnverifiedBanner } from '../parts';
+import { CourierLogo } from '../logos/CourierLogo';
 
 type Props = { open: boolean; orderIds: number[]; onClose: () => void; onDone?: () => void };
 
@@ -109,7 +110,10 @@ function ProviderRadio({ provider, checked, disabled, onSelect, name }: { provid
         <label className={`flex cursor-pointer items-start gap-3 rounded-sm px-4 py-3.5 ${look} ${disabled ? 'cursor-not-allowed' : ''}`} aria-disabled={disabled || undefined}>
             <input type="radio" name={name} checked={checked} disabled={disabled} onChange={onSelect} className="mt-0.5 size-4.5 shrink-0 accent-brand" />
             <span className="flex min-w-0 flex-1 flex-col gap-1">
-                <span className={`t-admin-body-strong ${disabled ? 'text-fg-tertiary' : 'text-fg-primary'}`}>{provider.name}</span>
+                <span className={`flex items-center gap-2 t-admin-body-strong ${disabled ? 'text-fg-tertiary' : 'text-fg-primary'}`}>
+                    <CourierLogo code={provider.code} className={`size-5 ${disabled ? 'opacity-60' : ''}`} />
+                    {provider.name}
+                </span>
                 <span className="t-admin-caption text-fg-secondary">
                     {t('couriers.rates.summary', {
                         dhaka: takaText(r.base_charge_dhaka),

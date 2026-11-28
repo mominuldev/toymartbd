@@ -36,6 +36,7 @@ import { TemplateEditorPage } from '@/features/notifications/TemplateEditorPage'
 import { MessagingSettingsPage } from '@/features/settings/messaging/MessagingSettingsPage';
 import { MessengerChannelPage } from '@/features/settings/messaging/channels/MessengerChannelPage';
 import { WhatsAppChannelPage } from '@/features/settings/messaging/channels/WhatsAppChannelPage';
+import { LiveChatChannelPage } from '@/features/settings/messaging/channels/LiveChatChannelPage';
 import { InvoicesPage } from '@/features/invoices/InvoicesPage';
 import { InvoicePrintTab } from '@/features/print/InvoicePrintTab';
 import { ReceiptPrintTab } from '@/features/print/ReceiptPrintTab';
@@ -75,10 +76,12 @@ import { InventoryValuationPage } from '@/features/reports/InventoryValuationPag
 import { CourierPerformancePage } from '@/features/reports/couriers/CourierPerformancePage';
 import { SalesAnalyticsPage } from '@/features/analytics/sales/SalesAnalyticsPage';
 import { AiSettingsPage } from '@/features/ai/settings/AiSettingsPage';
+import { AutoReplyPage } from '@/features/ai/autoReply/AutoReplyPage';
 import { GrowthAdvisorPage } from '@/features/ai/advisor/GrowthAdvisorPage';
 import { RestockForecastPage } from '@/features/ai/restock/RestockForecastPage';
 import { ReportSchedulesPage } from '@/features/reports/schedules/ReportSchedulesPage';
 import { CustomerProfilePage, CustomersPage } from '@/features/customers';
+import { CustomerLoyaltyPage, LoyaltyLedgerPage, LoyaltyMembersPage, LoyaltyOverviewPage, LoyaltySettingsPage, LoyaltyStoreCreditPage } from '@/features/loyalty';
 import { CustomerAnalyticsPage } from '@/features/analytics/customers';
 import { ProductAnalyticsPage } from '@/features/analytics/products/ProductAnalyticsPage';
 import { VisitorAnalyticsPage } from '@/features/analytics/visitors/VisitorAnalyticsPage';
@@ -90,7 +93,7 @@ import { PhoneLookupPage, RiskRulesPage, VerificationQueuePage } from '@/feature
 import { SettlementsPage } from '@/features/finance/settlements/SettlementsPage';
 import { SettlementDetailPage } from '@/features/finance/settlements/SettlementDetailPage';
 import { CapitalPage } from '@/features/finance/capital/CapitalPage';
-import { AbandonedCartsPage, CouponFormPage, CouponsPage, PromotionFormPage, PromotionsPage } from '@/features/marketing';
+import { AbandonedCartsPage, CouponFormPage, CouponsPage, NewCampaignPage, PromotionFormPage, PromotionsPage, RetargetingPage } from '@/features/marketing';
 import { PagesPage } from '@/features/content/pages/PagesPage';
 import { PageFormPage } from '@/features/content/pages/PageFormPage';
 import { PageBuilderPage } from '@/features/content/pages/PageBuilderPage';
@@ -196,6 +199,14 @@ export const routes: RouteObject[] = [
                     // P8 Customers list (Figma B · 17 241:40845) and profile (B · 18 241:41374).
                     { path: 'customers', element: <CustomersPage /> },
                     { path: 'customers/:customerId', element: <CustomerProfilePage /> },
+                    // Loyalty (Figma B · 49 overview, B · 50 settings, B · 51 customer; earn only, owner decision 2026-11-28).
+                    // Static segments, so `customers/loyalty` wins over `customers/:customerId`.
+                    { path: 'customers/loyalty', element: <LoyaltyOverviewPage /> },
+                    { path: 'customers/loyalty/members', element: <LoyaltyMembersPage /> },
+                    { path: 'customers/loyalty/ledger', element: <LoyaltyLedgerPage /> },
+                    { path: 'customers/loyalty/store-credit', element: <LoyaltyStoreCreditPage /> },
+                    { path: 'customers/loyalty/settings', element: <LoyaltySettingsPage /> },
+                    { path: 'customers/:customerId/loyalty', element: <CustomerLoyaltyPage /> },
                     // Finance opens on the P&L, its first sub-page (06-admin-feature-checklist §1).
                     { path: 'finance', element: <Navigate to="/finance/pnl" replace /> },
                     { path: 'finance/pnl', element: <ProfitLossPage /> },
@@ -240,6 +251,10 @@ export const routes: RouteObject[] = [
                     { path: 'marketing/flash-sales/new', element: <PromotionFormPage flash key="flash-new" /> },
                     { path: 'marketing/flash-sales/:promotionId', element: <PromotionFormPage flash key="flash-edit" /> },
                     { path: 'marketing/abandoned-carts', element: <AbandonedCartsPage /> },
+                    // Retargeting campaigns (Figma B · 52 694:58856, B · 53 694:59234).
+                    { path: 'marketing/retargeting', element: <RetargetingPage /> },
+                    { path: 'marketing/retargeting/new', element: <NewCampaignPage /> },
+                    { path: 'marketing/retargeting/:campaignId', element: <NewCampaignPage key="edit" /> },
                     // Online store opens on Pages; the media library (Figma 303:53185) is its last submenu item.
                     { path: 'store', element: <Navigate to="/store/pages" replace /> },
                     { path: 'store/media', element: <MediaLibraryPage /> },
@@ -289,6 +304,7 @@ export const routes: RouteObject[] = [
                     // Social channels (Figma 623:50926): connect the Facebook Page (Facebook login) and WhatsApp (guided setup).
                     { path: 'integrations/messenger', element: <MessengerChannelPage /> },
                     { path: 'integrations/whatsapp', element: <WhatsAppChannelPage /> },
+                    { path: 'integrations/live-chat', element: <LiveChatChannelPage /> },
                     { path: 'integrations/payments', element: <PaymentGatewaysPage /> },
                     // P8 invoicing: the list (no frame; Purchase orders B · 16 DataTable pattern) and
                     // Settings → Invoice details (Store settings B · 38 241:50827 "Business" card).
@@ -329,6 +345,8 @@ export const routes: RouteObject[] = [
                     { path: 'integrations/couriers', element: <CourierSettingsPage /> },
                     // AI for growth (Figma 536:82215): providers, routing, cap, sharing.
                     { path: 'integrations/ai', element: <AiSettingsPage /> },
+                    // Inbox AI auto-reply (Figma B · 45): on/off, channels, handover, pause, custom instructions.
+                    { path: 'integrations/ai/auto-reply', element: <AutoReplyPage /> },
                     // Shipments & tracking (Figma B · 08 241:34682) and the courier booking queue (B · 07 241:34046).
                     { path: 'shipments', element: <ShipmentsPage /> },
                     { path: 'shipments/booking', element: <BookingQueuePage /> },

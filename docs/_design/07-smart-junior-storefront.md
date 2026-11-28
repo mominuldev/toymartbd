@@ -1331,3 +1331,94 @@ The owner asked for another version of the home hero. V4 takes its idea from the
 - **No semantic tokens yet.** The sky gradient, glow and translucent whites bind primitives or opacity. That is a rule-26 defect in code, so add tokens such as `bg/hero-sky-*` before building V4.
 - **"নিরাপদ, নন-টক্সিক" is a placeholder claim.** Confirm it with the owner, or swap it for a verified one.
 - **No tablet frame and no motion spec.** A slow orbit or a rocket drift would need a `prefers-reduced-motion` fallback.
+
+## 18. Live chat widget (2026-11-28, owner: "Now design the Live chat screen")
+
+**Designed; API and admin built 2026-11-29** (`docs/api/live-chat.md`) — the widget itself lives in the storefront repository. The admin side — channel settings and the live-chat Inbox thread — is in the Toy Mart file, page 07, section `713:60396` (`06-admin-feature-checklist.md`, "Live chat").
+
+**Where:** page `34:5658` (Vivid · বাংলা), section `Live chat widget (2026-11-28)` `345:45474` at x 12400, y 0, right of every other frame on the page (5964 × 4444 since the responsive row was added 2026-11-29; overlap audit against all top-level nodes: none). Every frame carries the Vivid modes (`SJ · Color` Vivid, `SJ · Type` Vivid). Colours, spacing and radii are bound to `SJ ·` variables; text uses `SJ Vivid/*` for Bangla and `SJ/*` for English; components are the file's own (Chip, Input, Button, Badge, Price, Status Pill, Notice, Product Card photo).
+
+| Frame | Id | Shows |
+|---|---|---|
+| LC · 01 Home · Desktop 1440 · launcher | `345:45489` | Home cropped to a 900 viewport; a 64 bubble (`action/primary`, chat icon) 24 px from the bottom right, with the label "প্রশ্ন আছে? চ্যাট করুন" |
+| LC · 02 Product · Desktop 1440 · panel open | `345:46168` | Product page with the 380 × 760 panel open (`349:46676`) and the bubble turned into a close button. At 900 high the clamp (below) allows 772, so 760 fits with the top 36 px from the viewport edge |
+| LC · 03 Home · Mobile 390 · launcher above tab bar | `345:46830` | 56 bubble, icon only, 16 px above the bottom tab bar |
+| LC · 04 Product · Mobile 390 · launcher above buy bar | `345:47339` | 56 bubble 16 px above the sticky buy bar, with an unread badge (sunshine, navy digit) |
+| LC · 05 Product · Mobile 390 · panel open (full screen) | `345:47603` | Full-screen sheet (`349:46728`): back = minimise, close, 44 × 44 targets, safe-area padding. Since 2026-11-29 it shows a chip-tap question and an **AI reply signed with the team name only** (`353:46712`) |
+| LC · 06 Panel · Welcome · বাংলা | `346:46552` | Navy header (team name, online status, EN switch, minimise, close), the Bangla greeting, four quick-question chips |
+| LC · 07 Panel · Welcome · English (toggle) | `346:46607` | The same after the EN switch; the header now offers বাংলা |
+| LC · 08 Panel · Before the first message | `346:46661` | Name and mobile number (013–019) both labelled ঐচ্ছিক (optional); the greeting says chatting works without them; **Start chat and Skip are two equal-width buttons** (Skip is now Outline, not a ghost link); the composer invites a direct question instead |
+| LC · 09 Panel · Conversation | `346:46723` | Visitor bubble (navy), a **staff** reply signed "রিনা · স্মার্ট জুনিয়র টিম · 2:27 pm" with no AI label, a product card with **only View** (no Add to cart), and "রিনা লিখছে…" |
+| LC · 10 Panel · Order tracking | `347:46612` | Asks for the order number **and** the last 4 phone digits (rule 22), then a result card with the Status Pill and a link to the full tracking page; a mismatch says only "does not match" |
+| LC · 11 Panel · Handover | `347:46684` | "A member of our team will reply here" — the same holding line whether a person or the AI handed over — plus "closing this page keeps the chat" |
+| LC · 12 Panel · Offline — leave a message | `347:46726` | Grey status "অফলাইন · সকাল 9টায় ফিরব", the offline message ("…সকাল 9টা থেকে আবার উত্তর দেব"), and a name (optional) / mobile (optional — "দিলে আমরা কল বা হোয়াটসঅ্যাপে উত্তর দিতে পারি") / message form |
+| LC · 13 Panel · Reconnecting and failed send | `347:46781` | Warning banner with WifiSlash ("your text is kept"), a message "sending…", a failed one with retry |
+| LC · 14 Minimised | `349:46662` | Reply preview card above the bubble, titled "রিনা · স্মার্ট জুনিয়র টিম" (a staff reply), with an unread count; minimise vs close explained |
+| LC · 15 Accessibility | `349:46759` | Annotated focus order 1–7 on a copy of 09, with notes: launcher button and aria-expanded, `role="log"` + `aria-live="polite"`, the typing indicator announced once, Escape = minimise, non-modal dialog on desktop and modal sheet with focus trap on phones, no Enter-to-send during IME composition, reduced motion, `.lang-bn` line height, Western digits |
+| LC · 16 Product · Laptop 1280 × 800 · panel open | `353:46716` | Panel clamped to 672 (`353:46839`, 24 px from the top, 16 above the launcher), launcher 24 from the edges; the message list takes the rest and scrolls |
+| LC · 17 Home · Tablet 768 portrait · launcher | `353:47121` | The tablet home (Mobile header, no tab bar) cropped to 768 × 1024; a 56 icon-only bubble 24 px from the bottom right (`353:47478`) |
+| LC · 18 Home · Tablet 768 portrait · panel open | `353:47481` | Floating 380 × 760 panel (`353:47617`) — not a sheet — above the 56 close button (`353:47540`) |
+| LC · 19 Home · Tablet 1024 landscape · launcher | `353:48868` | 1024 × 768 home: 64 bubble with the label, 24 from the edges. The hero hides its promo column so copy and photo fit |
+| LC · 20 Home · Tablet 1024 landscape · panel open | `354:280` | Panel clamped to 640 (`354:661`); the date line has scrolled out of view, the list is bottom-aligned and shows a scroll thumb (`354:713`, `border/strong`) |
+| LC · 21 Product · Mobile 360 × 800 · sheet open | `354:1513` | The full-screen sheet (`354:1583`) at 360: header name and status wrap to two lines, 44 × 44 targets kept, bubbles reflow |
+| Live chat · new icons | `345:45476` | Components Icon/PaperPlaneRight `345:45479`, Icon/Headset `345:45482`, Icon/WifiSlash `345:45485`, Icon/ArrowClockwise `345:45488` — Phosphor fill paths taken from `@phosphor-icons/react` defs, `icon/default` fill |
+
+**Decisions in the design:**
+- **Sender names (owner, 2026-11-29 — replaces "one name for every reply").** The header always shows the team name. A staff reply is signed with the first name and the team: "রিনা · স্মার্ট জুনিয়র টিম" / "Rina · Smart Junior team". An AI reply is signed with the team name only, and the AI is never given a human first name. Admin switch: B · 56 "Show staff first names" (on by default).
+- **Name and phone are never mandatory (owner, 2026-11-29).** LC · 08 and LC · 12 mark both fields optional and Skip is a full button.
+- **The AI answers live chat (owner, 2026-11-29),** with no AI label for the visitor.
+- **Product cards in chat have only View (owner, 2026-11-29).** No Add to cart.
+- **Office hours: 9:00 am – 12:00 am (midnight), every day, Dhaka time (owner, 2026-11-29).** Offline copy says "back at 9 am", never "tomorrow" (after midnight it is the same day).
+- **No attachment button in stage 1.** It is hidden, not disabled: a greyed paperclip with no explanation reads as broken.
+- **Bubble colour is a theme token** (`action/primary` by default); the admin offers only tokens, never a hex (rule 26).
+- **Breakpoints (2026-11-29; storefront breakpoints `sm 480 · md 768 · lg 1024 · xl 1280`):**
+  - **Below 768 (phones, 360–767):** the open chat is a **full-screen modal sheet** with a focus trap (LC · 05, LC · 21). The launcher is a 56 icon-only bubble, 16 px above the bottom tab bar or the sticky buy bar, never over them (LC · 03, LC · 04).
+  - **768–1023 (tablet portrait):** a **floating 380 px panel**, non-modal, like desktop — at 768 a sheet would stretch a phone layout across a tablet and hide the page for no gain (LC · 17, LC · 18). Launcher: 56 icon-only, 24 px from the bottom and right edges (there is no tab bar at this width).
+  - **1024 and up (tablet landscape, laptop, desktop):** the floating 380 px panel; launcher 64 with the "প্রশ্ন আছে? চ্যাট করুন" label, 24 px from the edges (LC · 01, LC · 02, LC · 16, LC · 19, LC · 20).
+  - **Panel height:** `max-height: min(760px, 100dvh − 2 × 24px − (launcher + 16px))` — 100dvh − 128 with the 64 launcher, 100dvh − 120 with the 56 one. The panel sits 16 px above the launcher; its header and composer stay fixed and only the message list scrolls, opening at the newest message. Results: 1440 × 900 → 760; 1280 × 800 → 672; 1024 × 768 → 640; 768 × 1024 → 760.
+  - The panel is always 380 wide; below 428 px of viewport (380 + 2 × 24) it could not fit, which the sheet rule already covers.
+- **Visitor bubbles navy, shop bubbles white,** both with text over 4.5:1 on the Vivid tokens.
+
+**~~No backend~~ (2026-11-28; the API now exists, `docs/api/live-chat.md` — transport is polling, the order lookup is `POST /storefront/live-chat/orders/track`). The list as it was:** widget transport (polling vs Reverb); anonymous visitor sessions and the "same browser" resume; a public inbound message endpoint with an origin allowlist, rate limit and bot protection; typing and presence; the settings the widget reads (greeting, team name, show staff first names, chips, office hours, offline text, ask-who mode); the sender label per message (staff first name + team, or team only for the AI); the order lookup inside chat (`POST /storefront/orders/track` already takes the order number plus the last 4 digits or the full number, throttled `order-track`; the widget would reuse it, but nothing wires it into a chat yet); product cards from the server; the leave-a-message intake. A storefront change that needs these ships only after the API release (CLAUDE.md rule 25, deploy order).
+
+**Audits (re-run 2026-11-29):** no overlap between any two frames in the section or with any other top-level node on the page; no raw solid fill or stroke outside instances in the changed and new frames (the scroll thumbs are bound to `border/strong`); 126 cloned structural containers that clipped nothing were unclipped. Still clipped, deliberately: image crops (gallery, thumbnails, photos, hero image, section patterns) and page-background containers whose content overflows at the narrower widths (Product main, Buy box, Info, Set size, Hero, Hero card, Trust strip). They crop the page behind the chat; no chat container clips.
+
+**Not done:**
+- The Desktop `Header` component does not fit 1024: its search field squeezes and wraps. LC · 19 and LC · 20 use the Mobile header variant (as the 834 tablet home does) and hide the hero's promo column. Whether the real storefront header switches at 1024 or 1280 is not decided here.
+- "Leave a message" with no phone: the design follows the owner's "the visitor can always skip", so the reply can then only wait in the chat on the same browser. Confirm with the owner.
+- Hide the bubble on checkout is still the design's assumption (rule 25b); the owner did not answer it.
+- No dark mode.
+- No motion spec beyond "reduced motion: no slide, still dots".
+- Contrast was not re-measured; it is estimated from the token values above.
+
+## 19. Menus: category panel redesign + "All categories" 3-level cascade (owner, 2026-11-29)
+
+Figma section *Menus — All categories dropdown + Mega menu (2026-11-29)* on the Vivid · বাংলা page
+(`359:48934`). Built in the storefront (`components/layout/MegaMenu.tsx`, `MegaPanel.tsx`,
+`CategoryCascade.tsx`); the two-pane dropdown in the same section (`361:48942`) is **not** built —
+the owner asked for the cascade.
+
+- **Category panel** (`364:49202`): a floating card 8 below the bar (radius xl, e4, 20% scrim with
+  a light blur) instead of a full-width sheet. Tinted feature column — the category's art
+  (`image_url`, else its glyph), tagline, name and the "All in …" button — then the L2 groups, each
+  heading with a tinted glyph disc, "Shop by age" chips into the listing's existing `?age=` filter,
+  and a trust/"Browse all categories" footer. Counts in the Figma frame are illustrative: the tree
+  API sends none, so code shows none.
+- **All categories cascade** (`365:49404`): the ink pill opens L1 → L2 → L3 cards, each 4 to the
+  right of its parent with its first row aligned to the row that opened it; every card ends with
+  "All in …". Menu aim (`lib/menu-aim.ts`): moving diagonally towards an open card does not switch
+  rows on the way. Keyboard: ↓/↑, → opens a level, ← or Esc steps back, Esc on L1 closes. Without
+  JavaScript the pill stays a plain link to `/categories`.
+- **Motion**: cards rise in (200 ms decelerate), moving along the bar with a panel open only
+  cross-fades, rows and groups stagger by 18 ms, flyouts slide out from their parent; the global
+  reduced-motion rule makes all of it instant.
+- **Hover never underlines** anywhere in the menus (owner): links turn brand and an arrow slides in.
+  e2e asserts `text-decoration-line: none` on hover.
+- **Change and hide** (owner, 2026-11-29): a panel replaced by another stays on top and fades out
+  while the new card is solid at once and its content slides in from the direction of travel; a
+  closed panel or cascade sinks and fades, and the scrim fades out with it (`EXIT_MS` 220 ms, then
+  unmounted; inert meanwhile). A cascade flyout whose parent row changes glides to the new row.
+- **"More" (আরও) is a dropdown, not a panel** (owner: "add dropdown menu in one menu item"): it
+  opens the same cascade with the overflow categories under its pill. Near the bar's right end it
+  opens **leftwards** (`flip`) and ← / → are mirrored to match. Without JavaScript it keeps its
+  panel. Any bar item can be made a dropdown by giving it `dropdown` nodes (`lib/category-tree.ts`).

@@ -16,6 +16,7 @@ import { labelUrl, useOrderShipments, useRecordRider, useRetryShipment, type Shi
 import { CourierBookingPanel } from '../booking/CourierBookingPanel';
 import { Taka, dhaka, elapsed, grams } from '../format';
 import { FAILED_BOOKINGS_PATH, ShipmentStateChip, failureKey, shipmentIcon, sourceKey } from '../parts';
+import { CourierLogo } from '../logos/CourierLogo';
 
 /** Order statuses a courier booking may start from (EloquentShippableOrders::SHIPPABLE). */
 const SHIPPABLE = new Set(['confirmed', 'processing', 'ready_to_ship']);
@@ -155,7 +156,12 @@ function ShipmentBody({ shipment: s, canPrint, canRetry, canRecordRider }: { shi
             )}
 
             <div className="grid grid-cols-2 gap-x-6 gap-y-4 rounded-sm bg-subtle p-4 sm:grid-cols-3">
-                <Fact label={t('couriers.card.provider')}>{s.provider.name}</Fact>
+                <Fact label={t('couriers.card.provider')}>
+                    <span className="inline-flex items-center gap-1.5">
+                        <CourierLogo code={s.provider.code} className="size-4" />
+                        {s.provider.name}
+                    </span>
+                </Fact>
                 <Fact label={t('couriers.card.consignment')}>
                     {s.consignment_id ? (
                         <span className="inline-flex items-center gap-1">

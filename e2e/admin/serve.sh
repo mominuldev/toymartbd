@@ -13,11 +13,14 @@ export SESSION_DRIVER=file CACHE_STORE=file QUEUE_CONNECTION=sync
 export SANCTUM_STATEFUL_DOMAINS=localhost:8124 SESSION_DOMAIN=
 # No storefront in this run: the revalidation job must skip, not call out.
 export STOREFRONT_URL= STOREFRONT_REVALIDATE_SECRET=
+# No Reverb in this run: a local .env with BROADCAST_CONNECTION=reverb would fail every inbox write
+# (seeding included) whenever the Reverb server is not running. Specs poll instead.
+export BROADCAST_CONNECTION=log
 export SCOUT_DRIVER=null SENTRY_LARAVEL_DSN=
 # Demo-seed shape shared with the a11y harness (images off, demo branches on).
 . e2e/demo-seed.env.sh
 # Specs count orders and queue badges exactly: no demo order history in this run.
-export DEMO_SEED_TRANSACTIONS=false
+export DEMO_SEED_TRANSACTIONS="${DEMO_SEED_TRANSACTIONS:-false}"
 # Every spec signs in; the production limit (5/min) would throttle the sixth.
 export AUTH_LOGIN_PER_MINUTE=60
 # …and the per-account limit (10 / 15 min): every spec signs the same owner in.

@@ -96,6 +96,28 @@ final class NotificationTemplate extends Model
         return TemplateCatalog::variables($this->key);
     }
 
+    /** Store-wide values a custom WhatsApp body carries as fixed text, not as positional parameters. */
+    public const array WHATSAPP_FIXED = ['hotline', 'store_url', 'store_name'];
+
+    /**
+     * The positional WhatsApp parameters ({{1}}, {{2}}…) in order: the catalog's for a system
+     * template; for a custom one, its body's variables in order of appearance, less the fixed
+     * store values (as {@see \App\Domain\Notification\Queries\ApprovedWhatsAppTemplates} presents them).
+     *
+     * @return list<string>
+     */
+    public function whatsAppParameters(string $locale): array
+    {
+        if (! $this->isCustom()) {
+            return TemplateCatalog::whatsAppParameters($this->key);
+        }
+
+        return array_values(array_filter(
+            TemplateRenderer::placeholders($this->body($locale)),
+            static fn (string $name): bool => ! in_array($name, self::WHATSAPP_FIXED, true),
+        ));
+    }
+
     /** Staff-made (marketing / manual). Every pre-library row defaulted to `system`. */
     public function isCustom(): bool
     {

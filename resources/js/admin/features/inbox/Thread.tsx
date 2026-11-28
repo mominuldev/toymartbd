@@ -7,8 +7,10 @@ import {
     ClockIcon,
     EnvelopeSimpleIcon,
     EyeSlashIcon,
+    HeadsetIcon,
     InfoIcon,
     PaperPlaneRightIcon,
+    RobotIcon,
     UserPlusIcon,
     UsersThreeIcon,
     WarningCircleIcon,
@@ -21,11 +23,11 @@ import { Button } from '@/components/ui/Button';
 import { IconButton } from '@/components/ui/IconButton';
 import { QueryError } from '@/components/ui/QueryError';
 import { useToast } from '@/components/ui/Toast';
-import { canReplyFreely, isWebForm, useAddNote, useAssign, useAssignees, useMessages, useResolve, useSendReply, type ConversationDetail, type InboxMessage } from './api';
+import { canReplyFreely, isWebForm, useAddNote, useAssign, useAssignees, useHandBack, useMessages, useResolve, useSendReply, useSetAiMode, useTakeOver, type ConversationDetail, type InboxMessage } from './api';
 import { TemplatePanel } from './TemplatePanel';
 import { AiDraftButton, AiDraftCard } from '@/features/ai/inbox/AiDraftCard';
 import { useAiDraft } from '@/features/ai/inbox/api';
-import { ChannelIcon, ContactAvatar, channelLabel, dhakaDayTime, dhakaTime, displayPhone, langProps, useContactName } from './parts';
+import { AiChip, ChannelIcon, ContactAvatar, channelLabel, dhakaDayTime, dhakaTime, displayPhone, langProps, useContactName } from './parts';
 
 type Mode = 'reply' | 'note';
 
@@ -36,8 +38,10 @@ type Mode = 'reply' | 'note';
  * with Reply / Internal note and the WhatsApp 24-hour window notice.
  *
  * The composer carries "Draft with AI" and the Suggested reply card (Figma 539:83211,
- * features/ai/inbox). Still left out: the AI handover banner, AI-assistant bubbles and the
- * composer's quick-reply/attachment icons, which have nothing behind them yet.
+ * features/ai/inbox). The AI auto-reply (Figma B · 46): the header's AI chip and controls (Turn
+ * off / on, Take over, Hand back), AI bubbles marked "sent automatically" for staff only (the
+ * customer sees an ordinary reply), an "AI is typing…" bubble while an AI reply waits out its typing
+ * pause, and the handover banner. Still left out: the composer's quick-reply/attachment icons.
  */
 export function Thread({ detail }: { detail: ConversationDetail }) {
     const { t } = useI18n();
@@ -78,8 +82,10 @@ export function Thread({ detail }: { detail: ConversationDetail }) {
                         {detail.assignee && <span className="min-w-0 truncate">· {mine ? t('inbox.assignedToMe') : t('inbox.assignedTo', { name: detail.assignee.name })}</span>}
                     </p>
                 </div>
+                <AiChip state={detail.ai.state} />
                 {canReply && (
                     <div className="flex shrink-0 items-center gap-1.5">
+                        <AiControls detail={detail} />
                         {!mine && me && (
                             <Button variant="outline" size="sm" disabled={assign.isPending} onClick={() => doAssign(me.id)}>
                                 <UserPlusIcon size={16} aria-hidden />
@@ -126,12 +132,64 @@ export function Thread({ detail }: { detail: ConversationDetail }) {
 
             <Messages conversationId={detail.id} detail={detail} />
 
+            {detail.ai.state === 'handed_over' && detail.ai.handover_reason !== 'taken_over' && (
+                <p role="status" className="mx-4 mb-2 flex items-start gap-2 rounded-sm bg-warning-subtle px-3 py-2 t-admin-caption text-fg-primary lg:mx-5">
+                    <HeadsetIcon size={16} aria-hidden className="mt-px shrink-0 text-feedback-warning" />
+                    <span>
+                        <span className="t-admin-caption-strong">{t('inbox.ai.handoverBanner')}</span>
+                        {' · '}
+                        {t(`inbox.handover.${detail.ai.handover_reason ?? 'other'}` as MessageKey)}
+                    </span>
+                </p>
+            )}
+
             {canReply ? (
                 <Composer detail={detail} />
             ) : (
                 <p className="border-t border-line-default px-5 py-4 t-admin-caption text-fg-secondary">{t('inbox.composer.noPermission')}</p>
             )}
         </section>
+    );
+}
+
+/** Figma B · 46: Turn off / Take over while the AI answers; Hand back when paused or handed over; Turn on when off. */
+function AiControls({ detail }: { detail: ConversationDetail }) {
+    const { t } = useI18n();
+    const { notify } = useToast();
+    const setMode = useSetAiMode(detail.id);
+    const takeOver = useTakeOver(detail.id);
+    const handBack = useHandBack(detail.id);
+    const busy = setMode.isPending || takeOver.isPending || handBack.isPending;
+    const failed = { onError: () => notify(t('inbox.ai.toast.failed'), 'danger') };
+    const state = detail.ai.state;
+
+    if (state === 'unavailable') return null;
+    if (state === 'active') {
+        return (
+            <>
+                <Button variant="outline" size="sm" disabled={busy} onClick={() => takeOver.mutate(undefined, failed)}>
+                    <HeadsetIcon size={16} aria-hidden />
+                    {t('inbox.ai.takeOver')}
+                </Button>
+                <Button variant="ghost" size="sm" disabled={busy} onClick={() => setMode.mutate('off', failed)}>
+                    {t('inbox.ai.turnOff')}
+                </Button>
+            </>
+        );
+    }
+    if (state === 'off') {
+        return (
+            <Button variant="ghost" size="sm" disabled={busy} onClick={() => setMode.mutate('auto', failed)}>
+                <RobotIcon size={16} aria-hidden />
+                {t('inbox.ai.turnOn')}
+            </Button>
+        );
+    }
+    return (
+        <Button variant="outline" size="sm" disabled={busy} onClick={() => handBack.mutate(undefined, failed)}>
+            <RobotIcon size={16} aria-hidden />
+            {t('inbox.ai.handBack')}
+        </Button>
     );
 }
 
@@ -163,6 +221,18 @@ function Messages({ conversationId, detail }: { conversationId: number; detail: 
                     {items.map((m) => (
                         <MessageItem key={m.id} message={m} channel={detail.channel} />
                     ))}
+                    {detail.visitor?.typing && (
+                        <li className="flex flex-col items-start gap-1" data-kind="visitor-typing">
+                            <div className="flex items-center gap-2 rounded-md border border-line-default bg-surface px-4 py-3" role="status" aria-label={t('visitor.typing')}>
+                                <span aria-hidden className="flex items-center gap-1">
+                                    {[0, 150, 300].map((delay) => (
+                                        <span key={delay} className="size-1.5 animate-bounce rounded-full bg-line-strong motion-reduce:animate-none" style={{ animationDelay: `${delay}ms` }} />
+                                    ))}
+                                </span>
+                                <span className="t-admin-caption text-fg-secondary">{t('visitor.typing')}</span>
+                            </div>
+                        </li>
+                    )}
                 </ol>
             )}
         </div>
@@ -184,7 +254,14 @@ export function MessageItem({ message: m, channel }: { message: InboxMessage; ch
         const text =
             m.system_event === 'reopened' && m.actor === 'customer'
                 ? t('inbox.system.reopenedByCustomer')
-                : t(`inbox.system.${m.system_event ?? 'reopened'}` as MessageKey, { by, name: m.assignee_name ?? '' });
+                : m.system_event === 'ai_handed_over' && m.reason === 'taken_over'
+                  ? t('inbox.system.ai_taken_over', { by })
+                  : t(`inbox.system.${m.system_event ?? 'reopened'}` as MessageKey, {
+                        by,
+                        name: m.assignee_name ?? '',
+                        reason: t(`inbox.handover.${m.reason ?? 'other'}` as MessageKey),
+                        time: m.until ? dhakaDayTime(m.until, locale) : '',
+                    });
         return (
             <li className="flex justify-center">
                 <span className="inline-flex max-w-full items-center gap-1.5 rounded-sm border border-line-default bg-canvas px-3 py-1.5 t-admin-caption text-fg-secondary">
@@ -216,10 +293,28 @@ export function MessageItem({ message: m, channel }: { message: InboxMessage; ch
     const inbound = m.direction === 'in';
     const content = m.body ?? t('inbox.msg.unsupported', { type: m.unsupported_type ?? '' });
     const failed = m.delivery_status === 'failed';
+    const ai = m.author === 'ai';
+
+    // An AI reply waiting out its typing pause: the customer sees "typing…", staff see the same.
+    if (ai && m.delivery_status === 'queued') {
+        return (
+            <li className="flex flex-col items-end gap-1" data-kind="ai-typing">
+                <div className="flex items-center gap-2 rounded-md border border-dashed border-line-brand bg-brand-subtle px-4 py-3" role="status" aria-label={t('inbox.ai.typing')}>
+                    <span aria-hidden className="flex items-center gap-1">
+                        {[0, 150, 300].map((delay) => (
+                            <span key={delay} className="size-1.5 animate-bounce rounded-full bg-brand motion-reduce:animate-none" style={{ animationDelay: `${delay}ms` }} />
+                        ))}
+                    </span>
+                    <span className="t-admin-caption-strong text-fg-primary">{t('inbox.ai.typing')}</span>
+                </div>
+                <p className="max-w-[85%] text-right t-admin-caption text-fg-secondary">{t('inbox.ai.typingHint')}</p>
+            </li>
+        );
+    }
 
     return (
         <li className={`flex flex-col gap-1 ${inbound ? 'items-start' : 'items-end'}`} data-kind={inbound ? 'in' : 'out'}>
-            <div className={`max-w-[85%] rounded-md px-4 py-3 ${inbound ? 'border border-line-default bg-surface' : 'bg-brand-subtle'} ${failed ? 'border border-line-danger' : ''}`}>
+            <div className={`max-w-[85%] rounded-md px-4 py-3 ${inbound ? 'border border-line-default bg-surface' : ai ? 'border border-line-brand bg-brand-subtle' : 'bg-brand-subtle'} ${failed ? 'border border-line-danger' : ''}`}>
                 {m.kind === 'template' && <p className="mb-1 t-admin-overline text-fg-secondary">{t('inbox.msg.template', { name: m.template?.name ?? '' })}</p>}
                 <p lang={body.lang} className={`t-admin-body whitespace-pre-wrap break-words text-fg-primary ${m.body ? body.className : 'italic text-fg-secondary'}`}>
                     {content}
@@ -233,7 +328,15 @@ export function MessageItem({ message: m, channel }: { message: InboxMessage; ch
                     </>
                 ) : (
                     <>
-                        <span>{m.sender?.name ?? t('inbox.msg.you')}</span>
+                        {ai ? (
+                            <span className="inline-flex items-center gap-1 text-fg-brand">
+                                <RobotIcon size={13} weight="fill" aria-hidden />
+                                {t('inbox.ai.author')} · {t(m.ai?.holding ? 'inbox.ai.holding' : 'inbox.ai.sentAuto')}
+                                {m.ai?.confidence != null && !m.ai.holding && <span className="tabular text-fg-secondary">· {t('inbox.ai.confidence', { n: m.ai.confidence })}</span>}
+                            </span>
+                        ) : (
+                            <span>{m.sender?.name ?? t('inbox.msg.you')}</span>
+                        )}
                         <span className="tabular">· {time}</span>
                         {m.tag === 'HUMAN_AGENT' && <span>· {t('inbox.msg.humanAgent')}</span>}
                         {m.delivery_status && (
@@ -354,6 +457,12 @@ export function Composer({ detail }: { detail: ConversationDetail }) {
                         <p role="status" className="flex items-start gap-2 rounded-sm bg-warning-subtle px-3 py-2 t-admin-caption text-fg-primary">
                             <ClockIcon size={16} aria-hidden className="mt-px shrink-0 text-feedback-warning" />
                             {t(closedReason(detail))}
+                        </p>
+                    )}
+                    {mode === 'reply' && detail.visitor && !detail.visitor.online && detail.visitor.left_at && (
+                        <p role="status" className="flex items-start gap-2 rounded-sm bg-info-subtle px-3 py-2 t-admin-caption text-fg-primary">
+                            <InfoIcon size={16} aria-hidden className="mt-px shrink-0 text-feedback-info" />
+                            {t('visitor.composerLeft')}
                         </p>
                     )}
                     {mode === 'reply' && state === 'human_agent' && (

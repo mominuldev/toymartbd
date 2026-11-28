@@ -87,6 +87,31 @@ final class StockOverview
             ->selectRaw('COALESCE(stock_levels.avg_cost, 0) as avg_cost');
     }
 
+    /**
+     * The stock list's rows with its filters applied, in the list's order (product, then
+     * variant) — shared by `GET /inventory/stock` and its export so both always agree.
+     *
+     * @return Builder<ProductVariant>
+     */
+    public function listQuery(int $locationId, ?string $state = null, ?string $search = null, ?int $productId = null, ?int $variantId = null): Builder
+    {
+        $query = $this->rows($locationId);
+        if ($state !== null) {
+            $this->whereState($query, $state, $locationId);
+        }
+        if ($search !== null) {
+            $this->whereSearch($query, $search);
+        }
+        if ($productId !== null) {
+            $query->where('product_variants.product_id', $productId);
+        }
+        if ($variantId !== null) {
+            $query->where('product_variants.id', $variantId);
+        }
+
+        return $query->orderBy('product_variants.product_id')->orderBy('product_variants.id');
+    }
+
     /** @param  Builder<ProductVariant>  $query */
     public function whereState(Builder $query, string $state, int $locationId): void
     {
@@ -256,7 +281,9 @@ final class StockOverview
      * row, so "CTG 4 · SYL 0" always names every other branch.
      *
      * @param  list<int>  $variantIds
-     * @return array<int, list<array{location_id: int, code: string, on_hand: int, available: int}>>
+     *                                 Each entry also carries the location's own `reorder_point` (for the transfer
+     *                                 suggestion's spare units); the stock row resource does not publish it.
+     * @return array<int, list<array{location_id: int, code: string, on_hand: int, available: int, reorder_point: int}>>
      */
     public function elsewhere(array $variantIds, int $locationId): array
     {
@@ -273,16 +300,16 @@ final class StockOverview
         DB::table('stock_levels')
             ->whereIn('variant_id', $variantIds)
             ->whereIn('location_id', $others->pluck('id')->all())
-            ->get(['variant_id', 'location_id', 'on_hand', 'reserved'])
+            ->get(['variant_id', 'location_id', 'on_hand', 'reserved', 'reorder_point'])
             ->each(static function (object $row) use (&$levels): void {
-                $levels[(int) $row->variant_id][(int) $row->location_id] = [(int) $row->on_hand, (int) $row->reserved];
+                $levels[(int) $row->variant_id][(int) $row->location_id] = [(int) $row->on_hand, (int) $row->reserved, (int) $row->reorder_point];
             });
 
         $out = [];
         foreach ($variantIds as $variantId) {
             foreach ($others as $location) {
-                [$onHand, $reserved] = $levels[$variantId][$location->id] ?? [0, 0];
-                $out[$variantId][] = ['location_id' => $location->id, 'code' => $location->code, 'on_hand' => $onHand, 'available' => $onHand - $reserved];
+                [$onHand, $reserved, $reorderPoint] = $levels[$variantId][$location->id] ?? [0, 0, 0];
+                $out[$variantId][] = ['location_id' => $location->id, 'code' => $location->code, 'on_hand' => $onHand, 'available' => $onHand - $reserved, 'reorder_point' => $reorderPoint];
             }
         }
 

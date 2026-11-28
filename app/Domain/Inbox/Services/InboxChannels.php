@@ -6,6 +6,7 @@ namespace App\Domain\Inbox\Services;
 
 use App\Domain\Inbox\Contracts\InboxChannelDriver;
 use App\Domain\Inbox\Contracts\ReceivesWebhooks;
+use App\Domain\Inbox\Drivers\LiveChatDriver;
 use App\Domain\Inbox\Drivers\LogChannelDriver;
 use App\Domain\Inbox\Drivers\MessengerDriver;
 use App\Domain\Inbox\Drivers\NoReplyChannelDriver;
@@ -26,6 +27,10 @@ final readonly class InboxChannels
     {
         if (! $channel->canSend()) {
             return new NoReplyChannelDriver($channel);
+        }
+        // Our own storefront widget: no provider, no credentials, nothing to configure.
+        if ($channel === InboxChannel::LiveChat) {
+            return new LiveChatDriver;
         }
 
         return match ([$channel, $this->settings->driver($channel)]) {

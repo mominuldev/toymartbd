@@ -3,7 +3,7 @@
  */
 import { mockApi, viewer } from '@/test/renderApp';
 import type { Me } from '@/features/auth/api';
-import type { Adjustment, InventoryAlert, InventorySummary, Movement, Reconciliation, StockRow, Transfer } from './api';
+import type { Adjustment, InventoryAlert, InventorySummary, Movement, ReplenishmentQuote, Reconciliation, StockRow, Transfer } from './api';
 
 export const inventoryStaff: Me = {
     ...viewer,
@@ -36,6 +36,8 @@ export const puzzle: StockRow = {
     unit_cost: '310.0000',
     value: '2480.00',
     elsewhere: [],
+    need: 18,
+    order_quantity: 18,
     transfer_from: null,
 };
 
@@ -52,6 +54,8 @@ export const blaster: StockRow = {
     reorder_point: 6,
     reorder_quantity: 6,
     state: null,
+    need: 0,
+    order_quantity: 6,
     unit_cost: '1060.0000',
     value: '26500.00',
 };
@@ -96,7 +100,7 @@ export const branchRows: StockRow[] = [
             { location_id: 2, code: 'ctg', on_hand: 4, available: 4 },
             { location_id: 3, code: 'syl', on_hand: 0, available: 0 },
         ],
-        transfer_from: { location_id: 2, code: 'ctg', available: 4 },
+        transfer_from: { location_id: 2, code: 'ctg', available: 4, quantity: 4 },
     },
     {
         ...blaster,
@@ -106,6 +110,70 @@ export const branchRows: StockRow[] = [
         ],
     },
 ];
+
+/** Out of stock here and nowhere spare (Figma B · 48 "Kids Tricycle"): Create PO, never Transfer. */
+export const tricycle: StockRow = {
+    ...puzzle,
+    variant_id: 14,
+    product_id: 3,
+    product_name: 'Kids Tricycle with Push Handle',
+    product_name_bn: 'পুশ হ্যান্ডেলসহ বাচ্চাদের ট্রাইসাইকেল',
+    sku: 'TMB-TRC-PH',
+    on_hand: 1,
+    reserved: 1,
+    available: 0,
+    reorder_point: 4,
+    reorder_quantity: 6,
+    state: 'out',
+    need: 10,
+    order_quantity: 10,
+    unit_cost: '3250.0000',
+    value: '3250.00',
+    elsewhere: [
+        { location_id: 2, code: 'ctg', on_hand: 0, available: 0 },
+        { location_id: 3, code: 'syl', on_hand: 0, available: 0 },
+    ],
+    transfer_from: null,
+};
+
+/** The server's plan for the puzzle (11) and the tricycle (14) at Dhaka: Chattogram can send the puzzle only. */
+export const quote: ReplenishmentQuote = {
+    location_id: 1,
+    lines: [
+        { variant_id: 11, sku: 'TMB-WAP-BN', on_hand: 8, reserved: 2, available: 6, reorder_point: 12, reorder_quantity: 12, state: 'low', need: 18, order_quantity: 18 },
+        { variant_id: 14, sku: 'TMB-TRC-PH', on_hand: 1, reserved: 1, available: 0, reorder_point: 4, reorder_quantity: 6, state: 'out', need: 10, order_quantity: 10 },
+    ],
+    short: 2,
+    sources: [
+        {
+            location_id: 2,
+            code: 'ctg',
+            name: 'Chattogram · Agrabad',
+            name_bn: 'চট্টগ্রাম · আগ্রাবাদ',
+            lines: [
+                { variant_id: 11, available: 4, spare: 4, quantity: 4 },
+                { variant_id: 14, available: 0, spare: 0, quantity: 0 },
+            ],
+            units: 4,
+            covers: 0,
+            covers_all: false,
+        },
+        {
+            location_id: 3,
+            code: 'syl',
+            name: 'Sylhet pickup point',
+            name_bn: 'সিলেট পিকআপ পয়েন্ট',
+            lines: [
+                { variant_id: 11, available: 0, spare: 0, quantity: 0 },
+                { variant_id: 14, available: 0, spare: 0, quantity: 0 },
+            ],
+            units: 0,
+            covers: 0,
+            covers_all: false,
+        },
+    ],
+    suggested_source_id: null,
+};
 
 export const movement: Movement = {
     id: 501,
@@ -255,6 +323,7 @@ export function inventoryApi(me: Me, handler?: (url: string, init?: RequestInit)
         if (url.includes('/inventory/adjustments/') && url.endsWith('/reject')) return { status: 200, body: { ...pendingAdjustment, status: 'rejected' } };
         if (url.includes('/inventory/adjustments')) return { status: 200, body: { ...page([pendingAdjustment]), meta: { next_cursor: null, counts: { pending: 1 } } } };
         if (url.endsWith('/inventory/transfers') && init?.method === 'POST') return { status: 201, body: transferDone };
+        if (url.endsWith('/inventory/replenishment/quote') && init?.method === 'POST') return { status: 200, body: quote };
         if (url.includes('/acknowledge')) return { status: 200, body: { ...driftAlert, status: 'acknowledged' } };
         if (url.includes('/inventory/alerts'))
             return { status: 200, body: { ...page([driftAlert]), meta: { next_cursor: null, counts: { ledger_drift: 1, reserved_drift: 0, out_of_stock: 0, low_stock: 0 } } } };

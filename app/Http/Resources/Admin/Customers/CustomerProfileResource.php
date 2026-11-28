@@ -124,12 +124,13 @@ final class CustomerProfileResource extends ApiResource
                 'landmark' => $pii ? $a->landmark : null,
                 'postcode' => $pii ? $a->postcode : null,
             ])->all(),
-            /** @var list<array{id: int, number: string, status: string, payment_status: string, grand_total: string, placed_at: string|null, delivered_at: string|null, items_count: int, items: list<array{name: string, name_bn: string|null, variant: string|null, quantity: int}>}> */
+            /** @var list<array{id: int, number: string, status: string, payment_status: string, payment_method: string|null, grand_total: string, placed_at: string|null, delivered_at: string|null, items_count: int, items: list<array{name: string, name_bn: string|null, variant: string|null, quantity: int}>}> */
             'orders' => $p->orders->map(static fn (Order $o): array => [
                 'id' => $o->id,
                 'number' => $o->number,
                 'status' => $o->status->value,
                 'payment_status' => $o->payment_status->value,
+                'payment_method' => $o->payment_method,
                 'grand_total' => $o->grand_total->toDecimal(),
                 'placed_at' => ($o->placed_at ?? $o->created_at)?->toIso8601String(),
                 'delivered_at' => $o->delivered_at?->toIso8601String(),

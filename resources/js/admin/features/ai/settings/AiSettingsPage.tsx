@@ -14,6 +14,7 @@ import {
     type IconProps,
 } from '@phosphor-icons/react';
 import { saveAiKeyRequestSchema, updateAiSettingsRequestSchema } from '@toymart/api-types/zod';
+import { Link } from 'react-router';
 import { ApiError } from '@/lib/api';
 import { timeAgo } from '@/lib/format';
 import { ProviderLogo } from '@/features/ai/logos/ProviderLogo';
@@ -31,6 +32,7 @@ import { StatusChip } from '@/components/ui/StatusChip';
 import { useToast } from '@/components/ui/Toast';
 import { Note, UnsavedChangesGuard, problemErrors, useSavedFlash } from '@/features/storeSettings/parts';
 import { aiProblem, modelLabel } from '../AiNotice';
+import { AiTabs } from '../AiTabs';
 import {
     useAiSettings,
     useCheckAiProvider,
@@ -223,10 +225,15 @@ function AiSettingsForm({ data, header }: { data: AiSettings; header: (actions?:
             {editable && <UnsavedChangesGuard when={dirty} />}
             {!editable && <Note>{t('aiSettings.readOnly')}</Note>}
 
+            <AiTabs />
+
             <section aria-labelledby="ai-providers" className="flex flex-col gap-3">
-                <h2 id="ai-providers" className="sr-only">
-                    {t('aiSettings.providers')}
-                </h2>
+                <div className="flex flex-col gap-1">
+                    <h2 id="ai-providers" className="t-admin-section text-fg-primary">
+                        {t('aiSettings.providers.title')}
+                    </h2>
+                    <p className="t-admin-caption text-fg-secondary">{t('aiSettings.providers.subtitle')}</p>
+                </div>
                 <ul className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
                     {data.providers.map((p) => (
                         <ProviderCard key={p.provider} provider={p} canManage={data.can.manage_keys} />
@@ -250,6 +257,12 @@ function AiSettingsForm({ data, header }: { data: AiSettings; header: (actions?:
                                 </h2>
                             </div>
                             <p className="t-admin-body text-fg-secondary">{t('aiSettings.suggest.body')}</p>
+                            <p className="t-admin-body text-fg-secondary">
+                                {t('autoReply.suggestException')}{' '}
+                                <Link to="/integrations/ai/auto-reply" className="t-admin-body-strong text-fg-brand underline-offset-2 hover:underline">
+                                    {t('autoReply.link')}
+                                </Link>
+                            </p>
                         </section>
                     </div>
                 </fieldset>
@@ -537,7 +550,7 @@ function RoutingCard({
 }
 
 /** Figma toggle: 36×20 track, bg/brand on, border/strong off; disabled follows the fieldset or `disabled`. */
-function Switch({ checked, label, onChange, disabled = false }: { checked: boolean; label: string; onChange?: (value: boolean) => void; disabled?: boolean }) {
+export function Switch({ checked, label, onChange, disabled = false }: { checked: boolean; label: string; onChange?: (value: boolean) => void; disabled?: boolean }) {
     return (
         <button
             type="button"

@@ -30,6 +30,15 @@ final class StockPolicy extends Policy
         return $this->allows($user, Permission::InventoryView);
     }
 
+    /**
+     * The stock list as CSV / XLSX (`GET /inventory/stock/export`): the same rows the list
+     * shows, so the same inventory.view. Cost columns still need catalog.view_cost.
+     */
+    public function export(User $user): bool
+    {
+        return $this->allows($user, Permission::InventoryView);
+    }
+
     public function adjust(User $user): bool
     {
         return $this->allows($user, Permission::InventoryAdjust);

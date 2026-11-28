@@ -122,16 +122,23 @@ describe("stock transfer", () => {
         await screen.findByRole("table");
 
         expect(
-            await screen.findByText("1 adjustments waiting for approval"),
+            await screen.findByText(
+                "1 stock adjustments are waiting for your approval — stock does not change until they are approved.",
+            ),
         ).toBeTruthy();
         expect(
             await screen.findByText("1 stock ledger drift alerts open"),
         ).toBeTruthy();
         expect(
             screen
-                .getAllByRole("link", { name: "Review" })
-                .map((a) => a.getAttribute("href")),
-        ).toEqual(["/inventory/adjustments", "/inventory/alerts"]);
+                .getByRole("link", { name: "Review adjustments" })
+                .getAttribute("href"),
+        ).toBe("/inventory/adjustments");
+        expect(
+            screen
+                .getByRole("link", { name: "Review alerts" })
+                .getAttribute("href"),
+        ).toBe("/inventory/alerts");
     });
 });
 

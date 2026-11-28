@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
+use App\Domain\Ai\Inbox\AutoReply\ScheduleAutoReply;
 use App\Domain\Catalog\Contracts\AvailableStockQuery;
 use App\Domain\Catalog\Events\BrandChanged;
 use App\Domain\Catalog\Events\CategoryChanged;
@@ -18,6 +19,7 @@ use App\Domain\Content\Listeners\RevalidateStockPages;
 use App\Domain\Customer\Contracts\CustomerOrderHistory;
 use App\Domain\Customer\Listeners\RefreshAggregatesOnOrderChange;
 use App\Domain\Fulfilment\Contracts\FreeShippingPromotion;
+use App\Domain\Inbox\Events\CustomerMessageReceived;
 use App\Domain\Inventory\Events\StockLevelChanged;
 use App\Domain\Inventory\Listeners\ForgetLowStockCount;
 use App\Domain\Inventory\Services\StockAvailability;
@@ -60,6 +62,8 @@ class AppServiceProvider extends ServiceProvider
         $this->app->bind(\App\Domain\Marketing\Contracts\PersonalCouponIssuer::class, \App\Domain\Marketing\Actions\IssuePersonalCoupon::class);
         // The Inbox restarts a closed WhatsApp conversation with an approved template it reads through this seam (P10).
         $this->app->bind(\App\Domain\Notification\Contracts\WhatsAppTemplateLibrary::class, \App\Domain\Notification\Queries\ApprovedWhatsAppTemplates::class);
+        // Retargeting audiences use Reporting's segment SQL (one definition with the Customers list).
+        $this->app->bind(\App\Domain\Notification\Contracts\CustomerSegmentScope::class, \App\Domain\Reporting\Queries\Customers\CustomerSegmentScopeQuery::class);
         // The nightly stock reconciliation checks reserved against open orders (§7 invariant 5).
         $this->app->bind(\App\Domain\Inventory\Contracts\OpenOrderReservations::class, \App\Domain\Ordering\Queries\EloquentOpenOrderReservations::class);
 
@@ -99,6 +103,7 @@ class AppServiceProvider extends ServiceProvider
 
         // Domain event → listener wiring. Listeners outside app/Listeners are not
         // auto-discovered, so each is registered here.
+        Event::listen(CustomerMessageReceived::class, ScheduleAutoReply::class);
         Event::listen(BrandChanged::class, RevalidateBrandPages::class);
         Event::listen(CategoryChanged::class, RevalidateCategoryPages::class);
         Event::listen(ProductChanged::class, RevalidateProductPages::class);
@@ -123,6 +128,8 @@ class AppServiceProvider extends ServiceProvider
         Event::listen(\App\Domain\Marketing\Events\PromotionChanged::class, \App\Domain\Content\Listeners\RevalidatePromotionPages::class);
         Event::listen(\App\Domain\Catalog\Events\ProductCopurchasesRebuilt::class, \App\Domain\Content\Listeners\RevalidateCopurchasePages::class);
         Event::listen(OrderPlaced::class, \App\Domain\Notification\Listeners\MarkCartRecoveredOnOrderPlaced::class);
+        // Retargeting (B · 52): an order within the attribution window credits the campaign message.
+        Event::listen(OrderPlaced::class, \App\Domain\Notification\Listeners\MarkRetargetingRecoveredOnOrderPlaced::class);
         // P10 recommendations (rule 25d): each order line placed from a recommendation is a `purchased` funnel event.
         Event::listen(OrderPlaced::class, \App\Domain\Catalog\Listeners\RecordRecommendationPurchasesOnOrderPlaced::class);
         // A payment flagged for review (rule 19) holds its order for a human (P4-PAY-03).

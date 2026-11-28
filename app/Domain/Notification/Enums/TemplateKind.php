@@ -17,8 +17,10 @@ namespace App\Domain\Notification\Enums;
  *   their own order or account. Opt-out category `order_updates`: on by default, the
  *   customer may turn a channel off.
  *
- * Nothing sends a custom template yet — a later batch adds the sending; when it does, it
- * must check NotificationPreferences::allows() with {@see self::optOutCategory()}.
+ * Retargeting campaigns (B · 52 / B · 53) send `marketing` templates, only to customers with an
+ * explicit marketing opt-in on the channel ({@see \App\Domain\Notification\Retargeting\RetargetingEligibility}).
+ * Nothing sends a `manual` template yet; when something does, it must check
+ * NotificationPreferences::allows() with {@see self::optOutCategory()}.
  */
 enum TemplateKind: string
 {

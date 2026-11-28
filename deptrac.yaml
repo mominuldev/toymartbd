@@ -170,11 +170,18 @@ deptrac:
       collectors:
         - type: classNameRegex
           value: '#^App\\Domain\\Ai\\#'
+    # Loyalty (Figma B · 49–51; owner decision 2026-11-28: earn only). Listens to Ordering's
+    # events (OrderDelivered, RefundApproved, OrderReturned) and reads the order it earns on; writes
+    # only loyalty_* and its own settings key. Nothing depends on it except Http and Providers.
+    - name: Loyalty
+      collectors:
+        - type: classNameRegex
+          value: '#^App\\Domain\\Loyalty\\(?!Events\\)#'
   ruleset:
-    Http: [Support, Models, DomainEvents, Catalog, Inventory, Cart, Ordering, Payment, Fulfilment, Risk, Finance, Customer, Marketing, Content, Seo, Tracking, Search, Notification, NotificationContracts, Purchasing, SeoContracts, Reporting, Invoicing, MarketingContracts, Monitoring, Staff, Pos, Inbox, Ai]
+    Http: [Support, Models, DomainEvents, Catalog, Inventory, Cart, Ordering, Payment, Fulfilment, Risk, Finance, Customer, Marketing, Content, Seo, Tracking, Search, Notification, NotificationContracts, Purchasing, SeoContracts, Reporting, Invoicing, MarketingContracts, Monitoring, Staff, Pos, Inbox, Ai, Loyalty]
     Support: ~
     Models: [Support]
-    Providers: [Http, Support, Models, DomainEvents, Catalog, Inventory, Cart, Ordering, Payment, Fulfilment, Risk, Finance, Customer, Marketing, Content, Seo, Tracking, Search, Notification, NotificationContracts, Purchasing, SeoContracts, Reporting, Invoicing, MarketingContracts, Monitoring, Staff, Pos, Inbox, Ai]
+    Providers: [Http, Support, Models, DomainEvents, Catalog, Inventory, Cart, Ordering, Payment, Fulfilment, Risk, Finance, Customer, Marketing, Content, Seo, Tracking, Search, Notification, NotificationContracts, Purchasing, SeoContracts, Reporting, Invoicing, MarketingContracts, Monitoring, Staff, Pos, Inbox, Ai, Loyalty]
     DomainEvents: [Support, Models, Catalog, Customer]
     Catalog: [Support, Models, DomainEvents, Customer]
     Inventory: [Support, Models, DomainEvents, Catalog, Customer]
@@ -213,8 +220,10 @@ deptrac:
     # except through NotificationContracts. It writes only its own tables. P7: it also reads
     # carts for abandoned-cart recovery (cart_recoveries is Notification's table).
     Notification: [Support, Models, DomainEvents, Catalog, Customer, Ordering, Cart, NotificationContracts, MarketingContracts]
-    # Reporting reads the read models of the domains it reports on (P8 batch 1 brief).
-    Reporting: [Support, Models, DomainEvents, Catalog, Customer, Ordering, Finance, Inventory, Fulfilment]
+    # Reporting reads the read models of the domains it reports on (P8 batch 1 brief). It implements
+    # NotificationContracts\CustomerSegmentScope, so a retargeting audience uses the same segment SQL.
+    # Reporting reads Inbox conversations (summaries) for the customer details activity feed (B · 55).
+    Reporting: [Support, Models, DomainEvents, Catalog, Customer, Ordering, Finance, Inventory, Fulfilment, Inbox, NotificationContracts]
     # Credit notes (P8 batch 2) read the paid refund (Payment\Models\Refund) they credit.
     # Invoicing owns the store identity, so it also provides the homepage's SEO subject (HomeSeoSubjects).
     Invoicing: [Support, Models, DomainEvents, Catalog, Customer, Ordering, Purchasing, Payment, SeoContracts]
@@ -226,3 +235,4 @@ deptrac:
     Inbox: [Support, Models, DomainEvents, Catalog, Customer, Ordering, NotificationContracts]
     Pos: [Support, Models, DomainEvents, Catalog, Customer, Cart, Inventory, Ordering, Payment, Marketing, Finance]
     Ai: [Support, Models, DomainEvents, Catalog, Customer, Inventory, Ordering, Fulfilment, Purchasing, Reporting, Inbox, Risk, Marketing, Finance]
+    Loyalty: [Support, Models, DomainEvents, Catalog, Customer, Ordering]

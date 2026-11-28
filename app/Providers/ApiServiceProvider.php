@@ -134,6 +134,36 @@ class ApiServiceProvider extends ServiceProvider
     /** …and per shopper IP per hour (the Next.js server forwards it; see `otp-ip`). */
     public const int CONTACT_MESSAGE_PER_IP_PER_HOUR = 10;
 
+    /**
+     * Live chat (docs/api/live-chat.md). Per visitor session (the `X-Chat-Session` token, md5'd by
+     * the throttle middleware like every key) and per shopper IP — generous per IP for carrier-grade
+     * NAT. Sessions started per IP per hour: a new session is a new token, so this caps token minting.
+     */
+    public const int LIVE_CHAT_START_PER_IP_PER_HOUR = 60;
+
+    /** Visitor messages per session per minute, and per IP per minute. */
+    public const int LIVE_CHAT_SEND_PER_SESSION_PER_MINUTE = 10;
+
+    public const int LIVE_CHAT_SEND_PER_IP_PER_MINUTE = 60;
+
+    /** Polls, heartbeats and typing pings per session per minute (a 3-second poll is 20), and per IP. */
+    public const int LIVE_CHAT_POLL_PER_SESSION_PER_MINUTE = 90;
+
+    public const int LIVE_CHAT_POLL_PER_IP_PER_MINUTE = 900;
+
+    /** Name/phone changes per session per hour, and per IP. */
+    public const int LIVE_CHAT_IDENTIFY_PER_SESSION_PER_HOUR = 10;
+
+    public const int LIVE_CHAT_IDENTIFY_PER_IP_PER_HOUR = 60;
+
+    /** Offline "leave a message" per session per hour, and per IP (like the Contact page form). */
+    public const int LIVE_CHAT_LEAVE_MESSAGE_PER_SESSION_PER_HOUR = 5;
+
+    public const int LIVE_CHAT_LEAVE_MESSAGE_PER_IP_PER_HOUR = 20;
+
+    /** Order look-ups from the chat per session per 10 minutes (on top of `order-track`). */
+    public const int LIVE_CHAT_TRACK_PER_SESSION_PER_TEN_MINUTES = 5;
+
     public function boot(): void
     {
         // Attached to the whole storefront group. Behind the Next.js server, $request->ip() is
@@ -239,6 +269,27 @@ class ApiServiceProvider extends ServiceProvider
             Limit::perHour(self::CONTACT_MESSAGE_PER_PHONE_PER_HOUR)->by('contact-phone:'.(($phone = self::phoneKey($request)) !== '' ? $phone : 'ip:'.$request->ip())),
             Limit::perHour(self::CONTACT_MESSAGE_PER_IP_PER_HOUR)->by('contact-ip:'.$request->ip()),
         ]);
+
+        // Live chat (docs/api/live-chat.md): per visitor session and per shopper IP.
+        $chat = static fn (Request $request): string => 'chat:'.(is_string($t = $request->header('X-Chat-Session')) && $t !== '' ? substr($t, 0, 128) : 'ip:'.$request->ip());
+        RateLimiter::for('live-chat-start', fn (Request $request): Limit => Limit::perHour(self::LIVE_CHAT_START_PER_IP_PER_HOUR)->by('chat-start-ip:'.$request->ip()));
+        RateLimiter::for('live-chat-send', fn (Request $request): array => [
+            Limit::perMinute(self::LIVE_CHAT_SEND_PER_SESSION_PER_MINUTE)->by('send-'.$chat($request)),
+            Limit::perMinute(self::LIVE_CHAT_SEND_PER_IP_PER_MINUTE)->by('chat-send-ip:'.$request->ip()),
+        ]);
+        RateLimiter::for('live-chat-poll', fn (Request $request): array => [
+            Limit::perMinute(self::LIVE_CHAT_POLL_PER_SESSION_PER_MINUTE)->by('poll-'.$chat($request)),
+            Limit::perMinute(self::LIVE_CHAT_POLL_PER_IP_PER_MINUTE)->by('chat-poll-ip:'.$request->ip()),
+        ]);
+        RateLimiter::for('live-chat-identify', fn (Request $request): array => [
+            Limit::perHour(self::LIVE_CHAT_IDENTIFY_PER_SESSION_PER_HOUR)->by('identify-'.$chat($request)),
+            Limit::perHour(self::LIVE_CHAT_IDENTIFY_PER_IP_PER_HOUR)->by('chat-identify-ip:'.$request->ip()),
+        ]);
+        RateLimiter::for('live-chat-leave-message', fn (Request $request): array => [
+            Limit::perHour(self::LIVE_CHAT_LEAVE_MESSAGE_PER_SESSION_PER_HOUR)->by('leave-'.$chat($request)),
+            Limit::perHour(self::LIVE_CHAT_LEAVE_MESSAGE_PER_IP_PER_HOUR)->by('chat-leave-ip:'.$request->ip()),
+        ]);
+        RateLimiter::for('live-chat-track', fn (Request $request): Limit => Limit::perMinutes(10, self::LIVE_CHAT_TRACK_PER_SESSION_PER_TEN_MINUTES)->by('track-'.$chat($request)));
 
         // Recommendation funnel events: per storefront session (the body's `session_id`) and per
         // shopper IP. A batch without a usable session id fails validation; it counts against its IP.

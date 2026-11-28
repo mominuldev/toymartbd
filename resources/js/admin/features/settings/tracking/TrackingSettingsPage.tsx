@@ -226,6 +226,7 @@ function TrackingForm({ settings, canDiagnose }: { settings: TrackingSettings; c
                 <fieldset disabled={save.isPending} className="flex min-w-0 flex-col gap-6">
                     <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
                         <DestinationCard
+                            logo="ga4"
                             title={t('tracking.ga4.title')}
                             id={settings.ga4_measurement_id}
                             state={cardState(v.ga4_enabled, settings.ga4_measurement_id !== null && settings.ga4_api_secret_set, health('ga4'), false)}
@@ -234,6 +235,7 @@ function TrackingForm({ settings, canDiagnose }: { settings: TrackingSettings; c
                             action={settingsButton('ga4')}
                         />
                         <DestinationCard
+                            logo="gtm"
                             title={t('tracking.gtm.title')}
                             id={settings.gtm_container_id}
                             state={settings.gtm_container_id ? 'connected' : 'notConnected'}
@@ -241,6 +243,7 @@ function TrackingForm({ settings, canDiagnose }: { settings: TrackingSettings; c
                             action={settingsButton('gtm')}
                         />
                         <DestinationCard
+                            logo="meta_capi"
                             title={t('tracking.meta.title')}
                             id={settings.meta_pixel_id ? t('tracking.meta.pixelId', { id: settings.meta_pixel_id }) : null}
                             state={cardState(v.meta_enabled, settings.meta_pixel_id !== null && settings.meta_access_token_set, health('meta'), settings.meta_test_event_code !== null)}

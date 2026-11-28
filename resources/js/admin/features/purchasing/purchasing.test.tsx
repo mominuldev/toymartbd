@@ -493,6 +493,24 @@ describe('new purchase order', () => {
         expect(posts(calls, '/order')).toHaveLength(0);
     });
 
+    it('starts from Inventory’s bulk "Create purchase order": the selected rows and their order quantities', async () => {
+        const calls = purchasingApi(manager);
+        const { router } = renderApp('/purchasing');
+        const second = { ...stockRow, variant_id: 112, product_name: 'Fashion Doll Deluxe Set', sku: 'TMB-FDS-01', unit_cost: null };
+        await router.navigate('/purchasing/new', {
+            state: { restock: { location_id: 1, lines: [{ row: stockRow, quantity: 14 }, { row: second, quantity: 6 }, { row: stockRow, quantity: 3 }, { row: second, quantity: 0 }] } },
+        });
+
+        expect(((await screen.findByRole('textbox', { name: 'Quantity of Wooden Alphabet Puzzle BN+EN' })) as HTMLInputElement).value).toBe('14');
+        expect((screen.getByRole('textbox', { name: 'Unit cost of Wooden Alphabet Puzzle BN+EN' }) as HTMLInputElement).value).toBe('700.00');
+        expect((screen.getByRole('textbox', { name: 'Quantity of Fashion Doll Deluxe Set' }) as HTMLInputElement).value).toBe('6');
+        expect((screen.getByRole('textbox', { name: 'Unit cost of Fashion Doll Deluxe Set' }) as HTMLInputElement).value).toBe('');
+        // A duplicate row and a zero quantity are dropped; the search box starts empty.
+        expect(screen.getAllByRole('textbox', { name: /^Quantity of / })).toHaveLength(2);
+        expect(((await screen.findByRole('searchbox', { name: /Add a product/ })) as HTMLInputElement).value).toBe('');
+        expect(posts(calls, '/purchases').filter((p) => p.url.endsWith('/purchases'))).toHaveLength(0);
+    });
+
     it('places the order: saves, then moves it to Waiting for stock', async () => {
         const calls = purchasingApi(manager);
         renderApp('/purchasing/new');

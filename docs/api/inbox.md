@@ -2,13 +2,79 @@
 
 WhatsApp, Messenger, live chat and the storefront Contact page form (`web_form`, inbound only — see *Website contact form* below) in one admin inbox. **Every channel is UNVERIFIED**: no WhatsApp Business account, Meta app or Facebook Page exists (2026-11-15). The Meta drivers are written from Meta's published docs and tested only against hand-authored fixtures (`tests/Feature/Inbox/fixtures`). Every channel defaults to the `log` driver, which sends nothing.
 
-Suggested reply (Figma 539:83211, P10 AI for growth): `POST /inbox/conversations/{conversation}/ai-draft` (inbox.reply; body `{style?: default|shorter|english|bangla}`) returns `{text, language, based_on[], model, seconds, window_open, reply_state}`. It drafts only — nothing is sent or stored as a message. The prompt carries the last 10 text messages (no notes, redacted), the customer's first name when Integrations › AI allows names, and — for staff with customers.view — the linked customer's orders: number, status, courier, latest tracking status and time, district name and COD amount as display text. Never the phone number, address lines or payment details. A draft quoting a figure not in those facts is retried once, then refused (503 `ai-unavailable`). Outside the WhatsApp window the draft is still returned with `window_open: false`. Still not built: the AI handover banner, AI-assistant bubbles and the AI tab/chips.
+Suggested reply (Figma 539:83211, P10 AI for growth): `POST /inbox/conversations/{conversation}/ai-draft` (inbox.reply; body `{style?: default|shorter|english|bangla}`) returns `{text, language, based_on[], model, seconds, window_open, reply_state}`. It drafts only — nothing is sent or stored as a message. The prompt carries the last 10 text messages (no notes, redacted), the customer's first name when Integrations › AI allows names, and — for staff with customers.view — the linked customer's orders: number, status, courier, latest tracking status and time, district name and COD amount as display text. Never the phone number, address lines or payment details. A draft quoting a figure not in those facts is retried once, then refused (503 `ai-unavailable`). Outside the WhatsApp window the draft is still returned with `window_open: false`.
+
+## AI auto-reply, stage 1 (2026-11-28, docs/_design/09-inbox-ai-auto-reply.md)
+
+The one exception to "AI only suggests": when the owner switches it on, the AI answers WhatsApp and Messenger customers by itself. Off by default.
+
+- **Settings:** `GET /settings/inbox-auto-reply` (settings.view) and `PUT` (settings.manage_integrations). They are stored in `settings` key `inbox.ai_auto_reply`.
+  - **Fields:** `enabled`, `channels{whatsapp, messenger}`, `skills{orders, delivery, products, returns}`, `tone`, `language`, `resume_hours`, `confidence`, `order_facts`, `office_hours`, `custom_instructions`.
+    - `tone` is `friendly` or `formal`.
+    - `language` is `customer`, `bn` or `en`.
+    - `resume_hours` is 1–72 and `confidence` is 50–95.
+    - `office_hours` is `{open, close}` in Dhaka time, or null.
+    - `custom_instructions` is up to 2,000 characters.
+  - **Read-only extras:**
+    - `provider_connected`.
+    - `sources{products, rate_card}`.
+    - 7-day `stats`:
+      - `conversations`: chats with a customer message;
+      - `replied`: chats the AI answered;
+      - `handed_over`, with `reasons`;
+      - `median_first_reply_seconds{ai, humans}`.
+    - There is no CSAT: nothing collects a rating.
+- **Test console:** `POST /settings/inbox-auto-reply/test` `{message}` (settings.manage_integrations, throttled 20/min).
+  - It is a dry run of the same pipeline, with no conversation, orders or name, and it never stores or sends anything.
+  - It returns `{reply|null, handover_reason, confidence, language, model, used[]}`, where `used` is "why this answer" in plain words.
+- **Knowledge base** (owner request 2026-11-28): the owner's own articles (FAQs, policies, delivery and payment rules), in Bangla or English.
+  - Stored in `inbox_knowledge_entries`: `title`, `keywords`, `body` (≤4,000 characters), `is_active`, `updated_by`. At most 200 articles. Not the legacy `faq_items` (rule 34a).
+  - Endpoints (KnowledgeEntryPolicy: read settings.view, write settings.manage_integrations):
+    - `GET /settings/inbox-auto-reply/knowledge`;
+    - `POST /settings/inbox-auto-reply/knowledge` (201);
+    - `PUT /settings/inbox-auto-reply/knowledge/{entry}`;
+    - `DELETE /settings/inbox-auto-reply/knowledge/{entry}` (204).
+  - Retrieval (`KnowledgeBase`): plain word matching, with no embeddings and no external call.
+    - A customer word scores 3 in the title or keywords and 1 in the text.
+    - A Bangla word matches with its suffix ("বদলাতে" → বদল).
+    - The best 3 matching active articles go to the AI as `knowledge`; their figures count as facts for FigureGuard.
+  - The test console lists each one it used ("Knowledge: <title>"), and `sources.knowledge` counts the active articles.
+- **Shop facts** (`ShopFacts`):
+  - Up to 3 listed products matching the customer's words, each with its lowest regular price ("৳1,250", before any cart offer), in stock or not, and its link.
+  - Our published delivery rate card (zone, charge, days, free-delivery threshold).
+  - The customer's district, when they named one we know (an English or Bangla prefix match). Its zone is given, or "depends on area" when the district's upazilas price differently.
+  - An unknown place is never guessed: the AI asks.
+  - A skill that is switched off drops its facts, and the AI hands that topic over.
+- **Flow:**
+  1. `IngestInboundMessage` raises `CustomerMessageReceived` after commit.
+  2. `ScheduleAutoReply` queues `AutoReplyToConversation` 8 s later. A burst gets one answer: an older message's job stops.
+  3. The job checks the gate (`AutoReplyGate`): enabled for the channel, the chat's `ai_mode` is `auto`, not handed over or paused, reply state `open` (never HUMAN_AGENT, never a template) and an AI provider connected.
+  4. It shows "seen · typing…" to the customer (Messenger `sender_action` `mark_seen` + `typing_on`; WhatsApp `status: read` + `typing_indicator`), then writes the reply (`AutoReplyWriter`, provider route `inbox_reply`, `FigureGuard`).
+  5. `QueueAiReply` stores it as `queued` with `meta.author = ai` and sends it after a typing pause of 4–15 s that grows with its length. It is never instant.
+  6. When the send's turn comes, the reply is checked again and **withdrawn** (deleted, since it never left) if staff replied or paused the AI, or the customer wrote again.
+- **Never labelled:** the customer receives an ordinary message from the shop, with no AI label, no prefix and no signature (owner decision 2026-11-28). The prompt never tells the model to claim to be human. A customer who asks whether this is a bot or a person is handed to a person.
+- **Handover** (`HandOverConversation`): triggered when the model is unsure or below `confidence`, the customer asks for a person, is angry, or raises a refund, return or payment, repeats a question, sends a photo or voice note, a figure fails FigureGuard twice, the provider errors, or the 20-per-hour loop guard trips.
+  - The thread goes to Needs human with a system line `ai_handed_over` (`meta.reason`).
+  - A short holding line goes out in the customer's language. There is none for the loop guard.
+  - The AI stays silent until the thread is resolved or handed back.
+  - An unconfigured provider or a reached cap is not a handover: nothing is sent, and the thread simply stays in Needs human.
+- **Pause:** a staff reply sets `ai_paused_until = now + resume_hours` and adds the system line `ai_paused`. Resolving clears the pause and the handover; a customer reopening the chat gets the AI again.
+- **Per chat** (inbox.reply, each returns the detail):
+  - `POST /inbox/conversations/{id}/ai` `{mode: auto|off}`;
+  - `POST …/ai/take-over`;
+  - `POST …/ai/hand-back`. Handing back, or turning the AI on, answers the customer's unanswered last message.
+- **Resources:**
+  - Each conversation carries `ai: {state: unavailable|off|handed_over|paused|active, mode, paused_until, handover_reason, typing}`.
+  - Each message carries `author: customer|staff|ai|system`, `ai: {confidence, holding}`, `reason` and `until`. The admin shows a queued AI reply as "AI is typing…".
+- **UNVERIFIED:**
+  - Meta's typing-indicator payloads are taken from its docs only; no live account exists.
+  - Whether Meta's WhatsApp Business policy, or Messenger, requires a bot disclosure for automated replies has not been checked. Read the current terms before switching this on in production.
 
 ## Admin endpoints (`/api/v1/admin`, Sanctum cookie session)
 
 | Method & path | Permission | Notes |
 |---|---|---|
-| `GET /inbox/conversations` | inbox.view | Cursor (`cursor`). Filters, allowlisted (anything else → 400): `filter[view]` all\|mine\|needs_human, `filter[channel]` whatsapp\|messenger\|live_chat\|web_form, `filter[status]` open\|resolved, `filter[search]` name / 4+ phone digits / order-number prefix. `meta.counts` = tab counts under every filter except `view`. |
+| `GET /inbox/conversations` | inbox.view | Cursor (`cursor`). Filters, allowlisted (anything else → 400): `filter[view]` all\|mine\|needs_human, `filter[channel]` whatsapp\|messenger\|live_chat\|web_form, `filter[status]` open\|resolved, `filter[search]` name / 4+ phone digits / order-number prefix, `filter[customer_id]` one linked customer's conversations (customer details, B · 55). `meta.counts` = tab counts under every filter except `view`. |
 | `GET /inbox/conversations/{id}` | inbox.view | Header + customer panel (and every list row) carries `reply: {state, window_closes_at}` — see *Reply state* below. Header + customer panel: `orders_count`, `delivered_orders_count`, `lifetime_value` (ledger), `risk` = OUR score with `source: "ours"` (rule 24; null without risk.view), `last_order`. `customer` null without customers.view. |
 | `GET /inbox/conversations/{id}/messages` | inbox.view | Newest first, 50 a page, `cursor` for older. |
 | `POST /inbox/conversations/{id}/read` | inbox.view | Clears `unread_count`. |

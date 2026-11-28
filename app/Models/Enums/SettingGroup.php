@@ -19,4 +19,6 @@ enum SettingGroup: string
     case System = 'system';
     case Risk = 'risk';
     case Ai = 'ai';
+    /** Loyalty program (Figma B · 50, owner decision 2026-11-28: earn only). */
+    case Loyalty = 'loyalty';
 }

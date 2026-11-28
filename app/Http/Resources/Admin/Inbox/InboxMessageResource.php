@@ -16,6 +16,11 @@ use Illuminate\Http\Request;
  * `delivery_status` only on our outbound text. `unsupported_type` names a non-text inbound
  * message (image, audio…) the inbox cannot show yet.
  *
+ * `author`: `customer`, `staff`, `ai` (the AI auto-reply wrote it — the customer sees an ordinary
+ * reply, no label) or `system`. `ai` carries the AI's confidence and whether it was the handover
+ * holding line; while an AI reply is `queued` the admin shows it as "typing…". `reason` (handover
+ * system line) and `until` (pause system line) explain AI timeline lines.
+ *
  * @property ConversationMessage $resource
  */
 #[SchemaName('InboxMessage')]
@@ -36,7 +41,23 @@ final class InboxMessageResource extends ApiResource
             'kind' => $m->kind->value,
             /** @var string|null */
             'body' => $m->body,
-            /** @var 'assigned'|'unassigned'|'resolved'|'reopened'|null */
+            /** @var 'customer'|'staff'|'ai'|'system' */
+            'author' => match (true) {
+                $m->direction->value === 'in' => 'customer',
+                ($meta['author'] ?? null) === 'ai' => 'ai',
+                $m->kind->value === 'system' => 'system',
+                default => 'staff',
+            },
+            /** @var array{confidence: int|null, holding: bool}|null */
+            'ai' => ($meta['author'] ?? null) === 'ai' ? [
+                'confidence' => is_int($meta['confidence'] ?? null) ? $meta['confidence'] : null,
+                'holding' => ($meta['holding'] ?? false) === true,
+            ] : null,
+            /** @var string|null Handover reason code (system line `ai_handed_over`). */
+            'reason' => is_string($meta['reason'] ?? null) ? $meta['reason'] : null,
+            /** @var string|null Pause end (system line `ai_paused`). */
+            'until' => is_string($meta['until'] ?? null) ? $meta['until'] : null,
+            /** @var 'assigned'|'unassigned'|'resolved'|'reopened'|'ai_handed_over'|'ai_paused'|'ai_handed_back'|'ai_turned_off'|'ai_turned_on'|null */
             'system_event' => $m->system_event?->value,
             /** @var string|null Who was assigned (system line). */
             'assignee_name' => is_string($meta['assignee'] ?? null) ? $meta['assignee'] : null,

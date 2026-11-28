@@ -54,14 +54,16 @@ it('pins the matrix shape so a change is deliberate', function (): void {
         // P10 POS: + pos.use (super_admin, manager, order_operator), + pos.manage (super_admin, manager).
         // 2026-11-15 owner decision (POS due / baki): + pos.sell_on_due (super_admin, manager).
         // 2026-11-16 owner capital: + finance.manage_capital (super_admin, manager, accountant; owner kept managers).
-        'super_admin' => 71,
+        // 2026-11-28 loyalty (earn only): + loyalty.view (super_admin, manager, order_operator, accountant,
+        // viewer), + loyalty.adjust (super_admin, manager, order_operator).
+        'super_admin' => 73,
         // 2026-11-13 owner decision: + settings.manage_integrations (manager).
-        'manager' => 69,
-        'order_operator' => 24,
+        'manager' => 71,
+        'order_operator' => 26,
         'inventory_staff' => 12,
-        'accountant' => 21,
+        'accountant' => 22,
         'content_editor' => 10,
-        'viewer' => 13,
+        'viewer' => 14,
     ]);
 });
 

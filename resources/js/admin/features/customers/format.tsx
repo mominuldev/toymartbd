@@ -69,3 +69,47 @@ export function initials(name: string): string {
     const letters = parts.length > 1 ? [parts[0], parts[parts.length - 1]] : parts;
     return letters.map((part) => Array.from(part ?? '')[0] ?? '').join('').toUpperCase();
 }
+
+/* ── Customer details: phone display and quick-action links (rule 20 — only for a full E.164 number). ── */
+
+/** "+8801711258482" → "01711258482", the way staff read a Bangladeshi number. Anything else is returned as is. */
+export function localPhone(phone: string): string {
+    return /^\+8801\d{9}$/.test(phone) ? `0${phone.slice(4)}` : phone;
+}
+
+/** "+8801711258482" → "01711•••482": the profile hides a number it may show until staff press Show. */
+export function hiddenPhone(phone: string): string {
+    const local = localPhone(phone);
+    return /^01\d{9}$/.test(local) ? `${local.slice(0, 5)}•••${local.slice(-3)}` : local;
+}
+
+/** "f***@gmail.com" — the same shape the server masks with, for an address the viewer may reveal. */
+export function hiddenEmail(email: string): string {
+    const at = email.lastIndexOf('@');
+    return at <= 0 ? '***' : `${Array.from(email)[0] ?? ''}***${email.slice(at)}`;
+}
+
+/** `tel:` and `https://wa.me/` targets for a full E.164 number; null for a masked one. */
+export function callLink(phone: string): string | null {
+    return /^\+\d{8,15}$/.test(phone) ? `tel:${phone}` : null;
+}
+
+export function whatsAppLink(phone: string): string | null {
+    return /^\+\d{8,15}$/.test(phone) ? `https://wa.me/${phone.slice(1)}` : null;
+}
+
+/**
+ * When an activity line happened, as the design writes it: "1 hour ago" within a day, "28 Nov,
+ * 10:02 am" within a month, "05 Sep" this year, "05 Sep 2025" before. Dhaka time, Western digits.
+ */
+export function activityTime(iso: string, locale: string, now: Date = new Date()): string {
+    const at = new Date(iso);
+    const minutes = Math.round((now.getTime() - at.getTime()) / 60000);
+    if (minutes >= 0 && minutes < 24 * 60) {
+        const rtf = new Intl.RelativeTimeFormat(`${tag(locale)}-u-nu-latn`, { numeric: 'auto' });
+        return minutes < 60 ? rtf.format(-Math.max(1, minutes), 'minute') : rtf.format(-Math.round(minutes / 60), 'hour');
+    }
+    if (minutes >= 0 && minutes < 30 * 24 * 60) return dhakaDayTime(iso, locale);
+    const year = (d: Date) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Dhaka', year: 'numeric' }).format(d);
+    return year(at) === year(now) ? dhakaDay(iso, locale) : dhakaDayYear(iso, locale);
+}

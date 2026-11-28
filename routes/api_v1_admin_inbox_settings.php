@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Http\Controllers\Api\V1\Admin\Settings\InboxChannelSettingsController;
+use App\Http\Controllers\Api\V1\Admin\Settings\LiveChatSettingsController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -39,3 +40,8 @@ Route::post('/settings/inbox-channels/messenger/connect', [InboxChannelSettingsC
 Route::post('/settings/inbox-channels/{channel}/disconnect', [InboxChannelSettingsController::class, 'disconnect'])
     ->where('channel', '[a-z_]{1,20}')
     ->name('settings.inbox-channels.disconnect');
+
+// Integrations › Live chat (Figma B · 56, docs/api/live-chat.md): read settings.view, write
+// settings.manage_integrations (audited, scope inbox_live_chat).
+Route::get('/settings/live-chat', [LiveChatSettingsController::class, 'show'])->name('settings.live-chat.show');
+Route::put('/settings/live-chat', [LiveChatSettingsController::class, 'update'])->name('settings.live-chat.update');

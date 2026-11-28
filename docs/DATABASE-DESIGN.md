@@ -652,19 +652,20 @@ Divisions, districts (64) and upazilas with Bangla names, `is_inside_dhaka_metro
 
 ## 9. Deferred by Design
 
-`locations` is present with one seeded row, so multi-warehouse is a data change rather than a migration. Similarly deferred but schema-compatible: FIFO costing, multi-currency (`currency` columns already present), loyalty points, vendor/marketplace, serial-number tracking, variant-level age ranges. Each is left out of MVP deliberately; none requires a destructive migration to add.
+`locations` is present with one seeded row, so multi-warehouse is a data change rather than a migration. Similarly deferred but schema-compatible: FIFO costing, multi-currency (`currency` columns already present), loyalty redemption and store credit (points are earned since 2026-11-28 — §12), vendor/marketplace, serial-number tracking, variant-level age ranges. Each is left out of MVP deliberately; none requires a destructive migration to add.
 
 ---
 
 ## 10. Unified Inbox (P10, Figma B · 22)
 
-Domain `App\Domain\Inbox`; writes only these three tables. Reads `customers` (link by phone), `orders` (search, tracking link) and `products` (product card). API: `docs/api/inbox.md`.
+Domain `App\Domain\Inbox`; writes only these tables (plus `inbox_knowledge_entries` for the AI auto-reply). Reads `customers` (link by phone), `orders` (search, tracking link) and `products` (product card). API: `docs/api/inbox.md`.
 
 | Table | Purpose and invariants |
 |---|---|
 | `inbox_conversations` | One thread per (`channel`, `external_thread_id`) — UNIQUE. `channel` whatsapp \| messenger \| live_chat \| web_form; the thread id is the provider's (WhatsApp `wa_id` or BSUID, Messenger PSID), or `web:{E.164}` for the storefront contact form (one thread per phone; nothing can be sent on it — staff reply by WhatsApp or phone). `customer_id` is set when the channel gives a phone (WhatsApp) that matches a customer's E.164 number — never guessed. `contact_phone` E.164, masked without `customers.view_pii` (rule 20). `status` open \| resolved; never deleted. `last_inbound_at` drives Meta's 24-hour customer-service window. `needs_human` = the customer's latest message still awaits a staff reply (no AI provider is chosen). `unread_count`, `last_message_*` are a projection maintained by the Actions. |
 | `inbox_messages` | `direction` in \| out; `kind` text \| note \| system. Only `kind = text, direction = out` is ever handed to a channel driver; notes and system lines never leave the system. `delivery_status` queued → sent → delivered → read (or failed), forward only. UNIQUE (`channel`, `provider_message_id`) is the inbound idempotency key (WhatsApp `wamid`, Messenger `mid`): a replayed webhook adds nothing. |
 | `inbox_webhook_receipts` | A signature-verified webhook body, written only AFTER the `X-Hub-Signature-256` check (rule 19). UNIQUE (`channel`, `body_sha256`). Processed by a queued job; mass-prunable after 90 days. |
+| `live_chat_sessions` | A storefront visitor's live-chat session (2026-11-29, `docs/api/live-chat.md`). `token_hash` = SHA-256 of the opaque visitor token, UNIQUE — the token itself is never stored. `public_id` (ULID, UNIQUE) gives the conversation's thread id `lc:{public_id}`; `conversation_id` (UNIQUE, nullable) is set by the visitor's first message, so an opened-and-closed widget leaves no thread. `visitor_name`, `visitor_phone` (E.164, rule 30; masked without `customers.view_pii`), `customer_id` = a match by phone that is **never verified**. Presence: `last_seen_at`, `visitor_typing_until`, `shop_typing_until` (the LiveChatDriver's typing indicator), `left_at`, `left_message_at`, `current_path` / `started_path` (paths only — a query string is never stored), `source` / `started_source` (a label, never a referrer URL), `pages` (this visit, ≤ 10), `visit_count`, `visit_started_at`, `device` (mobile/tablet/desktop; no user agent, no IP). `expires_at` slides 30 days after the last activity. |
 
 **Transactions.** `IngestInboundMessage` locks the conversation row (`FOR UPDATE`) while appending a message. `SendReply` records the message as `queued` inside its transaction; the `SendInboxMessage` job is dispatched `afterCommit` and makes the provider call outside any transaction (rule 4). Assign / resolve / reopen lock the conversation and write a system line in the same transaction.
 
@@ -691,3 +692,15 @@ A counter sale is an **order** (`orders.source = pos`) placed, paid and handed o
 **Money (rule 10).** Revenue: Finance's existing `RecognizeRevenueOnDelivery` writes `sale_revenue` / `discount_given` / `cogs` on `OrderDelivered`, recognised and not cash, dated the Dhaka day of the sale. Cash: one `payments` row per tender (cash at the amount kept = tendered − change; bKash / Nagad / card as manual tenders with their reference), `pending → paid` through `PaymentTransitions`. After commit the `RecordPosTendersInLedger` job books each paid tender as `pos_receipt` (`LedgerEntryType::PosReceipt`; `is_cash_movement = 1`, `is_recognised_revenue = 0`, source `payment`; summarised in `daily_financial_summaries.pos_receipt`) — never `cod_received`, which would reduce COD receivables, nor `other_income`, a P&L type.
 
 **Transactions.** `OpenRegisterSession`, `CloseRegisterSession`, `ChargeSale`, `HoldSale`, `ResumeHeldSale`, `DiscardHeldSale`, `CollectDue` each own one `DB::transaction`. Charge and Close both lock the session row first, so a sale either commits before the close counts it or is refused as "drawer closed". No external call anywhere (rule 4): no counter gateway is live.
+
+---
+
+## 12. Loyalty points (Figma B · 49–51; owner decision 2026-11-28: earn only)
+
+- `loyalty_transactions` — the points ledger, **append-only** (rule 8; model + `InsertOnlyBuilder` refuse updates and deletes). Columns: `customer_id`, `type` (`earned | bonus | adjusted | reversed`), signed `points`, `balance_after`, `basis_amount DECIMAL(14,2)` (goods value toward the tier; negative on a reversal), `order_id`, `source_type/source_id`, unique `idempotency_key`, `tier_code`, `multiplier`, `reason` (AdjustmentReason code), `note`, `created_by`, `occurred_on` (Dhaka date, rule 11).
+- `loyalty_accounts` — one row per member, the rebuildable projection (`RebuildLoyaltyAccounts`). Invariant: `points_balance` = Σ ledger points = the latest row's `balance_after` (`LoyaltyInvariant`).
+- Earning: `OrderDelivered` → `EarnPointsForOrder` (rule 10). Basis = `subtotal + tax_total − discount_total` (Σ line_total, delivery excluded). Tier from the delivered spend of the 12 months before the order. Keys `earn:order:{id}` and `bonus:first_order:{customer}` make a replay a no-op.
+- Reversal: `RefundApproved` (recognised only) takes back `floor(earned × refund ÷ basis)`; `OrderReturned` takes back everything left plus the first-order bonus. Never more than is left on the order.
+- Adjustments: `AdjustLoyaltyPoints` (loyalty.adjust), a new `adjusted` row plus an `audit_sensitive` row in one transaction, under the account's row lock; above the program's limit only the owner; never below zero.
+- Settings: `settings` key `loyalty.program` (group `loyalty`); every default is a placeholder until the owner saves (UI-UX-DESIGN-SPEC §10). No redemption, expiry or store credit exists: checkout, POS and `PriceBreakdown` are untouched.
+

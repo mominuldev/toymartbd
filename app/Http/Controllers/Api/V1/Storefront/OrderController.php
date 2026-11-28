@@ -72,15 +72,25 @@ final class OrderController extends ApiController
     #[OpenApiResponse(429, 'More than 5 attempts in 10 minutes for this order number')]
     public function track(OrderTrackRequest $request): StorefrontOrderResource|JsonResponse
     {
+        $order = self::tracked($request);
+        if ($order === null) {
+            return ProblemDetails::make(ProblemType::NotFound, (string) __('checkout.track.not_found'))->toResponse($request);
+        }
+
+        return StorefrontOrderResource::forTracking($order);
+    }
+
+    /**
+     * The order whose number AND phone (last 4 digits or the full number) match — rule 22 — or null
+     * for any miss, without saying which part was wrong. Shared with order tracking in live chat.
+     */
+    public static function tracked(OrderTrackRequest $request): ?Order
+    {
         $order = Order::query()->with('customer')->where('number', $request->number())->first();
 
         $matches = $order !== null
             && ($request->phoneMatches($order->shipping_phone) || $request->phoneMatches($order->customer->phone));
 
-        if (! $matches) {
-            return ProblemDetails::make(ProblemType::NotFound, (string) __('checkout.track.not_found'))->toResponse($request);
-        }
-
-        return StorefrontOrderResource::forTracking($order);
+        return $matches ? $order : null;
     }
 }
