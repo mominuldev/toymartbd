@@ -35,6 +35,8 @@ const nusrat: Conversation = {
     last_message_direction: 'in',
     window: { applies: true, open: true, expires_at: soon },
     reply: { state: 'open', window_closes_at: soon },
+    ai: { state: 'unavailable', mode: 'auto', paused_until: null, handover_reason: null, typing: false },
+    visitor: null,
 };
 const shahriar: Conversation = {
     ...nusrat,
@@ -69,6 +71,10 @@ const detail = (c: Conversation, extra: Partial<ConversationDetail> = {}): Conve
 
 const msg = (m: Partial<InboxMessage> & Pick<InboxMessage, 'id'>): InboxMessage => ({
     direction: 'in',
+    author: 'customer',
+    ai: null,
+    reason: null,
+    until: null,
     kind: 'text',
     body: null,
     system_event: null,
@@ -202,6 +208,57 @@ describe('Inbox thread', () => {
 
         fireEvent.click(screen.getByRole('button', { name: 'Resolve' }));
         await waitFor(() => expect(calls(fetchMock, 'POST', '/inbox/conversations/1/resolve')).toHaveLength(1));
+    });
+});
+
+describe('Inbox AI auto-reply', () => {
+    const aiOn = (extra: Partial<ConversationDetail['ai']> = {}) => detail({ ...nusrat, unread_count: 0, ai: { state: 'active', mode: 'auto', paused_until: null, handover_reason: null, typing: false, ...extra } });
+    const aiThread: InboxMessage[] = [
+        msg({ id: 22, direction: 'out', author: 'ai', ai: { confidence: 91, holding: false }, body: 'জি, সিলেটে ডেলিভারি হয়।', delivery_status: 'queued' }),
+        msg({ id: 21, direction: 'out', author: 'ai', ai: { confidence: 88, holding: false }, body: 'হ্যালো! কীভাবে সাহায্য করতে পারি?', delivery_status: 'read' }),
+        msg({ id: 20, kind: 'system', direction: 'out', author: 'system', system_event: 'ai_paused', actor: 'Rina Akter', until: soon }),
+        msg({ id: 19, body: 'সিলেটে ডেলিভারি হয়?' }),
+    ];
+
+    it('marks AI replies for staff, shows the typing bubble for a queued one, and the AI controls', async () => {
+        const fetchMock = inboxApi(operator, {
+            'GET /inbox/conversations/1': { status: 200, body: aiOn({ typing: true }) },
+            'GET /inbox/conversations/1/messages': { status: 200, body: { data: aiThread, links: {}, meta: { next_cursor: null, prev_cursor: null, per_page: 50 } } },
+            'POST /inbox/conversations/1/ai/take-over': { status: 200, body: aiOn({ state: 'handed_over', handover_reason: 'taken_over' }) },
+        });
+        renderApp('/inbox/1');
+
+        const thread = await screen.findByRole('region', { name: 'Messages with Nusrat Jahan' });
+        expect(await within(thread).findByText('AI on')).toBeTruthy();
+        // The queued AI reply is a typing bubble — its text is not shown until it is sent.
+        expect(within(thread).getByRole('status', { name: 'AI is typing…' })).toBeTruthy();
+        expect(within(thread).queryByText('জি, সিলেটে ডেলিভারি হয়।')).toBeNull();
+        expect(within(thread).getByText(/sent automatically/).textContent).toContain('88% sure');
+        expect(within(thread).getByText(/AI paused — Rina Akter replied/)).toBeTruthy();
+
+        fireEvent.click(within(thread).getByRole('button', { name: 'Take over' }));
+        await waitFor(() => expect(calls(fetchMock, 'POST', '/inbox/conversations/1/ai/take-over')).toHaveLength(1));
+    });
+
+    it('hands a paused chat back, and turns a switched-off chat on', async () => {
+        const fetchMock = inboxApi(operator, { 'GET /inbox/conversations/1': { status: 200, body: aiOn({ state: 'paused', paused_until: soon }) } });
+        renderApp('/inbox/1');
+        fireEvent.click(await screen.findByRole('button', { name: 'Hand back to AI' }));
+        await waitFor(() => expect(calls(fetchMock, 'POST', '/inbox/conversations/1/ai/hand-back')).toHaveLength(1));
+        cleanup();
+
+        const second = inboxApi(operator, { 'GET /inbox/conversations/1': { status: 200, body: aiOn({ state: 'off', mode: 'off' }) } });
+        renderApp('/inbox/1');
+        fireEvent.click(await screen.findByRole('button', { name: 'Turn on AI' }));
+        await waitFor(() => expect(calls(second, 'POST', '/inbox/conversations/1/ai')).toHaveLength(1));
+        expect(JSON.parse(String(calls(second, 'POST', '/inbox/conversations/1/ai')[0]![1]!.body))).toEqual({ mode: 'auto' });
+    });
+
+    it('shows the handover banner with the reason', async () => {
+        inboxApi(operator, { 'GET /inbox/conversations/1': { status: 200, body: aiOn({ state: 'handed_over', handover_reason: 'asks_for_person' }) } });
+        renderApp('/inbox/1');
+        expect(await screen.findByText('The AI handed this chat to your team')).toBeTruthy();
+        expect(screen.getByText(/customer asked for a person/)).toBeTruthy();
     });
 });
 
@@ -451,5 +508,67 @@ describe('Inbox website form', () => {
         renderApp('/inbox/4', { locale: 'bn' });
 
         expect(await screen.findByText(/ওয়েবসাইটের যোগাযোগ ফর্ম থেকে পাঠানো। WhatsApp-এ উত্তর দিন বা 01712 345 678 নম্বরে কল করুন।/)).toBeTruthy();
+    });
+});
+
+describe('Live chat visitor (Figma B · 57)', () => {
+    const visitor: NonNullable<ConversationDetail['visitor']> = {
+        online: true,
+        typing: true,
+        last_seen_at: ago(0),
+        left_at: null,
+        returning: true,
+        visits: 3,
+        device: 'mobile',
+        locale: 'bn',
+        current_page: '/products/baby-activity-gym-mat',
+        source: 'Facebook',
+        started_on: { path: '/', source: 'Facebook' },
+        pages: [
+            { path: '/', at: ago(6) },
+            { path: '/products/baby-activity-gym-mat', at: ago(2) },
+        ],
+        left_message_at: null,
+        name: 'Farhana',
+        phone_masked: '017****5678',
+        phone: '+8801712345678',
+        customer: { id: 11, verified: false },
+    };
+    const live = (v: Partial<typeof visitor> = {}) => detail({ ...farhana, status: 'open', customer_id: null }, { visitor: { ...visitor, ...v } });
+
+    it('shows presence, the unverified customer match, Call and WhatsApp, the pages and the typing bubble', async () => {
+        inboxApi(operator, { 'GET /inbox/conversations/3': { status: 200, body: live() } });
+        renderApp('/inbox/3');
+
+        const panel = await screen.findByRole('region', { name: 'Visitor' });
+        expect(within(panel).getByText('Online')).toBeTruthy();
+        expect(within(panel).getByText('Returning · visit 3')).toBeTruthy();
+        expect(within(panel).getByText('Matches a customer · not verified')).toBeTruthy();
+        expect(within(panel).getByRole('link', { name: 'Open customer' }).getAttribute('href')).toBe('/customers/11');
+        expect(within(panel).getByRole('link', { name: 'Call' }).getAttribute('href')).toBe('tel:+8801712345678');
+        expect(within(panel).getByRole('link', { name: 'WhatsApp' }).getAttribute('href')).toBe('https://wa.me/8801712345678');
+        expect(within(panel).getAllByText('/products/baby-activity-gym-mat').length).toBeGreaterThan(0);
+        expect(within(panel).getByText('Facebook')).toBeTruthy();
+        expect(screen.getAllByRole('status', { name: 'Visitor is typing…' }).length).toBeGreaterThan(0);
+    });
+
+    it('shows only the masked phone and no Call or WhatsApp without the full number (rule 20)', async () => {
+        inboxApi(operator, { 'GET /inbox/conversations/3': { status: 200, body: live({ phone: null, typing: false }) } });
+        renderApp('/inbox/3');
+
+        const panel = await screen.findByRole('region', { name: 'Visitor' });
+        expect(within(panel).getByText('017****5678')).toBeTruthy();
+        expect(within(panel).queryByRole('link', { name: 'Call' })).toBeNull();
+        expect(within(panel).queryByRole('link', { name: 'WhatsApp' })).toBeNull();
+    });
+
+    it('says the reply waits when the visitor has left', async () => {
+        inboxApi(operator, { 'GET /inbox/conversations/3': { status: 200, body: live({ online: false, typing: false, left_at: ago(3), name: null, phone_masked: null, phone: null, customer: null }) } });
+        renderApp('/inbox/3');
+
+        expect(await screen.findByText('The visitor has left. Your reply waits in their chat until they come back on the same browser.')).toBeTruthy();
+        const panel = screen.getByRole('region', { name: 'Visitor' });
+        expect(within(panel).getByText('Did not say who they are')).toBeTruthy();
+        expect(within(panel).getByText(/^Left · /)).toBeTruthy();
     });
 });

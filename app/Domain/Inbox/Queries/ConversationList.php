@@ -20,6 +20,7 @@ use Illuminate\Database\Eloquent\Builder;
  *   channel whatsapp | messenger | live_chat
  *   status  open | resolved            (no status = both)
  *   search  a name (contact or linked customer), 4+ phone digits, or an order number prefix
+ *   customer_id  one linked customer's conversations (customer details, Conversations tab)
  *
  * {@see counts()} gives the tab counts under every filter except `view`.
  */
@@ -28,7 +29,7 @@ final readonly class ConversationList
     public const array VIEWS = ['all', 'mine', 'needs_human'];
 
     /**
-     * @param  array{view: string, channel: ?string, status: ?string, search: ?string}  $filters
+     * @param  array{view: string, channel: ?string, status: ?string, search: ?string, customer_id?: ?int}  $filters
      * @return CursorPaginator<int, Conversation>
      */
     public function paginate(array $filters, int $userId, int $perPage): CursorPaginator
@@ -44,7 +45,7 @@ final readonly class ConversationList
     }
 
     /**
-     * @param  array{view: string, channel: ?string, status: ?string, search: ?string}  $filters
+     * @param  array{view: string, channel: ?string, status: ?string, search: ?string, customer_id?: ?int}  $filters
      * @return array{all: int, mine: int, needs_human: int}
      */
     public function counts(array $filters, int $userId): array
@@ -61,7 +62,7 @@ final readonly class ConversationList
     }
 
     /**
-     * @param  array{view: string, channel: ?string, status: ?string, search: ?string}  $filters
+     * @param  array{view: string, channel: ?string, status: ?string, search: ?string, customer_id?: ?int}  $filters
      * @return Builder<Conversation>
      */
     private function base(array $filters): Builder
@@ -76,6 +77,9 @@ final readonly class ConversationList
         }
         if ($filters['search'] !== null) {
             $this->applySearch($query, $filters['search']);
+        }
+        if (($filters['customer_id'] ?? null) !== null) {
+            $query->where('customer_id', $filters['customer_id']);
         }
 
         return $query;

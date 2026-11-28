@@ -11,7 +11,7 @@ import { QueryError } from '@/components/ui/QueryError';
 import { SearchField } from '@/components/ui/SearchField';
 import { Select } from '@/components/ui/Select';
 import { channels, statuses, useConversations, views, type Channel, type Conversation, type ConversationStatus, type InboxFilters, type View } from './api';
-import { ChannelChip, ContactAvatar, NeedsHumanChip, ResolvedChip, channelLabel, langProps, useAge, useContactName } from './parts';
+import { AiChip, ChannelChip, ContactAvatar, NeedsHumanChip, ResolvedChip, channelLabel, langProps, useAge, useContactName } from './parts';
 
 function useDebounced<T>(value: T, ms = 250): T {
     const [debounced, setDebounced] = useState(value);
@@ -176,7 +176,14 @@ function ConversationRow({ row, selected }: { row: Conversation; selected: boole
                     )}
                     <span className="flex flex-wrap items-center gap-1.5">
                         <ChannelChip channel={row.channel} />
-                        {row.status === 'resolved' ? <ResolvedChip /> : row.needs_human && <NeedsHumanChip />}
+                        {row.status === 'resolved' ? (
+                            <ResolvedChip />
+                        ) : row.ai.state === 'active' || row.ai.state === 'unavailable' ? (
+                            row.needs_human && <NeedsHumanChip />
+                        ) : (
+                            <AiChip state={row.ai.state} />
+                        )}
+                        {row.status !== 'resolved' && row.ai.state === 'active' && !row.needs_human && <AiChip state="active" />}
                         {unread && (
                             <span>
                                 <span aria-hidden>

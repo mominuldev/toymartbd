@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace App\Domain\Ai\Enums;
 
 /**
- * The four AI features (Figma "AI for growth" 536:82212). Every one only suggests: a person
- * approves each change, price and message.
+ * The four AI features (Figma "AI for growth" 536:82212). Every one only suggests — a person
+ * approves each change, price and message — with ONE exception (owner decision 2026-11-28): the
+ * Inbox auto-reply, when switched on, sends replies to customers by itself through the
+ * `inbox_reply` route (docs/_design/09-inbox-ai-auto-reply.md, App\Domain\Ai\Inbox\AutoReply).
  */
 enum AiFeature: string
 {

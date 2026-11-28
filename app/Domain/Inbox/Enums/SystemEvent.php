@@ -11,4 +11,12 @@ enum SystemEvent: string
     case Unassigned = 'unassigned';
     case Resolved = 'resolved';
     case Reopened = 'reopened';
+    /** The AI stopped and handed the thread to a person (`meta.reason`, a HandoverReason). */
+    case AiHandedOver = 'ai_handed_over';
+    /** A staff reply paused the AI until `meta.until`. */
+    case AiPaused = 'ai_paused';
+    /** Staff handed the thread back to the AI. */
+    case AiHandedBack = 'ai_handed_back';
+    case AiTurnedOff = 'ai_turned_off';
+    case AiTurnedOn = 'ai_turned_on';
 }

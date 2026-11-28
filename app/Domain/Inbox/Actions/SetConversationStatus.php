@@ -32,6 +32,10 @@ final readonly class SetConversationStatus
             $locked->resolved_at = $status === ConversationStatus::Resolved ? now() : null;
             if ($status === ConversationStatus::Resolved) {
                 $locked->needs_human = false;
+                // Resolved ends a handover or pause: the customer's next message gets the AI again.
+                $locked->ai_handed_over_at = null;
+                $locked->ai_handover_reason = null;
+                $locked->ai_paused_until = null;
             }
             $locked->save();
 

@@ -1,5 +1,5 @@
 import type { ComponentType, ReactNode } from 'react';
-import { ChatCircleIcon, ChatsCircleIcon, CheckCircleIcon, EnvelopeSimpleIcon, HeadsetIcon, MessengerLogoIcon, WhatsappLogoIcon, type IconProps } from '@phosphor-icons/react';
+import { ChatCircleIcon, ChatsCircleIcon, CheckCircleIcon, EnvelopeSimpleIcon, HeadsetIcon, MessengerLogoIcon, PauseCircleIcon, RobotIcon, WhatsappLogoIcon, type IconProps } from '@phosphor-icons/react';
 import { useI18n } from '@/i18n/I18nProvider';
 import type { MessageKey } from '@/i18n/messages';
 import type { Channel, Conversation } from './api';
@@ -69,6 +69,23 @@ export function ResolvedChip() {
     return (
         <Chip icon={CheckCircleIcon} tile="bg-tile-mint" tint="text-feedback-success">
             {t('inbox.status.resolved')}
+        </Chip>
+    );
+}
+
+/** The AI's state in a chat (Figma B · 46 chips). Nothing when auto-reply is unavailable for the channel. */
+export function AiChip({ state }: { state: Conversation['ai']['state'] }) {
+    const { t } = useI18n();
+    if (state === 'unavailable') return null;
+    const look = {
+        active: { icon: RobotIcon, tile: 'bg-tile-lavender', tint: 'text-fg-brand' },
+        paused: { icon: PauseCircleIcon, tile: 'bg-tile-butter', tint: 'text-feedback-warning' },
+        handed_over: { icon: HeadsetIcon, tile: 'bg-tile-peach', tint: 'text-feedback-warning' },
+        off: { icon: RobotIcon, tile: 'bg-subtle', tint: 'text-fg-tertiary' },
+    }[state];
+    return (
+        <Chip icon={look.icon} tile={look.tile} tint={look.tint}>
+            {t(`inbox.ai.state.${state}`)}
         </Chip>
     );
 }

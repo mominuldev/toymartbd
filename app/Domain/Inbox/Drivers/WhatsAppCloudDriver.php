@@ -6,6 +6,7 @@ namespace App\Domain\Inbox\Drivers;
 
 use App\Domain\Inbox\Contracts\InboxChannelDriver;
 use App\Domain\Inbox\Contracts\ReceivesWebhooks;
+use App\Domain\Inbox\Contracts\ShowsTypingIndicator;
 use App\Domain\Inbox\DTOs\InboundMessage;
 use App\Domain\Inbox\DTOs\OutboundMessage;
 use App\Domain\Inbox\DTOs\SendResult;
@@ -43,10 +44,15 @@ use RuntimeException;
  *    text}]}]}` (…/whatsapp/cloud-api/guides/send-message-templates). Positional parameters,
  *    {{1}} first; no `components` when the template has none.
  *
+ * Typing: POST …/messages `{messaging_product: whatsapp, status: read, message_id: <wamid>,
+ * typing_indicator: {type: text}}` marks the customer's message read and shows "typing…" for up
+ * to 25 seconds or until we reply (…/whatsapp/cloud-api/typing-indicators). It needs the wamid of
+ * the message being answered.
+ *
  * Users who adopted a WhatsApp username may arrive without `from`/`wa_id` and only a BSUID
  * (`from_user_id`); the thread is then keyed on the BSUID and has no phone.
  */
-final readonly class WhatsAppCloudDriver implements InboxChannelDriver, ReceivesWebhooks
+final readonly class WhatsAppCloudDriver implements InboxChannelDriver, ReceivesWebhooks, ShowsTypingIndicator
 {
     public const int MAX_BODY = 4096;
 
@@ -252,5 +258,29 @@ final readonly class WhatsAppCloudDriver implements InboxChannelDriver, Receives
         }
 
         return 'WhatsApp refused the message.';
+    }
+
+    public function typing(string $recipient, ?string $replyTo): void
+    {
+        $phoneNumberId = $this->settings->get(InboxChannel::WhatsApp, 'phone_number_id');
+        $token = $this->settings->get(InboxChannel::WhatsApp, 'access_token');
+        if ($phoneNumberId === null || $token === null || $replyTo === null) {
+            return;
+        }
+        $url = rtrim((string) config('inbox.graph_base_url'), '/').'/'.config('inbox.graph_version').'/'.rawurlencode($phoneNumberId).'/messages';
+
+        try {
+            $response = Http::withToken($token)->acceptJson()->timeout(5)->post($url, [
+                'messaging_product' => 'whatsapp',
+                'status' => 'read',
+                'message_id' => $replyTo,
+                'typing_indicator' => ['type' => 'text'],
+            ]);
+            if (! $response->successful()) {
+                Log::info('inbox.whatsapp.typing_refused', ['status' => $response->status()]);
+            }
+        } catch (ConnectionException) {
+            Log::info('inbox.whatsapp.typing_unreachable');
+        }
     }
 }

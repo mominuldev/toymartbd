@@ -11,6 +11,7 @@ use App\Domain\Inbox\Enums\InboxChannel;
 use App\Domain\Inbox\Enums\MessageDirection;
 use App\Domain\Inbox\Enums\MessageKind;
 use App\Domain\Inbox\Enums\SystemEvent;
+use App\Domain\Inbox\Events\CustomerMessageReceived;
 use App\Domain\Inbox\Models\Conversation;
 use App\Domain\Inbox\Models\ConversationMessage;
 use App\Domain\Inbox\Support\MessagePreview;
@@ -26,7 +27,8 @@ use Illuminate\Support\Facades\DB;
  * that E.164 number exists — a read of Customer, never a write (rule 2). A message on a
  * resolved conversation reopens it with a system line. The customer's message opens or
  * extends Meta's 24-hour window (`last_inbound_at`) and marks the thread as waiting for a
- * staff reply (`needs_human`).
+ * staff reply (`needs_human`). After commit it raises {@see CustomerMessageReceived}, which the AI
+ * auto-reply listens to.
  */
 final readonly class IngestInboundMessage
 {
@@ -57,6 +59,10 @@ final readonly class IngestInboundMessage
             if ($conversation->status === ConversationStatus::Resolved) {
                 $conversation->status = ConversationStatus::Open;
                 $conversation->resolved_at = null;
+                // A reopened thread gets the AI again (unless its switch is off).
+                $conversation->ai_handed_over_at = null;
+                $conversation->ai_handover_reason = null;
+                $conversation->ai_paused_until = null;
                 ConversationMessage::query()->create([
                     'conversation_id' => $conversation->id,
                     'channel' => $channel,
@@ -88,6 +94,8 @@ final readonly class IngestInboundMessage
             $conversation->unread_count++;
             $conversation->needs_human = true;
             $conversation->save();
+
+            event(new CustomerMessageReceived($conversation->id, $message->id));
 
             return $message;
         });

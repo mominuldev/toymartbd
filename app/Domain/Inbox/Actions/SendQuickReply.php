@@ -20,7 +20,8 @@ use App\Support\StorefrontUrl;
  *
  *  - `product_card`: the product's name and its storefront link. No price: the price a
  *    customer pays depends on variant and promotions, which the storefront resolves; a
- *    quoted price here could be wrong (rule 1). Messenger and WhatsApp unfurl the link.
+ *    quoted price here could be wrong (rule 1). Messenger and WhatsApp unfurl the link; the
+ *    live-chat widget shows a card with a "View" link (`meta.card`, no add-to-cart).
  *  - `tracking_link`: the order number and the tracking short link, the same link order
  *    notifications send (config notifications.short_link_base). Only an order of the
  *    conversation's linked customer. Tracking still asks for the phone digits (rule 22).
@@ -41,7 +42,15 @@ final readonly class SendQuickReply
             default => throw QuickReplyNotAllowed::make('Unknown quick action.'),
         };
 
-        return $this->reply->handle($conversation, $by, $body);
+        $message = $this->reply->handle($conversation, $by, $body);
+        if ($kind === 'product_card') {
+            // Live chat shows it as a card (name + "View" link, built at read time); other channels
+            // read the text. Only the id is kept: the name and link always come from the product now.
+            $message->meta = [...($message->meta ?? []), 'card' => ['type' => 'product', 'product_id' => $targetId]];
+            $message->save();
+        }
+
+        return $message;
     }
 
     private function productCard(int $productId, string $locale): string

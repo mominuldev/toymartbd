@@ -72,10 +72,14 @@ export function useConversations(filters: InboxFilters) {
 }
 
 export function useConversation(id: number) {
+    // A live-chat visitor's presence, page and typing change by the second: poll that thread like
+    // the messages (a Reverb push still refetches it at once).
+    const liveChatInterval = useLivePollInterval(15_000);
     return useQuery({
         queryKey: inboxKeys.detail(id),
         queryFn: () => api<ConversationDetail>(`/inbox/conversations/${id}`),
         enabled: Number.isInteger(id) && id > 0,
+        refetchInterval: (query) => (query.state.data?.channel === 'live_chat' ? liveChatInterval : false),
     });
 }
 
@@ -121,6 +125,11 @@ export const useAddNote = (id: number) => useInboxMutation(id, (input: NoteInput
 export const useQuickReply = (id: number) => useInboxMutation(id, (input: QuickReplyInput) => api<InboxMessage>(`/inbox/conversations/${id}/quick-replies`, post(input)));
 export const useAssign = (id: number) => useInboxMutation(id, (input: AssignInput) => api<ConversationDetail>(`/inbox/conversations/${id}/assign`, post(input)));
 export const useSendTemplate = (id: number) => useInboxMutation(id, (input: TemplateInput) => api<InboxMessage>(`/inbox/conversations/${id}/template`, post(input)));
+/** The chat's AI controls (Figma B · 46): `{mode: auto|off}`, Take over, Hand back — inbox.reply. */
+export const useSetAiMode = (id: number) => useInboxMutation(id, (mode: 'auto' | 'off') => api<ConversationDetail>(`/inbox/conversations/${id}/ai`, post({ mode })));
+export const useTakeOver = (id: number) => useInboxMutation(id, () => api<ConversationDetail>(`/inbox/conversations/${id}/ai/take-over`, post()));
+export const useHandBack = (id: number) => useInboxMutation(id, () => api<ConversationDetail>(`/inbox/conversations/${id}/ai/hand-back`, post()));
+export type AiState = Conversation['ai']['state'];
 export const useResolve = (id: number) => useInboxMutation(id, (resolve: boolean) => api<ConversationDetail>(`/inbox/conversations/${id}/${resolve ? 'resolve' : 'reopen'}`, post()));
 
 /** Approved utility WhatsApp templates in the conversation's language (inbox.reply). Only fetched once the window has closed. */

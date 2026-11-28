@@ -21,6 +21,17 @@ declare(strict_types=1);
 */
 
 return [
+    // AI auto-reply (docs/_design/09-inbox-ai-auto-reply.md). Never instant: wait for the customer
+    // to finish typing (a burst of messages gets one answer), then show "typing…" for a time that
+    // grows with the reply's length. Meta keeps the indicator up ~20 s (Messenger) / 25 s
+    // (WhatsApp), so the typing time stays under that.
+    'auto_reply' => [
+        'debounce_seconds' => 8,
+        'typing_min_seconds' => 4,
+        'typing_max_seconds' => 15,
+        'typing_chars_per_second' => 14,
+    ],
+
     // Outbound sends and webhook processing: queued, after commit (rule 4).
     'queue' => env('INBOX_QUEUE', 'notify'),
     'tries' => 3,
@@ -69,9 +80,12 @@ return [
     // How long a Facebook login stays valid between leaving for Facebook and choosing the Page.
     'oauth_ttl_minutes' => 10,
 
-    // No storefront chat widget exists; live chat is a channel with no inbound path yet.
+    // Live chat (docs/api/live-chat.md): the storefront widget over /api/v1/storefront/live-chat/*.
+    // It always uses its own LiveChatDriver (no provider, nothing to configure); this key is unused
+    // and kept only so InboxChannelSettings::KEYS stays valid. The widget's settings live in
+    // `settings` (`inbox.live_chat.settings`, Integrations › Live chat).
     'live_chat' => [
-        'driver' => 'log',
+        'driver' => 'live_chat',
     ],
 
     // Quick actions compose links from these. The tracking link follows the order

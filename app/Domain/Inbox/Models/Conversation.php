@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Domain\Inbox\Models;
 
 use App\Domain\Customer\Models\Customer;
+use App\Domain\Inbox\Enums\AiMode;
 use App\Domain\Inbox\Enums\ConversationStatus;
 use App\Domain\Inbox\Enums\InboxChannel;
 use App\Domain\Inbox\Events\InboxConversationChanged;
@@ -13,6 +14,7 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Carbon;
 
 /**
@@ -29,6 +31,10 @@ use Illuminate\Support\Carbon;
  * @property ConversationStatus $status
  * @property int|null $assigned_to
  * @property bool $needs_human
+ * @property AiMode $ai_mode
+ * @property Carbon|null $ai_paused_until
+ * @property Carbon|null $ai_handed_over_at
+ * @property string|null $ai_handover_reason
  * @property int $unread_count
  * @property Carbon|null $last_message_at
  * @property string|null $last_message_preview
@@ -39,6 +45,7 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $updated_at
  * @property-read Customer|null $customer
  * @property-read User|null $assignee
+ * @property-read LiveChatSession|null $liveChatSession
  */
 #[Table(name: 'inbox_conversations')]
 final class Conversation extends Model
@@ -47,11 +54,12 @@ final class Conversation extends Model
     protected $fillable = [
         'channel', 'external_thread_id', 'customer_id', 'contact_name', 'contact_phone', 'status',
         'assigned_to', 'needs_human', 'unread_count', 'last_message_at', 'last_message_preview',
-        'last_message_direction', 'last_inbound_at', 'resolved_at',
+        'last_message_direction', 'last_inbound_at', 'resolved_at', 'ai_mode', 'ai_paused_until',
+        'ai_handed_over_at', 'ai_handover_reason',
     ];
 
     /** @var array<string, mixed> */
-    protected $attributes = ['status' => 'open', 'needs_human' => false, 'unread_count' => 0];
+    protected $attributes = ['status' => 'open', 'needs_human' => false, 'unread_count' => 0, 'ai_mode' => 'auto'];
 
     /** @return array<string, string> */
     protected function casts(): array
@@ -66,6 +74,9 @@ final class Conversation extends Model
             'last_message_at' => 'datetime',
             'last_inbound_at' => 'datetime',
             'resolved_at' => 'datetime',
+            'ai_mode' => AiMode::class,
+            'ai_paused_until' => 'datetime',
+            'ai_handed_over_at' => 'datetime',
         ];
     }
 
@@ -96,6 +107,16 @@ final class Conversation extends Model
     public function messages(): HasMany
     {
         return $this->hasMany(ConversationMessage::class);
+    }
+
+    /**
+     * The storefront visitor behind a `live_chat` thread (docs/api/live-chat.md); null on other channels.
+     *
+     * @return HasOne<LiveChatSession, $this>
+     */
+    public function liveChatSession(): HasOne
+    {
+        return $this->hasOne(LiveChatSession::class);
     }
 
     /** The language we write to the customer in: their preferred language, Bangla when unknown. */

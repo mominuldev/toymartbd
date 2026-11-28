@@ -5,6 +5,11 @@ declare(strict_types=1);
 // Inbox › Suggested reply (Figma 539:83211): the "Based on" chips under an AI draft.
 // NEEDS NATIVE-SPEAKER REVIEW. Digits stay Western (rule 36).
 return [
+    // Sent to the customer when the AI auto-reply hands a chat to a person. No AI label (owner decision 2026-11-28).
+    'holding_after_hours' => 'ধন্যবাদ! আমাদের টিম এখন অফলাইনে, :time উত্তর দেবে।',
+    'today_at' => 'আজ :time-এ',
+    'tomorrow_at' => 'আগামীকাল :time-এ',
+    'holding' => 'ধন্যবাদ! আমাদের টিমের একজন শীঘ্রই আপনাকে উত্তর দেবেন।',
     'based_on' => [
         'order' => 'অর্ডার :number',
         'tracking' => ':courier · :status · :ago',

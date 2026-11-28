@@ -4,6 +4,16 @@ declare(strict_types=1);
 
 // Unified inbox (P10): text the server composes and SENDS to a customer (quick actions).
 return [
+    // Auto-reply test console: "why this answer" (admin, Figma B · 45).
+    'knowledge' => [
+        'full' => 'The knowledge base is full (:max articles). Remove one first.',
+    ],
+    'auto_reply' => [
+        'knowledge' => 'Knowledge: :title',
+        'delivery_zone' => 'Delivery :zone · :charge · :days days',
+        'district' => ':name → :zone',
+        'notes' => 'Your custom instructions',
+    ],
     'errors' => [
         'outside_window' => 'The 24-hour customer-service window has closed. Only an approved template can be sent now.',
         'reply_closed' => 'This conversation can no longer be replied to: Messenger allows a reply only within 24 hours of the customer\'s last message (7 days with the human-agent tag, when it is switched on).',

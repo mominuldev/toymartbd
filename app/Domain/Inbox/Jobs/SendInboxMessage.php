@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domain\Inbox\Jobs;
 
+use App\Domain\Inbox\Actions\QueueAiReply;
 use App\Domain\Inbox\DTOs\OutboundMessage;
 use App\Domain\Inbox\DTOs\OutboundTemplate;
 use App\Domain\Inbox\Enums\DeliveryStatus;
@@ -11,9 +12,12 @@ use App\Domain\Inbox\Enums\InboxChannel;
 use App\Domain\Inbox\Enums\MessageDirection;
 use App\Domain\Inbox\Enums\MessageKind;
 use App\Domain\Inbox\Enums\ReplyState;
+use App\Domain\Inbox\Models\Conversation;
 use App\Domain\Inbox\Models\ConversationMessage;
+use App\Domain\Inbox\Services\AutoReplyGate;
 use App\Domain\Inbox\Services\InboxChannels;
 use App\Domain\Inbox\Services\ReplyWindow;
+use App\Domain\Inbox\Support\MessagePreview;
 use App\Domain\Notification\Contracts\WhatsAppTemplateLibrary;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -34,6 +38,12 @@ use Throwable;
  * sent only on WhatsApp in state `template_only` and only while the library still reports it
  * approved (`template_unavailable` otherwise). A thrown transport error is retried; after the
  * last try the message is `failed`.
+ *
+ * An AI reply (`meta.author = ai`) is queued with a delay while the customer sees the typing
+ * indicator. When its turn comes it is checked again: if staff replied, paused or switched off the
+ * AI, the customer wrote again (the newer message gets its own answer) or the window is no longer
+ * `open`, it is WITHDRAWN — deleted, since it never left. Once sent it becomes the thread's last
+ * message and clears Needs human (a handover holding message leaves Needs human on).
  */
 final class SendInboxMessage implements ShouldQueue
 {
@@ -57,7 +67,7 @@ final class SendInboxMessage implements ShouldQueue
         $this->backoff = is_array($backoff) ? array_values(array_map(intval(...), $backoff)) : [30, 120];
     }
 
-    public function handle(InboxChannels $channels, ReplyWindow $window, WhatsAppTemplateLibrary $library): void
+    public function handle(InboxChannels $channels, ReplyWindow $window, WhatsAppTemplateLibrary $library, AutoReplyGate $gate, QueueAiReply $queue): void
     {
         $message = ConversationMessage::query()->with('conversation')->find($this->messageId);
         if ($message === null
@@ -70,6 +80,13 @@ final class SendInboxMessage implements ShouldQueue
 
         $conversation = $message->conversation;
         $state = $window->for($conversation)->state;
+        $ai = ($message->meta['author'] ?? null) === 'ai';
+
+        if ($ai && $this->withdrawn($message, $conversation, $state, $gate, $queue)) {
+            $message->delete();
+
+            return;
+        }
         $template = null;
         $tag = null;
 
@@ -95,7 +112,14 @@ final class SendInboxMessage implements ShouldQueue
         }
 
         $message->attempts++;
-        $message->meta = $message->kind === MessageKind::Text ? ($tag === null ? null : ['tag' => $tag]) : $message->meta;
+        if ($message->kind === MessageKind::Text) {
+            $meta = $message->meta ?? [];
+            unset($meta['tag']);
+            if ($tag !== null) {
+                $meta['tag'] = $tag;
+            }
+            $message->meta = $meta === [] ? null : $meta;
+        }
         $message->save();
 
         $result = $channels->sender($conversation->channel)->send(new OutboundMessage(
@@ -112,6 +136,9 @@ final class SendInboxMessage implements ShouldQueue
             $message->provider_message_id = $result->providerMessageId;
             $message->sent_at = now();
             $message->save();
+            if ($ai) {
+                $this->recordAiSent($message, $conversation);
+            }
 
             return;
         }
@@ -137,6 +164,34 @@ final class SendInboxMessage implements ShouldQueue
         }
 
         return new OutboundTemplate($approved->providerTemplate, $approved->language, $parameters);
+    }
+
+    /** Should this queued AI reply no longer go? */
+    private function withdrawn(ConversationMessage $message, Conversation $conversation, ReplyState $state, AutoReplyGate $gate, QueueAiReply $queue): bool
+    {
+        if ($state !== ReplyState::Open) {
+            return true;
+        }
+        $for = $message->meta['ai_for'] ?? null;
+        $for = is_int($for) ? $for : 0;
+
+        if (($message->meta['holding'] ?? false) === true) {
+            // The holding line ("a team member will reply") is pointless once a person has replied.
+            return ConversationMessage::query()->where('conversation_id', $conversation->id)->where('id', '>', $message->id)->whereNotNull('sender_user_id')->whereIn('kind', MessageKind::sentValues())->exists();
+        }
+
+        return ! $gate->mayAnswer($conversation) || $queue->superseded($conversation, $for);
+    }
+
+    private function recordAiSent(ConversationMessage $message, Conversation $conversation): void
+    {
+        $conversation->last_message_at = now();
+        $conversation->last_message_preview = MessagePreview::of($message->body);
+        $conversation->last_message_direction = MessageDirection::Out->value;
+        if (($message->meta['holding'] ?? false) !== true) {
+            $conversation->needs_human = false;
+        }
+        $conversation->save();
     }
 
     public function failed(?Throwable $e): void
