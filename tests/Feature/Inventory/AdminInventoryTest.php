@@ -133,8 +133,9 @@ it('shows stock held at other locations, every other branch named, zeros include
         ['location_id' => $ctg->id, 'code' => 'ctg', 'on_hand' => 4, 'available' => 4],
         ['location_id' => $syl->id, 'code' => 'syl', 'on_hand' => 0, 'available' => 0],
     ])
-        // Low here, 4 available in Chattogram: that is where a transfer would come from.
-        ->and($rows[$this->puzzle->id]['transfer_from'])->toBe(['location_id' => $ctg->id, 'code' => 'ctg', 'available' => 4])
+        // Low here (6 available, point 12 → need 7), 4 spare in Chattogram: transfer those 4.
+        ->and($rows[$this->puzzle->id]['transfer_from'])->toBe(['location_id' => $ctg->id, 'code' => 'ctg', 'available' => 4, 'quantity' => 4])
+        ->and($rows[$this->puzzle->id])->toMatchArray(['need' => 7, 'order_quantity' => 7])
         // Out here and nowhere else either: nothing to transfer.
         ->and($rows[$this->empty->id]['transfer_from'])->toBeNull()
         // Healthy rows never suggest a transfer.

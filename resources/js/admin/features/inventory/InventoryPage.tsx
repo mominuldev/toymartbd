@@ -3,15 +3,14 @@ import { Link, useSearchParams } from 'react-router';
 import {
     ArrowClockwiseIcon,
     ArrowsLeftRightIcon,
-    ClockCountdownIcon,
     CoinsIcon,
-    HandCoinsIcon,
     ListChecksIcon,
-    NotebookIcon,
+    MagicWandIcon,
     PackageIcon,
-    ShoppingCartIcon,
+    PlusCircleIcon,
+    RowsIcon,
     SlidersHorizontalIcon,
-    SparkleIcon,
+    StackIcon,
     WarningCircleIcon,
     WarningIcon,
     XCircleIcon,
@@ -19,7 +18,7 @@ import {
 import { useI18n } from '@/i18n/I18nProvider';
 import type { MessageKey } from '@/i18n/messages';
 import { can, useMe } from '@/features/auth/api';
-import { ActionMenu, type ActionMenuItem } from '@/components/ui/ActionMenu';
+import { ActionMenu } from '@/components/ui/ActionMenu';
 import { Button, buttonClass } from '@/components/ui/Button';
 import { ContentHeader } from '@/components/shell/ContentHeader';
 import { DataTableFooter, dataTable } from '@/components/ui/DataTable';
@@ -28,13 +27,29 @@ import { KpiCard } from '@/components/ui/KpiCard';
 import { QueryError } from '@/components/ui/QueryError';
 import { SearchField } from '@/components/ui/SearchField';
 import { TabButton } from '@/components/ui/Tabs';
-import { stockStates, useAdjustments, useAlerts, useInventorySummary, useStock, type AdjustmentReason, type InventoryLocation, type StockRow, type StockState } from './api';
-import { AdjustmentDialog } from './AdjustmentDialog';
-import { TransferDialog } from './TransferDialog';
-import { LocationCards, StockStatusChip, TAKA, Taka, VariantCell, dhakaWhen, formatMoney, formatUnits, variantLabel } from './parts';
 import { useWorkingBranch } from '@/components/shell/workingBranch';
+import {
+    MAX_SELECTION,
+    stockExportUrl,
+    stockStates,
+    useAdjustments,
+    useAlerts,
+    useInventorySummary,
+    useStock,
+    type AdjustmentReason,
+    type InventoryLocation,
+    type StockRow,
+    type StockState,
+} from './api';
+import { AdjustmentDialog } from './AdjustmentDialog';
+import { BulkBar } from './BulkBar';
+import { RowMenu, type RowMenuItem } from './RowMenu';
+import { TransferDialog } from './TransferDialog';
+import { AvailableLevel, BranchChips, LocationCards, StockStatusChip, TAKA, Taka, VariantCell, dhakaWhen, formatMoney, formatUnits, variantLabel } from './parts';
 
-const tabs: { value: StockState | ''; label: MessageKey; count: 'all' | StockState }[] = [
+type TabKey = 'all' | StockState;
+
+const tabs: { value: StockState | ''; label: MessageKey; count: TabKey }[] = [
     { value: '', label: 'inventory.tab.all', count: 'all' },
     { value: 'low', label: 'inventory.tab.low', count: 'low' },
     { value: 'out', label: 'inventory.tab.out', count: 'out' },
@@ -42,8 +57,26 @@ const tabs: { value: StockState | ''; label: MessageKey; count: 'all' | StockSta
     { value: 'idle', label: 'inventory.tab.idle', count: 'idle' },
 ];
 
+const footerKey: Record<TabKey, MessageKey> = {
+    all: 'inventory.footer.all',
+    low: 'inventory.footer.low',
+    out: 'inventory.footer.out',
+    overstock: 'inventory.footer.overstock',
+    idle: 'inventory.footer.idle',
+};
+
+const selectAllKey: Record<TabKey, MessageKey> = {
+    all: 'inventory.bulk.selectAll.all',
+    low: 'inventory.bulk.selectAll.low',
+    out: 'inventory.bulk.selectAll.out',
+    overstock: 'inventory.bulk.selectAll.overstock',
+    idle: 'inventory.bulk.selectAll.idle',
+};
+
 type Adjust = { reason: AdjustmentReason; row: StockRow | null } | null;
 type Transfer = { fromId: number; toId: number | null; variantId: number | null; quantity: number | null } | null;
+
+const isShort = (row: StockRow) => row.state === 'low' || row.state === 'out';
 
 function useDebounced<T>(value: T, ms = 300): T {
     const [debounced, setDebounced] = useState(value);
@@ -87,20 +120,22 @@ function useSlashFocus(target: RefObject<HTMLInputElement | null>) {
 }
 
 /**
- * Inventory overview (Figma "B · 14 Inventory" 241:39494, reworked for day-to-day use within
- * Theme B). ContentHeader with Transfer stock · Stock count · New adjustment; KPI cards (Low and
- * Out are shortcuts to their tab); one card per branch, each a filter for the whole page; a
- * search over name, SKU and barcode (`filter[search]`, debounced, Enter commits at once for a
- * barcode scanner, "/" focuses it); the state tabs with server counts; and the DataTable
- * 192:532 of variants. Each row shows the variant as its own tag, one status chip, the figures
- * right-aligned, branch stock spelled out, and a single ⋯ menu: Adjust stock, Transfer, Create
- * PO (short rows), View ledger. Rows do not expand (owner, 2026-11-16): branch stock is in the
- * Other branches chips, history in View ledger.
+ * Inventory overview — Figma B · 48 Inventory · Premium (section 687:55210, 2026-11-28; the
+ * premium pass of B · 14). ContentHeader with Restock forecast · Transfer stock · Stock count ·
+ * New adjustment; the pending-approval notice (and the drift notice); five KPI cards (value,
+ * units, Low and Out as shortcuts to their tab, reserved); one card per branch, each a filter for
+ * the page; then ONE table card holding the state tabs, the search and freshness, the table and
+ * its footer ("Showing 5 of 412 variants at …" with Load more).
  *
- * Every figure, state and count is the server's; nothing is computed here (rule 1). Location,
- * tab and search live in the URL (`?location=2&state=low&q=lego`). The list has a fixed server
- * order (product, then variant): `/inventory/stock` refuses `sort`, so no column sorts — sorting
- * one loaded page of a cursor-paginated list would be a lie.
+ * Each row: a selection box, the variant, one status chip, **Available** with "reorder at N" and
+ * a level bar coloured by the server's state, on hand, reserved, the other branches' chips (the
+ * suggested transfer source highlighted), avg cost, and an inline fix for a short row — Transfer
+ * when the server names a `transfer_from`, else Create PO — before the ⋯ menu. Selecting rows
+ * brings up the BulkActionBar, driven by `POST /inventory/replenishment/quote`.
+ *
+ * Every figure, state, count and suggestion is the server's; nothing is computed here (rule 1).
+ * Location, tab and search live in the URL (`?location=2&state=low&q=lego`). The list has a
+ * fixed server order: `/inventory/stock` refuses `sort`.
  */
 export function InventoryPage() {
     const { t, locale } = useI18n();
@@ -113,6 +148,7 @@ export function InventoryPage() {
     const location = /^\d+$/.test(params.get('location') ?? '') ? params.get('location')! : fallback;
     const stateParam = params.get('state');
     const state: StockState | '' = stockStates.includes(stateParam as StockState) ? (stateParam as StockState) : '';
+    const tab: TabKey = state || 'all';
     const q = (params.get('q') ?? '').trim();
     const [search, setSearch] = useState(q);
     const debounced = useDebounced(search.trim());
@@ -125,6 +161,7 @@ export function InventoryPage() {
     const [adjust, setAdjust] = useState<Adjust>(null);
     const [transfer, setTransfer] = useState<Transfer>(null);
     const [flash, setFlash] = useState<number | null>(null);
+    const [selected, setSelected] = useState<Set<number>>(() => new Set());
 
     const canAdjust = can(me, 'inventory.adjust');
     const canTransfer = can(me, 'inventory.transfer');
@@ -162,6 +199,8 @@ export function InventoryPage() {
         if (q !== search.trim() && q !== debounced) setSearch(q);
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [q]);
+    // A selection belongs to one list: another branch, tab or search starts afresh.
+    useEffect(() => setSelected(new Set()), [location, state, q]);
 
     // A saved adjustment or transfer: every inventory query is invalidated (api.ts), the row
     // refreshes in place, and it is briefly highlighted so the eye finds it again.
@@ -171,9 +210,11 @@ export function InventoryPage() {
         return () => window.clearTimeout(id);
     }, [flash]);
 
-    const openTransfer = (row: StockRow | null, from?: { location_id: number; available: number }) => {
+    const openTransfer = (row: StockRow | null) => {
         if (!data) return;
-        if (from) setTransfer({ fromId: from.location_id, toId: data.location_id, variantId: row?.variant_id ?? null, quantity: from.available });
+        const from = row?.transfer_from;
+        // The server's suggestion: from the branch with the most spare, its quantity, into this one.
+        if (from) setTransfer({ fromId: from.location_id, toId: data.location_id, variantId: row.variant_id, quantity: from.quantity });
         else setTransfer({ fromId: data.location_id, toId: null, variantId: row?.variant_id ?? null, quantity: null });
     };
 
@@ -192,35 +233,92 @@ export function InventoryPage() {
     }, [transferFrom, data, canTransfer, multi]);
 
     const ledgerPath = (row: StockRow) => `/inventory/movements?variant=${row.variant_id}&sku=${encodeURIComponent(row.sku)}${location ? `&location=${location}` : ''}`;
+    // Create PO: the PO form searches the SKU (`?sku=`), and the line travels as router state with the server's order quantity.
+    const poLink = (row: StockRow) => ({
+        to: `/purchasing/new?sku=${encodeURIComponent(row.sku)}`,
+        state: { restock: { location_id: data?.location_id ?? null, lines: row.order_quantity > 0 ? [{ row, quantity: row.order_quantity }] : [] } },
+    });
+    const branchName = (id: number, code: string) => {
+        const l = locations.find((x) => x.id === id);
+        return l ? nameOf(l) : code.toUpperCase();
+    };
 
-    const rowItems = (row: StockRow): ActionMenuItem[] => {
-        const items: ActionMenuItem[] = [];
-        if (canAdjust) items.push({ key: 'adjust', label: t('inventory.action.adjust'), icon: <SlidersHorizontalIcon size={16} aria-hidden />, onSelect: () => setAdjust({ reason: 'damage', row }) });
+    const rowItems = (row: StockRow): RowMenuItem[] => {
+        const items: RowMenuItem[] = [];
         if (canTransfer && multi) {
             const from = row.transfer_from;
-            const fromLocation = from ? locations.find((l) => l.id === from.location_id) : undefined;
             items.push(
-                from && fromLocation
+                from
                     ? {
                           key: 'transfer',
-                          label: t('inventory.action.transferIn', { count: formatUnits(from.available), branch: nameOf(fromLocation) }),
-                          icon: <ArrowsLeftRightIcon size={16} aria-hidden />,
-                          onSelect: () => openTransfer(row, from),
+                          label: t('inventory.action.transferIn', { count: formatUnits(from.quantity), branch: branchName(from.location_id, from.code) }),
+                          hint: t('inventory.menu.transferHint', { branch: branchName(from.location_id, from.code), count: formatUnits(from.available) }),
+                          suggested: true,
+                          icon: <ArrowsLeftRightIcon size={16} />,
+                          onSelect: () => openTransfer(row),
                       }
-                    : { key: 'transfer', label: t('inventory.action.transfer'), icon: <ArrowsLeftRightIcon size={16} aria-hidden />, onSelect: () => openTransfer(row) },
+                    : { key: 'transfer', label: t('inventory.action.transfer'), hint: t('inventory.menu.transferAnyHint'), icon: <ArrowsLeftRightIcon size={16} />, onSelect: () => openTransfer(row) },
             );
         }
-        // Create PO opens the purchase order form with this SKU searched (purchasing, P5).
-        if (canCreatePo && (row.state === 'low' || row.state === 'out'))
-            items.push({ key: 'po', label: t('inventory.createPo'), icon: <ShoppingCartIcon size={16} aria-hidden />, to: `/purchasing/new?sku=${encodeURIComponent(row.sku)}` });
-        items.push({ key: 'ledger', label: t('inventory.action.ledger'), icon: <NotebookIcon size={16} aria-hidden />, to: ledgerPath(row) });
+        if (canAdjust) items.push({ key: 'adjust', label: t('inventory.action.adjust'), hint: t('inventory.menu.adjustHint'), icon: <SlidersHorizontalIcon size={16} />, onSelect: () => setAdjust({ reason: 'damage', row }) });
+        if (canCreatePo && isShort(row)) items.push({ key: 'po', label: t('inventory.menu.po'), hint: t('inventory.menu.poHint'), icon: <PlusCircleIcon size={16} />, to: poLink(row).to });
+        items.push({ key: 'ledger', label: t('inventory.action.ledger'), hint: t('inventory.menu.ledgerHint'), icon: <RowsIcon size={16} />, to: ledgerPath(row), dividerBefore: items.length > 0 });
         return items;
     };
 
+    /** The inline fix before the ⋯ (healthy rows get none): Transfer when the server names a source, else Create PO. */
+    const inlineAction = (row: StockRow): ReactNode => {
+        const from = row.transfer_from;
+        if (multi && canTransfer && from) {
+            const full = t('inventory.action.transferIn', { count: formatUnits(from.quantity), branch: branchName(from.location_id, from.code) });
+            return (
+                <Button variant="outline" size="sm" aria-label={full} title={full} onClick={() => openTransfer(row)}>
+                    <ArrowsLeftRightIcon size={16} aria-hidden />
+                    {t('inventory.action.transfer')}
+                </Button>
+            );
+        }
+        if (canCreatePo && isShort(row)) {
+            const link = poLink(row);
+            return (
+                <Link to={link.to} state={link.state} className={buttonClass('outline', 'sm')}>
+                    <PlusCircleIcon size={16} aria-hidden />
+                    {t('inventory.createPo')}
+                </Link>
+            );
+        }
+        return null;
+    };
+
+    // Selection: of loaded rows only, at most the quote's cap.
+    const selectedRows = rows.filter((r) => selected.has(r.variant_id));
+    const selectable = rows.slice(0, MAX_SELECTION);
+    const allSelected = selectable.length > 0 && selectable.every((r) => selected.has(r.variant_id));
+    const toggle = (id: number) =>
+        setSelected((current) => {
+            const next = new Set(current);
+            if (next.has(id)) next.delete(id);
+            else if (next.size < MAX_SELECTION) next.add(id);
+            return next;
+        });
+    const toggleAll = () => setSelected(allSelected ? new Set() : new Set(selectable.map((r) => r.variant_id)));
+    const headerBox = useRef<HTMLInputElement>(null);
+    useEffect(() => {
+        if (headerBox.current) headerBox.current.indeterminate = selectedRows.length > 0 && !allSelected;
+    });
+    const total = data?.counts[tab];
+    const selectAll =
+        selectedRows.length > 0 && !allSelected
+            ? {
+                  label: stock.hasNextPage || q ? t('inventory.bulk.selectShown', { count: formatUnits(selectable.length) }) : t(selectAllKey[tab], { count: formatUnits(selectable.length) }),
+                  onSelect: () => setSelected(new Set(selectable.map((r) => r.variant_id))),
+              }
+            : null;
+
     const headerActions = wide ? (
         <>
-            <Link to="/inventory/restock" className={buttonClass('outline')}>
-                <SparkleIcon size={16} aria-hidden />
+            <Link to="/inventory/restock" className={buttonClass('ghost')}>
+                <MagicWandIcon size={16} aria-hidden />
                 {t('aiRestock.navLink')}
             </Link>
             {multi && canTransfer && data && (
@@ -256,7 +354,7 @@ export function InventoryPage() {
                 variant="outline"
                 size="md"
                 items={[
-                    { key: 'restock', label: t('aiRestock.navLink'), icon: <SparkleIcon size={16} aria-hidden />, to: '/inventory/restock' },
+                    { key: 'restock', label: t('aiRestock.navLink'), icon: <MagicWandIcon size={16} aria-hidden />, to: '/inventory/restock' },
                     ...(multi && canTransfer && data
                         ? [{ key: 'transfer', label: t('inventory.transferStock'), icon: <ArrowsLeftRightIcon size={16} aria-hidden />, onSelect: () => openTransfer(null) }]
                         : []),
@@ -266,7 +364,6 @@ export function InventoryPage() {
         </>
     );
 
-    const filtered = Boolean(state);
     const updatedAt = Math.max(stock.dataUpdatedAt, summary.dataUpdatedAt);
     const refreshing = (stock.isFetching && !stock.isFetchingNextPage) || summary.isFetching;
     const refresh = () => {
@@ -285,12 +382,70 @@ export function InventoryPage() {
         searchRef.current?.focus();
     };
 
-    // Table from 1280 (xl); below it each row is a card. Columns hug their figures; the product takes the rest.
-    const cell = `${dataTable.td.replace('h-15', 'xl:h-16')} max-xl:h-auto max-xl:p-0`;
+    // "Showing 5 of 412 …": the summary's per-tab count. A search has no total (cursor pages): the loaded count only.
+    const footerSummary = q
+        ? t(stock.hasNextPage ? 'inventory.footer.searchMore' : 'inventory.footer.search', { shown: formatUnits(rows.length), location: hereName })
+        : total !== undefined
+          ? t(footerKey[tab], { shown: formatUnits(rows.length), total: formatUnits(total), location: hereName })
+          : '';
+
+    // Table from 1280 (xl); below it each row is a card.
+    const cell = `${dataTable.td.replace('h-15', 'xl:h-17')} max-xl:h-auto max-xl:p-0`;
     const figure = `${cell} t-admin-num tabular xl:text-end max-xl:flex max-xl:min-w-0 max-xl:grow max-xl:basis-20 max-xl:flex-col max-xl:gap-0.5 max-xl:order-6`;
+    const kpiCols = viewCost && data?.total_value !== undefined ? 'lg:grid-cols-5' : 'lg:grid-cols-4';
+
+    const emptyView = (() => {
+        if (q)
+            return (
+                <EmptyState
+                    reason="notFound"
+                    className="w-full max-w-105 border-transparent"
+                    title={t('inventory.emptySearch', { term: q })}
+                    body={t('inventory.emptySearchBody')}
+                    actions={
+                        <Button variant="outline" onClick={clearSearch}>
+                            {t('inventory.clearSearch')}
+                        </Button>
+                    }
+                />
+            );
+        if (state === 'out') {
+            const low = data?.counts.low ?? 0;
+            return (
+                <EmptyState
+                    reason="allClear"
+                    className="w-full max-w-105 border-transparent"
+                    title={t('inventory.emptyFiltered')}
+                    body={low > 0 ? t('inventory.empty.outNext', { location: hereName, count: formatUnits(low) }) : t('inventory.empty.out', { location: hereName })}
+                    actions={
+                        low > 0 ? (
+                            <Button variant="outline" onClick={() => setParam('state', 'low')}>
+                                {t('inventory.empty.showLow')}
+                            </Button>
+                        ) : undefined
+                    }
+                />
+            );
+        }
+        if (state)
+            return (
+                <EmptyState
+                    reason="allClear"
+                    className="w-full max-w-105 border-transparent"
+                    title={t('inventory.emptyFiltered')}
+                    body={t('inventory.empty.state', { location: hereName })}
+                    actions={
+                        <Button variant="outline" onClick={() => setParam('state', '')}>
+                            {t('inventory.empty.showAll')}
+                        </Button>
+                    }
+                />
+            );
+        return <EmptyState className="w-full max-w-105 border-transparent" title={t('inventory.empty')} body={t('inventory.emptyBody')} />;
+    })();
 
     return (
-        <section className="flex flex-col gap-6 max-sm:gap-4">
+        <section className={`flex flex-col gap-6 max-sm:gap-4 ${selectedRows.length > 0 ? 'pb-24' : ''}`}>
             <ContentHeader
                 breadcrumb={[{ label: t('catalog.crumb') }, { label: t('inventory.crumb') }]}
                 title={t('inventory.title')}
@@ -298,26 +453,23 @@ export function InventoryPage() {
                 actions={headerActions}
             />
 
-            {(pending > 0 || drift > 0) && (
-                <div className="flex flex-col gap-2 rounded-md bg-subtle px-4 py-3" aria-live="polite">
-                    {pending > 0 && (
-                        <p className="flex flex-wrap items-center gap-2 t-admin-body text-fg-primary">
-                            <ClockCountdownIcon size={16} aria-hidden className="shrink-0 text-feedback-warning" />
-                            <span className="min-w-0 flex-1">{t('inventory.notice.pending', { count: formatUnits(pending) })}</span>
-                            <Link to="/inventory/adjustments" className={buttonClass('ghost', 'sm')}>
-                                {t('inventory.notice.review')}
-                            </Link>
-                        </p>
-                    )}
-                    {drift > 0 && (
-                        <p className="flex flex-wrap items-center gap-2 t-admin-body text-fg-primary">
-                            <WarningCircleIcon size={16} aria-hidden className="shrink-0 text-feedback-danger" />
-                            <span className="min-w-0 flex-1 t-admin-body-strong">{t('inventory.notice.drift', { count: formatUnits(drift) })}</span>
-                            <Link to="/inventory/alerts" className={buttonClass('ghost', 'sm')}>
-                                {t('inventory.notice.review')}
-                            </Link>
-                        </p>
-                    )}
+            {pending > 0 && (
+                <div className="flex flex-wrap items-center gap-3 rounded-sm border border-feedback-warning bg-warning-subtle px-4 py-2.5" aria-live="polite">
+                    <WarningCircleIcon size={18} aria-hidden className="shrink-0 text-feedback-warning" />
+                    <p className="min-w-0 flex-1 t-admin-body text-fg-primary">{t('inventory.notice.pending', { count: formatUnits(pending) })}</p>
+                    <Link to="/inventory/adjustments" className={buttonClass('outline', 'sm')}>
+                        {t('inventory.notice.reviewAdjustments')}
+                    </Link>
+                </div>
+            )}
+            {/* Not drawn on B · 48: the drift notice keeps the same shape in the danger tint. */}
+            {drift > 0 && (
+                <div className="flex flex-wrap items-center gap-3 rounded-sm border border-line-danger bg-danger-subtle px-4 py-2.5" aria-live="polite">
+                    <WarningCircleIcon size={18} aria-hidden className="shrink-0 text-feedback-danger" />
+                    <p className="min-w-0 flex-1 t-admin-body-strong text-fg-primary">{t('inventory.notice.drift', { count: formatUnits(drift) })}</p>
+                    <Link to="/inventory/alerts" className={buttonClass('outline', 'sm')}>
+                        {t('inventory.notice.reviewAlerts')}
+                    </Link>
                 </div>
             )}
 
@@ -325,9 +477,8 @@ export function InventoryPage() {
                 <QueryError error={summary.error} onRetry={() => void summary.refetch()} />
             ) : data ? (
                 <>
-                    {/* Below 640: the value card across the top, the three counts in one compact row under it. */}
-                    <div className="grid grid-cols-3 gap-3 sm:gap-4 lg:grid-cols-4">
-                        {viewCost && data.total_value !== undefined && data.value !== undefined ? (
+                    <div className={`grid grid-cols-3 items-start gap-3 sm:gap-4 ${kpiCols}`}>
+                        {viewCost && data.total_value !== undefined && data.value !== undefined && (
                             <KpiCard
                                 className="col-span-3 lg:col-span-1"
                                 icon={CoinsIcon}
@@ -342,22 +493,25 @@ export function InventoryPage() {
                                     </Link>
                                 }
                                 hint={
-                                    <>
-                                        {t('inventory.stat.valueHint', { units: formatUnits(data.on_hand), location: hereName })}
-                                        <Taka amount={data.value} signClass="t-admin-currency-caption" />
-                                    </>
+                                    multi ? (
+                                        <>
+                                            {t('inventory.stat.valueHint', { units: formatUnits(data.on_hand), location: hereName })}
+                                            <Taka amount={data.value} signClass="t-admin-currency-caption" />
+                                        </>
+                                    ) : (
+                                        t('inventory.stat.valueHintOne', { units: formatUnits(data.on_hand), location: hereName })
+                                    )
                                 }
                             />
-                        ) : (
-                            <KpiCard
-                                className="col-span-3 lg:col-span-1"
-                                icon={PackageIcon}
-                                tone="brand"
-                                label={t('inventory.stat.units')}
-                                value={<span className="t-admin-num-lg">{formatUnits(data.on_hand)}</span>}
-                                hint={t('inventory.stat.unitsHint', { location: hereName })}
-                            />
                         )}
+                        <KpiCard
+                            className="col-span-3 lg:col-span-1"
+                            icon={StackIcon}
+                            tone="neutral"
+                            label={t('inventory.stat.units')}
+                            value={<span className="t-admin-num-lg">{formatUnits(data.on_hand)}</span>}
+                            hint={t('inventory.stat.unitsHint', { location: hereName })}
+                        />
                         <KpiCard
                             icon={WarningIcon}
                             tone="warning"
@@ -368,18 +522,19 @@ export function InventoryPage() {
                             active={state === 'low'}
                             onClick={() => setParam('state', state === 'low' ? '' : 'low')}
                         />
+                        {/* Nothing out: a quiet card, not a shortcut to an empty tab (B · 48 "Out of stock, all clear"). */}
                         <KpiCard
                             icon={XCircleIcon}
-                            tone="danger"
+                            tone={data.counts.out === 0 ? 'neutral' : 'danger'}
                             compact
                             label={t('inventory.stat.out')}
                             value={<span className="t-admin-num-lg">{formatUnits(data.counts.out)}</span>}
                             hint={data.counts.out === 0 ? '—' : t('inventory.stat.outHint')}
                             active={state === 'out'}
-                            onClick={() => setParam('state', state === 'out' ? '' : 'out')}
+                            onClick={data.counts.out === 0 && state !== 'out' ? undefined : () => setParam('state', state === 'out' ? '' : 'out')}
                         />
                         <KpiCard
-                            icon={HandCoinsIcon}
+                            icon={PackageIcon}
                             tone="info"
                             compact
                             label={t('inventory.stat.reserved')}
@@ -391,128 +546,123 @@ export function InventoryPage() {
                     {multi && <LocationCards locations={locations} selected={data.location_id} showValue={viewCost} onSelect={(id) => setParam('location', fallback === '' && locations.find((l) => l.id === id)?.is_default ? '' : String(id))} />}
                 </>
             ) : (
-                <div aria-hidden className="grid grid-cols-3 gap-3 sm:gap-4 lg:grid-cols-4">
-                    {[0, 1, 2, 3].map((i) => (
-                        <div key={i} className={`h-28 rounded-md bg-skeleton motion-safe:animate-pulse max-sm:h-20 ${i === 0 ? 'col-span-3 lg:col-span-1' : ''}`} />
+                <div aria-hidden className="grid grid-cols-3 gap-3 sm:gap-4 lg:grid-cols-5">
+                    {[0, 1, 2, 3, 4].map((i) => (
+                        <div key={i} className={`h-32 rounded-md bg-skeleton motion-safe:animate-pulse max-sm:h-20 ${i < 2 ? 'col-span-3 lg:col-span-1' : ''}`} />
                     ))}
                 </div>
             )}
 
-            <div className="flex flex-col gap-3">
-                {/* Search + freshness: the search is a server filter (`filter[search]`), never a filter over loaded rows. */}
-                <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-                    <SearchField
-                        ref={searchRef}
-                        label={t('inventory.search.label')}
-                        placeholder={t('inventory.search.placeholder')}
-                        shortcut="/"
-                        aria-keyshortcuts="/"
-                        value={search}
-                        onChange={(event) => setSearch(event.target.value)}
-                        onKeyDown={(event) => {
-                            if (event.key === 'Enter') {
-                                event.preventDefault();
-                                commitSearch();
-                            } else if (event.key === 'Escape' && search) {
-                                event.preventDefault();
-                                clearSearch();
-                            }
-                        }}
-                        enterKeyHint="search"
-                        autoComplete="off"
-                        spellCheck={false}
-                        className="w-full sm:w-96"
-                    />
-                    <p className="min-w-0 flex-1 t-admin-caption text-fg-secondary tabular" aria-live="polite">
-                        {q && !stock.isPending && rows.length > 0 && t(stock.hasNextPage ? 'inventory.resultsMore' : 'inventory.results', { count: formatUnits(rows.length) })}
-                    </p>
-                    <div className="flex items-center gap-2 t-admin-caption text-fg-tertiary tabular">
-                        {updatedAt > 0 && <span>{t('inventory.updated', { time: dhakaWhen(updatedAt, locale).time })}</span>}
-                        <Button variant="ghost" size="sm" onClick={refresh} disabled={refreshing} aria-label={refreshing ? t('inventory.refreshing') : t('inventory.refresh')}>
-                            <ArrowClockwiseIcon size={16} aria-hidden className={refreshing ? 'motion-safe:animate-spin' : ''} />
-                            <span className="max-sm:sr-only">{t('inventory.refresh')}</span>
-                        </Button>
+            {/* B · 48 "Stock" 687:55270: tabs, search and table in one card. `overflow-clip` keeps the sticky header working. */}
+            <div className={dataTable.card.replace('overflow-hidden', 'overflow-clip')}>
+                <div className="flex flex-col px-4 pt-1">
+                    <div role="group" aria-label={t('inventory.tabs')} className="scrollbar-none -mx-4 flex gap-0.5 overflow-x-auto border-b border-line-default px-4 sm:mx-0 sm:px-0">
+                        {tabs.map((tb) => (
+                            <TabButton key={tb.count} active={state === tb.value} label={t(tb.label)} count={data?.counts[tb.count]} onClick={() => setParam('state', tb.value)} />
+                        ))}
+                    </div>
+                    {/* The search is a server filter (`filter[search]`), never a filter over loaded rows. */}
+                    <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 py-3">
+                        <SearchField
+                            ref={searchRef}
+                            label={t('inventory.search.label')}
+                            placeholder={t('inventory.search.placeholder')}
+                            shortcut="/"
+                            aria-keyshortcuts="/"
+                            value={search}
+                            onChange={(event) => setSearch(event.target.value)}
+                            onKeyDown={(event) => {
+                                if (event.key === 'Enter') {
+                                    event.preventDefault();
+                                    commitSearch();
+                                } else if (event.key === 'Escape' && search) {
+                                    event.preventDefault();
+                                    clearSearch();
+                                }
+                            }}
+                            enterKeyHint="search"
+                            autoComplete="off"
+                            spellCheck={false}
+                            className="w-full sm:w-96"
+                        />
+                        <div className="flex items-center gap-2 t-admin-caption text-fg-tertiary tabular">
+                            {updatedAt > 0 && <span>{t('inventory.updated', { time: dhakaWhen(updatedAt, locale).time })}</span>}
+                            <Button variant="ghost" size="sm" onClick={refresh} disabled={refreshing} aria-label={refreshing ? t('inventory.refreshing') : t('inventory.refresh')}>
+                                <ArrowClockwiseIcon size={16} aria-hidden className={refreshing ? 'motion-safe:animate-spin' : ''} />
+                                <span className="max-sm:sr-only">{t('inventory.refresh')}</span>
+                            </Button>
+                        </div>
                     </div>
                 </div>
 
-                {/* B · 14 "tabs" 241:39551: the state tabs on their baseline; scrolls sideways on a phone. */}
-                <div role="group" aria-label={t('inventory.tabs')} className="scrollbar-none flex overflow-x-auto border-b border-line-default max-sm:-mx-4 max-sm:px-4">
-                    {tabs.map((tab) => (
-                        <TabButton key={tab.count} active={state === tab.value} label={t(tab.label)} count={data?.counts[tab.count]} onClick={() => setParam('state', tab.value)} />
-                    ))}
-                </div>
-            </div>
-
-            {stock.isError ? (
-                <QueryError error={stock.error} onRetry={() => void stock.refetch()} />
-            ) : stock.isPending ? (
-                <SkeletonRows label={t('common.loading')} />
-            ) : rows.length === 0 ? (
-                q ? (
-                    <EmptyState
-                        reason="notFound"
-                        title={t('inventory.emptySearch', { term: q })}
-                        body={t('inventory.emptySearchBody')}
-                        actions={
-                            <Button variant="outline" onClick={clearSearch}>
-                                {t('inventory.clearSearch')}
-                            </Button>
-                        }
-                    />
-                ) : filtered ? (
-                    <EmptyState reason="allClear" title={t('inventory.emptyFiltered')} body={t('inventory.emptyFilteredBody')} />
+                {stock.isError ? (
+                    <div className="border-t border-line-default p-4">
+                        <QueryError error={stock.error} onRetry={() => void stock.refetch()} />
+                    </div>
+                ) : stock.isPending ? (
+                    <SkeletonRows label={t('common.loading')} />
+                ) : rows.length === 0 ? (
+                    <div className="flex justify-center border-t border-line-default px-4 py-14">{emptyView}</div>
                 ) : (
-                    <EmptyState title={t('inventory.empty')} body={t('inventory.emptyBody')} />
-                )
-            ) : (
-                // The card clips its corners but not its header: `overflow-clip` keeps the sticky header working.
-                <div className={`${dataTable.card.replace('overflow-hidden', 'overflow-clip')} transition-opacity duration-150 ease-standard ${stock.isPlaceholderData ? 'opacity-60' : ''}`} aria-busy={stock.isPlaceholderData}>
-                    <table className={`${dataTable.table} xl:table-fixed max-xl:block`}>
-                        <thead className={`hidden xl:table-header-group ${dataTable.head} sticky top-15 z-10`}>
-                            {/* Figma DataTable 192:532 header: a border/strong rule under the column names. */}
-                            <tr className="border-b border-line-strong">
-                                {/* Percentage widths (the 1440 layout): on a wide display every column grows, instead of the
-                                    product column alone leaving the figures bunched at the right (owner, 2026-11-16). */}
-                                <Th className="w-[28%]">{t('inventory.col.product')}</Th>
-                                <Th className="w-[10%]">{t('inventory.col.status')}</Th>
-                                <Th end className="w-[8%]">
-                                    {t('inventory.col.onHand')}
-                                </Th>
-                                <Th end className="w-[8%]">
-                                    {t('inventory.col.reserved')}
-                                </Th>
-                                <Th end className="w-[8%]">
-                                    {t('inventory.col.available')}
-                                </Th>
-                                <Th end className="w-[8%]">
-                                    {t('inventory.col.reorderAt')}
-                                </Th>
-                                {multi && <Th className="w-[13%]">{t('inventory.col.elsewhere')}</Th>}
-                                {viewCost && (
-                                    <Th end className="w-[10%]">
-                                        {t('inventory.col.avgCost')}
+                    <div className={`transition-opacity duration-150 ease-standard ${stock.isPlaceholderData ? 'opacity-60' : ''}`} aria-busy={stock.isPlaceholderData}>
+                        <table className={`${dataTable.table} xl:table-fixed max-xl:block`}>
+                            <thead className={`hidden xl:table-header-group ${dataTable.head} sticky top-15 z-10`}>
+                                <tr className="border-y border-line-default">
+                                    <th scope="col" className="h-10 w-11 ps-4 align-middle">
+                                        <input ref={headerBox} type="checkbox" checked={allSelected} onChange={toggleAll} aria-label={t('inventory.selectPage')} className="block size-4.5 accent-brand" />
+                                    </th>
+                                    <Th>{t('inventory.col.product')}</Th>
+                                    <Th className="w-28">{t('inventory.col.status')}</Th>
+                                    <Th className="w-40">{t('inventory.col.available')}</Th>
+                                    <Th end className="w-19">
+                                        {t('inventory.col.onHand')}
                                     </Th>
-                                )}
-                                <th scope="col" className={`${dataTable.th} w-12`}>
-                                    <span className="sr-only">{t('inventory.col.actions')}</span>
-                                </th>
-                            </tr>
-                        </thead>
-                        <tbody className="max-xl:block">
-                            {rows.map((row) => {
-                                const name = variantLabel(row, locale);
-                                return (
+                                    <Th end className="w-20">
+                                        {t('inventory.col.reserved')}
+                                    </Th>
+                                    {multi && <Th className="w-31">{t('inventory.col.elsewhere')}</Th>}
+                                    {viewCost && (
+                                        <Th end className="w-25">
+                                            {t('inventory.col.avgCost')}
+                                        </Th>
+                                    )}
+                                    <th scope="col" className={`${dataTable.th} w-40`}>
+                                        <span className="sr-only">{t('inventory.col.actions')}</span>
+                                    </th>
+                                </tr>
+                            </thead>
+                            <tbody className="max-xl:block">
+                                {rows.map((row) => {
+                                    const name = variantLabel(row, locale);
+                                    const checked = selected.has(row.variant_id);
+                                    return (
                                         <tr
                                             key={row.variant_id}
-                                            className={`flex flex-wrap items-center gap-x-4 gap-y-3 px-4 py-3 transition-colors duration-300 ease-standard max-xl:border-t max-xl:border-line-default max-xl:first:border-t-0 xl:table-row xl:p-0 ${dataTable.row} ${
-                                                flash === row.variant_id ? 'bg-brand-subtle' : ''
+                                            aria-selected={checked}
+                                            className={`flex flex-wrap items-center gap-x-4 gap-y-3 border-t border-line-default px-4 py-3 transition-colors duration-300 ease-standard xl:table-row xl:p-0 ${
+                                                checked || flash === row.variant_id ? 'bg-brand-subtle' : 'hover:bg-subtle'
                                             }`}
                                         >
+                                            <td className="align-middle max-xl:order-0 xl:ps-4">
+                                                <input
+                                                    type="checkbox"
+                                                    checked={checked}
+                                                    disabled={!checked && selected.size >= MAX_SELECTION}
+                                                    title={!checked && selected.size >= MAX_SELECTION ? t('inventory.bulk.max', { count: formatUnits(MAX_SELECTION) }) : undefined}
+                                                    onChange={() => toggle(row.variant_id)}
+                                                    aria-label={t('inventory.select', { name })}
+                                                    className="block size-4.5 accent-brand"
+                                                />
+                                            </td>
                                             <td className={`min-w-0 max-xl:order-1 max-xl:flex-1 max-xl:basis-0 ${cell}`}>
                                                 <VariantCell row={row} />
                                             </td>
-                                            <td className={`${cell} max-xl:order-5 max-xl:basis-full`}>
+                                            <td className={`${cell} max-xl:order-5`}>
                                                 <StockStatusChip state={row.state} />
+                                            </td>
+                                            <td className={`${cell} max-xl:order-5 max-xl:grow`}>
+                                                <span className="sr-only">{t('inventory.col.available')} </span>
+                                                <AvailableLevel row={row} />
                                             </td>
                                             <td className={figure}>
                                                 <Label text={t('inventory.col.onHand')} />
@@ -522,18 +672,10 @@ export function InventoryPage() {
                                                 <Label text={t('inventory.col.reserved')} />
                                                 {formatUnits(row.reserved)}
                                             </td>
-                                            <td className={`${figure} t-admin-body-strong`}>
-                                                <Label text={t('inventory.col.available')} />
-                                                {formatUnits(row.available)}
-                                            </td>
-                                            <td className={`${figure} text-fg-secondary`}>
-                                                <Label text={t('inventory.col.reorderAt')} />
-                                                {formatUnits(row.reorder_point)}
-                                            </td>
                                             {multi && (
                                                 <td className={`${cell} max-xl:order-7 max-xl:basis-full`}>
                                                     <Label text={t('inventory.col.elsewhere')} />
-                                                    <BranchStock row={row} locations={locations} />
+                                                    <BranchChips row={row} locations={locations} />
                                                 </td>
                                             )}
                                             {viewCost && (
@@ -542,22 +684,52 @@ export function InventoryPage() {
                                                     {row.unit_cost !== undefined ? <Taka amount={row.unit_cost} /> : '—'}
                                                 </td>
                                             )}
-                                            <td className={`${cell} max-xl:order-3 xl:text-end`}>
-                                                <ActionMenu label={t('inventory.rowMenu', { name })} items={rowItems(row)} />
+                                            <td className={`${cell} max-xl:order-3 xl:pe-3`}>
+                                                <div className="flex items-center justify-end gap-2">
+                                                    {inlineAction(row)}
+                                                    <RowMenu
+                                                        label={t('inventory.rowMenu', { name })}
+                                                        title={name}
+                                                        meta={t('inventory.menu.meta', { sku: row.sku, count: formatUnits(row.available), location: hereName })}
+                                                        items={rowItems(row)}
+                                                    />
+                                                </div>
                                             </td>
                                         </tr>
-                                );
-                            })}
-                        </tbody>
-                    </table>
-                    {stock.hasNextPage && (
-                        <DataTableFooter summary={t('inventory.count', { count: rows.length })}>
+                                    );
+                                })}
+                            </tbody>
+                        </table>
+                    </div>
+                )}
+
+                {rows.length > 0 && !stock.isError && (
+                    <DataTableFooter summary={footerSummary}>
+                        {stock.hasNextPage && (
                             <Button variant="outline" size="sm" onClick={() => void stock.fetchNextPage()} disabled={stock.isFetchingNextPage}>
                                 {stock.isFetchingNextPage ? t('common.loading') : t('common.loadMore')}
                             </Button>
-                        </DataTableFooter>
-                    )}
-                </div>
+                        )}
+                    </DataTableFooter>
+                )}
+            </div>
+
+            {data && selectedRows.length > 0 && (
+                <BulkBar
+                    rows={selectedRows}
+                    locationId={data.location_id}
+                    locations={locations}
+                    multi={multi}
+                    canTransfer={canTransfer}
+                    canCreatePo={canCreatePo}
+                    selectAll={selectAll}
+                    exportHref={stockExportUrl({ location: String(data.location_id), state, search: q })}
+                    onClear={() => setSelected(new Set())}
+                    onTransferred={(ids) => {
+                        setSelected(new Set());
+                        if (ids[0] !== undefined) setFlash(ids[0]);
+                    }}
+                />
             )}
 
             {data && (
@@ -587,47 +759,14 @@ export function InventoryPage() {
     );
 }
 
-
-/**
- * What the other branches hold available, spelled out: a short code chip per branch with the full
- * branch name as tooltip and for screen readers ("Chattogram · Agrabad: 7 available").
- */
-function BranchStock({ row, locations }: { row: StockRow; locations: InventoryLocation[] }) {
-    const { t, locale } = useI18n();
-    if (row.elsewhere.length === 0) return <span className="t-admin-caption text-fg-tertiary">{t('inventory.noOtherStock')}</span>;
-    return (
-        <ul className="inline-flex flex-wrap gap-1.5">
-            {row.elsewhere.map((e) => {
-                const l = locations.find((x) => x.id === e.location_id);
-                const name = l ? (locale === 'bn' ? (l.name_bn ?? l.name) : l.name) : e.code.toUpperCase();
-                const full = t('inventory.branchAvailable', { name, count: formatUnits(e.available) });
-                return (
-                    <li
-                        key={e.location_id}
-                        title={full}
-                        className={`inline-flex items-center gap-1 rounded-xs border border-line-default px-1.5 t-admin-caption tabular ${e.available > 0 ? 'bg-surface text-fg-primary' : 'bg-subtle text-fg-tertiary'}`}
-                    >
-                        <span aria-hidden className="t-admin-caption-strong">
-                            {e.code.toUpperCase()}
-                        </span>
-                        <span aria-hidden>{formatUnits(e.available)}</span>
-                        <span className="sr-only">{full}</span>
-                    </li>
-                );
-            })}
-        </ul>
-    );
-}
-
-
-/** Placeholder rows while the first page loads: the card's shape, not a blank page. Not a table, so nothing reads it as data. */
+/** Placeholder rows while the first page loads: the table's shape, not a blank card. Not a table, so nothing reads it as data. */
 function SkeletonRows({ label }: { label: string }) {
     return (
-        <div className={dataTable.card} aria-busy="true">
+        <div aria-busy="true">
             <span className="sr-only">{label}</span>
-            <div aria-hidden className="h-10 bg-subtle max-xl:hidden" />
+            <div aria-hidden className="h-10 border-t border-line-default bg-subtle max-xl:hidden" />
             {[0, 1, 2, 3, 4, 5].map((i) => (
-                <div key={i} aria-hidden className="flex items-center gap-4 border-t border-line-default px-4 py-3 first:border-t-0 xl:first:border-t">
+                <div key={i} aria-hidden className="flex items-center gap-4 border-t border-line-default px-4 py-3">
                     <div className="size-10 shrink-0 rounded-xs-plus bg-skeleton motion-safe:animate-pulse" />
                     <div className="flex min-w-0 flex-1 flex-col gap-2">
                         <div className="h-3.5 w-3/5 rounded-xs bg-skeleton motion-safe:animate-pulse" />

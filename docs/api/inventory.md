@@ -11,6 +11,8 @@ an unlisted filter, a `sort`, or a bad value is a 400 `bad-request`. The full sc
 |---|---|
 | `GET /inventory/summary?filter[location_id]=` | Stat cards, location cards, tab counts for one location (default location when omitted) |
 | `GET /inventory/stock?filter[location_id,state,search,product_id,variant_id]=` | One row per variant at the location, cursor-paginated |
+| `GET /inventory/stock/export?format=csv\|xlsx&filter[…]=` | The same list as a file: every row, same filters and order (`inventory.view`; cost columns with `catalog.view_cost`) |
+| `POST /inventory/replenishment/quote` | The bulk bar's plan for selected variants: need, order quantity, what each other location can send (`inventory.view`, read-only) |
 | `GET /inventory/low-stock-count` | The Inventory nav badge: `{location_id, count}` low-stock variants at the default location |
 | `GET /inventory/movements` | The append-only ledger |
 | `GET /inventory/movements/reconciliation` | Opening / in / out / closing and the ledger-vs-levels check |
@@ -36,9 +38,56 @@ never overstock. The summary's `counts.overstock` uses the same rule.
 ## Other branches and transfers
 
 Each stock row carries `elsewhere`: one entry per other active location, default first, with
-`code`, `on_hand` and `available` (zeros where the location holds no level row). A `low` or
-`out` row also carries `transfer_from` — the other location with the most units available —
-or `null`. Transfers are not built yet; the admin shows "Transfer N" disabled.
+`code`, `on_hand` and `available` (zeros where the location holds no level row).
+
+Replenishment figures (`App\Domain\Inventory\Services\Replenishment`, 2026-11-28 — the
+Inventory premium redesign, Figma section `687:55210`), all on `available = on_hand − reserved`:
+
+| Field | Rule |
+|---|---|
+| `need` | Units that bring a `low` or `out` row back above its reorder point: up to `reorder_point + reorder_quantity` when a reorder quantity is set, else up to `reorder_point + 1`. 0 when the row is not short. |
+| spare (at a source) | `max(0, available − that location's own reorder_point)` — a suggestion never leaves the source short. |
+| `transfer_from` | For a short row, the other location with the most spare (location order on a tie): `{location_id, code, available, quantity}` with `quantity = min(need, spare)`; `null` when the row is not short or nobody has spare. |
+| `order_quantity` | Units a purchase order would bring in: `max(need, reorder_quantity)`; 0 when neither is set. |
+
+These are suggestions, never reservations: `TransferStock` re-checks availability at the
+source against the locked rows (rule 9), so a stale suggestion is a 422 there.
+
+### `POST /inventory/replenishment/quote`
+
+Body `{location_id?: int, variant_ids: int[1..100]}` (`location_id` defaults to the default
+location; ids distinct). Response `InventoryReplenishmentQuote`:
+
+- `lines[]` — per variant, in the order sent: `variant_id, sku, on_hand, reserved, available,
+  reorder_point, reorder_quantity, state, need, order_quantity`.
+- `short` — how many selected variants have `need > 0`.
+- `sources[]` — every other active location, best first (most short variants covered in
+  full, then most units, then location order): `location_id, code, name, name_bn, units,
+  covers, covers_all, lines[] {variant_id, available, spare, quantity}`.
+- `suggested_source_id` — the first source with `covers_all` ("Chattogram has stock for all
+  selected"), or `null`.
+
+**Bulk actions reuse the existing write endpoints** — there is no parallel bulk path:
+
+- *Transfer the selection*: send a source's lines with `quantity > 0` as
+  `POST /inventory/transfers` (`from_location_id` = the source, `to_location_id` = the quote's
+  `location_id`; up to 100 lines, `Idempotency-Key`, `inventory.transfer`).
+- *Create a purchase order for the selection*: `POST /purchases` with each line's
+  `order_quantity` (draft PO, up to 200 lines, `purchasing.create`); the supplier and unit
+  costs come from the PO form, with `POST /purchases/quote` adding `last_unit_cost` per
+  supplier.
+
+### `GET /inventory/stock/export`
+
+The stock list's filters and allowlist (`location_id`, `state`, `search`, `product_id`,
+`variant_id`; anything else, or a `sort`, is a 400) plus `format=csv` (default) or `xlsx`.
+Columns: `sku, product_name, product_name_bn, variant_name, location_code, on_hand,
+reserved, available, reorder_point, reorder_quantity, state, need, order_quantity,
+transfer_from, transfer_quantity`, then `unit_cost, value` with `catalog.view_cost`, then
+`available_<code>` for each other active location. CSV is UTF-8 with a BOM (Bangla opens in
+Excel); text cells are guarded against formula injection (`Spreadsheet`). File name
+`stock-<location code>-<Dhaka date>.<format>`. Needs `inventory.view` (`StockPolicy::export`),
+the same as the list — no new permission.
 
 ## Nav badge
 

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Resources\Admin;
 
 use App\Domain\Catalog\Models\ProductVariant;
+use App\Domain\Inventory\Services\Replenishment;
 use App\Domain\Inventory\Services\StockOverview;
 use App\Domain\Inventory\Services\StockValuation;
 use App\Http\Resources\ApiResource;
@@ -31,8 +32,9 @@ final class InventoryStockRowResource extends ApiResource
         $state = StockOverview::stateOf($onHand, $reserved, $reorderPoint, $reorderQuantity);
         $unitCost = StockValuation::costBasis(self::scalar($variant->getAttribute('avg_cost')), $variant->cost_price->toDecimal());
         $viewCost = InventoryVariantPart::canViewCost($request);
-        /** @var list<array{location_id: int, code: string, on_hand: int, available: int}> $elsewhere */
+        /** @var list<array{location_id: int, code: string, on_hand: int, available: int, reorder_point: int}> $elsewhere */
         $elsewhere = $variant->getAttribute('elsewhere') ?? [];
+        $need = Replenishment::need($onHand - $reserved, $reorderPoint, $reorderQuantity);
 
         return [
             'variant_id' => $variant->id,
@@ -90,32 +92,37 @@ final class InventoryStockRowResource extends ApiResource
              *
              * @var list<array{location_id: int, code: string, on_hand: int, available: int}>
              */
-            'elsewhere' => $elsewhere,
+            'elsewhere' => array_map(static fn (array $l): array => [
+                'location_id' => $l['location_id'],
+                'code' => $l['code'],
+                'on_hand' => $l['on_hand'],
+                'available' => $l['available'],
+            ], $elsewhere),
             /**
-             * For a low or out-of-stock row: the other location with the most units
-             * available, the source a transfer would draw from; null when no other
-             * location has any, or the row is not short.
+             * Units that bring a low or out row back above its reorder point (up to reorder
+             * point + reorder quantity when one is set, else reorder point + 1); 0 when the
+             * row is not short.
              *
-             * @var array{location_id: int, code: string, available: int}|null
+             * @var int
              */
-            'transfer_from' => in_array($state, [StockOverview::LOW, StockOverview::OUT], true) ? self::transferSource($elsewhere) : null,
+            'need' => $need,
+            /**
+             * Units a purchase order would bring in: the reorder quantity, or the need when
+             * that is larger; 0 when neither is set.
+             *
+             * @var int
+             */
+            'order_quantity' => Replenishment::orderQuantity($need, $reorderQuantity),
+            /**
+             * For a low or out-of-stock row: the other location with the most spare units
+             * (its available minus its own reorder point, so a transfer never leaves the
+             * source short), and `quantity` — the units to suggest, min(need, spare). Null
+             * when the row is not short or no other location has spare.
+             *
+             * @var array{location_id: int, code: string, available: int, quantity: int}|null
+             */
+            'transfer_from' => Replenishment::transferSource($need, $elsewhere),
         ];
-    }
-
-    /**
-     * @param  list<array{location_id: int, code: string, on_hand: int, available: int}>  $elsewhere
-     * @return array{location_id: int, code: string, available: int}|null
-     */
-    private static function transferSource(array $elsewhere): ?array
-    {
-        $best = null;
-        foreach ($elsewhere as $location) {
-            if ($location['available'] > 0 && ($best === null || $location['available'] > $best['available'])) {
-                $best = ['location_id' => $location['location_id'], 'code' => $location['code'], 'available' => $location['available']];
-            }
-        }
-
-        return $best;
     }
 
     private static function scalar(mixed $value): string|int|float|null

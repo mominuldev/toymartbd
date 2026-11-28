@@ -15,6 +15,13 @@ const unprocessable = (errors: { field: string; message: string }[]) => ({
     body: { type: 'https://toymartbd.com/problems/validation-error', title: 'Validation failed', status: 422, errors },
 });
 
+/** A menu item's label: its text without the one-line hint (the item's description). */
+function itemLabel(el: Element): string {
+    const hint = document.getElementById(el.getAttribute('aria-describedby') ?? '')?.textContent ?? '';
+    return (el.textContent ?? '').replace(hint, '');
+}
+const itemLabels = (menu: HTMLElement) => within(menu).getAllByRole('menuitem').map(itemLabel);
+
 /** The ⋯ menu of one row, opened: its items by accessible name. */
 async function openRowMenu(name: RegExp | string) {
     fireEvent.click(await screen.findByRole('button', { name: typeof name === 'string' ? `Actions for ${name}` : name }));
@@ -35,7 +42,9 @@ describe('inventory overview', () => {
         // Money in two decimals; the server's 4 dp figure stays the tooltip.
         expect(within(table).getByText((_, el) => el?.tagName === 'TD' && el.textContent === 'Avg cost৳1,060.00')).toBeTruthy();
         expect(screen.getByText('Stock value at cost')).toBeTruthy();
-        expect(screen.getAllByText((_, el) => el?.tagName === 'SPAN' && el.textContent === '৳28,980.00').length).toBeGreaterThan(0);
+        // One branch: the value card's caption has no second (branch) value.
+        expect(screen.getByText('33 units at Dhaka HQ · Mirpur')).toBeTruthy();
+        expect(screen.getByText('Showing 2 of 2 variants at Dhaka HQ · Mirpur')).toBeTruthy();
         expect(screen.getByRole('button', { name: /^Low stock\s*1$/ })).toBeTruthy();
         expect(screen.getByRole('button', { name: /^Overstock\s*0$/ })).toBeTruthy();
         expect(screen.getByText('At Dhaka HQ · Mirpur · stock changes only through movements (sale, purchase, adjustment, transfer)')).toBeTruthy();
@@ -109,8 +118,8 @@ describe('inventory overview', () => {
         // Pressed again: back to every variant.
         fireEvent.click(low);
         await waitFor(() => expect(router.state.location.search).toBe(''));
-        fireEvent.click(screen.getByRole('button', { name: /^Out of stock\s*0\s*—/ }));
-        await waitFor(() => expect(router.state.location.search).toBe('?state=out'));
+        // Nothing out of stock: a quiet card, not a shortcut to an empty tab.
+        expect(screen.queryByRole('button', { name: /^Out of stock\s*0\s*—/ })).toBeNull();
     });
 
     it('searches name, SKU or barcode on the server, debounced, with the term in the URL', async () => {
@@ -122,7 +131,8 @@ describe('inventory overview', () => {
         const box = screen.getByRole('searchbox', { name: 'Search stock' }) as HTMLInputElement;
         expect(box.value).toBe('blaster');
         expect(urls(calls).some((u) => u.includes('/inventory/stock?') && u.includes('filter%5Bsearch%5D=blaster'))).toBe(true);
-        expect(await screen.findByText('2 matching variants')).toBeTruthy();
+        // A search has no total (cursor pages): the loaded count only.
+        expect(await screen.findByText('Showing 2 matching variants at Dhaka HQ · Mirpur')).toBeTruthy();
 
         fireEvent.change(box, { target: { value: 'puzzle' } });
         await waitFor(() => expect(router.state.location.search).toBe('?q=puzzle'));
@@ -160,20 +170,24 @@ describe('inventory overview', () => {
         await screen.findByRole('table');
 
         let menu = await openRowMenu('Wooden Alphabet Puzzle');
-        expect(within(menu).getAllByRole('menuitem').map((item) => item.textContent)).toEqual(['Adjust stock', 'Create PO', 'View ledger']);
-        expect(within(menu).getByRole('menuitem', { name: 'Create PO' }).getAttribute('href')).toBe('/purchasing/new?sku=TMB-WAP-BN');
-        expect(within(menu).getByRole('menuitem', { name: 'View ledger' }).getAttribute('href')).toBe('/inventory/movements?variant=11&sku=TMB-WAP-BN');
+        // B · 48 689:57707: a header naming the variant and what is available here, then each action with its hint.
+        expect(within(menu).getByText('TMB-WAP-BN · 6 available at Dhaka HQ · Mirpur')).toBeTruthy();
+        expect(itemLabels(menu)).toEqual(['Adjust stock', 'Create purchase order', 'View stock ledger']);
+        const po = within(menu).getByRole('menuitem', { name: 'Create purchase order' });
+        expect(po.getAttribute('href')).toBe('/purchasing/new?sku=TMB-WAP-BN');
+        expect(po.getAttribute('aria-describedby') && document.getElementById(po.getAttribute('aria-describedby')!)?.textContent).toBe('Prefilled with this SKU');
+        expect(within(menu).getByRole('menuitem', { name: 'View stock ledger' }).getAttribute('href')).toBe('/inventory/movements?variant=11&sku=TMB-WAP-BN');
         // The first item has focus; Escape closes and returns focus to the ⋯ button.
-        expect(document.activeElement?.textContent).toBe('Adjust stock');
+        expect(itemLabel(document.activeElement!)).toBe('Adjust stock');
         fireEvent.keyDown(menu, { key: 'ArrowDown' });
-        expect(document.activeElement?.textContent).toBe('Create PO');
+        expect(itemLabel(document.activeElement!)).toBe('Create purchase order');
         fireEvent.keyDown(menu, { key: 'Escape' });
         expect(screen.queryByRole('menu')).toBeNull();
         expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Actions for Wooden Alphabet Puzzle' }));
 
         // A healthy row: no Create PO.
         menu = await openRowMenu('Foam Blaster X2');
-        expect(within(menu).getAllByRole('menuitem').map((item) => item.textContent)).toEqual(['Adjust stock', 'View ledger']);
+        expect(itemLabels(menu)).toEqual(['Adjust stock', 'View stock ledger']);
     });
 
     it('adjusts a row from its menu, then refreshes the row and the stats in place', async () => {
@@ -186,11 +200,12 @@ describe('inventory overview', () => {
         const menu = await openRowMenu('Wooden Alphabet Puzzle');
         fireEvent.click(within(menu).getByRole('menuitem', { name: 'Adjust stock' }));
         const dialog = await screen.findByRole('dialog');
-        // The variant is already picked: no search step.
-        expect(within(dialog).getByText('On hand 8 · reserved 2 · available 6')).toBeTruthy();
+        // The variant is already picked: no search step, and no Change.
+        expect(dialog.querySelector('dl')?.textContent).toBe('On hand8Reserved2Available6');
+        expect(within(dialog).queryByRole('button', { name: /^Change —/ })).toBeNull();
         const [stockBefore, summaryBefore] = [stockReads(), summaryReads()];
 
-        fireEvent.change(within(dialog).getByLabelText(/Change in units/), { target: { value: '2' } });
+        fireEvent.change(within(dialog).getByLabelText(/Units removed/), { target: { value: '2' } });
         fireEvent.change(within(dialog).getByLabelText(/Note/), { target: { value: 'Crushed box' } });
         fireEvent.click(within(dialog).getByRole('button', { name: 'Record adjustment' }));
 
@@ -280,7 +295,7 @@ describe('inventory overview', () => {
         expect(screen.queryByRole('button', { name: 'New adjustment' })).toBeNull();
         expect(screen.queryByRole('button', { name: 'Stock count' })).toBeNull();
         const menu = await openRowMenu('Wooden Alphabet Puzzle');
-        expect(within(menu).getAllByRole('menuitem').map((item) => item.textContent)).toEqual(['View ledger']);
+        expect(itemLabels(menu)).toEqual(['View stock ledger']);
     });
 
     it('refreshes on demand and says when the figures were read', async () => {
@@ -321,9 +336,9 @@ describe('stock adjustment', () => {
         const calls = inventoryApi(inventoryStaff);
         renderApp('/inventory');
         const dialog = await openAdjustment();
-        expect(within(dialog).getByText('On hand 8 · reserved 2 · available 6')).toBeTruthy();
+        expect(dialog.querySelector('dl')?.textContent).toBe('On hand8Reserved2Available6');
 
-        fireEvent.change(within(dialog).getByLabelText(/Change in units/), { target: { value: '2' } });
+        fireEvent.change(within(dialog).getByLabelText(/Units removed/), { target: { value: '2' } });
         fireEvent.change(within(dialog).getByLabelText(/Note/), { target: { value: 'Crushed box' } });
         fireEvent.click(within(dialog).getByRole('button', { name: 'Record adjustment' }));
 
@@ -338,7 +353,7 @@ describe('stock adjustment', () => {
         const calls = inventoryApi(inventoryStaff);
         renderApp('/inventory');
         const dialog = await openAdjustment();
-        fireEvent.change(within(dialog).getByLabelText('Reason'), { target: { value: 'recount' } });
+        fireEvent.click(within(dialog).getByRole('radio', { name: 'Stock count' }));
         fireEvent.change(within(dialog).getByLabelText(/Counted on hand/), { target: { value: '5' } });
         fireEvent.click(within(dialog).getByRole('button', { name: 'Record adjustment' }));
 
@@ -363,7 +378,7 @@ describe('stock adjustment', () => {
         );
         renderApp('/inventory');
         const dialog = await openAdjustment();
-        fireEvent.change(within(dialog).getByLabelText(/Change in units/), { target: { value: '7' } });
+        fireEvent.change(within(dialog).getByLabelText(/Units removed/), { target: { value: '7' } });
         fireEvent.click(within(dialog).getByRole('button', { name: 'Record adjustment' }));
 
         expect(await within(dialog).findByText('Would leave less than the 2 units reserved for open orders (8 on hand).')).toBeTruthy();
