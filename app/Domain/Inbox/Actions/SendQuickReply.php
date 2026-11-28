@@ -4,14 +4,13 @@ declare(strict_types=1);
 
 namespace App\Domain\Inbox\Actions;
 
-use App\Domain\Catalog\Enums\ProductStatus;
 use App\Domain\Catalog\Models\Product;
 use App\Domain\Inbox\Exceptions\QuickReplyNotAllowed;
 use App\Domain\Inbox\Models\Conversation;
 use App\Domain\Inbox\Models\ConversationMessage;
+use App\Domain\Inbox\Support\ProductCard;
 use App\Domain\Ordering\Models\Order;
 use App\Models\User;
-use App\Support\StorefrontUrl;
 
 /**
  * The quick actions panel (Figma B · 22): the server composes the text, in the customer's
@@ -56,17 +55,11 @@ final readonly class SendQuickReply
     private function productCard(int $productId, string $locale): string
     {
         $product = Product::query()->find($productId);
-        if (! $product instanceof Product || $product->status !== ProductStatus::Active || ! $product->channel_online_store) {
+        if (! $product instanceof Product || ! ProductCard::shareable($product)) {
             throw QuickReplyNotAllowed::make(__('inbox.errors.product_not_shareable'));
         }
 
-        $base = rtrim((string) config('inbox.storefront_url'), '/');
-        $name = $locale === 'bn' && is_string($product->name_bn) && $product->name_bn !== '' ? $product->name_bn : $product->name;
-
-        return __('inbox.quick.product_card', [
-            'name' => $name,
-            'url' => StorefrontUrl::url($base, $locale, '/products/'.$product->slug),
-        ], $locale);
+        return ProductCard::text($product, $locale);
     }
 
     private function trackingLink(Conversation $conversation, int $orderId, string $locale): string

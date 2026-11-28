@@ -84,13 +84,18 @@ it('queues the answer after a debounce when a customer writes', function (): voi
     Queue::assertPushed(AutoReplyToConversation::class, fn (AutoReplyToConversation $job): bool => $job->messageId === $m->id && $job->delay !== null);
 });
 
-it('does not queue anything while auto-reply is off, or off for the channel', function (): void {
+it('never asks the AI while auto-reply is off, or off for the channel', function (): void {
+    // The job is still queued (it also records unanswered questions, F4) but stops before the AI.
     autoReplyOn(['enabled' => false]);
-    autoReplyThread();
+    [$a, $m1] = autoReplyThread();
+    runAutoReply($m1);
     autoReplyOn(['channels' => ['whatsapp' => false]]);
-    autoReplyThread();
+    [$b, $m2] = autoReplyThread();
+    runAutoReply($m2);
 
-    Queue::assertNotPushed(AutoReplyToConversation::class);
+    expect($this->fake->sent)->toBe([])
+        ->and(aiMessages($a))->toHaveCount(0)
+        ->and(aiMessages($b))->toHaveCount(0);
 });
 
 it('replies after a typing pause, with no AI label, and shows typing first', function (): void {

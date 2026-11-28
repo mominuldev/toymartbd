@@ -26719,7 +26719,7 @@
         "/admin/inbox/conversations": {
             "get": {
                 "operationId": "v1.admin.inbox.conversations.index",
-                "summary": "`GET /inbox/conversations` \u2014 newest activity first, cursor-paginated (`cursor`).\n`meta.counts` holds the tab counts (`all`, `mine`, `needs_human`) under every filter\nexcept `view`. Anything not listed is a 400 (rule 16). Phones are masked unless the\nviewer holds customers.view_pii (rule 20)",
+                "summary": "`GET /inbox/conversations` \u2014 cursor-paginated (`cursor`); newest activity first, except\n`waiting` (and its alias `needs_human`): longest wait first. The F5 views: `waiting` (open,\nwaiting on a reply, not marked \"Not a customer\"), `unread`, `mine`, `open`, `done`\n(resolved); `all` (no view filter, the default) stays for v1. `meta.counts` holds every\nview's count (`waiting`, `unread`, `mine`, `open`, `done`, `all`, `needs_human`) under every\nfilter except `view`. Anything not listed is a 400 (rule 16). Phones are masked unless the\nviewer holds customers.view_pii (rule 20)",
                 "tags": [
                     "Admin"
                 ],
@@ -26727,7 +26727,7 @@
                     {
                         "name": "filter[view]",
                         "in": "query",
-                        "description": "all|mine|needs_human (the tabs).",
+                        "description": "waiting|unread|mine|open|done (the tabs); all and needs_human (= waiting) are kept for v1.",
                         "schema": {
                             "type": "string",
                             "default": "all"
@@ -26855,10 +26855,22 @@
                                                 "counts": {
                                                     "type": "object",
                                                     "properties": {
-                                                        "all": {
+                                                        "waiting": {
+                                                            "type": "integer"
+                                                        },
+                                                        "unread": {
                                                             "type": "integer"
                                                         },
                                                         "mine": {
+                                                            "type": "integer"
+                                                        },
+                                                        "open": {
+                                                            "type": "integer"
+                                                        },
+                                                        "done": {
+                                                            "type": "integer"
+                                                        },
+                                                        "all": {
                                                             "type": "integer"
                                                         },
                                                         "needs_human": {
@@ -26866,8 +26878,12 @@
                                                         }
                                                     },
                                                     "required": [
-                                                        "all",
+                                                        "waiting",
+                                                        "unread",
                                                         "mine",
+                                                        "open",
+                                                        "done",
+                                                        "all",
                                                         "needs_human"
                                                     ]
                                                 }
@@ -28992,6 +29008,1495 @@
                                 }
                             }
                         }
+                    }
+                }
+            }
+        },
+        "/admin/inbox/saved-replies": {
+            "get": {
+                "operationId": "v1.admin.inbox.saved-replies.index",
+                "summary": "`GET /inbox/saved-replies` \u2014 every reply the viewer may see, by name. Archived ones only with\n`filter[archived]=1`. Anything not listed is a 400 (rule 16)",
+                "tags": [
+                    "Admin"
+                ],
+                "parameters": [
+                    {
+                        "name": "filter[archived]",
+                        "in": "query",
+                        "description": "1 = the archived replies instead.",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "filter[search]",
+                        "in": "query",
+                        "description": "Words in the name, shortcut or text.",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Array of `InboxSavedReply`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/components/schemas/InboxSavedReply"
+                                            }
+                                        },
+                                        "meta": {
+                                            "type": "object",
+                                            "properties": {
+                                                "can_manage_shared": {
+                                                    "type": "boolean"
+                                                },
+                                                "can_create_own": {
+                                                    "type": "boolean"
+                                                }
+                                            },
+                                            "required": [
+                                                "can_manage_shared",
+                                                "can_create_own"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data",
+                                        "meta"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Unlisted parameter or filter (`bad-request`)",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Missing inbox.view (`forbidden`)",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            },
+            "post": {
+                "operationId": "v1.admin.inbox.saved-replies.store",
+                "summary": "`POST /inbox/saved-replies` \u2014 201",
+                "tags": [
+                    "Admin"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/SaveSavedReplyRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "`InboxSavedReply`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/InboxSavedReply"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "403": {
+                        "description": "A shared reply needs inbox.manage_saved_replies; a private one inbox.reply (`forbidden`)",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/admin/inbox/saved-replies/blanks": {
+            "get": {
+                "operationId": "v1.admin.inbox.saved-replies.blanks",
+                "summary": "`GET /inbox/saved-replies/blanks` \u2014 the blanks a text may name, `{key}`, grouped for the\n\"Add a blank\" menu. `example` is the shop's current value (shop blanks only, in Bangla);\nnull when the shop has not set it \u2014 such a blank stays unfilled when used",
+                "tags": [
+                    "Admin"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {}
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Missing inbox.view (`forbidden`)",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/admin/inbox/saved-replies/match": {
+            "post": {
+                "operationId": "v1.admin.inbox.saved-replies.match",
+                "summary": "`POST /inbox/saved-replies/match` \u2014 would this customer message get a free answer (F2)? The\nsame matcher the inbox uses; only replies with `auto_send` on answer. Sends nothing",
+                "tags": [
+                    "Admin"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/MatchSavedReplyRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "`InboxSavedReplyMatch`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/InboxSavedReplyMatch"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "403": {
+                        "description": "Missing inbox.view (`forbidden`)",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/admin/inbox/saved-replies/{savedReply}": {
+            "put": {
+                "operationId": "v1.admin.inbox.saved-replies.update",
+                "summary": "`PUT /inbox/saved-replies/{savedReply}`",
+                "tags": [
+                    "Admin"
+                ],
+                "parameters": [
+                    {
+                        "name": "savedReply",
+                        "in": "path",
+                        "required": true,
+                        "description": "The saved reply ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/SaveSavedReplyRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "`InboxSavedReply`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/InboxSavedReply"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "403": {
+                        "description": "Not yours, or a shared reply without inbox.manage_saved_replies (`forbidden`)",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/admin/inbox/saved-replies/{savedReply}/archive": {
+            "post": {
+                "operationId": "v1.admin.inbox.saved-replies.archive",
+                "summary": "`POST /inbox/saved-replies/{savedReply}/archive` \u2014 out of the picker; kept, can be restored",
+                "tags": [
+                    "Admin"
+                ],
+                "parameters": [
+                    {
+                        "name": "savedReply",
+                        "in": "path",
+                        "required": true,
+                        "description": "The saved reply ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "`InboxSavedReply`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/InboxSavedReply"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Not yours, or a shared reply without inbox.manage_saved_replies (`forbidden`)",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/admin/inbox/saved-replies/{savedReply}/restore": {
+            "post": {
+                "operationId": "v1.admin.inbox.saved-replies.restore",
+                "summary": "`POST /inbox/saved-replies/{savedReply}/restore`",
+                "tags": [
+                    "Admin"
+                ],
+                "parameters": [
+                    {
+                        "name": "savedReply",
+                        "in": "path",
+                        "required": true,
+                        "description": "The saved reply ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "`InboxSavedReply`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/InboxSavedReply"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Not yours, or a shared reply without inbox.manage_saved_replies (`forbidden`)",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/admin/inbox/conversations/{conversation}/saved-replies": {
+            "get": {
+                "operationId": "v1.admin.inbox.conversations.saved-replies.index",
+                "summary": "`GET /inbox/conversations/{conversation}/saved-replies` \u2014 up to 8, best match first (shortcut,\nthen name, then text; most used first), each filled in for this conversation's customer",
+                "tags": [
+                    "Admin"
+                ],
+                "parameters": [
+                    {
+                        "name": "conversation",
+                        "in": "path",
+                        "required": true,
+                        "description": "The conversation ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "filter[search]",
+                        "in": "query",
+                        "description": "What was typed after `/`.",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Array of `InboxRenderedSavedReply`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/components/schemas/InboxRenderedSavedReply"
+                                            }
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Unlisted parameter or filter (`bad-request`)",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Missing inbox.reply (`forbidden`)",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/admin/inbox/conversations/{conversation}/saved-replies/{savedReply}/send": {
+            "post": {
+                "operationId": "v1.admin.inbox.conversations.saved-replies.send",
+                "summary": "`POST /inbox/conversations/{conversation}/saved-replies/{savedReply}/send` \u2014 the composer's\ntext as one reply, then the reply's product cards; 202, sent by queued jobs. `meta.teach`\n(F4): when not null, the composer offers to add the customer's latest message to this reply\nas a line (`POST /inbox/saved-replies/{id}/triggers`)",
+                "tags": [
+                    "Admin"
+                ],
+                "parameters": [
+                    {
+                        "name": "conversation",
+                        "in": "path",
+                        "required": true,
+                        "description": "The conversation ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "savedReply",
+                        "in": "path",
+                        "required": true,
+                        "description": "The saved reply ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/SendSavedReplyRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "202": {
+                        "description": "Array of `InboxMessage`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/components/schemas/InboxMessage"
+                                            }
+                                        },
+                                        "meta": {
+                                            "type": "object",
+                                            "properties": {
+                                                "teach": {
+                                                    "anyOf": [
+                                                        {
+                                                            "$ref": "#/components/schemas/InboxSavedReplyTeachOffer"
+                                                        },
+                                                        {
+                                                            "type": "null"
+                                                        }
+                                                    ]
+                                                }
+                                            },
+                                            "required": [
+                                                "teach"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data",
+                                        "meta"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "description": "The text still holds an unfilled blank (`validation-error`)",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "409": {
+                        "description": "Outside the 24-hour window, the reply is archived, or a product is no longer on the store (`conflict`) \u2014 nothing was queued",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/admin/inbox/welcome": {
+            "get": {
+                "operationId": "v1.admin.inbox.welcome.show",
+                "summary": "`GET /inbox/welcome`",
+                "tags": [
+                    "Admin"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "`InboxWelcomeSettings`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/InboxWelcomeSettings"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Missing inbox.view (`forbidden`)",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            },
+            "put": {
+                "operationId": "v1.admin.inbox.welcome.update",
+                "summary": "`PUT /inbox/welcome` \u2014 the whole screen",
+                "tags": [
+                    "Admin"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/UpdateInboxWelcomeRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "`InboxWelcomeSettings`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/InboxWelcomeSettings"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "403": {
+                        "description": "Missing inbox.manage_saved_replies (`forbidden`)",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/admin/inbox/follow-ups": {
+            "get": {
+                "operationId": "v1.admin.inbox.follow-ups.index",
+                "summary": "`GET /inbox/follow-ups` \u2014 cursor-paginated. `filter[status]`: `watching` (soonest judged first),\n`upcoming` (planned, soonest first), `sent` (sent or replied, newest first), `skipped` (newest\nfirst). Without it, every plan but the cancelled ones, newest first",
+                "tags": [
+                    "Admin"
+                ],
+                "parameters": [
+                    {
+                        "name": "filter[status]",
+                        "in": "query",
+                        "description": "watching, upcoming, sent or skipped.",
+                        "schema": {
+                            "type": "string",
+                            "enum": [
+                                "watching",
+                                "upcoming",
+                                "sent",
+                                "skipped"
+                            ]
+                        }
+                    },
+                    {
+                        "name": "cursor",
+                        "in": "query",
+                        "description": "Opaque cursor from `meta.next_cursor`.",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Paginated set of `InboxFollowUp`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/components/schemas/InboxFollowUp"
+                                            }
+                                        },
+                                        "links": {
+                                            "type": "object",
+                                            "properties": {
+                                                "first": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "last": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "prev": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "next": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                }
+                                            },
+                                            "required": [
+                                                "first",
+                                                "last",
+                                                "prev",
+                                                "next"
+                                            ]
+                                        },
+                                        "meta": {
+                                            "type": "object",
+                                            "properties": {
+                                                "path": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ],
+                                                    "description": "Base path for paginator generated URLs."
+                                                },
+                                                "per_page": {
+                                                    "type": "integer",
+                                                    "description": "Number of items shown per page.",
+                                                    "minimum": 0
+                                                },
+                                                "next_cursor": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ],
+                                                    "description": "The \"cursor\" that points to the next set of items."
+                                                },
+                                                "prev_cursor": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ],
+                                                    "description": "The \"cursor\" that points to the previous set of items."
+                                                }
+                                            },
+                                            "required": [
+                                                "path",
+                                                "per_page",
+                                                "next_cursor",
+                                                "prev_cursor"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data",
+                                        "links",
+                                        "meta"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Missing inbox.view (`forbidden`)",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "400": {
+                        "description": "Unlisted filter (`bad-request`)",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/admin/inbox/follow-ups/stats": {
+            "get": {
+                "operationId": "v1.admin.inbox.follow-ups.stats",
+                "summary": "`GET /inbox/follow-ups/stats` \u2014 the KPI tiles: counts only, the last 14 days for sent, replied and\nordered after",
+                "tags": [
+                    "Admin"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "watching": {
+                                            "type": "integer"
+                                        },
+                                        "planned": {
+                                            "type": "integer"
+                                        },
+                                        "sent": {
+                                            "type": "integer"
+                                        },
+                                        "replied": {
+                                            "type": "integer"
+                                        },
+                                        "ordered": {
+                                            "type": "integer"
+                                        },
+                                        "days": {
+                                            "type": "integer"
+                                        }
+                                    },
+                                    "required": [
+                                        "watching",
+                                        "planned",
+                                        "sent",
+                                        "replied",
+                                        "ordered",
+                                        "days"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Missing inbox.view (`forbidden`)",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/admin/inbox/follow-ups/settings": {
+            "get": {
+                "operationId": "v1.admin.inbox.follow-ups.settings.show",
+                "summary": "`GET /inbox/follow-ups/settings`",
+                "tags": [
+                    "Admin"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "`InboxFollowUpSettings`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/InboxFollowUpSettings"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Missing inbox.view (`forbidden`)",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            },
+            "put": {
+                "operationId": "v1.admin.inbox.follow-ups.settings.update",
+                "summary": "`PUT /inbox/follow-ups/settings` \u2014 the whole card",
+                "tags": [
+                    "Admin"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/UpdateInboxFollowUpSettingsRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "`InboxFollowUpSettings`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/InboxFollowUpSettings"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "403": {
+                        "description": "Missing inbox.manage_saved_replies (`forbidden`)",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/admin/inbox/unanswered-questions": {
+            "get": {
+                "operationId": "v1.admin.inbox.unanswered-questions.index",
+                "summary": "`GET /inbox/unanswered-questions` \u2014 up to 50 questions not dismissed, asked in the last 30\ndays. `sort=count` (default, most asked first) or `sort=recent`. Anything unlisted is a 400.\n`meta.can_manage`: the viewer may dismiss and add lines",
+                "tags": [
+                    "Admin"
+                ],
+                "parameters": [
+                    {
+                        "name": "filter[search]",
+                        "in": "query",
+                        "description": "Words in the question.",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "sort",
+                        "in": "query",
+                        "description": "`count` (default) or `recent`.",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Array of `InboxUnansweredQuestion`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/components/schemas/InboxUnansweredQuestion"
+                                            }
+                                        },
+                                        "meta": {
+                                            "type": "object",
+                                            "properties": {
+                                                "can_manage": {
+                                                    "type": "boolean"
+                                                }
+                                            },
+                                            "required": [
+                                                "can_manage"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data",
+                                        "meta"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Unlisted parameter, filter or sort (`bad-request`)",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Missing inbox.view (`forbidden`)",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/admin/inbox/unanswered-questions/{unansweredQuestion}/dismiss": {
+            "post": {
+                "operationId": "v1.admin.inbox.unanswered-questions.dismiss",
+                "summary": "`POST /inbox/unanswered-questions/{unansweredQuestion}/dismiss` \u2014 204. It comes back after 3 more asks",
+                "tags": [
+                    "Admin"
+                ],
+                "parameters": [
+                    {
+                        "name": "unansweredQuestion",
+                        "in": "path",
+                        "required": true,
+                        "description": "The unanswered question ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No content"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "403": {
+                        "description": "Missing inbox.manage_saved_replies (`forbidden`)",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/admin/inbox/unanswered-questions/{unansweredQuestion}/add-to-reply": {
+            "post": {
+                "operationId": "v1.admin.inbox.unanswered-questions.add-to-reply",
+                "summary": "`POST /inbox/unanswered-questions/{unansweredQuestion}/add-to-reply` \u2014 the question becomes an\nexact line of the shared reply, and leaves the list. Returns the reply",
+                "tags": [
+                    "Admin"
+                ],
+                "parameters": [
+                    {
+                        "name": "unansweredQuestion",
+                        "in": "path",
+                        "required": true,
+                        "description": "The unanswered question ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/AddUnansweredQuestionToReplyRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "`InboxSavedReply`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/InboxSavedReply"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "description": "The reply is private or archived, the line is only a greeting, another reply already answers it, or the reply has all its lines (`validation-error`)",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Missing inbox.manage_saved_replies (`forbidden`)",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/admin/inbox/saved-replies/{savedReply}/triggers": {
+            "post": {
+                "operationId": "v1.admin.inbox.saved-replies.triggers.store",
+                "summary": "`POST /inbox/saved-replies/{savedReply}/triggers` \u2014 one more exact line for a shared reply. Returns the reply",
+                "tags": [
+                    "Admin"
+                ],
+                "parameters": [
+                    {
+                        "name": "savedReply",
+                        "in": "path",
+                        "required": true,
+                        "description": "The saved reply ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/AddSavedReplyTriggerRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "`InboxSavedReply`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/InboxSavedReply"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "description": "The reply is private or archived, the line is only a greeting, another reply already answers it, or the reply has all its lines (`validation-error`)",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Missing inbox.manage_saved_replies (`forbidden`)",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/admin/inbox/conversations/{conversation}/saved-reply-suggestions": {
+            "get": {
+                "operationId": "v1.admin.inbox.conversations.saved-reply-suggestions",
+                "summary": "`GET /inbox/conversations/{conversation}/saved-reply-suggestions` \u2014 up to 3 saved replies the\nviewer may send, ranked by the words they share with the customer's latest messages, each\nfilled in for this conversation like the `/` picker. Free: no AI",
+                "tags": [
+                    "Admin"
+                ],
+                "parameters": [
+                    {
+                        "name": "conversation",
+                        "in": "path",
+                        "required": true,
+                        "description": "The conversation ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Array of `InboxRenderedSavedReply`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/components/schemas/InboxRenderedSavedReply"
+                                            }
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Bad request",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Missing inbox.reply (`forbidden`)",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/admin/inbox/analytics": {
+            "get": {
+                "operationId": "v1.admin.inbox.analytics",
+                "summary": "`GET /inbox/analytics`",
+                "tags": [
+                    "Admin"
+                ],
+                "parameters": [
+                    {
+                        "name": "range",
+                        "in": "query",
+                        "description": "Preset: today, 7d, 30d, this_month, last_month or custom (needs filter[from] and filter[to]). Default 7d, or custom when dates are given.",
+                        "schema": {
+                            "type": "string",
+                            "default": "7d"
+                        }
+                    },
+                    {
+                        "name": "filter[from]",
+                        "in": "query",
+                        "description": "Custom range: first Dhaka date (inclusive), YYYY-MM-DD.",
+                        "schema": {
+                            "type": "string",
+                            "format": "date"
+                        }
+                    },
+                    {
+                        "name": "filter[to]",
+                        "in": "query",
+                        "description": "Custom range: last Dhaka date (inclusive), YYYY-MM-DD.",
+                        "schema": {
+                            "type": "string",
+                            "format": "date"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "`InboxAnalytics`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/InboxAnalytics"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Unlisted parameter or filter, an unknown preset, a malformed or future date, or a range over 400 days (`bad-request`)",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Missing reports.view (`forbidden`)",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/admin/inbox/conversations/{conversation}/unread": {
+            "post": {
+                "operationId": "v1.admin.inbox.conversations.unread",
+                "summary": "`POST /inbox/conversations/{conversation}/unread` \u2014 \"Mark unread\" (F5): the unread count becomes at least 1; inbox.view",
+                "tags": [
+                    "Admin"
+                ],
+                "parameters": [
+                    {
+                        "name": "conversation",
+                        "in": "path",
+                        "required": true,
+                        "description": "The conversation ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "`InboxConversationDetail`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/InboxConversationDetail"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Missing inbox.view (`forbidden`)",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/admin/inbox/conversations/{conversation}/not-customer": {
+            "post": {
+                "operationId": "v1.admin.inbox.conversations.not-customer.store",
+                "summary": "`POST /inbox/conversations/{conversation}/not-customer` \u2014 \"Mark as not a customer\" (F5): no\nwelcome, follow-ups or Waiting / nav-badge count for this chat; it stays in Open, Done and\nUnread. Idempotent; inbox.reply",
+                "tags": [
+                    "Admin"
+                ],
+                "parameters": [
+                    {
+                        "name": "conversation",
+                        "in": "path",
+                        "required": true,
+                        "description": "The conversation ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "`InboxConversationDetail`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/InboxConversationDetail"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Missing inbox.reply (`forbidden`)",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            },
+            "delete": {
+                "operationId": "v1.admin.inbox.conversations.not-customer.destroy",
+                "summary": "`DELETE /inbox/conversations/{conversation}/not-customer` \u2014 \"Mark as a customer\" / Undo (F5). Idempotent; inbox.reply",
+                "tags": [
+                    "Admin"
+                ],
+                "parameters": [
+                    {
+                        "name": "conversation",
+                        "in": "path",
+                        "required": true,
+                        "description": "The conversation ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "`InboxConversationDetail`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/InboxConversationDetail"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Missing inbox.reply (`forbidden`)",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
                     }
                 }
             }
@@ -42870,6 +44375,35 @@
                 ],
                 "title": "AddCartItemRequest"
             },
+            "AddSavedReplyTriggerRequest": {
+                "type": "object",
+                "description": "`POST /inbox/saved-replies/{savedReply}/triggers` (F4) \u2014 adds one exact line to a shared reply:\nthe composer's \"Answer \u2026 by itself next time?\" banner. inbox.manage_saved_replies\n(SavedReplyPolicy::update on a shared reply). The editor's rules ({@see TriggerLines}).",
+                "properties": {
+                    "text": {
+                        "type": "string",
+                        "description": "The line as the customer wrote it. Spacing, punctuation, case and Bangla/English digits do not matter.",
+                        "maxLength": 200
+                    }
+                },
+                "required": [
+                    "text"
+                ],
+                "title": "AddSavedReplyTriggerRequest"
+            },
+            "AddUnansweredQuestionToReplyRequest": {
+                "type": "object",
+                "description": "`POST /inbox/unanswered-questions/{unansweredQuestion}/add-to-reply` (F4) \u2014 the question's\nlatest wording becomes an exact line of a shared, unarchived saved reply. inbox.manage_saved_replies.\nThe editor's rules ({@see TriggerLines}): a line only of greetings, a line another reply already\nanswers (the error names its shortcut) or a reply with all its lines is a 422.",
+                "properties": {
+                    "saved_reply_id": {
+                        "type": "integer",
+                        "description": "The shared saved reply to answer this question with."
+                    }
+                },
+                "required": [
+                    "saved_reply_id"
+                ],
+                "title": "AddUnansweredQuestionToReplyRequest"
+            },
             "AddressRequest": {
                 "type": "object",
                 "description": "`POST /storefront/account/addresses` and `PATCH \u2026/{address}` (P4-STO-11). The same\naddress rules as checkout (rule 31): district \u2192 upazila \u2192 area + line + landmark; the\nupazila is required unless the district offers its city as the empty option. The\ndivision follows from the district.",
@@ -56324,6 +57858,220 @@
                 ],
                 "title": "ImportSettlementRequest"
             },
+            "InboxAnalytics": {
+                "type": "object",
+                "properties": {
+                    "range": {
+                        "type": "object",
+                        "description": "Dhaka dates, inclusive.",
+                        "properties": {
+                            "preset": {
+                                "type": "string"
+                            },
+                            "from": {
+                                "type": "string"
+                            },
+                            "to": {
+                                "type": "string"
+                            }
+                        },
+                        "required": [
+                            "preset",
+                            "from",
+                            "to"
+                        ]
+                    },
+                    "customers_who_wrote": {
+                        "type": "integer",
+                        "description": "Conversations with a customer message in the period."
+                    },
+                    "answered": {
+                        "type": "object",
+                        "description": "Customer bursts that began in the period, by who sent the first answer after them:\na free saved reply, the AI or the team. Welcomes and follow-ups are not answers.",
+                        "properties": {
+                            "free": {
+                                "type": "integer"
+                            },
+                            "ai": {
+                                "type": "integer"
+                            },
+                            "team": {
+                                "type": "integer"
+                            },
+                            "unanswered": {
+                                "type": "integer"
+                            }
+                        },
+                        "required": [
+                            "free",
+                            "ai",
+                            "team",
+                            "unanswered"
+                        ]
+                    },
+                    "automatic_share": {
+                        "type": [
+                            "object",
+                            "null"
+                        ],
+                        "description": "Percent of all bursts, one place; null with no bursts.",
+                        "properties": {
+                            "total": {
+                                "type": "string"
+                            },
+                            "free": {
+                                "type": "string"
+                            },
+                            "ai": {
+                                "type": "string"
+                            }
+                        },
+                        "required": [
+                            "total",
+                            "free",
+                            "ai"
+                        ]
+                    },
+                    "first_reply_seconds": {
+                        "type": "object",
+                        "description": "Median seconds from a burst's first message to its answer.",
+                        "properties": {
+                            "automatic_median": {
+                                "type": [
+                                    "integer",
+                                    "null"
+                                ]
+                            },
+                            "team_median": {
+                                "type": [
+                                    "integer",
+                                    "null"
+                                ]
+                            }
+                        },
+                        "required": [
+                            "automatic_median",
+                            "team_median"
+                        ]
+                    },
+                    "ai_spend_usd": {
+                        "type": "string",
+                        "description": "USD, 2 places: every inbox_reply AI request in the period (auto-replies and staff drafts)."
+                    },
+                    "saved_by_free_usd": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "USD: free answers \u00d7 average cost of one successful inbox_reply request; null with none to price by."
+                    },
+                    "daily": {
+                        "type": "array",
+                        "description": "Every Dhaka day of the range, zero-filled, by the burst's day.",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "date": {
+                                    "type": "string"
+                                },
+                                "free": {
+                                    "type": "integer"
+                                },
+                                "ai": {
+                                    "type": "integer"
+                                },
+                                "team": {
+                                    "type": "integer"
+                                }
+                            },
+                            "required": [
+                                "date",
+                                "free",
+                                "ai",
+                                "team"
+                            ]
+                        }
+                    },
+                    "top_saved_replies": {
+                        "type": "array",
+                        "description": "At most 5, most free answers first. `sent_by_staff` is always null: a staff send of a\nsaved reply is stored as a plain staff message, so it cannot be counted per period.",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "saved_reply_id": {
+                                    "type": "integer"
+                                },
+                                "shortcut": {
+                                    "type": "string"
+                                },
+                                "name": {
+                                    "type": "string"
+                                },
+                                "free": {
+                                    "type": "integer"
+                                },
+                                "sent_by_staff": {
+                                    "type": [
+                                        "integer",
+                                        "null"
+                                    ]
+                                }
+                            },
+                            "required": [
+                                "saved_reply_id",
+                                "shortcut",
+                                "name",
+                                "free",
+                                "sent_by_staff"
+                            ]
+                        }
+                    },
+                    "orders_from_chat": {
+                        "type": "object",
+                        "description": "Orders carry no conversation link, so `basis` names the rule used:\n`customer_wrote_within_7_days` \u2014 placed in the period, not cancelled, by a linked\ncustomer who wrote within the 7 days before. `total` is placed value (grand total), not revenue.",
+                        "properties": {
+                            "count": {
+                                "type": "integer"
+                            },
+                            "total": {
+                                "type": "string"
+                            },
+                            "basis": {
+                                "type": "string",
+                                "const": "customer_wrote_within_7_days"
+                            }
+                        },
+                        "required": [
+                            "count",
+                            "total",
+                            "basis"
+                        ]
+                    },
+                    "welcomes_sent": {
+                        "type": "integer",
+                        "description": "Welcome messages sent in the period (F3)."
+                    },
+                    "follow_ups_sent": {
+                        "type": "integer",
+                        "description": "Follow-ups sent in the period (F8)."
+                    }
+                },
+                "required": [
+                    "range",
+                    "customers_who_wrote",
+                    "answered",
+                    "automatic_share",
+                    "first_reply_seconds",
+                    "ai_spend_usd",
+                    "saved_by_free_usd",
+                    "daily",
+                    "top_saved_replies",
+                    "orders_from_chat",
+                    "welcomes_sent",
+                    "follow_ups_sent"
+                ],
+                "title": "InboxAnalytics"
+            },
             "InboxAutoReplySettings": {
                 "type": "object",
                 "properties": {
@@ -57171,6 +58919,17 @@
                             null
                         ]
                     },
+                    "last_inbound_at": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "The customer's latest message \u2014 the Waiting view's \"Waiting 2h\" counts from it (F5)."
+                    },
+                    "not_customer": {
+                        "type": "boolean",
+                        "description": "Staff marked the chat \"Not a customer\" (F5): no welcome, follow-ups or Waiting count."
+                    },
                     "window": {
                         "type": "object",
                         "properties": {
@@ -57438,6 +59197,8 @@
                     "last_message_at",
                     "last_message_preview",
                     "last_message_direction",
+                    "last_inbound_at",
+                    "not_customer",
                     "window",
                     "reply",
                     "ai",
@@ -57548,6 +59309,17 @@
                             "out",
                             null
                         ]
+                    },
+                    "last_inbound_at": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "The customer's latest message \u2014 the Waiting view's \"Waiting 2h\" counts from it (F5)."
+                    },
+                    "not_customer": {
+                        "type": "boolean",
+                        "description": "Staff marked the chat \"Not a customer\" (F5): no welcome, follow-ups or Waiting count."
                     },
                     "window": {
                         "type": "object",
@@ -57931,6 +59703,8 @@
                     "last_message_at",
                     "last_message_preview",
                     "last_message_direction",
+                    "last_inbound_at",
+                    "not_customer",
                     "window",
                     "reply",
                     "ai",
@@ -57938,6 +59712,221 @@
                     "customer"
                 ],
                 "title": "InboxConversationDetail"
+            },
+            "InboxFollowUp": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "integer"
+                    },
+                    "conversation": {
+                        "type": "object",
+                        "properties": {
+                            "id": {
+                                "type": "integer"
+                            },
+                            "contact_name": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ]
+                            },
+                            "channel": {
+                                "type": "string",
+                                "enum": [
+                                    "whatsapp",
+                                    "messenger",
+                                    "live_chat",
+                                    "web_form"
+                                ]
+                            }
+                        },
+                        "required": [
+                            "id",
+                            "contact_name",
+                            "channel"
+                        ]
+                    },
+                    "temperature": {
+                        "type": "string",
+                        "enum": [
+                            "hot",
+                            "warm",
+                            "none"
+                        ]
+                    },
+                    "status": {
+                        "type": "string",
+                        "enum": [
+                            "watching",
+                            "planned",
+                            "sent",
+                            "replied",
+                            "skipped",
+                            "cancelled"
+                        ]
+                    },
+                    "step": {
+                        "type": "integer",
+                        "description": "Reminders sent so far (0\u20132)."
+                    },
+                    "skip_reason": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "enum": [
+                            "teammate_has_chat",
+                            "ordered",
+                            "said_no",
+                            "not_customer",
+                            "automation_off",
+                            "window_closing",
+                            "reply_not_ready",
+                            "channel_off",
+                            "disabled",
+                            null
+                        ]
+                    },
+                    "visit_started_at": {
+                        "type": "string"
+                    },
+                    "inbound_at": {
+                        "type": "string",
+                        "description": "The customer's last message."
+                    },
+                    "judge_at": {
+                        "type": "string",
+                        "description": "When it is judged (watching) \u2014 3 hours after the customer's last message."
+                    },
+                    "judged_at": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "next_due_at": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "The next reminder (planned)."
+                    },
+                    "last_sent_at": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "replied_at": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "ordered_at": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    }
+                },
+                "required": [
+                    "id",
+                    "conversation",
+                    "temperature",
+                    "status",
+                    "step",
+                    "skip_reason",
+                    "visit_started_at",
+                    "inbound_at",
+                    "judge_at",
+                    "judged_at",
+                    "next_due_at",
+                    "last_sent_at",
+                    "replied_at",
+                    "ordered_at"
+                ],
+                "title": "InboxFollowUp"
+            },
+            "InboxFollowUpSettings": {
+                "type": "object",
+                "properties": {
+                    "enabled": {
+                        "type": "boolean"
+                    },
+                    "hot": {
+                        "type": "object",
+                        "description": "Reminders at 3 h and 20 h.",
+                        "properties": {
+                            "enabled": {
+                                "type": "boolean"
+                            },
+                            "first_reply_id": {
+                                "type": [
+                                    "integer",
+                                    "null"
+                                ]
+                            },
+                            "second_reply_id": {
+                                "type": [
+                                    "integer",
+                                    "null"
+                                ]
+                            }
+                        },
+                        "required": [
+                            "enabled",
+                            "first_reply_id",
+                            "second_reply_id"
+                        ]
+                    },
+                    "warm": {
+                        "type": "object",
+                        "description": "One reminder at 20 h.",
+                        "properties": {
+                            "enabled": {
+                                "type": "boolean"
+                            },
+                            "reply_id": {
+                                "type": [
+                                    "integer",
+                                    "null"
+                                ]
+                            }
+                        },
+                        "required": [
+                            "enabled",
+                            "reply_id"
+                        ]
+                    },
+                    "channels": {
+                        "type": "object",
+                        "properties": {
+                            "whatsapp": {
+                                "type": "boolean"
+                            },
+                            "messenger": {
+                                "type": "boolean"
+                            }
+                        },
+                        "required": [
+                            "whatsapp",
+                            "messenger"
+                        ]
+                    },
+                    "can_update": {
+                        "type": "boolean"
+                    }
+                },
+                "required": [
+                    "enabled",
+                    "hot",
+                    "warm",
+                    "channels",
+                    "can_update"
+                ],
+                "title": "InboxFollowUpSettings"
             },
             "InboxKnowledgeEntry": {
                 "type": "object",
@@ -58011,6 +60000,9 @@
                             "customer",
                             "staff",
                             "ai",
+                            "auto",
+                            "welcome",
+                            "follow_up",
                             "system"
                         ]
                     },
@@ -58033,6 +60025,87 @@
                         "required": [
                             "confidence",
                             "holding"
+                        ]
+                    },
+                    "auto": {
+                        "type": [
+                            "object",
+                            "null"
+                        ],
+                        "description": "The saved reply that answered by itself (author `auto`).",
+                        "properties": {
+                            "saved_reply_id": {
+                                "type": "integer"
+                            },
+                            "shortcut": {
+                                "type": "string"
+                            },
+                            "match": {
+                                "type": "string",
+                                "enum": [
+                                    "exact",
+                                    "words"
+                                ]
+                            },
+                            "trigger": {
+                                "type": "string"
+                            }
+                        },
+                        "required": [
+                            "saved_reply_id",
+                            "shortcut",
+                            "match",
+                            "trigger"
+                        ]
+                    },
+                    "welcome": {
+                        "type": [
+                            "object",
+                            "null"
+                        ],
+                        "description": "The welcome message's saved reply, and whether it welcomed a returning customer (author `welcome`, F3).",
+                        "properties": {
+                            "saved_reply_id": {
+                                "type": "integer"
+                            },
+                            "shortcut": {
+                                "type": "string"
+                            },
+                            "returning": {
+                                "type": "boolean"
+                            }
+                        },
+                        "required": [
+                            "saved_reply_id",
+                            "shortcut",
+                            "returning"
+                        ]
+                    },
+                    "follow_up": {
+                        "type": [
+                            "object",
+                            "null"
+                        ],
+                        "description": "A follow-up reminder (author `follow_up`, F8): which reminder (1 or 2), how the customer was judged, and the saved reply.",
+                        "properties": {
+                            "step": {
+                                "type": "integer"
+                            },
+                            "temperature": {
+                                "type": "string",
+                                "enum": [
+                                    "hot",
+                                    "warm"
+                                ]
+                            },
+                            "shortcut": {
+                                "type": "string"
+                            }
+                        },
+                        "required": [
+                            "step",
+                            "temperature",
+                            "shortcut"
                         ]
                     },
                     "reason": {
@@ -58064,6 +60137,8 @@
                             "ai_handed_back",
                             "ai_turned_off",
                             "ai_turned_on",
+                            "not_customer",
+                            "customer_again",
                             null
                         ]
                     },
@@ -58183,6 +60258,9 @@
                     "body",
                     "author",
                     "ai",
+                    "auto",
+                    "welcome",
+                    "follow_up",
                     "reason",
                     "until",
                     "system_event",
@@ -58199,6 +60277,316 @@
                     "read_at"
                 ],
                 "title": "InboxMessage"
+            },
+            "InboxRenderedSavedReply": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "integer"
+                    },
+                    "name": {
+                        "type": "string"
+                    },
+                    "shortcut": {
+                        "type": "string"
+                    },
+                    "folder": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "shared": {
+                        "type": "boolean"
+                    },
+                    "text": {
+                        "type": "string",
+                        "description": "The reply's text messages, filled in, joined by a blank line: what the composer receives."
+                    },
+                    "products": {
+                        "type": "array",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "id": {
+                                    "type": "integer"
+                                },
+                                "name": {
+                                    "type": "string"
+                                },
+                                "available": {
+                                    "type": "boolean"
+                                }
+                            },
+                            "required": [
+                                "id",
+                                "name",
+                                "available"
+                            ]
+                        }
+                    },
+                    "missing": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        }
+                    },
+                    "ready": {
+                        "type": "boolean",
+                        "description": "Every blank filled and every product still on the store: it can go as it is."
+                    }
+                },
+                "required": [
+                    "id",
+                    "name",
+                    "shortcut",
+                    "folder",
+                    "shared",
+                    "text",
+                    "products",
+                    "missing",
+                    "ready"
+                ],
+                "title": "InboxRenderedSavedReply"
+            },
+            "InboxSavedReply": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "integer"
+                    },
+                    "name": {
+                        "type": "string"
+                    },
+                    "shortcut": {
+                        "type": "string"
+                    },
+                    "folder": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "shared": {
+                        "type": "boolean",
+                        "description": "Every staff member may send it; false = private to its owner."
+                    },
+                    "mine": {
+                        "type": "boolean"
+                    },
+                    "editable": {
+                        "type": "boolean"
+                    },
+                    "archived": {
+                        "type": "boolean"
+                    },
+                    "auto_send": {
+                        "type": "boolean",
+                        "description": "Answers matching customer messages by itself, free (F2)."
+                    },
+                    "triggers": {
+                        "type": "object",
+                        "description": "The lines and word rules, as written.",
+                        "properties": {
+                            "exact": {
+                                "type": "array",
+                                "items": {
+                                    "type": "string"
+                                }
+                            },
+                            "words": {
+                                "type": "array",
+                                "items": {
+                                    "type": "string"
+                                }
+                            }
+                        },
+                        "required": [
+                            "exact",
+                            "words"
+                        ]
+                    },
+                    "use_count": {
+                        "type": "integer"
+                    },
+                    "last_used_at": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "updated_by": {
+                        "type": [
+                            "object",
+                            "null"
+                        ],
+                        "properties": {
+                            "id": {
+                                "type": "integer"
+                            },
+                            "name": {
+                                "type": "string"
+                            }
+                        },
+                        "required": [
+                            "id",
+                            "name"
+                        ]
+                    },
+                    "updated_at": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "messages": {
+                        "type": "array",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "kind": {
+                                    "type": "string",
+                                    "enum": [
+                                        "text",
+                                        "product"
+                                    ]
+                                },
+                                "body": {
+                                    "type": [
+                                        "string",
+                                        "null"
+                                    ]
+                                },
+                                "product": {
+                                    "type": [
+                                        "object",
+                                        "null"
+                                    ],
+                                    "properties": {
+                                        "id": {
+                                            "type": "integer"
+                                        },
+                                        "name": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "id",
+                                        "name"
+                                    ]
+                                }
+                            },
+                            "required": [
+                                "kind",
+                                "body",
+                                "product"
+                            ]
+                        }
+                    }
+                },
+                "required": [
+                    "id",
+                    "name",
+                    "shortcut",
+                    "folder",
+                    "shared",
+                    "mine",
+                    "editable",
+                    "archived",
+                    "auto_send",
+                    "triggers",
+                    "use_count",
+                    "last_used_at",
+                    "updated_by",
+                    "updated_at",
+                    "messages"
+                ],
+                "title": "InboxSavedReply"
+            },
+            "InboxSavedReplyMatch": {
+                "type": "object",
+                "properties": {
+                    "matched": {
+                        "type": "boolean"
+                    },
+                    "filler": {
+                        "type": "boolean"
+                    },
+                    "reply": {
+                        "type": [
+                            "object",
+                            "null"
+                        ],
+                        "properties": {
+                            "id": {
+                                "type": "integer"
+                            },
+                            "name": {
+                                "type": "string"
+                            },
+                            "shortcut": {
+                                "type": "string"
+                            }
+                        },
+                        "required": [
+                            "id",
+                            "name",
+                            "shortcut"
+                        ]
+                    },
+                    "kind": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "enum": [
+                            "exact",
+                            "words",
+                            null
+                        ]
+                    },
+                    "trigger": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "The line or rule that matched, as written."
+                    }
+                },
+                "required": [
+                    "matched",
+                    "filler",
+                    "reply",
+                    "kind",
+                    "trigger"
+                ],
+                "title": "InboxSavedReplyMatch"
+            },
+            "InboxSavedReplyTeachOffer": {
+                "type": "object",
+                "properties": {
+                    "saved_reply_id": {
+                        "type": "integer"
+                    },
+                    "shortcut": {
+                        "type": "string"
+                    },
+                    "text": {
+                        "type": "string",
+                        "description": "The customer's message, as the line would be stored."
+                    },
+                    "auto_send": {
+                        "type": "boolean",
+                        "description": "The reply already answers by itself; false = the line is kept but only sends once \"Answer automatically\" is on."
+                    }
+                },
+                "required": [
+                    "saved_reply_id",
+                    "shortcut",
+                    "text",
+                    "auto_send"
+                ],
+                "title": "InboxSavedReplyTeachOffer"
             },
             "InboxTemplate": {
                 "type": "object",
@@ -58270,6 +60658,32 @@
                 ],
                 "title": "InboxTemplate"
             },
+            "InboxUnansweredQuestion": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "integer"
+                    },
+                    "text": {
+                        "type": "string",
+                        "description": "The latest wording a customer used."
+                    },
+                    "count": {
+                        "type": "integer",
+                        "description": "How many times customers asked it."
+                    },
+                    "last_seen_at": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "id",
+                    "text",
+                    "count",
+                    "last_seen_at"
+                ],
+                "title": "InboxUnansweredQuestion"
+            },
             "InboxUnreadCount": {
                 "type": "object",
                 "properties": {
@@ -58282,6 +60696,57 @@
                     "count"
                 ],
                 "title": "InboxUnreadCount"
+            },
+            "InboxWelcomeSettings": {
+                "type": "object",
+                "properties": {
+                    "enabled": {
+                        "type": "boolean"
+                    },
+                    "new_reply_id": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ]
+                    },
+                    "returning_reply_id": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ],
+                        "description": "Null: returning customers get the new-customer reply."
+                    },
+                    "quiet_hours": {
+                        "type": "integer"
+                    },
+                    "channels": {
+                        "type": "object",
+                        "properties": {
+                            "whatsapp": {
+                                "type": "boolean"
+                            },
+                            "messenger": {
+                                "type": "boolean"
+                            }
+                        },
+                        "required": [
+                            "whatsapp",
+                            "messenger"
+                        ]
+                    },
+                    "can_update": {
+                        "type": "boolean"
+                    }
+                },
+                "required": [
+                    "enabled",
+                    "new_reply_id",
+                    "returning_reply_id",
+                    "quiet_hours",
+                    "channels",
+                    "can_update"
+                ],
+                "title": "InboxWelcomeSettings"
             },
             "InspectReturnRequest": {
                 "type": "object",
@@ -62439,6 +64904,21 @@
                     "rules"
                 ],
                 "title": "MarketingAnalytics"
+            },
+            "MatchSavedReplyRequest": {
+                "type": "object",
+                "description": "`POST /inbox/saved-replies/match` \u2014 would this customer message get a free answer? inbox.view. Sends nothing.",
+                "properties": {
+                    "text": {
+                        "type": "string",
+                        "description": "A message as a customer would write it.",
+                        "maxLength": 1000
+                    }
+                },
+                "required": [
+                    "text"
+                ],
+                "title": "MatchSavedReplyRequest"
             },
             "Media": {
                 "type": "object",
@@ -66603,6 +69083,7 @@
                             "loyalty.adjust",
                             "inbox.view",
                             "inbox.reply",
+                            "inbox.manage_saved_replies",
                             "catalog.view",
                             "catalog.create",
                             "catalog.update",
@@ -77423,6 +79904,109 @@
                 ],
                 "title": "SaveRedirectRequest"
             },
+            "SaveSavedReplyRequest": {
+                "type": "object",
+                "description": "`POST /inbox/saved-replies` and `PUT /inbox/saved-replies/{savedReply}`. A shared reply needs\ninbox.manage_saved_replies; a private one (`shared: false`) is the requester's own and needs\ninbox.reply. Turning a private reply into a shared one needs both rights (SavedReplyPolicy).\n\nA text body may name only the allowlisted blanks ({@see ReplyBlank}), written `{key}`; anything\nelse in braces is refused. At least one text message; at most {@see SavedReply::MAX_MESSAGES}\nmessages, of which at most {@see SavedReply::MAX_PRODUCTS} product cards.\n\nF2 \u2014 answering by itself: `auto_send` (shared replies only) and `triggers` \u2014 `exact` lines and\n`words` rules (\"delivery + charge\"). A line that is only greetings or punctuation, a rule with no\nusable word, or one another reply already answers is refused, so one customer message can never\npoint at two replies. Triggers are kept when `auto_send` is off.",
+                "properties": {
+                    "name": {
+                        "type": "string",
+                        "description": "What the team calls it, e.g. \"Delivery charge\".",
+                        "maxLength": 80
+                    },
+                    "shortcut": {
+                        "type": "string",
+                        "description": "Typed after `/` in the composer: lower-case letters, digits and dashes (a leading `/` is dropped).",
+                        "pattern": "^[a-z0-9][a-z0-9-]{0,39}$"
+                    },
+                    "folder": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 40
+                    },
+                    "shared": {
+                        "type": "boolean",
+                        "description": "True: every staff member may send it (inbox.manage_saved_replies). False: only you."
+                    },
+                    "messages": {
+                        "type": "array",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "kind": {
+                                    "type": "string",
+                                    "enum": [
+                                        "text",
+                                        "product"
+                                    ]
+                                },
+                                "body": {
+                                    "type": [
+                                        "string",
+                                        "null"
+                                    ],
+                                    "description": "A text message; may name blanks such as {delivery_inside_dhaka}, filled in when it is used.",
+                                    "maxLength": 1000
+                                },
+                                "product_id": {
+                                    "type": [
+                                        "integer",
+                                        "null"
+                                    ],
+                                    "description": "A product message: the product whose card (name and link, no price) is sent."
+                                }
+                            },
+                            "required": [
+                                "kind"
+                            ]
+                        },
+                        "minItems": 1,
+                        "maxItems": 5
+                    },
+                    "auto_send": {
+                        "type": "boolean",
+                        "description": "Answer matching customer messages by itself, free (shared replies only)."
+                    },
+                    "triggers": {
+                        "type": "object",
+                        "properties": {
+                            "exact": {
+                                "type": "array",
+                                "description": "Lines customers write, as they write them. Spacing, punctuation, case and Bangla/English digits do not matter.",
+                                "items": {
+                                    "type": [
+                                        "string",
+                                        "null"
+                                    ],
+                                    "maxLength": 200
+                                },
+                                "maxItems": 30
+                            },
+                            "words": {
+                                "type": "array",
+                                "description": "Word rules, words joined with `+` (\"delivery + charge\"): a short message holding all of them.",
+                                "items": {
+                                    "type": [
+                                        "string",
+                                        "null"
+                                    ],
+                                    "maxLength": 200
+                                },
+                                "maxItems": 10
+                            }
+                        }
+                    }
+                },
+                "required": [
+                    "name",
+                    "shortcut",
+                    "folder",
+                    "shared",
+                    "messages"
+                ],
+                "title": "SaveSavedReplyRequest"
+            },
             "SaveSeoMetaRequest": {
                 "type": "object",
                 "description": "`PUT /seo/meta/{type}/{id}` \u2014 the whole SEO document of one page (SeoPanel). Every text\nfield is optional (empty = the server default); a save replaces the stored document.",
@@ -77620,6 +80204,21 @@
                     "target_id"
                 ],
                 "title": "SendQuickReplyRequest"
+            },
+            "SendSavedReplyRequest": {
+                "type": "object",
+                "description": "`POST /inbox/conversations/{conversation}/saved-replies/{savedReply}/send` \u2014 inbox.reply, and the\nsender must be able to see the reply (the team's or their own). `text` is the composer's text \u2014\nthe reply as the server filled it in, perhaps edited; when absent the filled-in text is sent.",
+                "properties": {
+                    "text": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "The composer's text. Must not still hold an unfilled blank such as {order_number}.",
+                        "maxLength": 4000
+                    }
+                },
+                "title": "SendSavedReplyRequest"
             },
             "SendTestSmsRequest": {
                 "type": "object",
@@ -90033,6 +92632,139 @@
                 ],
                 "title": "UpdateInboxChannelSettingsRequest"
             },
+            "UpdateInboxFollowUpSettingsRequest": {
+                "type": "object",
+                "description": "`PUT /inbox/follow-ups/settings` \u2014 Inbox \u203a Follow-ups (F8), inbox.manage_saved_replies: it decides what\nquiet customers receive by themselves. The whole screen is sent; every field is required. A chosen\nreply must be shared with the team and not archived. While follow-ups are on, a switched-on\ntemperature needs its reply (hot: the first; the second is optional \u2014 null = one reminder).",
+                "properties": {
+                    "enabled": {
+                        "type": "boolean",
+                        "description": "Send follow-ups by themselves."
+                    },
+                    "hot": {
+                        "type": "object",
+                        "properties": {
+                            "enabled": {
+                                "type": "boolean",
+                                "description": "Remind hot customers (asked about a product and delivery, address or quantity)."
+                            },
+                            "first_reply_id": {
+                                "type": [
+                                    "integer",
+                                    "null"
+                                ],
+                                "description": "The shared saved reply 3 hours after their last message. Required while follow-ups and hot are on."
+                            },
+                            "second_reply_id": {
+                                "type": [
+                                    "integer",
+                                    "null"
+                                ],
+                                "description": "The shared saved reply 20 hours after their last message; null = only one reminder."
+                            }
+                        },
+                        "required": [
+                            "enabled",
+                            "first_reply_id",
+                            "second_reply_id"
+                        ]
+                    },
+                    "warm": {
+                        "type": "object",
+                        "properties": {
+                            "enabled": {
+                                "type": "boolean",
+                                "description": "Remind warm customers (asked only about a product or its price)."
+                            },
+                            "reply_id": {
+                                "type": [
+                                    "integer",
+                                    "null"
+                                ],
+                                "description": "The shared saved reply 20 hours after their last message. Required while follow-ups and warm are on."
+                            }
+                        },
+                        "required": [
+                            "enabled",
+                            "reply_id"
+                        ]
+                    },
+                    "channels": {
+                        "type": "object",
+                        "properties": {
+                            "whatsapp": {
+                                "type": "boolean"
+                            },
+                            "messenger": {
+                                "type": "boolean"
+                            }
+                        },
+                        "required": [
+                            "whatsapp",
+                            "messenger"
+                        ]
+                    }
+                },
+                "required": [
+                    "enabled",
+                    "hot",
+                    "warm",
+                    "channels"
+                ],
+                "title": "UpdateInboxFollowUpSettingsRequest"
+            },
+            "UpdateInboxWelcomeRequest": {
+                "type": "object",
+                "description": "`PUT /inbox/welcome` \u2014 the welcome message (F3), inbox.manage_saved_replies: it decides what every\nnew or returning customer receives by itself. The whole screen is sent; every field is required.\nA chosen reply must be shared with the team and not archived.",
+                "properties": {
+                    "enabled": {
+                        "type": "boolean",
+                        "description": "Send the welcome by itself."
+                    },
+                    "new_reply_id": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ],
+                        "description": "The shared saved reply for a customer's first message. Required when `enabled`."
+                    },
+                    "returning_reply_id": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ],
+                        "description": "The shared saved reply for a customer who comes back after the quiet gap; null = the new-customer one."
+                    },
+                    "quiet_hours": {
+                        "type": "integer",
+                        "description": "Hours without a message either way before a customer counts as returning (24\u20132160).",
+                        "minimum": 24,
+                        "maximum": 2160
+                    },
+                    "channels": {
+                        "type": "object",
+                        "properties": {
+                            "whatsapp": {
+                                "type": "boolean"
+                            },
+                            "messenger": {
+                                "type": "boolean"
+                            }
+                        },
+                        "required": [
+                            "whatsapp",
+                            "messenger"
+                        ]
+                    }
+                },
+                "required": [
+                    "enabled",
+                    "new_reply_id",
+                    "returning_reply_id",
+                    "quiet_hours",
+                    "channels"
+                ],
+                "title": "UpdateInboxWelcomeRequest"
+            },
             "UpdateInvoiceSettingsRequest": {
                 "type": "object",
                 "description": "`PUT /settings/invoice` \u2014 Admin \u2192 Settings \u2192 Invoice details; needs settings.update. The\nwhole document: a null or empty field removes the saved value (a required one then prints\n\"[placeholder]\"). Affects invoices issued after the save only (each keeps its snapshot).",
@@ -92121,6 +94853,7 @@
                                 "loyalty.adjust",
                                 "inbox.view",
                                 "inbox.reply",
+                                "inbox.manage_saved_replies",
                                 "catalog.view",
                                 "catalog.create",
                                 "catalog.update",
@@ -92164,7 +94897,7 @@
                                 "pos.sell_on_due"
                             ]
                         },
-                        "maxItems": 73,
+                        "maxItems": 74,
                         "uniqueItems": true
                     }
                 },

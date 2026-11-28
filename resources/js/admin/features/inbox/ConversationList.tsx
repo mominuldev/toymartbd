@@ -1,17 +1,19 @@
-import { useEffect, useState } from 'react';
-import { Link } from 'react-router';
-import { FunnelIcon } from '@phosphor-icons/react';
+import { useEffect, useRef, useState } from 'react';
+import { Link, useLocation } from 'react-router';
+import { BellRingingIcon, ChartBarIcon, ClockIcon, FunnelIcon, LightningIcon } from '@phosphor-icons/react';
 import { useI18n } from '@/i18n/I18nProvider';
 import type { MessageKey } from '@/i18n/messages';
 import { Button } from '@/components/ui/Button';
 import { CountBadge } from '@/components/ui/CountBadge';
 import { EmptyState } from '@/components/ui/EmptyState';
-import { IconButton } from '@/components/ui/IconButton';
+import { IconButton, iconButtonClass } from '@/components/ui/IconButton';
 import { QueryError } from '@/components/ui/QueryError';
 import { SearchField } from '@/components/ui/SearchField';
 import { Select } from '@/components/ui/Select';
-import { channels, statuses, useConversations, views, type Channel, type Conversation, type ConversationStatus, type InboxFilters, type View } from './api';
-import { AiChip, ChannelChip, ContactAvatar, NeedsHumanChip, ResolvedChip, channelLabel, langProps, useAge, useContactName } from './parts';
+import { TabButton, TabList } from '@/components/ui/Tabs';
+import { channels, defaultView, statuses, useConversations, views, type Channel, type Conversation, type ConversationStatus, type InboxFilters } from './api';
+import { AiChip, ChannelChip, Chip, ContactAvatar, NeedsHumanChip, ResolvedChip, channelLabel, langProps, useAge, useContactName } from './parts';
+import { ShortcutHints, ShortcutsDialog, useInboxShortcuts } from './Shortcuts';
 
 function useDebounced<T>(value: T, ms = 250): T {
     const [debounced, setDebounced] = useState(value);
@@ -29,9 +31,10 @@ type Props = {
 };
 
 /**
- * Figma B · 22 left column: title + filter, search (name, phone or order no.), the
- * All / Mine / Needs human tabs with server counts, and the rows. The AI tab of the frame is
- * left out — no AI provider is chosen. Every filter is a server allowlist (rule 16).
+ * Figma B · 22 left column: title + filter, search (name, phone or order no.), the F5 tabs —
+ * Waiting (longest wait first, each row with its "Waiting 2h" chip) / Unread / Mine / Open / Done —
+ * with server counts, the rows, and the keyboard hint row (./Shortcuts). Every filter is a server
+ * allowlist (rule 16).
  */
 export function ConversationList({ filters, onFilters, selectedId }: Props) {
     const { t } = useI18n();
@@ -39,6 +42,8 @@ export function ConversationList({ filters, onFilters, selectedId }: Props) {
     const debounced = useDebounced(search.trim());
     const [filtersOpen, setFiltersOpen] = useState(Boolean(filters.channel || filters.status));
     const list = useConversations(filters);
+    const searchBox = useRef<HTMLInputElement>(null);
+    const [helpOpen, setHelpOpen] = useState(false);
 
     useEffect(() => {
         if (debounced !== filters.search) onFilters({ search: debounced });
@@ -47,13 +52,29 @@ export function ConversationList({ filters, onFilters, selectedId }: Props) {
 
     const rows = list.data?.pages.flatMap((p) => p.data) ?? [];
     const counts = list.data?.pages[0]?.meta.counts;
-    const filtered = Boolean(filters.search || filters.channel || filters.status || filters.view !== 'all');
+    const filtered = Boolean(filters.search || filters.channel || filters.status || filters.view !== defaultView);
+    const waiting = filters.view === 'waiting';
+    const highlight = useInboxShortcuts({ ids: rows.map((r) => r.id), selectedId, search: searchBox, onHelp: () => setHelpOpen(true) });
 
     return (
         <section aria-label={t('inbox.listLabel')} className="flex min-h-0 flex-1 flex-col border-line-default bg-surface lg:border-e">
             <div className="flex flex-col gap-3 px-4 pt-4 pb-2">
                 <div className="flex items-center justify-between gap-2">
                     <h1 className="t-admin-page-title text-fg-primary">{t('inbox.title')}</h1>
+                    <Link
+                        to="/inbox/saved-replies"
+                        aria-label={t('savedReplies.title')}
+                        title={t('savedReplies.title')}
+                        className={`ms-auto ${iconButtonClass('outline', 'sm')}`}
+                    >
+                        <LightningIcon size={16} aria-hidden />
+                    </Link>
+                    <Link to="/inbox/follow-ups" aria-label={t('inboxFollowUps.title')} title={t('inboxFollowUps.title')} className={iconButtonClass('outline', 'sm')}>
+                        <BellRingingIcon size={16} aria-hidden />
+                    </Link>
+                    <Link to="/inbox/analytics" aria-label={t('inboxAnalytics.title')} title={t('inboxAnalytics.title')} className={iconButtonClass('outline', 'sm')}>
+                        <ChartBarIcon size={16} aria-hidden />
+                    </Link>
                     <IconButton
                         variant="outline"
                         size="sm"
@@ -64,7 +85,7 @@ export function ConversationList({ filters, onFilters, selectedId }: Props) {
                         <FunnelIcon size={16} aria-hidden />
                     </IconButton>
                 </div>
-                <SearchField label={t('inbox.search')} placeholder={t('inbox.search')} value={search} onChange={(e) => setSearch(e.target.value)} />
+                <SearchField ref={searchBox} label={t('inbox.search')} placeholder={t('inbox.search')} aria-keyshortcuts="/" value={search} onChange={(e) => setSearch(e.target.value)} />
                 {filtersOpen && (
                     <div className="grid grid-cols-2 gap-2">
                         <label className="flex flex-col gap-1">
@@ -91,14 +112,15 @@ export function ConversationList({ filters, onFilters, selectedId }: Props) {
                         </label>
                     </div>
                 )}
-                <div role="group" aria-label={t('inbox.tabs')} className="flex flex-wrap items-center gap-1">
+                <TabList label={t('inbox.tabs')} className="-mx-4 px-1">
                     {views.map((view) => (
-                        <ViewTab key={view} view={view} active={filters.view === view} count={counts?.[view]} onClick={() => onFilters({ view })} />
+                        <TabButton key={view} label={t(`inbox.tab.${view}` as MessageKey)} active={filters.view === view} count={counts?.[view]} onClick={() => onFilters({ view })} />
                     ))}
-                </div>
+                </TabList>
+                {waiting && <p className="-mt-1 t-admin-caption text-fg-tertiary">{t('inboxViews.longestFirst')}</p>}
             </div>
 
-            <div className="min-h-0 flex-1 overflow-y-auto border-t border-line-default">
+            <div className="min-h-0 flex-1 overflow-y-auto">
                 {list.isError ? (
                     <div className="p-4">
                         <QueryError error={list.error} onRetry={() => void list.refetch()} />
@@ -110,11 +132,16 @@ export function ConversationList({ filters, onFilters, selectedId }: Props) {
                         ))}
                     </ul>
                 ) : rows.length === 0 ? (
-                    <EmptyState reason={filtered ? 'notFound' : 'notConnected'} title={filtered ? t('inbox.emptyFiltered') : t('inbox.empty')} body={filtered ? undefined : t('inbox.emptyBody')} className="m-4" />
+                    !filtered && (counts?.all ?? 0) > 0 ? (
+                        // Waiting is empty, but chats exist: everyone has an answer.
+                        <EmptyState reason="allClear" title={t('inboxViews.empty.waiting')} body={t('inboxViews.empty.waitingBody')} className="m-4" />
+                    ) : (
+                        <EmptyState reason={filtered ? 'notFound' : 'notConnected'} title={filtered ? t('inbox.emptyFiltered') : t('inbox.empty')} body={filtered ? undefined : t('inbox.emptyBody')} className="m-4" />
+                    )
                 ) : (
                     <ul className="flex flex-col">
                         {rows.map((row) => (
-                            <ConversationRow key={row.id} row={row} selected={row.id === selectedId} />
+                            <ConversationRow key={row.id} row={row} selected={row.id === selectedId} highlighted={row.id === highlight} waiting={waiting} />
                         ))}
                     </ul>
                 )}
@@ -126,29 +153,26 @@ export function ConversationList({ filters, onFilters, selectedId }: Props) {
                     </div>
                 )}
             </div>
+            <ShortcutHints onHelp={() => setHelpOpen(true)} />
+            <ShortcutsDialog open={helpOpen} onClose={() => setHelpOpen(false)} />
         </section>
     );
 }
 
-function ViewTab({ view, active, count, onClick }: { view: View; active: boolean; count: number | undefined; onClick: () => void }) {
+/** The Waiting view's warning-toned "Waiting 2h" — counted from the customer's latest message. */
+function WaitingChip({ since }: { since: string }) {
     const { t } = useI18n();
+    const age = useAge();
     return (
-        <button
-            type="button"
-            aria-pressed={active}
-            onClick={onClick}
-            className={`inline-flex h-7 items-center gap-1 rounded-sm px-2 whitespace-nowrap transition-colors duration-150 ${
-                active ? 'bg-brand-subtle t-admin-caption-strong text-fg-primary' : 't-admin-caption text-fg-secondary hover:bg-subtle hover:text-fg-primary'
-            }`}
-        >
-            {t(`inbox.tab.${view}` as MessageKey)}
-            {count !== undefined && <span className="tabular">{count}</span>}
-        </button>
+        <Chip icon={ClockIcon} tile="bg-warning-subtle" tint="text-feedback-warning">
+            <span className="tabular">{t('inboxViews.waiting', { age: age(since) })}</span>
+        </Chip>
     );
 }
 
-function ConversationRow({ row, selected }: { row: Conversation; selected: boolean }) {
+function ConversationRow({ row, selected, highlighted, waiting }: { row: Conversation; selected: boolean; highlighted: boolean; waiting: boolean }) {
     const { t } = useI18n();
+    const { search } = useLocation();
     const age = useAge();
     const name = useContactName()(row);
     const preview = langProps(row.last_message_preview);
@@ -157,9 +181,14 @@ function ConversationRow({ row, selected }: { row: Conversation; selected: boole
     return (
         <li>
             <Link
-                to={`/inbox/${row.id}`}
+                // Keep the view and filters: opening a Done chat must not jump the list back to Waiting.
+                to={{ pathname: `/inbox/${row.id}`, search }}
                 aria-current={selected ? 'page' : undefined}
-                className={`flex gap-3 border-b border-line-default px-4 py-3 transition-colors duration-150 ${selected ? 'bg-brand-subtle' : 'hover:bg-subtle'}`}
+                data-conversation-row={row.id}
+                data-highlighted={highlighted || undefined}
+                className={`flex gap-3 border-b border-line-default px-4 py-3 transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-line-focus focus-visible:outline-none focus-visible:ring-inset ${
+                    selected ? 'bg-brand-subtle' : highlighted ? 'bg-subtle' : 'hover:bg-subtle'
+                }`}
             >
                 <ContactAvatar name={name} />
                 <span className="flex min-w-0 flex-1 flex-col gap-1">
@@ -176,10 +205,11 @@ function ConversationRow({ row, selected }: { row: Conversation; selected: boole
                     )}
                     <span className="flex flex-wrap items-center gap-1.5">
                         <ChannelChip channel={row.channel} />
+                        {waiting && row.last_inbound_at && <WaitingChip since={row.last_inbound_at} />}
                         {row.status === 'resolved' ? (
                             <ResolvedChip />
                         ) : row.ai.state === 'active' || row.ai.state === 'unavailable' ? (
-                            row.needs_human && <NeedsHumanChip />
+                            row.needs_human && !waiting && <NeedsHumanChip />
                         ) : (
                             <AiChip state={row.ai.state} />
                         )}

@@ -41,6 +41,8 @@ use Illuminate\Support\Carbon;
  * @property string|null $last_message_direction
  * @property Carbon|null $last_inbound_at
  * @property Carbon|null $resolved_at
+ * @property Carbon|null $not_customer_at F5: marked "Not a customer" — see isNotCustomer()
+ * @property int|null $not_customer_by
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  * @property-read Customer|null $customer
@@ -55,7 +57,7 @@ final class Conversation extends Model
         'channel', 'external_thread_id', 'customer_id', 'contact_name', 'contact_phone', 'status',
         'assigned_to', 'needs_human', 'unread_count', 'last_message_at', 'last_message_preview',
         'last_message_direction', 'last_inbound_at', 'resolved_at', 'ai_mode', 'ai_paused_until',
-        'ai_handed_over_at', 'ai_handover_reason',
+        'ai_handed_over_at', 'ai_handover_reason', 'not_customer_at', 'not_customer_by',
     ];
 
     /** @var array<string, mixed> */
@@ -77,6 +79,8 @@ final class Conversation extends Model
             'ai_mode' => AiMode::class,
             'ai_paused_until' => 'datetime',
             'ai_handed_over_at' => 'datetime',
+            'not_customer_at' => 'datetime',
+            'not_customer_by' => 'integer',
         ];
     }
 
@@ -117,6 +121,16 @@ final class Conversation extends Model
     public function liveChatSession(): HasOne
     {
         return $this->hasOne(LiveChatSession::class);
+    }
+
+    /**
+     * Staff marked this chat "Not a customer" (F5: a supplier, a rider, a friend). It then gets no
+     * welcome, no follow-ups and no Waiting / nav-badge count — but stays in Open, Done and Unread.
+     * Every automatic message to a customer must check this first.
+     */
+    public function isNotCustomer(): bool
+    {
+        return $this->not_customer_at !== null;
     }
 
     /** The language we write to the customer in: their preferred language, Bangla when unknown. */

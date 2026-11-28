@@ -355,6 +355,28 @@ Expanded to task level at each phase start. Each feature below carries its own t
 
 **Open:** conversion rate (no consent-free session denominator); XLSX for the older CSV-only reports (one line each via `ReportSheets`); credit notes; invoice logo not drawn; Bangla amount in words; storefront/admin screens to capture birthday consent; Bangla review SMS is 3 segments (short links would help); manual resend of a failed scheduled report; `OrderNumberGenerator` may share the first-of-year counter-row deadlock the invoice race test found; SSLCommerz gateway fee still not booked; no Figma frames for customer analytics, invoice list, schedules, automation schedule panel; dashboard Figma differences listed in the PR (KPI row 2, Export button, inbox items).
 
+### Progress — Phase 10: Inbox free replies, F1 saved replies (2026-11-29) — built
+
+AiPraktor's inbox, read with Playwright, is analysed against ours in `docs/_design/10-inbox-free-replies.md`. Its "free" bot is a rule layer before a paid AI, and the doc plans the same layer here as F0–F10 (≈ 31 dev-days). F1–F5 make a zero-token chatbot.
+
+**F1 built:** saved replies with `/` in the composer. Figma B · 48 / B · 49 were drawn first.
+- Shared or private.
+- Blanks filled on the server: shop, delivery rate card, latest order. No price blank (rule 1).
+- Product-card messages.
+- Archive / restore.
+- Permission `inbox.manage_saved_replies`.
+- API: `docs/api/inbox.md` › Saved replies.
+- Tests: Pest `SavedRepliesTest` (15), Vitest `savedReplies.test.tsx` (6), E2E `saved-replies.spec.ts`.
+
+**F2 built (2026-11-29):** free automatic answers. A shared reply with "Answer automatically" on answers a matching customer burst before the AI is asked: no AI call, and it works with the AI off.
+- Matching: exact lines plus word rules. The matcher ignores spacing, punctuation, case, Bangla digits and greetings.
+- Guards: the window, the chat's automation switch, staff pause, the hourly limit, every blank filled, no half answers, no repeat within 10 minutes.
+- The list page has a free-answer tester; the thread shows a green "sent automatically · free" bubble.
+- Figma B · 48 Auto / B · 49 detail.
+- Tests: Pest `FreeRepliesTest` (17), Vitest (+4), E2E.
+
+**Next:** F3 (welcome), F5 (views + keyboard), F4 (learning loop). F0 (verify Meta policy) runs alongside. F6/F7/F9 wait for the Meta app and App Review.
+
 ### Progress — Phase 10: Smart Junior inner pages, Figma first (2026-11-25) — coded
 
 The storefront pages with no Smart Junior frame are designed first, then coded (owner's choice). Spec, numbering and build record: `docs/_design/08-sj-inner/` (00-shared.md §5–§8).

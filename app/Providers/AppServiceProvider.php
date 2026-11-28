@@ -20,6 +20,7 @@ use App\Domain\Customer\Contracts\CustomerOrderHistory;
 use App\Domain\Customer\Listeners\RefreshAggregatesOnOrderChange;
 use App\Domain\Fulfilment\Contracts\FreeShippingPromotion;
 use App\Domain\Inbox\Events\CustomerMessageReceived;
+use App\Domain\Inbox\Listeners\WelcomeCustomer;
 use App\Domain\Inventory\Events\StockLevelChanged;
 use App\Domain\Inventory\Listeners\ForgetLowStockCount;
 use App\Domain\Inventory\Services\StockAvailability;
@@ -66,6 +67,8 @@ class AppServiceProvider extends ServiceProvider
         $this->app->bind(\App\Domain\Notification\Contracts\CustomerSegmentScope::class, \App\Domain\Reporting\Queries\Customers\CustomerSegmentScopeQuery::class);
         // The nightly stock reconciliation checks reserved against open orders (§7 invariant 5).
         $this->app->bind(\App\Domain\Inventory\Contracts\OpenOrderReservations::class, \App\Domain\Ordering\Queries\EloquentOpenOrderReservations::class);
+        // Saved replies fill their shop blanks (store name, hotline, rate card) through this seam (F1).
+        $this->app->bind(\App\Domain\Inbox\Contracts\ReplyShopFacts::class, \App\Http\Inbox\SettingsReplyShopFacts::class);
 
         // Media usage resolver (docs/api/media-library.md): every place a media row can be
         // referenced is a tagged provider. Blog covers, pages and banners add a line here.
@@ -103,6 +106,8 @@ class AppServiceProvider extends ServiceProvider
 
         // Domain event → listener wiring. Listeners outside app/Listeners are not
         // auto-discovered, so each is registered here.
+        // The welcome (F3) first: with an inline queue it is then written before the answer.
+        Event::listen(CustomerMessageReceived::class, WelcomeCustomer::class);
         Event::listen(CustomerMessageReceived::class, ScheduleAutoReply::class);
         Event::listen(BrandChanged::class, RevalidateBrandPages::class);
         Event::listen(CategoryChanged::class, RevalidateCategoryPages::class);

@@ -95,7 +95,7 @@ describe('list', function (): void {
         $response = $this->getJson(INBOX.'/conversations')->assertOk();
 
         expect(array_column($response->json('data'), 'id'))->toBe([$fb->id, $mine->id, $old->id])
-            ->and($response->json('meta.counts'))->toBe(['all' => 3, 'mine' => 1, 'needs_human' => 2]);
+            ->and($response->json('meta.counts'))->toBe(['waiting' => 2, 'unread' => 3, 'mine' => 1, 'open' => 3, 'done' => 0, 'all' => 3, 'needs_human' => 2]);
         $response->assertJsonPath('data.0.channel', 'messenger')
             ->assertJsonPath('data.1.assignee.id', $me->id)
             ->assertJsonPath('data.0.window.applies', true)

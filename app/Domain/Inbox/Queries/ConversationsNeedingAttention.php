@@ -17,7 +17,7 @@ use Illuminate\Database\Eloquent\Builder;
  *     staff reply or by resolving).
  * Each conversation counts once, whichever of the two applies. A resolved conversation never
  * counts; a new inbound message reopens it and so brings it back. Shared by every staff member
- * with inbox.view — it is not per-assignee.
+ * with inbox.view — it is not per-assignee. A chat marked "Not a customer" (F5) never counts.
  */
 final readonly class ConversationsNeedingAttention
 {
@@ -31,6 +31,7 @@ final readonly class ConversationsNeedingAttention
     {
         return Conversation::query()
             ->where('status', ConversationStatus::Open->value)
+            ->whereNull('not_customer_at')
             ->where(static function (Builder $q): void {
                 $q->where('unread_count', '>', 0)->orWhere('needs_human', true);
             });

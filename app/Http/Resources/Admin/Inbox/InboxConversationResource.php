@@ -20,6 +20,9 @@ use Illuminate\Http\Request;
  * template via `POST …/template`), `closed` (nothing); `window_closes_at` is when that state
  * ends (or, once closed, when the last 24-hour window ended).
  *
+ * `not_customer` (F5): staff marked the chat "Not a customer" — it is left out of Waiting and the
+ * nav badge and gets no welcome or follow-ups. `last_inbound_at` dates the Waiting view's age chip.
+ *
  * `ai` is the AI auto-reply in this chat: `state` (`unavailable` — off for the channel; `off` —
  * switched off here; `handed_over`; `paused` until `paused_until`; `active`), the chat's `mode`
  * switch, the handover reason and `typing` (an AI reply is waiting to go out — the customer sees
@@ -54,6 +57,10 @@ final class InboxConversationResource extends ApiResource
             'last_message_preview' => $c->last_message_preview,
             /** @var 'in'|'out'|null */
             'last_message_direction' => $c->last_message_direction,
+            /** @var string|null The customer's latest message — the Waiting view's "Waiting 2h" counts from it (F5). */
+            'last_inbound_at' => $c->last_inbound_at?->toIso8601String(),
+            /** Staff marked the chat "Not a customer" (F5): no welcome, follow-ups or Waiting count. */
+            'not_customer' => $c->isNotCustomer(),
             /** @var array{applies: bool, open: bool, expires_at: string|null} */
             'window' => InboxContact::window($c),
             /** @var array{state: 'open'|'human_agent'|'template_only'|'closed', window_closes_at: string|null} */

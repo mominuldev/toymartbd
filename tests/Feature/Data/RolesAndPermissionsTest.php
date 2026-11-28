@@ -56,9 +56,10 @@ it('pins the matrix shape so a change is deliberate', function (): void {
         // 2026-11-16 owner capital: + finance.manage_capital (super_admin, manager, accountant; owner kept managers).
         // 2026-11-28 loyalty (earn only): + loyalty.view (super_admin, manager, order_operator, accountant,
         // viewer), + loyalty.adjust (super_admin, manager, order_operator).
-        'super_admin' => 73,
+        // 2026-11-29 inbox saved replies (F1): + inbox.manage_saved_replies (super_admin, manager).
+        'super_admin' => 74,
         // 2026-11-13 owner decision: + settings.manage_integrations (manager).
-        'manager' => 71,
+        'manager' => 72,
         'order_operator' => 26,
         'inventory_staff' => 12,
         'accountant' => 22,

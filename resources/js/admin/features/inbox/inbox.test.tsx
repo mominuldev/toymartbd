@@ -73,6 +73,9 @@ const msg = (m: Partial<InboxMessage> & Pick<InboxMessage, 'id'>): InboxMessage 
     direction: 'in',
     author: 'customer',
     ai: null,
+    auto: null,
+    welcome: null,
+    follow_up: null,
     reason: null,
     until: null,
     kind: 'text',
@@ -113,8 +116,10 @@ function inboxApi(me: Me, overrides: Partial<Record<string, Reply | ((init?: Req
         if (path === '/auth/me') return { status: 200, body: me };
         if (path === '/inbox/conversations') {
             const view = parsed.searchParams.get('filter[view]');
-            const rows = view === 'mine' ? [] : view === 'needs_human' ? [nusrat] : [nusrat, shahriar, farhana];
-            return { status: 200, body: { data: rows, links: {}, meta: { next_cursor: null, prev_cursor: null, per_page: 30, counts: { all: 3, mine: 0, needs_human: 1 } } } };
+            const byView: Record<string, Conversation[]> = { waiting: [nusrat], unread: [nusrat], mine: [], open: [nusrat, shahriar], done: [farhana] };
+            const rows = byView[view ?? ''] ?? [nusrat, shahriar, farhana];
+            const counts = { waiting: 1, unread: 1, mine: 0, open: 2, done: 1, all: 3, needs_human: 1 };
+            return { status: 200, body: { data: rows, links: {}, meta: { next_cursor: null, prev_cursor: null, per_page: 30, counts } } };
         }
         const m = /^\/inbox\/conversations\/(\d+)(?:\/(\w[\w-]*))?$/.exec(path);
         if (m) {
@@ -138,26 +143,33 @@ const calls = (fetchMock: ReturnType<typeof mockApi>, method: string, fragment: 
     fetchMock.mock.calls.filter(([u, init]) => (init?.method ?? 'GET') === method && String(u).includes(fragment));
 
 describe('Inbox list', () => {
-    it('lists conversations with channel chips, needs-human, unread and the tab counts', async () => {
+    it('opens on Waiting, and lists each tab with its count, channel chips, needs-human and unread', async () => {
         inboxApi(operator);
         renderApp('/inbox');
 
         const list = await screen.findByRole('region', { name: 'Conversations' });
         await within(list).findByText('Nusrat Jahan');
-        expect(within(list).getByText('Shahriar Kabir')).toBeTruthy();
-        expect(within(list).getAllByText('WhatsApp').length).toBeGreaterThan(0);
-        expect(within(list).getByText('Messenger')).toBeTruthy();
-        expect(within(list).getByText('Live chat')).toBeTruthy();
-        expect(within(list).getAllByText('Needs human')).toHaveLength(2); // the tab and the chip
-        expect(within(list).getByText('Resolved')).toBeTruthy();
+        const tabs = within(list).getByRole('navigation', { name: 'Conversation views' });
+        expect(within(tabs).getByRole('button', { name: /Waiting\s*1/ }).getAttribute('aria-pressed')).toBe('true');
+        expect(within(list).getByText('Longest wait first')).toBeTruthy();
+        expect(within(list).queryByText('Shahriar Kabir')).toBeNull();
         expect(within(list).getByText('3 unread')).toBeTruthy();
         expect(within(list).getByText('আমার পার্সেল কোথায়? অর্ডার TMB-26-00121').getAttribute('lang')).toBe('bn');
-
-        const tabs = within(list).getByRole('group', { name: 'Conversation views' });
-        expect(within(tabs).getByRole('button', { name: /All\s*3/ }).getAttribute('aria-pressed')).toBe('true');
         // No AI tab: the owner has not chosen an AI provider.
         expect(within(tabs).queryByRole('button', { name: /AI/ })).toBeNull();
         expect(screen.getByText('Pick a conversation')).toBeTruthy();
+
+        fireEvent.click(within(tabs).getByRole('button', { name: /Open\s*2/ }));
+        await within(list).findByText('Shahriar Kabir');
+        expect(within(list).getAllByText('WhatsApp').length).toBeGreaterThan(0);
+        expect(within(list).getByText('Messenger')).toBeTruthy();
+        expect(within(list).getAllByText('Needs human')).toHaveLength(1); // the chip; Waiting replaced the tab
+        expect(within(list).queryByText('Longest wait first')).toBeNull();
+
+        fireEvent.click(within(tabs).getByRole('button', { name: /Done\s*1/ }));
+        await within(list).findByText('Farhana Yasmin');
+        expect(within(list).getByText('Live chat')).toBeTruthy();
+        expect(within(list).getByText('Resolved')).toBeTruthy();
     });
 
     it('sends the tab and filters to the server allowlist', async () => {
@@ -165,8 +177,9 @@ describe('Inbox list', () => {
         renderApp('/inbox');
 
         const list = await screen.findByRole('region', { name: 'Conversations' });
-        fireEvent.click(await within(list).findByRole('button', { name: /Needs human/ }));
-        await waitFor(() => expect(calls(fetchMock, 'GET', 'filter%5Bview%5D=needs_human').length).toBeGreaterThan(0));
+        await waitFor(() => expect(calls(fetchMock, 'GET', 'filter%5Bview%5D=waiting').length).toBeGreaterThan(0));
+        fireEvent.click(await within(list).findByRole('button', { name: /Mine/ }));
+        await waitFor(() => expect(calls(fetchMock, 'GET', 'filter%5Bview%5D=mine').length).toBeGreaterThan(0));
 
         fireEvent.click(within(list).getByRole('button', { name: 'Filter conversations' }));
         fireEvent.change(within(list).getByLabelText('Channel'), { target: { value: 'messenger' } });

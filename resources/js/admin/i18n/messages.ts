@@ -67,6 +67,11 @@ import { printInvoiceBn, printInvoiceEn } from './messages.printInvoice';
 import { printReceiptBn, printReceiptEn } from './messages.printReceipt';
 import { printLabelsBn, printLabelsEn } from './messages.printLabels';
 import { inboxBn, inboxEn } from './messages.inbox';
+import { savedRepliesBn, savedRepliesEn } from './messages.savedReplies';
+import { inboxFollowUpsBn, inboxFollowUpsEn } from './messages.inboxFollowUps';
+import { inboxLearningBn, inboxLearningEn } from './messages.inboxLearning';
+import { inboxAnalyticsBn, inboxAnalyticsEn } from './messages.inboxAnalytics';
+import { inboxViewsBn, inboxViewsEn } from './messages.inboxViews';
 import { deliverySettingsBn, deliverySettingsEn } from './messages.deliverySettings';
 import { shipmentsBoardBn, shipmentsBoardEn } from './messages.shipmentsBoard';
 import { bookingQueueBn, bookingQueueEn } from './messages.bookingQueue';
@@ -124,6 +129,11 @@ export const en = {
     ...printReceiptEn,
     ...printLabelsEn,
     ...inboxEn,
+    ...savedRepliesEn,
+    ...inboxFollowUpsEn,
+    ...inboxLearningEn,
+    ...inboxAnalyticsEn,
+    ...inboxViewsEn,
     ...deliverySettingsEn,
     ...shipmentsBoardEn,
     ...bookingQueueEn,
@@ -471,6 +481,11 @@ export const bn: Messages = {
     ...printReceiptBn,
     ...printLabelsBn,
     ...inboxBn,
+    ...savedRepliesBn,
+    ...inboxFollowUpsBn,
+    ...inboxLearningBn,
+    ...inboxAnalyticsBn,
+    ...inboxViewsBn,
     ...deliverySettingsBn,
     ...shipmentsBoardBn,
     ...bookingQueueBn,

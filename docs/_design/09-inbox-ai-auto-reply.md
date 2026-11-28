@@ -31,6 +31,8 @@
 ## Stage 1 behaviour
 
 ### When the AI answers
+Since F2 (2026-11-29, `10-inbox-free-replies.md` §8) a saved reply that answers by itself, free, is tried first in the same debounced job. The AI is asked only when none does.
+
 An inbound customer text message in a Messenger or WhatsApp conversation gets an AI reply only when **all** of these hold:
 - Auto-reply is on globally and for that channel.
 - The conversation's AI switch is not off, and `ai_paused_until` is in the past or null.

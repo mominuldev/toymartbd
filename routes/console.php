@@ -208,3 +208,11 @@ Schedule::command('toymart:synthetic:cart')
 
 // Growth advisor (P10): the weekly brief, Saturday 09:00 Dhaka (the shop's week ends Friday), only when an AI key is set for it.
 Schedule::job(new App\Domain\Ai\Advisor\Jobs\WriteScheduledBrief)->weeklyOn(6, '09:00')->timezone('Asia/Dhaka')->onOneServer();
+
+// Inbox follow-ups (F8, docs/_design/10-inbox-free-replies.md §11): every minute, judge quiet customers
+// hot or warm by rules (no AI) and queue the due reminders — never after 23 hours, at most 2 per visit.
+// A no-op while follow-ups are off, apart from closing plans made before. App\Console\Commands\Inbox\RunFollowUpsCommand.
+Schedule::command('toymart:inbox:follow-ups')
+    ->everyMinute()
+    ->withoutOverlapping(10)
+    ->onOneServer();
