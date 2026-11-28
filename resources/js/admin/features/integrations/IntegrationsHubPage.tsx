@@ -21,6 +21,7 @@ import {
     type IconProps,
     ChatsCircleIcon,
     SparkleIcon,
+    RobotIcon,
 } from '@phosphor-icons/react';
 import { ApiError } from '@/lib/api';
 import { useI18n } from '@/i18n/I18nProvider';
@@ -28,6 +29,8 @@ import type { MessageKey } from '@/i18n/messages';
 import { can, useMe } from '@/features/auth/api';
 import { buttonClass } from '@/components/ui/Button';
 import { PaymentLogo, isPaymentLogoCode } from '@/features/settings/payments/logos/PaymentLogo';
+import { CourierLogo, isCourierLogoCode } from '@/features/couriers/logos/CourierLogo';
+import { IntegrationLogo, hasIntegrationLogo } from './logos/IntegrationLogo';
 import { ContentHeader } from '@/components/shell/ContentHeader';
 import { QueryError } from '@/components/ui/QueryError';
 import { StatusChip, type StatusTone } from '@/components/ui/StatusChip';
@@ -72,6 +75,9 @@ const noteKeys: Record<string, MessageKey> = {
     browser_only: 'integrationsHub.note.browser_only',
     test_event_code: 'integrationsHub.note.test_event_code',
     container_set: 'integrationsHub.note.container_set',
+    ai_anthropic: 'integrationsHub.note.ai_anthropic',
+    ai_openai: 'integrationsHub.note.ai_openai',
+    ai_gemini: 'integrationsHub.note.ai_gemini',
     no_container: 'integrationsHub.note.no_container',
 };
 
@@ -83,6 +89,8 @@ const attentionKeys: Record<string, MessageKey> = {
     pixel_id_missing: 'integrationsHub.attention.pixel_id_missing',
     measurement_id_missing: 'integrationsHub.attention.measurement_id_missing',
     tracking_send_failing: 'integrationsHub.attention.tracking_send_failing',
+    ai_key_rejected: 'integrationsHub.attention.ai_key_rejected',
+    ai_auto_reply_no_provider: 'integrationsHub.attention.ai_auto_reply_no_provider',
 };
 
 /** Names that are not brands are translated; brand names stay as the API gives them. */
@@ -91,12 +99,13 @@ const nameKeys: Record<string, MessageKey> = {
     sms: 'integrationsHub.name.sms',
     live_chat: 'integrationsHub.name.live_chat',
     web_form: 'integrationsHub.name.web_form',
+    ai_assistant: 'integrationsHub.name.ai_assistant',
+    ai_auto_reply: 'integrationsHub.name.ai_auto_reply',
 };
 
 const icons: Record<string, ComponentType<IconProps>> = {
-    anthropic: SparkleIcon,
-    openai: SparkleIcon,
-    gemini: SparkleIcon,
+    ai_assistant: SparkleIcon,
+    ai_auto_reply: RobotIcon,
     cod: MoneyIcon,
     sslcommerz: CreditCardIcon,
     paystation: CreditCardIcon,
@@ -236,10 +245,16 @@ function IntegrationCard({ item }: { item: Integration }) {
             className="flex flex-col gap-4 rounded-lg border border-line-default bg-surface p-4 shadow-e1"
         >
             <div className="flex items-center gap-3">
-                {isPaymentLogoCode(item.key) ? (
-                    // A gateway's own mark (B · 37a logos) on a surface tile, so its colours read in either theme.
+                {isPaymentLogoCode(item.key) || isCourierLogoCode(item.key) || hasIntegrationLogo(item.key) ? (
+                    // The service's own mark (B · 37a logos) on a surface tile, so its colours read in either theme.
                     <span aria-hidden className={`grid size-9 shrink-0 place-items-center rounded-sm border bg-surface ${attention ? 'border-line-danger' : 'border-line-default'}`}>
-                        <PaymentLogo code={item.key} className="size-5" />
+                        {isCourierLogoCode(item.key) ? (
+                            <CourierLogo code={item.key} className="size-5" />
+                        ) : hasIntegrationLogo(item.key) ? (
+                            <IntegrationLogo code={item.key} className="size-5" />
+                        ) : (
+                            <PaymentLogo code={item.key} className="size-5" />
+                        )}
                     </span>
                 ) : (
                     <span aria-hidden className={`grid size-9 shrink-0 place-items-center rounded-sm ${attention ? 'bg-danger-subtle text-feedback-danger' : 'bg-subtle text-fg-primary'}`}>

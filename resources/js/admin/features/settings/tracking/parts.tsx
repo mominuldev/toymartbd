@@ -6,6 +6,7 @@ import type { MessageKey } from '@/i18n/messages';
 import { StatusChip, type StatusTone } from '@/components/ui/StatusChip';
 import { formatMoney as formatLakh, takaText } from '@/lib/money';
 import type { DispatchStatus } from './api';
+import { IntegrationLogo } from '@/features/integrations/logos/IntegrationLogo';
 
 export const TRACKING_PATH = '/integrations/tracking';
 export const DIAGNOSTICS_PATH = '/integrations/tracking/diagnostics';
@@ -47,6 +48,8 @@ type DestinationCardProps = {
     caption: string;
     toggle?: ReactNode;
     action?: ReactNode;
+    /** The service's own mark (Integrations hub logo key: `ga4`, `gtm`, `meta_capi`). */
+    logo?: string;
 };
 
 /**
@@ -54,12 +57,17 @@ type DestinationCardProps = {
  * + switch, the mono id, a StatusChip, a caption; "Needs attention" is carried by the chip's label and danger
  * icon (241:31120) — the hairline stays all round (owner, 2026-11-16: no coloured left edges). The footer action ("Settings") is IntegrationCard's.
  */
-export function DestinationCard({ title, id, state, caption, toggle, action }: DestinationCardProps) {
+export function DestinationCard({ title, id, state, caption, toggle, action, logo }: DestinationCardProps) {
     const { t } = useI18n();
     const chip = cardChip[state];
     return (
         <section aria-label={title} className="flex min-w-0 flex-col gap-2 overflow-hidden rounded-md border border-line-default bg-surface p-4">
             <div className="flex items-center gap-2">
+                {logo && (
+                    <span aria-hidden className="grid size-8 shrink-0 place-items-center rounded-sm border border-line-default bg-surface">
+                        <IntegrationLogo code={logo} className="size-4.5" />
+                    </span>
+                )}
                 <h2 className="min-w-0 flex-1 truncate t-admin-body-strong text-fg-primary">{title}</h2>
                 {toggle}
             </div>

@@ -14,7 +14,6 @@ import {
     MapTrifoldIcon,
     StarIcon,
     StorefrontIcon,
-    TruckIcon,
     WarningIcon,
     XCircleIcon,
 } from '@phosphor-icons/react';
@@ -45,6 +44,7 @@ import {
 } from '../api';
 import { GRAM, TAKA, dhaka, takaText } from '../format';
 import { LOCATION_MAPPING_PATH } from '../parts';
+import { CourierLogo } from '../logos/CourierLogo';
 
 const RATES = 'shipments.manage_rates';
 const INTEGRATIONS = 'settings.manage_integrations';
@@ -272,8 +272,8 @@ function ProviderCard({ provider, selected, onSelect }: { provider: CourierProvi
             className={`flex w-full flex-col gap-4 rounded-md bg-surface p-5 shadow-e1 ${selected ? 'border-2 border-line-brand' : 'border border-line-default'}`}
         >
             <div className="flex items-center gap-3">
-                <span aria-hidden className="grid size-10 shrink-0 place-items-center rounded-sm bg-subtle">
-                    <TruckIcon size={20} className="text-fg-primary" />
+                <span aria-hidden className="grid size-10 shrink-0 place-items-center rounded-sm border border-line-default bg-surface">
+                    <CourierLogo code={p.code} className="size-6" />
                 </span>
                 <div className="flex min-w-0 flex-1 flex-col">
                     <h2 className="t-admin-body-strong text-fg-primary">{p.name}</h2>

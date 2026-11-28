@@ -1,5 +1,5 @@
 import { useEffect, useId, useMemo, useState } from 'react';
-import { useNavigate, useParams, useSearchParams } from 'react-router';
+import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router';
 import { NotePencilIcon, PaperPlaneTiltIcon, TrashIcon, WarningCircleIcon } from '@phosphor-icons/react';
 import { storePurchaseRequestSchema } from '@toymart/api-types/zod';
 import { ApiError } from '@/lib/api';
@@ -81,6 +81,37 @@ function useDebounced<T>(value: T, ms: number): T {
  * the schema generated from the FormRequest (rule 27). `?sku=` (Inventory's Create PO) starts
  * the product search with that SKU.
  */
+/**
+ * Inventory's "Create purchase order" (one row or a bulk selection, Figma B · 48) hands over
+ * `{restock: {location_id, lines: [{row, quantity}]}}` in router state. A new purchase starts from
+ * those lines — each row is an InventoryStockRow (= VariantOption) and its server-computed
+ * `order_quantity` — and that branch. Anything malformed is ignored.
+ */
+function fromRestock(state: unknown): { locationId: string | null; lines: Line[] } | null {
+    const restock = (state as { restock?: unknown } | null)?.restock as { location_id?: unknown; lines?: unknown } | undefined;
+    if (!restock || !Array.isArray(restock.lines)) return null;
+    const lines: Line[] = [];
+    for (const item of restock.lines as { row?: VariantOption; quantity?: unknown }[]) {
+        const row = item?.row;
+        const quantity = typeof item?.quantity === 'number' ? item.quantity : 0;
+        if (!row || typeof row.variant_id !== 'number' || quantity <= 0 || lines.some((l) => l.variant_id === row.variant_id)) continue;
+        lines.push({
+            variant_id: row.variant_id,
+            image_url: row.image_url,
+            product_name: row.product_name,
+            product_name_bn: row.product_name_bn,
+            variant_name: row.variant_name,
+            variant_name_bn: row.variant_name_bn,
+            sku: row.sku,
+            quantity: String(quantity),
+            unit_cost: row.unit_cost ? trimDecimal(row.unit_cost) : '',
+            discount: '',
+        });
+    }
+    if (lines.length === 0) return null;
+    return { locationId: typeof restock.location_id === 'number' ? String(restock.location_id) : null, lines };
+}
+
 export function PurchaseFormPage() {
     const params = useParams();
     const id = params.purchaseId ? Number(params.purchaseId) : null;
@@ -103,10 +134,12 @@ function PurchaseForm({ id, purchase }: { id: number | null; purchase?: Purchase
     const suppliers = useSuppliers({ status: 'active', search: '' });
     const branch = useWorkingBranch();
     const multi = branch.multi && branch.locations.length > 1;
+    const routeState = useLocation().state as unknown;
+    const restock = useMemo(() => (purchase ? null : fromRestock(routeState)), [purchase, routeState]);
     const initial = useMemo(() => fromPurchase(purchase), [purchase]);
-    const [header, setHeader] = useState<Header>(initial.header);
-    const [lines, setLines] = useState<Line[]>(initial.lines);
-    const [term, setTerm] = useState(search.get('sku') ?? '');
+    const [header, setHeader] = useState<Header>(() => (restock?.locationId && multi ? { ...initial.header, location_id: restock.locationId } : initial.header));
+    const [lines, setLines] = useState<Line[]>(restock?.lines ?? initial.lines);
+    const [term, setTerm] = useState(restock ? '' : (search.get('sku') ?? ''));
     const [noteOpen, setNoteOpen] = useState(initial.header.note !== '');
     const [errors, setErrors] = useState<Record<string, string>>({});
     const [action, setAction] = useState<'place' | 'draft' | null>(null);
