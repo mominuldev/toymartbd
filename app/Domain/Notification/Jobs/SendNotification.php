@@ -7,16 +7,17 @@ namespace App\Domain\Notification\Jobs;
 use App\Domain\Customer\Models\Customer;
 use App\Domain\Notification\Actions\QueueSmsFallback;
 use App\Domain\Notification\Contracts\WhatsAppGateway;
+use App\Domain\Notification\Enums\NotificationCategory;
 use App\Domain\Notification\Enums\NotificationChannel;
 use App\Domain\Notification\Enums\NotificationStatus;
 use App\Domain\Notification\Exceptions\NotificationSendFailed;
 use App\Domain\Notification\Mail\OrderNotificationMail;
 use App\Domain\Notification\Models\NotificationLog;
 use App\Domain\Notification\Models\NotificationTemplate;
+use App\Domain\Notification\Retargeting\RetargetingMessage;
 use App\Domain\Notification\Services\SmsDrivers;
 use App\Domain\Notification\Services\WhatsAppDrivers;
 use App\Domain\Notification\Support\SmsSegments;
-use App\Domain\Notification\Support\TemplateCatalog;
 use App\Domain\Ordering\Models\Order;
 use App\Domain\Ordering\Queries\OrderRiderContact;
 use App\Support\Money;
@@ -174,7 +175,7 @@ final class SendNotification implements ShouldQueue
 
         $parameters = array_map(
             static fn (string $name): string => $variables[$name] ?? '',
-            TemplateCatalog::whatsAppParameters($log->template),
+            $template->whatsAppParameters($log->locale),
         );
         $language = $log->locale === 'en' ? 'en' : 'bn'; // Meta's code for Bengali (owner decision 2026-11-16)
 
@@ -188,7 +189,10 @@ final class SendNotification implements ShouldQueue
             return;
         }
 
-        $this->finish($log, NotificationStatus::Sent, cost: $result->cost, providerMessageId: $result->providerMessageId);
+        // A marketing message is billed at Meta's marketing rate, not the utility rate the driver
+        // reports — once the owner has confirmed that rate (config/retargeting.php).
+        $cost = $log->category === NotificationCategory::Marketing ? (RetargetingMessage::whatsAppMarketingRate() ?? $result->cost) : $result->cost;
+        $this->finish($log, NotificationStatus::Sent, cost: $cost, providerMessageId: $result->providerMessageId);
     }
 
     /** @param  array<string, string>  $variables */

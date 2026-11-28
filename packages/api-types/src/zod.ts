@@ -4,6 +4,9 @@ import { z } from 'zod';
 export const ageBandSchema = z.enum(["0-12","12-24","24-48","48-72","72-96","96-144","144-"]);
 export type AgeBand = z.infer<typeof ageBandSchema>;
 
+export const aiModeSchema = z.enum(["auto","off"]);
+export type AiMode = z.infer<typeof aiModeSchema>;
+
 export const aiProviderSchema = z.enum(["anthropic","openai","gemini"]);
 export type AiProvider = z.infer<typeof aiProviderSchema>;
 
@@ -155,6 +158,15 @@ export const addressRequestSchema = z.object({
     "is_default": z.boolean().nullable().optional(),
 });
 export type AddressRequestInput = z.input<typeof addressRequestSchema>;
+
+/** `POST /customers/{customer}/loyalty/adjustments` — add or deduct points (Figma B · 51); needs */
+export const adjustLoyaltyPointsRequestSchema = z.object({
+    "direction": z.enum(["add","deduct"]),
+    "points": z.number().int().min(1).max(1000000),
+    "reason": z.enum(["goodwill_late_delivery","goodwill_damaged_item","goodwill_complaint","missing_points","correction","abuse","other"]),
+    "note": z.string().max(500).nullable().optional(),
+});
+export type AdjustLoyaltyPointsRequestInput = z.input<typeof adjustLoyaltyPointsRequestSchema>;
 
 /** `POST /cart/coupon` `{ code }` — case-insensitive. A rejected code is a 422 on `code` with the reason. */
 export const applyCouponRequestSchema = z.object({
@@ -622,6 +634,13 @@ export const holdPosSaleRequestSchema = z.object({
 });
 export type HoldPosSaleRequestInput = z.input<typeof holdPosSaleRequestSchema>;
 
+/** `PUT /storefront/live-chat/identity` — the visitor's optional name and mobile (owner decision */
+export const identifyLiveChatRequestSchema = z.object({
+    "name": z.string().max(80).nullable().optional(),
+    "phone": z.string().max(32).nullable().optional(),
+});
+export type IdentifyLiveChatRequestInput = z.input<typeof identifyLiveChatRequestSchema>;
+
 /** `POST /seo/redirects/import` — a CSV `from_path,to_path,status_code[,note]`, ≤ 1 MB. */
 export const importRedirectsRequestSchema = z.object({
     "file": z.instanceof(Blob),
@@ -664,6 +683,30 @@ export const issueCmsPreviewTokenRequestSchema = z.object({
     "locale": z.enum(["en","bn"]).optional(),
 });
 export type IssueCmsPreviewTokenRequestInput = z.input<typeof issueCmsPreviewTokenRequestSchema>;
+
+/** `POST /storefront/live-chat/leave-message` — the out-of-hours "Leave a message" form: the message, */
+export const leaveLiveChatMessageRequestSchema = z.object({
+    "client_message_id": z.string().min(1),
+    "body": z.string().min(2).max(2000),
+    "name": z.string().max(80).nullable().optional(),
+    "phone": z.string().max(32).nullable().optional(),
+});
+export type LeaveLiveChatMessageRequestInput = z.input<typeof leaveLiveChatMessageRequestSchema>;
+
+/** `POST /storefront/live-chat/presence` — the widget's heartbeat (every ~30 s, and on each page */
+export const liveChatPresenceRequestSchema = z.object({
+    "locale": z.enum(["bn","en"]).nullable().optional(),
+    "path": z.string().min(1).max(2048),
+    "referrer": z.string().max(2048).nullable().optional(),
+    "utm_source": z.string().max(100).nullable().optional(),
+});
+export type LiveChatPresenceRequestInput = z.input<typeof liveChatPresenceRequestSchema>;
+
+/** `POST /storefront/live-chat/typing` — `{typing: true}` while the visitor types (every few seconds), `false` when they stop. */
+export const liveChatTypingRequestSchema = z.object({
+    "typing": z.boolean(),
+});
+export type LiveChatTypingRequestInput = z.input<typeof liveChatTypingRequestSchema>;
 
 /** `POST /risk/orders/{order}/calls` — `outcome` (CallOutcome) and an optional `note`. Needs risk.verify. */
 export const logVerificationCallRequestSchema = z.object({
@@ -878,6 +921,13 @@ export const quotePurchaseRequestSchema = z.object({
 });
 export type QuotePurchaseRequestInput = z.input<typeof quotePurchaseRequestSchema>;
 
+/** `POST /inventory/replenishment/quote` — the inventory list's selection (bulk bar): how */
+export const quoteReplenishmentRequestSchema = z.object({
+    "location_id": z.number().int().nullable().optional(),
+    "variant_ids": z.array(z.number().int()).min(1).max(100),
+});
+export type QuoteReplenishmentRequestInput = z.input<typeof quoteReplenishmentRequestSchema>;
+
 /** `POST /purchases/{purchase}/receipts` and `…/receipts/quote` — the units arriving per */
 export const receivePurchaseRequestSchema = z.object({
     "location_id": z.number().int().nullable().optional(),
@@ -1041,6 +1091,56 @@ export const restoreCartRequestSchema = z.object({
 });
 export type RestoreCartRequestInput = z.input<typeof restoreCartRequestSchema>;
 
+/** `POST /retargeting/reach` — count who an (unsaved) campaign would reach right now, split by */
+export const retargetingReachRequestSchema = z.object({
+    "name": z.string().max(120).nullable().optional(),
+    "audience": z.enum(["lapsed","vip_at_risk","abandoned_cart","birthday"]),
+    "filters": z.object({
+    "last_order": z.enum(["any","90_180","180_365","365_plus"]).nullable().optional(),
+    "district_id": z.number().int().nullable().optional(),
+    "min_lifetime_value": z.string().regex(new RegExp("^\\d{1,9}(\\.\\d{1,2})?$")).nullable().optional(),
+}).optional(),
+    "channel": z.enum(["sms","whatsapp"]),
+    "template_key": z.string().max(64).nullable().optional(),
+    "coupon_id": z.number().int().nullable().optional(),
+    "utm_campaign": z.string().max(60).regex(new RegExp("^[a-z0-9][a-z0-9-]*$")).nullable().optional(),
+    "timing": z.enum(["trigger","once"]),
+    "delay": z.number().int().min(1).max(730).nullable().optional(),
+    "send_on": z.string().nullable().optional(),
+    "window_from": z.string().min(1).regex(new RegExp("^([01]\\d|2[0-3]):[0-5]\\d$")),
+    "window_to": z.string().min(1).regex(new RegExp("^([01]\\d|2[0-3]):[0-5]\\d$")),
+    "frequency_cap_days": z.number().int().min(7).max(90),
+    "stop_on_order": z.boolean(),
+    "stop_on_reply": z.boolean(),
+});
+export type RetargetingReachRequestInput = z.input<typeof retargetingReachRequestSchema>;
+
+/** `POST /retargeting/test` — send the builder's message, with sample values, to ONE staff number */
+export const retargetingTestRequestSchema = z.object({
+    "name": z.string().max(120).nullable().optional(),
+    "phone": z.string().min(1).regex(new RegExp("^(?:\\+?880|0)1[3-9]\\d{8}$")),
+    "locale": z.enum(["bn","en"]),
+    "template_key": z.string().min(1).max(64),
+    "audience": z.enum(["lapsed","vip_at_risk","abandoned_cart","birthday"]),
+    "filters": z.object({
+    "last_order": z.enum(["any","90_180","180_365","365_plus"]).nullable().optional(),
+    "district_id": z.number().int().nullable().optional(),
+    "min_lifetime_value": z.string().regex(new RegExp("^\\d{1,9}(\\.\\d{1,2})?$")).nullable().optional(),
+}).optional(),
+    "channel": z.enum(["sms","whatsapp"]),
+    "coupon_id": z.number().int().nullable().optional(),
+    "utm_campaign": z.string().max(60).regex(new RegExp("^[a-z0-9][a-z0-9-]*$")).nullable().optional(),
+    "timing": z.enum(["trigger","once"]),
+    "delay": z.number().int().min(1).max(730).nullable().optional(),
+    "send_on": z.string().nullable().optional(),
+    "window_from": z.string().min(1).regex(new RegExp("^([01]\\d|2[0-3]):[0-5]\\d$")),
+    "window_to": z.string().min(1).regex(new RegExp("^([01]\\d|2[0-3]):[0-5]\\d$")),
+    "frequency_cap_days": z.number().int().min(7).max(90),
+    "stop_on_order": z.boolean(),
+    "stop_on_reply": z.boolean(),
+});
+export type RetargetingTestRequestInput = z.input<typeof retargetingTestRequestSchema>;
+
 /** `POST /finance/capital/entries/{entry}/reverse` — `reason` (required, 3–500 characters; kept */
 export const reverseCapitalEntryRequestSchema = z.object({
     "reason": z.string().min(3).max(500),
@@ -1094,6 +1194,15 @@ export const saveCustomerChildRequestSchema = z.object({
 });
 export type SaveCustomerChildRequestInput = z.input<typeof saveCustomerChildRequestSchema>;
 
+/** `POST /settings/inbox-auto-reply/knowledge` and `PUT …/knowledge/{entry}` — settings.manage_integrations. */
+export const saveKnowledgeEntryRequestSchema = z.object({
+    "title": z.string().min(1).max(160),
+    "keywords": z.string().min(1).max(300).nullable(),
+    "body": z.string().min(1).max(4000),
+    "is_active": z.boolean(),
+});
+export type SaveKnowledgeEntryRequestInput = z.input<typeof saveKnowledgeEntryRequestSchema>;
+
 /** `POST /seo/redirects` and `PATCH /seo/redirects/{redirect}`. Shape only; the */
 export const saveRedirectRequestSchema = z.object({
     "from_path": z.string().min(1).max(512),
@@ -1137,6 +1246,13 @@ export const sendInboxTemplateRequestSchema = z.object({
 });
 export type SendInboxTemplateRequestInput = z.input<typeof sendInboxTemplateRequestSchema>;
 
+/** `POST /storefront/live-chat/messages` — one visitor message. `client_message_id` is a UUID the */
+export const sendLiveChatMessageRequestSchema = z.object({
+    "client_message_id": z.string().min(1),
+    "body": z.string().min(1).max(2000),
+});
+export type SendLiveChatMessageRequestInput = z.input<typeof sendLiveChatMessageRequestSchema>;
+
 /** `POST /inbox/conversations/{conversation}/quick-replies` — needs inbox.reply. The server */
 export const sendQuickReplyRequestSchema = z.object({
     "kind": z.enum(["product_card","tracking_link"]),
@@ -1179,6 +1295,12 @@ export const setCartContactRequestSchema = z.object({
     "locale": z.enum(["en","bn"]).optional(),
 });
 export type SetCartContactRequestInput = z.input<typeof setCartContactRequestSchema>;
+
+/** `POST /inbox/conversations/{conversation}/ai` — `{mode: auto|off}`; inbox.reply. */
+export const setConversationAiRequestSchema = z.object({
+    "mode": aiModeSchema,
+});
+export type SetConversationAiRequestInput = z.input<typeof setConversationAiRequestSchema>;
 
 /** `PUT /risk/phone-status` — put a phone on a list (or back to normal): `phone`, `status` */
 export const setPhoneStatusRequestSchema = z.object({
@@ -1225,6 +1347,15 @@ export const sslcommerzNotificationRequestSchema = z.object({
     "bank_tran_id": z.string().max(128).nullable().optional(),
 });
 export type SslcommerzNotificationRequestInput = z.input<typeof sslcommerzNotificationRequestSchema>;
+
+/** `POST /storefront/live-chat/session` — start a session, or resume the one `X-Chat-Session` names */
+export const startLiveChatRequestSchema = z.object({
+    "locale": z.enum(["bn","en"]),
+    "path": z.string().max(2048).nullable().optional(),
+    "referrer": z.string().max(2048).nullable().optional(),
+    "utm_source": z.string().max(100).nullable().optional(),
+});
+export type StartLiveChatRequestInput = z.input<typeof startLiveChatRequestSchema>;
 
 /** `POST /attributes`. `type` is `select` (default), `color` (values carry a swatch) */
 export const storeAttributeRequestSchema = z.object({
@@ -1349,7 +1480,7 @@ export const storeNotificationTemplateRequestSchema = z.object({
     "name_bn": z.string().min(1).max(120),
     "kind": z.enum(["marketing","manual"]),
     "channels": z.array(z.enum(["sms","whatsapp","email"])).min(1).max(3),
-    "variables": z.array(z.enum(["name","order_number","store_name","hotline","store_url","track_url"])).max(6),
+    "variables": z.array(z.enum(["name","order_number","store_name","hotline","store_url","track_url","coupon_code","campaign_url"])).max(8),
     "body_en": z.string().min(1).max(2000),
     "body_bn": z.string().min(1).max(2000),
     "subject_en": z.string().max(150).nullable().optional(),
@@ -1568,6 +1699,30 @@ export const storeRecommendationEventsRequestSchema = z.object({
 });
 export type StoreRecommendationEventsRequestInput = z.input<typeof storeRecommendationEventsRequestSchema>;
 
+/** `POST /retargeting/campaigns` (and `PUT /retargeting/campaigns/{id}`) — a campaign from the */
+export const storeRetargetingCampaignRequestSchema = z.object({
+    "name": z.string().min(1).max(120),
+    "audience": z.enum(["lapsed","vip_at_risk","abandoned_cart","birthday"]),
+    "filters": z.object({
+    "last_order": z.enum(["any","90_180","180_365","365_plus"]).nullable().optional(),
+    "district_id": z.number().int().nullable().optional(),
+    "min_lifetime_value": z.string().regex(new RegExp("^\\d{1,9}(\\.\\d{1,2})?$")).nullable().optional(),
+}).optional(),
+    "channel": z.enum(["sms","whatsapp"]),
+    "template_key": z.string().max(64).nullable().optional(),
+    "coupon_id": z.number().int().nullable().optional(),
+    "utm_campaign": z.string().max(60).regex(new RegExp("^[a-z0-9][a-z0-9-]*$")).nullable().optional(),
+    "timing": z.enum(["trigger","once"]),
+    "delay": z.number().int().min(1).max(730).nullable().optional(),
+    "send_on": z.string().nullable().optional(),
+    "window_from": z.string().min(1).regex(new RegExp("^([01]\\d|2[0-3]):[0-5]\\d$")),
+    "window_to": z.string().min(1).regex(new RegExp("^([01]\\d|2[0-3]):[0-5]\\d$")),
+    "frequency_cap_days": z.number().int().min(7).max(90),
+    "stop_on_order": z.boolean(),
+    "stop_on_reply": z.boolean(),
+});
+export type StoreRetargetingCampaignRequestInput = z.input<typeof storeRetargetingCampaignRequestSchema>;
+
 /** `POST /orders/{order}/returns` — needs returns.manage. Quantities are checked against */
 export const storeReturnRequestSchema = z.object({
     "items": z.array(z.object({
@@ -1702,6 +1857,12 @@ export const submitReviewRequestSchema = z.object({
     "is_verified_purchase": z.string().optional(),
 });
 export type SubmitReviewRequestInput = z.input<typeof submitReviewRequestSchema>;
+
+/** `POST /settings/inbox-auto-reply/test` — settings.manage_integrations (each run is a paid AI call). */
+export const testInboxAutoReplyRequestSchema = z.object({
+    "message": z.string().min(1).max(1000),
+});
+export type TestInboxAutoReplyRequestInput = z.input<typeof testInboxAutoReplyRequestSchema>;
 
 /** `POST /content/testimonials` and `PUT /content/testimonials/{testimonial}` — the whole testimonial. */
 export const testimonialRequestSchema = z.object({
@@ -1965,6 +2126,33 @@ export const updateDeliverySettingsRequestSchema = z.object({
 });
 export type UpdateDeliverySettingsRequestInput = z.input<typeof updateDeliverySettingsRequestSchema>;
 
+/** `PUT /settings/inbox-auto-reply` — settings.manage_integrations: it lets the shop answer customers by itself. */
+export const updateInboxAutoReplyRequestSchema = z.object({
+    "enabled": z.boolean(),
+    "channels": z.object({
+    "whatsapp": z.boolean(),
+    "messenger": z.boolean(),
+    "live_chat": z.boolean().optional(),
+}),
+    "skills": z.object({
+    "orders": z.boolean(),
+    "delivery": z.boolean(),
+    "products": z.boolean(),
+    "returns": z.boolean(),
+}),
+    "tone": z.enum(["friendly","formal"]),
+    "language": z.enum(["customer","bn","en"]),
+    "resume_hours": z.number().int().min(1).max(72),
+    "confidence": z.number().int().min(50).max(95),
+    "order_facts": z.boolean(),
+    "office_hours": z.object({
+    "open": z.string().optional(),
+    "close": z.string().optional(),
+}).nullable(),
+    "custom_instructions": z.string().min(1).max(2000).nullable(),
+});
+export type UpdateInboxAutoReplyRequestInput = z.input<typeof updateInboxAutoReplyRequestSchema>;
+
 /** `PUT /settings/inbox-channels` — the WhatsApp and Messenger inbox credentials on Admin → */
 export const updateInboxChannelSettingsRequestSchema = z.object({
     "whatsapp_driver": z.enum(["log","cloud"]),
@@ -2006,6 +2194,60 @@ export const updateInvoiceSettingsRequestSchema = z.object({
     "footer_bn": z.string().max(200).nullable().optional(),
 });
 export type UpdateInvoiceSettingsRequestInput = z.input<typeof updateInvoiceSettingsRequestSchema>;
+
+/** `PUT /settings/live-chat` — settings.manage_integrations: it decides what the shop tells every */
+export const updateLiveChatSettingsRequestSchema = z.object({
+    "enabled": z.boolean(),
+    "greeting": z.object({
+    "bn": z.string().min(1).max(300),
+    "en": z.string().min(1).max(300),
+}),
+    "team_name": z.object({
+    "bn": z.string().min(1).max(60),
+    "en": z.string().min(1).max(60),
+}),
+    "show_staff_names": z.boolean(),
+    "quick_questions": z.object({
+    "order_status": z.boolean(),
+    "delivery_charge": z.boolean(),
+    "stock": z.boolean(),
+    "talk_to_person": z.union([z.literal("yes"), z.literal("on"), z.literal("1"), z.literal(1), z.literal("true"), z.literal(true)]).optional(),
+}),
+    "ask_identity": z.enum(["off","optional"]),
+    "office_hours": z.object({
+    "open": z.string().optional(),
+    "close": z.string().optional(),
+}).nullable(),
+    "offline_message": z.object({
+    "bn": z.string().min(1).max(300),
+    "en": z.string().min(1).max(300),
+}),
+    "allowed_domains": z.array(z.string().max(253)).max(10),
+    "hide_on_checkout": z.boolean(),
+    "ai_enabled": z.boolean(),
+});
+export type UpdateLiveChatSettingsRequestInput = z.input<typeof updateLiveChatSettingsRequestSchema>;
+
+/** `PUT /loyalty/settings` — the whole program (Figma B · 50); needs settings.update. Earn side */
+export const updateLoyaltySettingsRequestSchema = z.object({
+    "enabled": z.boolean(),
+    "points_per_100": z.number().int().min(0).max(100),
+    "rounding": z.enum(["down","nearest"]),
+    "earn_pos": z.boolean(),
+    "first_order_bonus_enabled": z.boolean(),
+    "first_order_bonus_points": z.number().int().min(0).max(100000),
+    "adjust_limit_points": z.number().int().min(0).max(1000000),
+    "tiers": z.array(z.object({
+    "code": z.string().min(1).regex(new RegExp("^[a-z0-9_]{1,30}$")),
+    "name_en": z.string().min(1).max(40),
+    "name_bn": z.string().min(1).max(40),
+    "threshold": z.string().min(1).regex(new RegExp("^\\d{1,12}(\\.\\d{1,2})?$")),
+    "multiplier": z.string().min(1).regex(new RegExp("^\\d{1,2}(\\.\\d{1,2})?$")),
+    "perk_en": z.string().max(80).nullable().optional(),
+    "perk_bn": z.string().max(80).nullable().optional(),
+})).min(1).max(6),
+});
+export type UpdateLoyaltySettingsRequestInput = z.input<typeof updateLoyaltySettingsRequestSchema>;
 
 /** `PATCH /media/{media}` — any of `alt_text`, `alt_text_bn` (≤ 255), `caption` (≤ 500), */
 export const updateMediaRequestSchema = z.object({
@@ -2372,7 +2614,7 @@ export type UpdateRobotsRequestInput = z.input<typeof updateRobotsRequestSchema>
 
 /** `PUT /staff/roles/{role}` — `{ permissions: string[] }`, the role's complete new list; */
 export const updateRolePermissionsRequestSchema = z.object({
-    "permissions": z.array(z.enum(["dashboard.view","orders.view","orders.create","orders.update","orders.confirm","orders.cancel","orders.export","returns.view","returns.manage","refunds.view","refunds.create","refunds.approve","shipments.view","shipments.book","shipments.cancel","shipments.manage_locations","shipments.manage_rates","risk.view","risk.verify","risk.manage_lists","risk.manage_rules","customers.view","customers.create","customers.update","customers.view_pii","customers.export","inbox.view","inbox.reply","catalog.view","catalog.create","catalog.update","catalog.archive","catalog.import","catalog.update_price","catalog.view_cost","reviews.moderate","inventory.view","inventory.adjust","inventory.transfer","inventory.approve_adjustments","purchasing.view","purchasing.create","purchasing.receive","purchasing.manage_suppliers","finance.view","finance.manage_expenses","finance.reconcile_cod","finance.record_supplier_payments","finance.export","finance.manage_capital","marketing.view","marketing.manage","marketing.send_campaigns","content.view","content.manage","media.manage","media.delete","seo.view","seo.manage","reports.view","reports.export","settings.view","settings.update","settings.manage_integrations","staff.view","audit.view","pos.use","pos.manage","pos.sell_on_due"])).max(71),
+    "permissions": z.array(z.enum(["dashboard.view","orders.view","orders.create","orders.update","orders.confirm","orders.cancel","orders.export","returns.view","returns.manage","refunds.view","refunds.create","refunds.approve","shipments.view","shipments.book","shipments.cancel","shipments.manage_locations","shipments.manage_rates","risk.view","risk.verify","risk.manage_lists","risk.manage_rules","customers.view","customers.create","customers.update","customers.view_pii","customers.export","loyalty.view","loyalty.adjust","inbox.view","inbox.reply","catalog.view","catalog.create","catalog.update","catalog.archive","catalog.import","catalog.update_price","catalog.view_cost","reviews.moderate","inventory.view","inventory.adjust","inventory.transfer","inventory.approve_adjustments","purchasing.view","purchasing.create","purchasing.receive","purchasing.manage_suppliers","finance.view","finance.manage_expenses","finance.reconcile_cod","finance.record_supplier_payments","finance.export","finance.manage_capital","marketing.view","marketing.manage","marketing.send_campaigns","content.view","content.manage","media.manage","media.delete","seo.view","seo.manage","reports.view","reports.export","settings.view","settings.update","settings.manage_integrations","staff.view","audit.view","pos.use","pos.manage","pos.sell_on_due"])).max(73),
 });
 export type UpdateRolePermissionsRequestInput = z.input<typeof updateRolePermissionsRequestSchema>;
 

@@ -577,10 +577,11 @@ Owner decisions of 2026-11-15:
   - **Held sales (F8) and Customer (F9) screens' API:** `DELETE /pos/holds/{hold}` (discard once, open drawer only; `discarded_at`/`discarded_by`) and `GET /pos/customers/search?q=` (name or phone digits, ≤ 8, never the walk-in, with open due).
   - **Open:** POS due is not in Finance's COD receivables card (that card is COD-only by design); it lives in `orders.due_total` of delivered POS orders. No per-customer limit override and no admin screen to edit the store limit yet.
 - **Unified inbox** (B · 22, `/inbox`, new `App\Domain\Inbox`): `docs/api/inbox.md` and DATABASE-DESIGN §10.
-  - **Channels:** WhatsApp Cloud and Messenger drivers built against Meta's published APIs. Signatures are verified before parsing; the body is stored, then ingested by a queued job. Every channel is unverified with no account. Live chat has no inbound path yet.
+  - **Channels:** WhatsApp Cloud and Messenger drivers built against Meta's published APIs. Signatures are verified before parsing; the body is stored, then ingested by a queued job. The Meta channels are unverified with no account. Live chat (2026-11-29) is our own channel: visitor endpoints called by the storefront server, polling, origin allowlist and per-session/IP limits (`docs/api/live-chat.md`).
   - **Rules:** the 24-hour window is enforced in the API and the job. Notes are never sent. Phones are masked without `customers.view_pii`.
   - **Screen:** assignment, resolve, and quick actions (product card, tracking link, create order from chat, which now prefills the composer).
-  - **Integrations hub:** shows the channels as not connected or test mode, and live chat as not available.
+  - **Integrations hub:** shows the Meta channels as not connected or test mode, and live chat as live or switched off (linking to Integrations › Live chat, B · 56).
+  - **Live chat admin (2026-11-29):** Integrations › Live chat settings (B · 56) and the Inbox VISITOR panel, visitor typing and "visitor left" (B · 57). Bubble position, colour, desktop label and custom quick questions are drawn but have no setting (`docs/api/live-chat.md` "Not built").
   - **Demo data and cleanup:** demo conversations are seeded only with `DEMO_SEED_INBOX=true` (off by default since 2026-11-28, owner request: the Inbox shows real messages only; the admin E2E harness turns it on); webhook receipts are pruned daily after 90 days.
   - **Not built:** the AI parts.
 - **Delivery areas & timing** (`/settings/delivery`):
@@ -595,7 +596,7 @@ Owner decisions of 2026-11-15:
 **Owner decisions open:**
 - WhatsApp Business account and Meta app; Facebook Page; WhatsApp templates outside the 24-hour window.
 - ~~An AI provider.~~ — answered 2026-11-17: Anthropic Claude, OpenAI and Google Gemini, chosen per feature (SYSTEM-ARCHITECTURE §8).
-- A storefront live-chat widget.
+- ~~A storefront live-chat widget.~~ — designed 2026-11-28, owner answers 2026-11-29; API and admin built 2026-11-29 (`docs/api/live-chat.md`).
 - A payment gateway (bKash link, card terminal, bKash/Nagad merchant).
 - A receipt printer.
 - Whether a cash over/short goes to the ledger.

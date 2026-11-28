@@ -118,7 +118,7 @@ export type LibraryStatus = '' | 'active' | 'off' | 'archived';
 export type LibraryFilters = { channel: Channel | ''; group: LibraryGroup | ''; status: LibraryStatus };
 export const whatsAppStatuses: WhatsAppStatus[] = ['draft', 'submitted', 'approved', 'rejected', 'paused', 'disabled'];
 /** The generic variables a staff-made template may choose from — the generated enum, not a copy. */
-export const customVariables = ['name', 'order_number', 'store_name', 'hotline', 'store_url', 'track_url'] as const satisfies NewTemplateInput['variables'];
+export const customVariables = ['name', 'order_number', 'store_name', 'hotline', 'store_url', 'track_url', 'coupon_code', 'campaign_url'] as const satisfies NewTemplateInput['variables'];
 
 export function groupOf(tpl: Pick<NotificationTemplate, 'kind' | 'category'>): LibraryGroup {
     if (tpl.kind === 'manual') return 'manual';

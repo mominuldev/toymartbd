@@ -17,7 +17,7 @@ use Illuminate\Support\Str;
  * Creates a staff-made template (P7 Message templates) — one row per chosen channel, all
  * under one generated `custom.*` key so they group like a catalog event. The key is ASCII
  * and never changes. `category` is the opt-out category the kind maps to (marketing →
- * marketing, manual → order_updates); nothing sends these yet.
+ * marketing, manual → order_updates); retargeting campaigns send the marketing ones.
  */
 final readonly class CreateCustomTemplate
 {

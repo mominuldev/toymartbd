@@ -85,12 +85,14 @@ it('lists every service by category, with not-built services as not_available', 
     $response = $this->getJson(HUB_URL)->assertOk();
 
     $keys = collect($response->json('data'))->pluck('key')->all();
-    expect($keys)->toBe(['steadfast', 'redx', 'cod', 'sslcommerz', 'paystation', 'bkash', 'nagad', 'sms', 'whatsapp', 'messenger', 'live_chat', 'meta_capi', 'ga4', 'gtm', 'search_console', 'anthropic', 'openai', 'gemini']);
+    expect($keys)->toBe(['steadfast', 'redx', 'cod', 'sslcommerz', 'paystation', 'bkash', 'nagad', 'sms', 'whatsapp', 'messenger', 'live_chat', 'meta_capi', 'ga4', 'gtm', 'search_console', 'ai_assistant', 'ai_auto_reply']);
     expect(collect($response->json('data'))->pluck('category')->unique()->values()->all())->toBe(['couriers', 'payments', 'messaging', 'marketing', 'ai']);
 
-    foreach (['redx', 'nagad', 'live_chat', 'search_console'] as $key) {
+    foreach (['redx', 'nagad', 'search_console'] as $key) {
         expect(hubItem($response, $key))->toMatchArray(['status' => 'not_available', 'notes' => ['no_driver'], 'settings_path' => null, 'enabled' => null]);
     }
+    // Live chat (docs/api/live-chat.md): built, switched off until the owner turns it on.
+    expect(hubItem($response, 'live_chat'))->toMatchArray(['status' => 'not_connected', 'notes' => ['switched_off'], 'enabled' => false]);
     // bKash Tokenized Checkout (P10): a driver exists; no keys, switched off, managed on Integrations › Payments.
     expect(hubItem($response, 'bkash'))->toMatchArray(['status' => 'not_connected', 'notes' => ['no_credentials', 'switched_off'], 'settings_path' => '/integrations/payments', 'enabled' => false]);
     // Inbox channels (P10): drivers exist, no account keys yet.
@@ -355,16 +357,24 @@ it('shows an inbox channel with keys entered as test mode, never live while unve
     ]);
 });
 
-it('lists the AI providers: not connected, connected, or rejected on the last check', function (): void {
+it('shows AI as two cards — the assistant (providers) and the auto-reply — each with its own page', function (): void {
     hubOwner();
+    $ai = fn () => collect($this->getJson(HUB_URL)->assertOk()->json('data'))->where('category', 'ai')->keyBy('key');
+
+    expect($ai()->keys()->all())->toBe(['ai_assistant', 'ai_auto_reply'])
+        ->and($ai()['ai_assistant'])->toMatchArray(['status' => 'not_connected', 'notes' => [], 'settings_path' => '/integrations/ai'])
+        ->and($ai()['ai_auto_reply'])->toMatchArray(['status' => 'not_connected', 'notes' => ['switched_off'], 'settings_path' => '/integrations/ai/auto-reply']);
+
+    // Switched on without a provider → needs attention.
+    app(App\Domain\Inbox\Services\AutoReplySettings::class)->save(array_replace(App\Domain\Inbox\Services\AutoReplySettings::DEFAULTS, ['enabled' => true]), null);
+    expect($ai()['ai_auto_reply'])->toMatchArray(['status' => 'needs_attention', 'attention' => 'ai_auto_reply_no_provider']);
+
     Setting::put('ai.key.anthropic', 'sk-ant-0000000000000000', SettingGroup::Ai, true);
+    expect($ai()['ai_assistant'])->toMatchArray(['status' => 'connected_live', 'notes' => ['ai_anthropic']])
+        ->and($ai()['ai_auto_reply']['status'])->toBe('connected_live');
+
+    // A saved key the provider rejected on its last check.
     Setting::put('ai.key.openai', 'sk-0000000000000000', SettingGroup::Ai, true);
     Setting::put('ai.key_meta.openai', ['last4' => '0000', 'checked_at' => now()->toIso8601String(), 'ok' => false], SettingGroup::Ai);
-
-    $ai = collect($this->getJson(HUB_URL)->assertOk()->json('data'))->where('category', 'ai')->keyBy('key');
-
-    expect($ai['anthropic']['status'])->toBe('connected_live')
-        ->and($ai['openai']['status'])->toBe('needs_attention')->and($ai['openai']['attention'])->toBe('ai_key_rejected')
-        ->and($ai['gemini']['status'])->toBe('not_connected')
-        ->and($ai['gemini']['settings_path'])->toBe('/integrations/ai');
+    expect($ai()['ai_assistant'])->toMatchArray(['status' => 'needs_attention', 'attention' => 'ai_key_rejected', 'notes' => ['ai_anthropic', 'ai_openai']]);
 });

@@ -31,9 +31,13 @@ enum AuditAction: string
     case AdSpendUpdated = 'ad_spend_updated';
     /** Ad spend removed; what it was is in `before`. */
     case AdSpendDeleted = 'ad_spend_deleted';
+    /** Staff added or deducted loyalty points (Figma B · 51); reason, note and balances in the payload. */
+    case LoyaltyPointsAdjusted = 'loyalty_points_adjusted';
+    /** The loyalty program settings saved (Figma B · 50); before/after in the payload. */
+    case LoyaltySettingsChanged = 'loyalty_settings_changed';
 
     /** The activity-log areas (Figma B · 39 "Area" filter), in display order. */
-    public const array AREAS = ['catalog', 'refunds', 'staff', 'integrations', 'fulfilment', 'reports', 'finance'];
+    public const array AREAS = ['catalog', 'refunds', 'staff', 'integrations', 'fulfilment', 'reports', 'finance', 'loyalty'];
 
     /**
      * Which part of the admin a row belongs to. A credential change is a staff matter when
@@ -51,6 +55,7 @@ enum AuditAction: string
             self::ScheduledReportResent => 'reports',
             self::CapitalEntryRecorded, self::CapitalEntryReversed, self::CapitalHolderSaved => 'finance',
             self::AdSpendCreated, self::AdSpendUpdated, self::AdSpendDeleted => 'finance',
+            self::LoyaltyPointsAdjusted, self::LoyaltySettingsChanged => 'loyalty',
         };
     }
 

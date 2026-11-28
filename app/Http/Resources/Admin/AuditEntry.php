@@ -64,6 +64,8 @@ final readonly class AuditEntry
             AuditAction::AdSpendCreated => 'ad_spend_added',
             AuditAction::AdSpendUpdated => 'ad_spend_changed',
             AuditAction::AdSpendDeleted => 'ad_spend_deleted',
+            AuditAction::LoyaltyPointsAdjusted => ($after['direction'] ?? null) === 'deduct' ? 'loyalty_points_deducted' : 'loyalty_points_added',
+            AuditAction::LoyaltySettingsChanged => 'loyalty_settings_changed',
             AuditAction::CredentialChanged => match ($this->scope()) {
                 'staff_password' => 'password_reset',
                 'two_factor' => match ($after['two_factor'] ?? null) {

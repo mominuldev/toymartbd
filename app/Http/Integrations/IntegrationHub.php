@@ -11,7 +11,9 @@ use App\Domain\Fulfilment\Models\CourierProvider;
 use App\Domain\Fulfilment\Models\Shipment;
 use App\Domain\Fulfilment\Services\CourierCircuitBreaker;
 use App\Domain\Fulfilment\Support\CourierCredentialFields;
+use App\Domain\Inbox\Services\AutoReplySettings;
 use App\Domain\Inbox\Services\InboxChannels;
+use App\Domain\Inbox\Services\LiveChatSettings;
 use App\Domain\Notification\Enums\NotificationChannel;
 use App\Domain\Notification\Enums\NotificationStatus;
 use App\Domain\Notification\Models\NotificationLog;
@@ -65,6 +67,8 @@ final readonly class IntegrationHub
         private TrackingDiagnostics $diagnostics,
         private InboxChannels $inbox,
         private AiSettings $ai,
+        private AutoReplySettings $autoReply,
+        private LiveChatSettings $liveChat,
     ) {}
 
     /** @return list<Integration> */
@@ -80,25 +84,44 @@ final readonly class IntegrationHub
     }
 
     /**
-     * AI providers (owner request 2026-11-17): connected once a key is saved and its last check
-     * passed; needs attention when the provider rejected it on the last check.
+     * AI (owner request 2026-11-17; regrouped 2026-11-28 — one card per provider all led to the same
+     * page and read as three copies). Two cards, two different pages:
+     *
+     *  - `ai_assistant` → Integrations › AI assistant (keys, models, cap). Connected once any
+     *    provider's key is saved; needs attention when a saved key was rejected on its last check;
+     *    `notes` name the connected providers (`ai_anthropic`, `ai_openai`, `ai_gemini`).
+     *  - `ai_auto_reply` → Integrations › AI › Auto-reply. Live when switched on with a provider
+     *    connected; needs attention when switched on without one; otherwise switched off.
      *
      * @return list<Integration>
      */
     private function aiProviders(): array
     {
-        $items = [];
+        $connected = [];
+        $rejected = false;
         foreach (AiProvider::cases() as $provider) {
-            $meta = $this->ai->meta($provider);
-            $status = match (true) {
-                ! $this->ai->connected($provider) => 'not_connected',
-                $meta['ok'] === false => 'needs_attention',
-                default => 'connected_live',
-            };
-            $items[] = $this->item($provider->value, $provider->label(), 'ai', $status, [], $status === 'needs_attention' ? 'ai_key_rejected' : null, path: '/integrations/ai');
+            if ($this->ai->connected($provider)) {
+                $connected[] = 'ai_'.$provider->value;
+                $rejected = $rejected || $this->ai->meta($provider)['ok'] === false;
+            }
         }
+        $assistant = match (true) {
+            $connected === [] => 'not_connected',
+            $rejected => 'needs_attention',
+            default => 'connected_live',
+        };
 
-        return $items;
+        $autoReplyOn = $this->autoReply->all()['enabled'];
+        $autoReply = match (true) {
+            ! $autoReplyOn => 'not_connected',
+            $connected === [] => 'needs_attention',
+            default => 'connected_live',
+        };
+
+        return [
+            $this->item('ai_assistant', 'AI assistant', 'ai', $assistant, $connected, $rejected ? 'ai_key_rejected' : null, path: '/integrations/ai'),
+            $this->item('ai_auto_reply', 'AI auto-reply', 'ai', $autoReply, $autoReplyOn ? [] : ['switched_off'], $autoReply === 'needs_attention' ? 'ai_auto_reply_no_provider' : null, path: '/integrations/ai/auto-reply'),
+        ];
     }
 
     /** @return list<Integration> */
@@ -272,8 +295,10 @@ final readonly class IntegrationHub
         }
         // Inbox channels (P10): Meta drivers exist but no account does — never more than test mode.
         $items[] = $this->inboxChannel('messenger', 'Facebook Messenger', $inbox->get('messenger'));
-        // The live-chat channel has no storefront widget and no inbound path yet.
-        $items[] = $this->notAvailable('live_chat', 'Live chat', 'messaging');
+        // Live chat (docs/api/live-chat.md): our own channel, no provider account to connect —
+        // receiving and sending once switched on at Integrations › Live chat.
+        $liveChat = $this->liveChat->enabled();
+        $items[] = $this->item('live_chat', 'Live chat', 'messaging', $liveChat ? 'connected_live' : 'not_connected', [$liveChat ? 'inbox_channel' : 'switched_off'], enabled: $liveChat, path: '/integrations/live-chat');
 
         return $items;
     }

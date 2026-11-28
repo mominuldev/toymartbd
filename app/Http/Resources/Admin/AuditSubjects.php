@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Resources\Admin;
 
 use App\Domain\Catalog\Models\ProductVariant;
+use App\Domain\Customer\Models\Customer;
 use App\Domain\Finance\Models\CapitalEntry;
 use App\Domain\Finance\Models\CapitalHolder;
 use App\Domain\Fulfilment\Models\CourierProvider;
@@ -39,6 +40,7 @@ final class AuditSubjects
         CapitalEntry::class => 'capital_entry',
         CapitalHolder::class => 'capital_holder',
         AdSpend::class => 'ad_spend',
+        Customer::class => 'customer',
     ];
 
     /** @var array<string, array<int, string>> type → id → label */
@@ -146,6 +148,10 @@ final class AuditSubjects
             case 'ad_spend':
                 // Known by its campaign — never by its amount. A deleted row has no label.
                 $labels = AdSpend::query()->whereIn('id', $ids)->pluck('campaign', 'id')->all();
+                break;
+            case 'customer':
+                // A loyalty adjustment (B · 51): known by the customer's name — never the phone.
+                $labels = Customer::withTrashed()->whereIn('id', $ids)->pluck('name', 'id')->all();
                 break;
         }
 

@@ -52,6 +52,8 @@ enum Role: string
                 P::ShipmentsView, P::ShipmentsBook, P::ShipmentsCancel,
                 P::RiskView, P::RiskVerify,
                 P::CustomersView, P::CustomersCreate, P::CustomersUpdate, P::CustomersViewPii,
+                // Handles the customer on the phone: sees points and makes goodwill adjustments.
+                P::LoyaltyView, P::LoyaltyAdjust,
                 P::InboxView, P::InboxReply,
                 P::CatalogView,
                 P::InventoryView,
@@ -77,6 +79,8 @@ enum Role: string
                 P::RefundsView, P::RefundsApprove,
                 P::ShipmentsView,
                 P::CustomersView,
+                // Points outstanding are a liability once redemption ships.
+                P::LoyaltyView,
                 P::CatalogView, P::CatalogViewCost,
                 P::InventoryView,
                 P::PurchasingView,
@@ -103,6 +107,7 @@ enum Role: string
                 P::ShipmentsView,
                 P::RiskView,
                 P::CustomersView,
+                P::LoyaltyView,
                 P::CatalogView,
                 P::InventoryView,
                 P::PurchasingView,

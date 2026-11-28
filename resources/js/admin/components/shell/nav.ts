@@ -67,7 +67,17 @@ export const navigation: NavGroup[] = [
             // No POS permission exists yet; selling at the till is creating an order.
             { key: 'nav.pos', path: '/pos', icon: CashRegisterIcon, permission: 'pos.use' },
             { key: 'nav.returns', path: '/returns', icon: ArrowUUpLeftIcon, permission: 'returns.view' },
-            { key: 'nav.customers', path: '/customers', icon: UsersIcon, permission: 'customers.view' },
+            {
+                key: 'nav.customers',
+                path: '/customers',
+                icon: UsersIcon,
+                permission: 'customers.view',
+                // Loyalty (Figma B · 49–51) sits under Customers (06-admin-feature-checklist §1: List · Loyalty & store credit).
+                children: [
+                    { key: 'nav.customers.all', path: '/customers', activeUnless: ['/customers/loyalty'] },
+                    { key: 'nav.customers.loyalty', path: '/customers/loyalty', permission: 'loyalty.view' },
+                ],
+            },
         ],
     },
     {
@@ -133,9 +143,10 @@ export const navigation: NavGroup[] = [
                 // Social channels (Figma 623:50926, modelled on SSFlows): connect the Facebook Page and WhatsApp.
                 // They moved here from the Inbox submenu (owner request 2026-11-28) — connecting a service is integration work.
                 children: [
-                    { key: 'nav.integrations.all', path: '/integrations', activeUnless: ['/integrations/messenger', '/integrations/whatsapp'] },
+                    { key: 'nav.integrations.all', path: '/integrations', activeUnless: ['/integrations/messenger', '/integrations/whatsapp', '/integrations/live-chat'] },
                     { key: 'nav.integrations.messenger', path: '/integrations/messenger' },
                     { key: 'nav.integrations.whatsapp', path: '/integrations/whatsapp' },
+                    { key: 'nav.integrations.liveChat', path: '/integrations/live-chat' },
                 ],
             },
             { key: 'nav.settings', path: '/settings', icon: GearIcon, permission: 'settings.view' },

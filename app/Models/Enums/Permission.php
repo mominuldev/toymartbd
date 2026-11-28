@@ -51,6 +51,12 @@ enum Permission: string
     case CustomersViewPii = 'customers.view_pii';
     case CustomersExport = 'customers.export';
 
+    // Loyalty (Figma B · 49–51; owner decision 2026-11-28: earn only)
+    /** Loyalty overview, members, the points ledger and a customer's balance. Saving the program needs settings.update. */
+    case LoyaltyView = 'loyalty.view';
+    /** Add or deduct a customer's points with a reason (audited). Above the program's limit, only the owner. */
+    case LoyaltyAdjust = 'loyalty.adjust';
+
     // Inbox
     case InboxView = 'inbox.view';
     case InboxReply = 'inbox.reply';

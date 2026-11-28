@@ -118,6 +118,8 @@ class AuthServiceProvider extends ServiceProvider
         \App\Domain\Marketing\Models\FlashSaleItem::class => PromotionPolicy::class,
         \App\Domain\Marketing\Models\PromotionUsage::class => PromotionPolicy::class,
         \App\Domain\Notification\Models\CartRecovery::class => \App\Policies\CartRecoveryPolicy::class,
+        \App\Domain\Notification\Models\RetargetingCampaign::class => \App\Policies\RetargetingCampaignPolicy::class,
+        \App\Domain\Notification\Models\RetargetingSend::class => \App\Policies\RetargetingCampaignPolicy::class,
         StockAdjustment::class => StockPolicy::class,
         StockAdjustmentItem::class => StockPolicy::class,
         SeoMeta::class => SeoPolicy::class,
@@ -154,6 +156,9 @@ class AuthServiceProvider extends ServiceProvider
         \App\Domain\Inbox\Models\Conversation::class => \App\Policies\ConversationPolicy::class,
         \App\Domain\Inbox\Models\ConversationMessage::class => \App\Policies\ConversationPolicy::class,
         \App\Domain\Inbox\Models\InboxWebhookReceipt::class => \App\Policies\ConversationPolicy::class,
+        \App\Domain\Inbox\Models\KnowledgeEntry::class => \App\Policies\KnowledgeEntryPolicy::class,
+        // A live-chat visitor is read as part of their conversation (inbox.view); only the storefront writes it.
+        \App\Domain\Inbox\Models\LiveChatSession::class => \App\Policies\ConversationPolicy::class,
     ];
 
     /**

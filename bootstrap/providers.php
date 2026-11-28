@@ -33,4 +33,5 @@ return [
     App\Providers\BlogServiceProvider::class,
     App\Providers\StoreContentServiceProvider::class,
     App\Providers\TrackingServiceProvider::class,
+    App\Providers\LoyaltyServiceProvider::class,
 ];

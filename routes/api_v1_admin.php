@@ -12,6 +12,7 @@ use App\Http\Controllers\Api\V1\Admin\CouponController;
 use App\Http\Controllers\Api\V1\Admin\InventoryAdjustmentController;
 use App\Http\Controllers\Api\V1\Admin\InventoryAlertController;
 use App\Http\Controllers\Api\V1\Admin\InventoryController;
+use App\Http\Controllers\Api\V1\Admin\InventoryStockExportController;
 use App\Http\Controllers\Api\V1\Admin\InventoryTransferController;
 use App\Http\Controllers\Api\V1\Admin\MediaBulkController;
 use App\Http\Controllers\Api\V1\Admin\MediaController;
@@ -221,6 +222,8 @@ Route::middleware(['auth:sanctum', EnsureActiveStaffSession::class, EnsureTwoFac
     // adjustments. An adjustment moves stock, so a double submit must replay, not apply twice.
     Route::get('/inventory/summary', [InventoryController::class, 'summary'])->name('inventory.summary');
     Route::get('/inventory/stock', [InventoryController::class, 'stock'])->name('inventory.stock');
+    Route::get('/inventory/stock/export', InventoryStockExportController::class)->name('inventory.stock.export');
+    Route::post('/inventory/replenishment/quote', [InventoryController::class, 'replenishment'])->name('inventory.replenishment.quote');
     Route::get('/inventory/low-stock-count', [InventoryController::class, 'lowStockCount'])->name('inventory.low-stock-count');
     Route::get('/inventory/movements', [InventoryController::class, 'movements'])->name('inventory.movements');
     Route::get('/inventory/movements/reconciliation', [InventoryController::class, 'reconciliation'])->name('inventory.movements.reconciliation');
@@ -562,4 +565,10 @@ Route::middleware(['auth:sanctum', EnsureActiveStaffSession::class, EnsureTwoFac
 
     // Customers (P8): list, profile, notes, customer analytics — routes/api_v1_admin_customers.php.
     require __DIR__.'/api_v1_admin_customers.php';
+
+    // Loyalty (Figma B · 49–51; earn only): overview, members, ledger, settings, adjust — routes/api_v1_admin_loyalty.php.
+    require __DIR__.'/api_v1_admin_loyalty.php';
+
+    // Retargeting campaigns (Figma B · 52 / B · 53): overview, builder, reach, test, schedule — routes/api_v1_admin_retargeting.php.
+    require __DIR__.'/api_v1_admin_retargeting.php';
 });

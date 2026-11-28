@@ -126,6 +126,9 @@ Route::middleware(['auth:sanctum', CheckAbilities::class.':storefront:read'])->g
     Route::post('/contact-messages', [App\Http\Controllers\Api\V1\Storefront\ContactMessageController::class, 'store'])->middleware('throttle:contact-message')->name('contact-messages.store');
 });
 
+// Live chat widget (owner decisions 2026-11-28/29) — routes/api_v1_storefront_live_chat.php, docs/api/live-chat.md.
+require __DIR__.'/api_v1_storefront_live_chat.php';
+
 // Online payment (P4-PAY-02/03/04) — docs/api/checkout.md "Online payment". COD needs none of
 // it. Starting/retrying a payment needs the placing cart's token and an Idempotency-Key
 // (rule 17); the browser-return POST is signature-verified and re-queried, never trusted.

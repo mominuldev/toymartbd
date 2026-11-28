@@ -135,6 +135,13 @@ Schedule::command('toymart:automations:birthdays')
     ->withoutOverlapping(30)
     ->onOneServer();
 
+// Retargeting campaigns (B · 52, docs/api/retargeting.md): only campaigns staff SCHEDULED; each
+// customer re-checked for consent, opt-out and the store-wide frequency cap; never in quiet hours.
+Schedule::command('toymart:retargeting:run')
+    ->everyTenMinutes()
+    ->withoutOverlapping(10)
+    ->onOneServer();
+
 // Inbox (P10): verified webhook bodies are kept 90 days for replay/debugging, then pruned
 // (App\Domain\Inbox\Models\InboxWebhookReceipt::prunable).
 Schedule::command('model:prune', ['--model' => [App\Domain\Inbox\Models\InboxWebhookReceipt::class]])
