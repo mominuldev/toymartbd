@@ -8,8 +8,11 @@ use App\Domain\Customer\Models\Customer;
 use App\Domain\Inbox\Actions\AssignConversation;
 use App\Domain\Inbox\Actions\HandOverConversation;
 use App\Domain\Inbox\Actions\MarkConversationRead;
+use App\Domain\Inbox\Actions\MarkConversationUnread;
+use App\Domain\Inbox\Actions\MarkNotCustomer;
 use App\Domain\Inbox\Actions\SetConversationAi;
 use App\Domain\Inbox\Actions\SetConversationStatus;
+use App\Domain\Inbox\Actions\UnmarkNotCustomer;
 use App\Domain\Inbox\Enums\ConversationStatus;
 use App\Domain\Inbox\Enums\HandoverReason;
 use App\Domain\Inbox\Enums\InboxChannel;
@@ -44,12 +47,15 @@ final class InboxConversationController extends ApiController
     private const array FILTERS = ['view', 'channel', 'status', 'search', 'customer_id'];
 
     /**
-     * `GET /inbox/conversations` — newest activity first, cursor-paginated (`cursor`).
-     * `meta.counts` holds the tab counts (`all`, `mine`, `needs_human`) under every filter
-     * except `view`. Anything not listed is a 400 (rule 16). Phones are masked unless the
+     * `GET /inbox/conversations` — cursor-paginated (`cursor`); newest activity first, except
+     * `waiting` (and its alias `needs_human`): longest wait first. The F5 views: `waiting` (open,
+     * waiting on a reply, not marked "Not a customer"), `unread`, `mine`, `open`, `done`
+     * (resolved); `all` (no view filter, the default) stays for v1. `meta.counts` holds every
+     * view's count (`waiting`, `unread`, `mine`, `open`, `done`, `all`, `needs_human`) under every
+     * filter except `view`. Anything not listed is a 400 (rule 16). Phones are masked unless the
      * viewer holds customers.view_pii (rule 20).
      */
-    #[QueryParameter('filter[view]', 'all|mine|needs_human (the tabs).', type: 'string', default: 'all')]
+    #[QueryParameter('filter[view]', 'waiting|unread|mine|open|done (the tabs); all and needs_human (= waiting) are kept for v1.', type: 'string', default: 'all')]
     #[QueryParameter('filter[channel]', 'whatsapp|messenger|live_chat|web_form', type: 'string')]
     #[QueryParameter('filter[status]', 'open|resolved (both when absent).', type: 'string')]
     #[QueryParameter('filter[search]', 'A name, 4+ phone digits, or an order number prefix.', type: 'string')]
@@ -99,6 +105,41 @@ final class InboxConversationController extends ApiController
         $this->authorize('markRead', $conversation);
 
         return new InboxConversationDetailResource($this->detail($request, $action->handle($conversation)));
+    }
+
+    /** `POST /inbox/conversations/{conversation}/unread` — "Mark unread" (F5): the unread count becomes at least 1; inbox.view. */
+    #[OpenApiResponse(403, 'Missing inbox.view (`forbidden`)')]
+    public function unread(Request $request, Conversation $conversation, MarkConversationUnread $action): InboxConversationDetailResource
+    {
+        $this->authorize('markRead', $conversation);
+
+        return new InboxConversationDetailResource($this->detail($request, $action->handle($conversation)));
+    }
+
+    /**
+     * `POST /inbox/conversations/{conversation}/not-customer` — "Mark as not a customer" (F5): no
+     * welcome, follow-ups or Waiting / nav-badge count for this chat; it stays in Open, Done and
+     * Unread. Idempotent; inbox.reply.
+     */
+    #[OpenApiResponse(403, 'Missing inbox.reply (`forbidden`)')]
+    public function notCustomer(Request $request, Conversation $conversation, MarkNotCustomer $action): InboxConversationDetailResource
+    {
+        $this->authorize('reply', $conversation);
+        /** @var User $user */
+        $user = $request->user();
+
+        return new InboxConversationDetailResource($this->detail($request, $action->handle($conversation, $user)));
+    }
+
+    /** `DELETE /inbox/conversations/{conversation}/not-customer` — "Mark as a customer" / Undo (F5). Idempotent; inbox.reply. */
+    #[OpenApiResponse(403, 'Missing inbox.reply (`forbidden`)')]
+    public function customerAgain(Request $request, Conversation $conversation, UnmarkNotCustomer $action): InboxConversationDetailResource
+    {
+        $this->authorize('reply', $conversation);
+        /** @var User $user */
+        $user = $request->user();
+
+        return new InboxConversationDetailResource($this->detail($request, $action->handle($conversation, $user)));
     }
 
     /** `POST /inbox/conversations/{conversation}/assign` — `{user_id}` or `{user_id: null}`; inbox.reply. */

@@ -19,6 +19,7 @@ use App\Domain\Inbox\Services\SavedReplyMatcher;
 use App\Domain\Inbox\Services\SavedReplyRenderer;
 use App\Domain\Inbox\Services\TypingIndicator;
 use App\Domain\Inbox\Support\ProductCard;
+use App\Domain\Inbox\Support\ReplyText;
 use App\Domain\Inbox\Support\TypingDelay;
 use Illuminate\Support\Facades\DB;
 
@@ -41,6 +42,9 @@ use Illuminate\Support\Facades\DB;
  * The messages are written `queued` with `meta.author = auto` under the conversation's row lock —
  * idempotent on the customer message they answer (`meta.auto_for`) — then sent after a typing pause,
  * like the AI's (no label on the channel). At most {@see self::MAX_REPLIES} replies per burst.
+ *
+ * F4: when the matcher could not answer the burst, its unanswered questions are recorded for the
+ * learning list ({@see RecordUnansweredQuestions}).
  */
 final readonly class AnswerWithSavedReply
 {
@@ -57,6 +61,7 @@ final readonly class AnswerWithSavedReply
         private FreeReplyGate $gate,
         private QueueAiReply $queue,
         private TypingIndicator $typing,
+        private RecordUnansweredQuestions $unanswered,
     ) {}
 
     public function handle(Conversation $conversation, ConversationMessage $inbound): bool
@@ -69,8 +74,12 @@ final readonly class AnswerWithSavedReply
         if ($burst === null) {
             return false;
         }
-        $matches = $this->matcher->matchBurst($burst);
+        $matches = $this->matcher->matchBurst(array_values($burst));
         if ($matches === null) {
+            // F4: what no saved reply could answer goes on the learning list — never the gate's or
+            // the window's skips, which return above. Outside any transaction; it never throws.
+            $this->unanswered->handle($conversation, $this->unmatched($burst));
+
             return false;
         }
         $matches = array_slice($matches, 0, self::MAX_REPLIES);
@@ -144,10 +153,10 @@ final readonly class AnswerWithSavedReply
     }
 
     /**
-     * The customer's messages since our last sent reply, oldest first — or null when one of them is
+     * The customer's messages since our last sent reply (a welcome does not count), oldest first — or null when one of them is
      * not text (a photo, a voice note) or the burst is too long to be one question.
      *
-     * @return list<string>|null
+     * @return array<int, string>|null message id => text
      */
     private function burst(Conversation $conversation, ConversationMessage $inbound): ?array
     {
@@ -156,6 +165,8 @@ final readonly class AnswerWithSavedReply
             ->where('direction', MessageDirection::Out->value)
             ->whereIn('kind', MessageKind::sentValues())
             ->where('id', '<', $inbound->id)
+            // A welcome (F3) is not a reply: the burst it went out in is still unanswered.
+            ->where(static fn ($q) => $q->whereNull('meta->author')->orWhere('meta->author', '!=', 'welcome'))
             ->max('id');
 
         $messages = ConversationMessage::query()
@@ -175,10 +186,21 @@ final readonly class AnswerWithSavedReply
             if ($m->kind !== MessageKind::Text || $m->body === null || trim($m->body) === '') {
                 return null;
             }
-            $texts[] = $m->body;
+            $texts[$m->id] = $m->body;
         }
 
         return $texts;
+    }
+
+    /**
+     * The burst's messages no saved reply answers (filler left out), by message id.
+     *
+     * @param  array<int, string>  $burst
+     * @return array<int, string>
+     */
+    private function unmatched(array $burst): array
+    {
+        return array_filter($burst, fn (string $text): bool => ! ReplyText::isFiller($text) && $this->matcher->match($text) === null);
     }
 
     private function sentRecently(Conversation $conversation, SavedReply $reply): bool

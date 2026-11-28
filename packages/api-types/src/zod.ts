@@ -144,6 +144,18 @@ export const addCartItemRequestSchema = z.object({
 });
 export type AddCartItemRequestInput = z.input<typeof addCartItemRequestSchema>;
 
+/** `POST /inbox/saved-replies/{savedReply}/triggers` (F4) — adds one exact line to a shared reply: */
+export const addSavedReplyTriggerRequestSchema = z.object({
+    "text": z.string().min(1).max(200),
+});
+export type AddSavedReplyTriggerRequestInput = z.input<typeof addSavedReplyTriggerRequestSchema>;
+
+/** `POST /inbox/unanswered-questions/{unansweredQuestion}/add-to-reply` (F4) — the question's */
+export const addUnansweredQuestionToReplyRequestSchema = z.object({
+    "saved_reply_id": z.number().int(),
+});
+export type AddUnansweredQuestionToReplyRequestInput = z.input<typeof addUnansweredQuestionToReplyRequestSchema>;
+
 /** `POST /storefront/account/addresses` and `PATCH …/{address}` (P4-STO-11). The same */
 export const addressRequestSchema = z.object({
     "type": z.enum(["home","office","other"]).optional(),
@@ -2208,6 +2220,38 @@ export const updateInboxChannelSettingsRequestSchema = z.object({
     "clear_messenger_verify_token": z.boolean().optional(),
 });
 export type UpdateInboxChannelSettingsRequestInput = z.input<typeof updateInboxChannelSettingsRequestSchema>;
+
+/** `PUT /inbox/follow-ups/settings` — Inbox › Follow-ups (F8), inbox.manage_saved_replies: it decides what */
+export const updateInboxFollowUpSettingsRequestSchema = z.object({
+    "enabled": z.boolean(),
+    "hot": z.object({
+    "enabled": z.boolean(),
+    "first_reply_id": z.number().int().nullable(),
+    "second_reply_id": z.number().int().nullable(),
+}),
+    "warm": z.object({
+    "enabled": z.boolean(),
+    "reply_id": z.number().int().nullable(),
+}),
+    "channels": z.object({
+    "whatsapp": z.boolean(),
+    "messenger": z.boolean(),
+}),
+});
+export type UpdateInboxFollowUpSettingsRequestInput = z.input<typeof updateInboxFollowUpSettingsRequestSchema>;
+
+/** `PUT /inbox/welcome` — the welcome message (F3), inbox.manage_saved_replies: it decides what every */
+export const updateInboxWelcomeRequestSchema = z.object({
+    "enabled": z.boolean(),
+    "new_reply_id": z.number().int().nullable(),
+    "returning_reply_id": z.number().int().nullable(),
+    "quiet_hours": z.number().int().min(24).max(2160),
+    "channels": z.object({
+    "whatsapp": z.boolean(),
+    "messenger": z.boolean(),
+}),
+});
+export type UpdateInboxWelcomeRequestInput = z.input<typeof updateInboxWelcomeRequestSchema>;
 
 /** `PUT /settings/invoice` — Admin → Settings → Invoice details; needs settings.update. The */
 export const updateInvoiceSettingsRequestSchema = z.object({

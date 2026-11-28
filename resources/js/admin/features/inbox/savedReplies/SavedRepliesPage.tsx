@@ -1,6 +1,6 @@
 import { useId, useMemo, useState } from 'react';
 import { Link } from 'react-router';
-import { ArchiveIcon, ArrowCounterClockwiseIcon, ArrowLeftIcon, PencilSimpleIcon, PlusIcon } from '@phosphor-icons/react';
+import { ArchiveIcon, ArrowCounterClockwiseIcon, ArrowLeftIcon, BellRingingIcon, PencilSimpleIcon, PlusIcon } from '@phosphor-icons/react';
 import { useI18n } from '@/i18n/I18nProvider';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
@@ -16,6 +16,8 @@ import { useToast } from '@/components/ui/Toast';
 import { dhakaDayTime, langProps } from '../parts';
 import { splitBlanks, useArchiveSavedReply, useMatchSavedReply, useSavedReplies, type SavedReply } from './api';
 import { blankLabel, SavedReplyEditor } from './SavedReplyEditor';
+import { WelcomeCard } from './WelcomeCard';
+import { UnansweredCard } from './Learning';
 
 type Scope = 'all' | 'team' | 'mine';
 const scopes: Scope[] = ['all', 'team', 'mine'];
@@ -86,6 +88,11 @@ export function SavedRepliesPage({ archived = false }: { archived?: boolean }) {
                         </Link>
                     ) : (
                         <>
+                            {/* F8: the follow-ups page sends these replies as reminders. */}
+                            <Link to="/inbox/follow-ups" className="inline-flex h-10 items-center gap-2 rounded-sm border border-line-default bg-surface px-4 t-admin-button text-fg-primary hover:bg-subtle">
+                                <BellRingingIcon size={16} aria-hidden />
+                                {t('inboxFollowUps.link')}
+                            </Link>
                             <Link to="/inbox/saved-replies/archived" className="inline-flex h-10 items-center gap-2 rounded-sm border border-line-default bg-surface px-4 t-admin-button text-fg-primary hover:bg-subtle">
                                 <ArchiveIcon size={16} aria-hidden />
                                 {t('savedReplies.archivedLink')}
@@ -121,7 +128,11 @@ export function SavedRepliesPage({ archived = false }: { archived?: boolean }) {
                 </label>
             </div>
 
+            {!archived && <WelcomeCard replies={replies} />}
+
             {!archived && <MatchTester />}
+
+            {!archived && <UnansweredCard replies={replies} />}
 
             {list.isError ? (
                 <QueryError error={list.error} onRetry={() => void list.refetch()} />

@@ -5,9 +5,11 @@ declare(strict_types=1);
 namespace App\Domain\Inbox\Jobs;
 
 use App\Domain\Inbox\Actions\QueueAiReply;
+use App\Domain\Inbox\Actions\WithdrawFollowUp;
 use App\Domain\Inbox\DTOs\OutboundMessage;
 use App\Domain\Inbox\DTOs\OutboundTemplate;
 use App\Domain\Inbox\Enums\DeliveryStatus;
+use App\Domain\Inbox\Enums\FollowUpSkipReason;
 use App\Domain\Inbox\Enums\InboxChannel;
 use App\Domain\Inbox\Enums\MessageDirection;
 use App\Domain\Inbox\Enums\MessageKind;
@@ -15,6 +17,7 @@ use App\Domain\Inbox\Enums\ReplyState;
 use App\Domain\Inbox\Models\Conversation;
 use App\Domain\Inbox\Models\ConversationMessage;
 use App\Domain\Inbox\Services\AutoReplyGate;
+use App\Domain\Inbox\Services\FollowUpJudge;
 use App\Domain\Inbox\Services\FreeReplyGate;
 use App\Domain\Inbox\Services\InboxChannels;
 use App\Domain\Inbox\Services\ReplyWindow;
@@ -48,6 +51,16 @@ use Throwable;
  *
  * A free saved-reply answer (`meta.author = auto`, F2) is treated the same way, against
  * {@see FreeReplyGate::stillAllowed()} instead of the AI's gate.
+ *
+ * A welcome (`meta.author = welcome`, F3) is treated like the holding line: withdrawn when the window
+ * is no longer `open` or a person replied after it; once sent it becomes the last message but leaves
+ * Needs human as it is — a welcome is not an answer.
+ *
+ * A follow-up reminder (`meta.author = follow_up`, F8) is withdrawn when its turn comes if the customer
+ * wrote after it was queued, a person replied or took the chat, automatic replies stopped
+ * ({@see FreeReplyGate::stillAllowed()}), the window is no longer `open` or 23 hours have passed since
+ * the customer's last message ({@see WithdrawFollowUp} puts the plan back). Once sent it becomes the
+ * last message but leaves Needs human as it is.
  */
 final class SendInboxMessage implements ShouldQueue
 {
@@ -71,7 +84,7 @@ final class SendInboxMessage implements ShouldQueue
         $this->backoff = is_array($backoff) ? array_values(array_map(intval(...), $backoff)) : [30, 120];
     }
 
-    public function handle(InboxChannels $channels, ReplyWindow $window, WhatsAppTemplateLibrary $library, AutoReplyGate $gate, QueueAiReply $queue, FreeReplyGate $freeGate): void
+    public function handle(InboxChannels $channels, ReplyWindow $window, WhatsAppTemplateLibrary $library, AutoReplyGate $gate, QueueAiReply $queue, FreeReplyGate $freeGate, WithdrawFollowUp $withdrawFollowUp): void
     {
         $message = ConversationMessage::query()->with('conversation')->find($this->messageId);
         if ($message === null
@@ -85,7 +98,7 @@ final class SendInboxMessage implements ShouldQueue
         $conversation = $message->conversation;
         $state = $window->for($conversation)->state;
         $author = $message->meta['author'] ?? null;
-        $ai = $author === 'ai' || $author === 'auto';
+        $ai = $author === 'ai' || $author === 'auto' || $author === 'welcome' || $author === 'follow_up';
 
         if ($author === 'ai' && $this->withdrawn($message, $conversation, $state, $gate, $queue)) {
             $message->delete();
@@ -96,6 +109,20 @@ final class SendInboxMessage implements ShouldQueue
             $message->delete();
 
             return;
+        }
+        if ($author === 'welcome' && ($state !== ReplyState::Open || $this->staffRepliedAfter($message, $conversation))) {
+            $message->delete();
+
+            return;
+        }
+        if ($author === 'follow_up') {
+            $why = $this->followUpWithdrawn($message, $conversation, $state, $freeGate);
+            if ($why !== false) {
+                $withdrawFollowUp->handle($message, $why);
+                $message->delete();
+
+                return;
+            }
         }
         $template = null;
         $tag = null;
@@ -187,7 +214,7 @@ final class SendInboxMessage implements ShouldQueue
 
         if (($message->meta['holding'] ?? false) === true) {
             // The holding line ("a team member will reply") is pointless once a person has replied.
-            return ConversationMessage::query()->where('conversation_id', $conversation->id)->where('id', '>', $message->id)->whereNotNull('sender_user_id')->whereIn('kind', MessageKind::sentValues())->exists();
+            return $this->staffRepliedAfter($message, $conversation);
         }
 
         return ! $gate->mayAnswer($conversation) || $queue->superseded($conversation, $for);
@@ -201,12 +228,37 @@ final class SendInboxMessage implements ShouldQueue
         return ! $gate->stillAllowed($conversation) || $queue->superseded($conversation, is_int($for) ? $for : 0);
     }
 
+    /**
+     * Should this queued follow-up no longer go? False = it may go; null = the customer wrote first;
+     * otherwise the skip reason.
+     */
+    private function followUpWithdrawn(ConversationMessage $message, Conversation $conversation, ReplyState $state, FreeReplyGate $gate): FollowUpSkipReason|false|null
+    {
+        $customerWrote = ConversationMessage::query()->where('conversation_id', $conversation->id)->where('id', '>', $message->id)->where('direction', MessageDirection::In->value)->exists();
+
+        return match (true) {
+            $customerWrote => null,
+            $conversation->assigned_to !== null || $this->staffRepliedAfter($message, $conversation) => FollowUpSkipReason::TeammateHasChat,
+            $state !== ReplyState::Open || $conversation->last_inbound_at === null
+                || ! now()->lessThan($conversation->last_inbound_at->copy()->addHours(FollowUpJudge::CAP_HOURS)) => FollowUpSkipReason::WindowClosing,
+            ! $gate->stillAllowed($conversation) => FollowUpSkipReason::AutomationOff,
+            default => false,
+        };
+    }
+
+    /** A person replied after this automatic message was queued. */
+    private function staffRepliedAfter(ConversationMessage $message, Conversation $conversation): bool
+    {
+        return ConversationMessage::query()->where('conversation_id', $conversation->id)->where('id', '>', $message->id)->whereNotNull('sender_user_id')->whereIn('kind', MessageKind::sentValues())->exists();
+    }
+
     private function recordAiSent(ConversationMessage $message, Conversation $conversation): void
     {
         $conversation->last_message_at = now();
         $conversation->last_message_preview = MessagePreview::of($message->body);
         $conversation->last_message_direction = MessageDirection::Out->value;
-        if (($message->meta['holding'] ?? false) !== true) {
+        // Neither the holding line, a welcome (F3) nor a follow-up (F8) answers the customer: Needs human stays.
+        if (($message->meta['holding'] ?? false) !== true && ! in_array($message->meta['author'] ?? null, ['welcome', 'follow_up'], true)) {
             $conversation->needs_human = false;
         }
         $conversation->save();

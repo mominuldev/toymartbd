@@ -17,7 +17,7 @@ use App\Domain\Inbox\Models\ConversationMessage;
  *  - the reply state is `open` (never Messenger's HUMAN_AGENT tag, never a WhatsApp template);
  *  - staff have not switched automatic replies off in this chat (`ai_mode` off), taken it over
  *    (handover) or replied recently (the pause after a staff reply);
- *  - at most {@see AutoReplyGate::HOURLY_LIMIT} automatic replies — AI and free together — an hour.
+ *  - at most {@see AutoReplyGate::HOURLY_LIMIT} automatic replies — AI, free answers and follow-ups (F8) together — an hour.
  */
 final readonly class FreeReplyGate
 {
@@ -45,7 +45,7 @@ final readonly class FreeReplyGate
         return ConversationMessage::query()
             ->where('conversation_id', $conversation->id)
             ->where('direction', MessageDirection::Out->value)
-            ->whereIn('meta->author', ['ai', 'auto'])
+            ->whereIn('meta->author', ['ai', 'auto', 'follow_up'])
             ->where('created_at', '>=', now()->subHour())
             ->count() >= AutoReplyGate::HOURLY_LIMIT;
     }

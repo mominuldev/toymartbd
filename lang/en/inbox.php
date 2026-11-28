@@ -28,6 +28,10 @@ return [
         'auto_shared_only' => 'Only a reply shared with the team can answer by itself.',
         'auto_needs_trigger' => 'Add at least one line a customer writes, or a word rule, to answer by itself.',
     ],
+    'welcome' => [
+        'reply_required' => 'Choose the saved reply new customers receive.',
+        'reply_unavailable' => 'Choose a saved reply that is shared with the team and not archived.',
+    ],
     'errors' => [
         'outside_window' => 'The 24-hour customer-service window has closed. Only an approved template can be sent now.',
         'reply_closed' => 'This conversation can no longer be replied to: Messenger allows a reply only within 24 hours of the customer\'s last message (7 days with the human-agent tag, when it is switched on).',

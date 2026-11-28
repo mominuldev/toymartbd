@@ -1,6 +1,13 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { Schema } from '@toymart/api-types';
-import type { MatchSavedReplyRequestInput, SaveSavedReplyRequestInput, SendSavedReplyRequestInput } from '@toymart/api-types/zod';
+import type {
+    AddSavedReplyTriggerRequestInput,
+    AddUnansweredQuestionToReplyRequestInput,
+    MatchSavedReplyRequestInput,
+    SaveSavedReplyRequestInput,
+    SendSavedReplyRequestInput,
+    UpdateInboxWelcomeRequestInput,
+} from '@toymart/api-types/zod';
 import { api } from '@/lib/api';
 import { inboxKeys, type InboxMessage } from '../api';
 
@@ -13,10 +20,19 @@ export type SavedReplyInput = SaveSavedReplyRequestInput;
 export type SendSavedReplyInput = SendSavedReplyRequestInput;
 /** The free-answer tester's verdict (F2). */
 export type SavedReplyMatch = Schema<'InboxSavedReplyMatch'>;
+/** The welcome message (F3): a shared saved reply sent free on a customer's first message, or after a quiet gap. */
+export type WelcomeSettings = Schema<'InboxWelcomeSettings'>;
+export type WelcomeInput = UpdateInboxWelcomeRequestInput;
 export type BlankGroup = 'customer' | 'shop' | 'order';
 /** A blank a text may name, `{key}`. `example`: the shop's current value (shop blanks only). */
 export type Blank = { key: string; group: BlankGroup; example: string | null };
 export type SavedReplyList = { data: SavedReply[]; meta: { can_manage_shared: boolean; can_create_own: boolean } };
+/** F4: a customer question no saved reply answered for free, with its latest wording. */
+export type UnansweredQuestion = Schema<'InboxUnansweredQuestion'>;
+export type UnansweredList = { data: UnansweredQuestion[]; meta: { can_manage: boolean } };
+/** F4: after a saved-reply send, the server's offer to add the customer's message to that reply as a line. */
+export type TeachOffer = Schema<'InboxSavedReplyTeachOffer'>;
+export type SendSavedReplyResult = { data: InboxMessage[]; meta?: { teach?: TeachOffer | null } };
 
 /** The pattern of a blank in a body — the server's ReplyBlank::PATTERN. */
 export const BLANK = /\{([a-z_]+)\}/g;
@@ -28,7 +44,10 @@ export const savedReplyKeys = {
     all: ['inbox', 'saved-replies'] as const,
     list: (archived: boolean) => ['inbox', 'saved-replies', 'list', archived] as const,
     blanks: ['inbox', 'saved-replies', 'blanks'] as const,
+    welcome: ['inbox', 'welcome'] as const,
     picker: (conversationId: number, search: string) => ['inbox', 'saved-replies', 'picker', conversationId, search] as const,
+    unanswered: ['inbox', 'saved-replies', 'unanswered'] as const,
+    suggestions: (conversationId: number, lastMessageAt: string | null) => ['inbox', 'saved-replies', 'suggestions', conversationId, lastMessageAt] as const,
 };
 
 /** Every reply the viewer may see — the team's and their own. Folder and scope are filtered on screen. */
@@ -72,6 +91,22 @@ export function useMatchSavedReply() {
     });
 }
 
+/** The welcome message settings (F3). */
+export function useWelcome() {
+    return useQuery({ queryKey: savedReplyKeys.welcome, queryFn: () => api<WelcomeSettings>('/inbox/welcome') });
+}
+
+export function useSaveWelcome() {
+    const client = useQueryClient();
+    return useMutation({
+        mutationFn: (input: WelcomeInput) => api<WelcomeSettings>('/inbox/welcome', { method: 'PUT', body: JSON.stringify(input) }),
+        onSuccess: (data) => {
+            client.setQueryData(savedReplyKeys.welcome, data);
+            void client.invalidateQueries({ queryKey: savedReplyKeys.welcome });
+        },
+    });
+}
+
 /** The `/` picker: up to 8 replies, best match first, each filled in by the server for this conversation. */
 export function usePickerReplies(conversationId: number, search: string, enabled: boolean) {
     return useQuery({
@@ -88,13 +123,61 @@ export function useSendSavedReply(conversationId: number) {
     const client = useQueryClient();
     return useMutation({
         mutationFn: ({ id, input }: { id: number; input: SendSavedReplyInput }) =>
-            api<{ data: InboxMessage[] }>(`/inbox/conversations/${conversationId}/saved-replies/${id}/send`, { method: 'POST', body: JSON.stringify(input) }),
+            api<SendSavedReplyResult>(`/inbox/conversations/${conversationId}/saved-replies/${id}/send`, { method: 'POST', body: JSON.stringify(input) }),
         onSuccess: () => {
             void client.invalidateQueries({ queryKey: inboxKeys.messages(conversationId) });
             void client.invalidateQueries({ queryKey: inboxKeys.detail(conversationId) });
             void client.invalidateQueries({ queryKey: inboxKeys.lists });
             void client.invalidateQueries({ queryKey: savedReplyKeys.all });
         },
+    });
+}
+
+/** F4: the questions no saved reply answered for free in the last 30 days, most asked first (top 50). */
+export function useUnansweredQuestions(enabled = true) {
+    return useQuery({
+        queryKey: savedReplyKeys.unanswered,
+        queryFn: () => api<UnansweredList>('/inbox/unanswered-questions'),
+        enabled,
+    });
+}
+
+/** Takes a question off the list; it comes back if customers keep asking (204). */
+export function useDismissQuestion() {
+    const client = useQueryClient();
+    return useMutation({
+        mutationFn: (id: number) => api<void>(`/inbox/unanswered-questions/${id}/dismiss`, { method: 'POST' }),
+        onSuccess: () => void client.invalidateQueries({ queryKey: savedReplyKeys.unanswered }),
+    });
+}
+
+/** Adds a question's wording as an exact line of a shared reply; the question leaves the list. */
+export function useAddQuestionToReply() {
+    const client = useQueryClient();
+    return useMutation({
+        mutationFn: ({ id, input }: { id: number; input: AddUnansweredQuestionToReplyRequestInput }) =>
+            api<SavedReply>(`/inbox/unanswered-questions/${id}/add-to-reply`, { method: 'POST', body: JSON.stringify(input) }),
+        onSuccess: () => void client.invalidateQueries({ queryKey: savedReplyKeys.all }),
+    });
+}
+
+/** Adds one exact line to a shared reply (the composer's teach banner). */
+export function useAddTriggerLine() {
+    const client = useQueryClient();
+    return useMutation({
+        mutationFn: ({ id, input }: { id: number; input: AddSavedReplyTriggerRequestInput }) =>
+            api<SavedReply>(`/inbox/saved-replies/${id}/triggers`, { method: 'POST', body: JSON.stringify(input) }),
+        onSuccess: () => void client.invalidateQueries({ queryKey: savedReplyKeys.all }),
+    });
+}
+
+/** F4: up to 3 saved replies sharing words with the customer's latest messages, filled in for this chat (free, no AI). */
+export function useSuggestedReplies(conversationId: number, lastMessageAt: string | null, enabled: boolean) {
+    return useQuery({
+        queryKey: savedReplyKeys.suggestions(conversationId, lastMessageAt),
+        queryFn: () => api<{ data: RenderedSavedReply[] }>(`/inbox/conversations/${conversationId}/saved-reply-suggestions`).then((r) => r.data),
+        enabled,
+        staleTime: 30_000,
     });
 }
 

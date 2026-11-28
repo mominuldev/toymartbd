@@ -14,12 +14,12 @@ const shots = process.env.SHOTS_DIR;
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 
 /** A customer writes on WhatsApp, through the real ingest path (no Meta: the `log` driver). Queues run inline here. */
-function customerWrites(text: string): void {
+function customerWrites(text: string, thread = '8801700000999', name = 'Rafiq Hasan'): void {
     const php = `
         use App\\Domain\\Inbox\\Actions\\IngestInboundMessage;
         use App\\Domain\\Inbox\\DTOs\\InboundMessage;
         use App\\Domain\\Inbox\\Enums\\InboxChannel;
-        app(IngestInboundMessage::class)->handle(InboxChannel::WhatsApp, new InboundMessage(threadId: '8801700000999', providerMessageId: 'wamid.e2e.'.uniqid(), body: ${JSON.stringify(text)}, sentAt: now(), contactName: 'Rafiq Hasan'));
+        app(IngestInboundMessage::class)->handle(InboxChannel::WhatsApp, new InboundMessage(threadId: ${JSON.stringify(thread)}, providerMessageId: 'wamid.e2e.'.uniqid(), body: ${JSON.stringify(text)}, sentAt: now(), contactName: ${JSON.stringify(name)}));
         echo 'ok';
     `;
     execFileSync(process.env.PHP_BIN ?? 'php', ['artisan', 'tinker', '--execute', php], {
@@ -124,4 +124,36 @@ test('F2: a shared reply answers a matching WhatsApp message by itself, free (Fi
     await expect(thread.getByText('⚡ Saved reply /pay · sent automatically · free')).toBeVisible();
     await expect(thread.getByText('Matched the line “payment kivabe korbo”. No AI was asked. Staff only — the customer sees an ordinary reply.')).toBeVisible();
     if (shots) await thread.screenshot({ path: `${shots}/f2-thread.png` });
+});
+
+test('F3: a new customer gets the welcome first, then the free answer (Figma 736:65011, 736:65551)', async ({ page }) => {
+    await signIn(page, '/admin/inbox/saved-replies');
+    await expect(page.getByRole('heading', { name: 'Saved replies', level: 1 })).toBeVisible();
+
+    // The welcome itself is a shared saved reply.
+    await page.getByRole('button', { name: 'New reply' }).click();
+    const dialog = page.getByRole('dialog', { name: 'New saved reply' });
+    await dialog.getByLabel('Name').fill('Welcome');
+    await dialog.getByLabel(/^Shortcut/).fill('welcome');
+    await dialog.getByLabel('Message 1 · Text').fill('আসসালামু আলাইকুম! {store_name}-এ স্বাগতম 👋');
+    await dialog.getByRole('button', { name: 'Save reply' }).click();
+    await expect(page.getByText('Saved reply saved.').first()).toBeVisible();
+
+    const card = page.getByRole('region', { name: '👋 Welcome message' });
+    await card.getByRole('switch', { name: 'Send a welcome message' }).click();
+    await card.getByLabel('New customers').selectOption({ label: 'Welcome (/welcome)' });
+    await card.getByRole('button', { name: 'Save welcome' }).click();
+    await expect(page.getByText('Welcome message saved.')).toBeVisible();
+    if (shots) await card.screenshot({ path: `${shots}/f3-welcome-card.png` });
+    if (shots) await page.screenshot({ path: `${shots}/f3-list.png`, fullPage: true });
+
+    // A brand-new customer asks something /pay answers (F2 made it answer by itself).
+    customerWrites('payment kivabe korbo', '8801700000777', 'Sumaiya Akter');
+    await page.goto('/admin/inbox');
+    await page.getByRole('region', { name: 'Conversations' }).getByRole('listitem').getByRole('link', { name: /Sumaiya Akter/ }).click();
+    const thread = page.getByRole('region', { name: /^Messages with / });
+    await expect(thread.getByText('👋 Welcome message /welcome · sent automatically · free')).toBeVisible();
+    await expect(thread.getByText('First message from this customer. Not counted as an answer — the chat stays in Needs you.')).toBeVisible();
+    await expect(thread.getByText('⚡ Saved reply /pay · sent automatically · free')).toBeVisible();
+    if (shots) await thread.screenshot({ path: `${shots}/f3-thread.png` });
 });

@@ -349,7 +349,9 @@ describe('AI auto-reply on live chat', function (): void {
 
         Queue::fake();
         lcThread();
-        Queue::assertNotPushed(AutoReplyToConversation::class);
+        // The answer job runs (it also records unanswered questions, F4) but writes no AI reply.
+        Queue::pushed(AutoReplyToConversation::class)->each(fn (AutoReplyToConversation $job) => app()->call([$job, 'handle']));
+        expect(ConversationMessage::query()->where('meta->author', 'ai')->count())->toBe(0);
         auth()->forgetGuards();
         $this->actingAs($admin, 'web');
 

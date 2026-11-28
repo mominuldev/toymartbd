@@ -19,4 +19,8 @@ enum SystemEvent: string
     case AiHandedBack = 'ai_handed_back';
     case AiTurnedOff = 'ai_turned_off';
     case AiTurnedOn = 'ai_turned_on';
+    /** Staff marked the chat "Not a customer" (F5). */
+    case NotCustomer = 'not_customer';
+    /** Staff undid "Not a customer" (F5). */
+    case CustomerAgain = 'customer_again';
 }

@@ -9,12 +9,14 @@ use App\Domain\Inbox\Models\Conversation;
 use App\Domain\Inbox\Models\ConversationMessage;
 use App\Domain\Inbox\Models\SavedReply;
 use App\Domain\Inbox\Queries\SavedReplyList;
+use App\Domain\Inbox\Queries\TeachOffer;
 use App\Domain\Inbox\Services\SavedReplyRenderer;
 use App\Http\Controllers\Api\V1\ApiController;
 use App\Http\Requests\Admin\Inbox\SendSavedReplyRequest;
 use App\Http\Requests\Admin\Reports\ReportQuery;
 use App\Http\Resources\Admin\Inbox\InboxMessageResource;
 use App\Http\Resources\Admin\Inbox\RenderedSavedReplyResource;
+use App\Http\Resources\Admin\Inbox\SavedReplyTeachOfferResource;
 use App\Models\User;
 use Dedoc\Scramble\Attributes\QueryParameter;
 use Dedoc\Scramble\Attributes\Response as OpenApiResponse;
@@ -51,17 +53,22 @@ final class InboxConversationSavedReplyController extends ApiController
 
     /**
      * `POST /inbox/conversations/{conversation}/saved-replies/{savedReply}/send` — the composer's
-     * text as one reply, then the reply's product cards; 202, sent by queued jobs.
+     * text as one reply, then the reply's product cards; 202, sent by queued jobs. `meta.teach`
+     * (F4): when not null, the composer offers to add the customer's latest message to this reply
+     * as a line (`POST /inbox/saved-replies/{id}/triggers`).
      */
     #[OpenApiResponse(409, 'Outside the 24-hour window, the reply is archived, or a product is no longer on the store (`conflict`) — nothing was queued')]
     #[OpenApiResponse(422, 'The text still holds an unfilled blank (`validation-error`)')]
-    public function send(SendSavedReplyRequest $request, Conversation $conversation, SavedReply $savedReply, SendSavedReply $send): JsonResponse
+    public function send(SendSavedReplyRequest $request, Conversation $conversation, SavedReply $savedReply, SendSavedReply $send, TeachOffer $offer): JsonResponse
     {
         /** @var User $user */
         $user = $request->user();
         $messages = $send->handle($conversation->loadMissing('customer'), $savedReply, $user, $request->text());
+        // F4: offer to teach this reply the customer's latest message (a shared reply the viewer manages).
+        $teach = $offer->after($conversation, $savedReply, $user->can('update', $savedReply));
 
         return InboxMessageResource::collection(array_map(static fn (ConversationMessage $m): ConversationMessage => $m->load('sender:id,name'), $messages))
+            ->additional(['meta' => ['teach' => $teach === null ? null : new SavedReplyTeachOfferResource($teach)]])
             ->response()->setStatusCode(202);
     }
 }

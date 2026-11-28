@@ -4,6 +4,7 @@ import { XIcon } from '@phosphor-icons/react';
 import { Sidebar } from '@/components/shell/Sidebar';
 import { useInboxBadge } from '@/components/shell/useInboxBadge';
 import { useInboxLiveUpdates } from '@/features/inbox/live';
+import { HandoverAlerts } from '@/features/inbox/analytics/HandoverAlerts';
 import { useWorkingBranch } from '@/components/shell/workingBranch';
 import { Topbar } from '@/components/shell/Topbar';
 import { AskAiPanel } from '@/features/ai/advisor/AskAiPanel';
@@ -187,6 +188,8 @@ export function Shell() {
                 <main id="content" tabIndex={-1} className="flex-1 p-4 md:px-5 md:pt-5 md:pb-10 xl:px-6 xl:pt-6">
                     <Outlet />
                 </main>
+                {/* Browser alerts when a chat newly needs a person (F10; per device, opt-in on Inbox › Analytics). */}
+                <HandoverAlerts />
             </div>
 
             {canAsk && (

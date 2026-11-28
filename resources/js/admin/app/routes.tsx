@@ -56,6 +56,8 @@ import { DeliveryAreasSection } from '@/features/storeSettings/DeliveryAreasSect
 import { PosPage } from '@/features/pos/PosPage';
 import { InboxPage } from '@/features/inbox/InboxPage';
 import { SavedRepliesPage } from '@/features/inbox/savedReplies/SavedRepliesPage';
+import { FollowUpsPage } from '@/features/inbox/followUps/FollowUpsPage';
+import { InboxAnalyticsPage } from '@/features/inbox/analytics/InboxAnalyticsPage';
 import { ShipmentsPage } from '@/features/shipments/ShipmentsPage';
 import { BookingQueuePage } from '@/features/shipments/BookingQueuePage';
 import { ReviewsPage } from '@/features/reviews/ReviewsPage';
@@ -298,6 +300,10 @@ export const routes: RouteObject[] = [
                     // Saved replies (Figma B · 48), before `:conversationId`.
                     { path: 'inbox/saved-replies', element: <SavedRepliesPage /> },
                     { path: 'inbox/saved-replies/archived', element: <SavedRepliesPage key="archived" archived /> },
+                    // Follow-ups inside the 24-hour window (F8), before `:conversationId`.
+                    { path: 'inbox/follow-ups', element: <FollowUpsPage /> },
+                    // Inbox analytics + handover alerts (F10), before `:conversationId`.
+                    { path: 'inbox/analytics', element: <InboxAnalyticsPage /> },
                     { path: 'inbox/:conversationId', element: <InboxPage /> },
                     // Integrations hub (Figma B · 37 241:50294): every outside service with its health.
                     { path: 'integrations', element: <IntegrationsHubPage /> },

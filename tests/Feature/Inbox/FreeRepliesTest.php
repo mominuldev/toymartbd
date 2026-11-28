@@ -204,11 +204,13 @@ describe('answering by itself', function (): void {
         expect(SavedReply::query()->firstOrFail()->use_count)->toBe(1);
     });
 
-    it('queues nothing when the AI is off and no reply answers by itself', function (): void {
+    it('sends nothing when the AI is off and no reply answers by itself, but still runs to record the question (F4)', function (): void {
         freeReply('delivery', 'x', ['delivery charge koto'], [], ['auto_send' => false]);
-        freeCustomerWrites(['delivery charge koto']);
+        [$c, $m] = freeCustomerWrites(['delivery charge koto']);
 
-        Queue::assertNotPushed(AutoReplyToConversation::class);
+        Queue::assertPushed(AutoReplyToConversation::class);
+        freeRun($m);
+        expect(freeAnswers($c))->toHaveCount(0)->and($this->ai->sent)->toBe([]);
     });
 
     it('answers before the AI, so the AI is never asked', function (): void {

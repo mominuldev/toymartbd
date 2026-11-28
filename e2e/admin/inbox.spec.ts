@@ -35,14 +35,27 @@ test('refuses an unsigned WhatsApp webhook before writing anything', async ({ re
     expect(handshake.status()).toBe(403);
 });
 
-test('shows the inbox with its tabs, and no AI tab', async ({ page }) => {
+test('shows the inbox with its tabs, opening on Waiting, and no AI tab', async ({ page }) => {
     await signIn(page);
     const list = page.getByRole('region', { name: 'Conversations' });
-    const tabs = list.getByRole('group', { name: 'Conversation views' });
-    await expect(tabs.getByRole('button', { name: /^All/ })).toHaveAttribute('aria-pressed', 'true');
-    await expect(tabs.getByRole('button', { name: /^Mine/ })).toBeVisible();
-    await expect(tabs.getByRole('button', { name: /^Needs human/ })).toBeVisible();
+    const tabs = list.getByRole('navigation', { name: 'Conversation views' });
+    // F5: Waiting (longest wait first) is the default view.
+    await expect(tabs.getByRole('button', { name: /^Waiting/ })).toHaveAttribute('aria-pressed', 'true');
+    await expect(list.getByText('Longest wait first')).toBeVisible();
+    for (const name of [/^Unread/, /^Mine/, /^Open/, /^Done/]) await expect(tabs.getByRole('button', { name })).toBeVisible();
     await expect(tabs.getByRole('button', { name: /^AI/ })).toHaveCount(0);
+
+    // The keyboard: the hint row, and ? opens the list of shortcuts.
+    await expect(list.getByRole('note', { name: 'Keyboard shortcuts' })).toBeVisible();
+    await page.keyboard.press('?');
+    const dialog = page.getByRole('dialog', { name: 'Keyboard shortcuts' });
+    await expect(dialog.getByText('Shortcuts are off while you type in a box.')).toBeVisible();
+    if (shots) await page.screenshot({ path: `${shots}/inbox-shortcuts.png` });
+    await page.keyboard.press('Escape');
+    await expect(dialog).toBeHidden();
+    await tabs.getByRole('button', { name: /^Open/ }).click();
+    await expect(tabs.getByRole('button', { name: /^Open/ })).toHaveAttribute('aria-pressed', 'true');
+    await expect(page).toHaveURL(/view=open/);
 
     // An unlisted filter is refused by the API (rule 16).
     // Same-origin Referer: Sanctum only treats a first-party request as the admin session.
@@ -54,6 +67,9 @@ test('shows the inbox with its tabs, and no AI tab', async ({ page }) => {
 test('notes, replies, assigns and resolves a demo conversation', async ({ page }) => {
     await signIn(page);
     const list = page.getByRole('region', { name: 'Conversations' });
+    // Open, not the default Waiting view: a demo chat need not be waiting on a reply.
+    await list.getByRole('navigation', { name: 'Conversation views' }).getByRole('button', { name: /^Open/ }).click();
+    await expect(page).toHaveURL(/view=open/);
     // Rows are the links inside list items (the header also links to Saved replies).
     const rows = list.getByRole('listitem').getByRole('link');
     test.skip((await rows.count()) === 0, 'DemoInboxSeeder is not wired into the E2E seed yet');

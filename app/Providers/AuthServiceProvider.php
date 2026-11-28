@@ -159,8 +159,12 @@ class AuthServiceProvider extends ServiceProvider
         \App\Domain\Inbox\Models\KnowledgeEntry::class => \App\Policies\KnowledgeEntryPolicy::class,
         \App\Domain\Inbox\Models\SavedReply::class => \App\Policies\SavedReplyPolicy::class,
         \App\Domain\Inbox\Models\SavedReplyMessage::class => \App\Policies\SavedReplyPolicy::class,
+        // F4 learning loop: inbox.view reads, inbox.manage_saved_replies acts.
+        \App\Domain\Inbox\Models\UnansweredQuestion::class => \App\Policies\UnansweredQuestionPolicy::class,
         // A live-chat visitor is read as part of their conversation (inbox.view); only the storefront writes it.
         \App\Domain\Inbox\Models\LiveChatSession::class => \App\Policies\ConversationPolicy::class,
+        // A follow-up plan (F8) is read as part of the inbox (inbox.view); only the runner writes it.
+        \App\Domain\Inbox\Models\InboxFollowUp::class => \App\Policies\ConversationPolicy::class,
     ];
 
     /**

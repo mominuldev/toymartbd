@@ -65,8 +65,8 @@ Our state is from the working tree of `phase-10/inbox-ai-auto-reply` on 2026-11-
 | Learn triggers from past chats | ✓ (paid AI) | ✗ | **Build free** (F4), unanswered-question list |
 | AI auto-reply + handover | ✓ | ✓ stage 1 (`AutoReplyGate`, `HandoverReason`, `FigureGuard`) | Ours is stricter on money |
 | AI draft / adapt | ✓ | ✓ `DraftInboxReply` (can't rewrite typed text) | Small |
-| Inbox views Waiting/Unread/Open/Done | ✓ | Partial: all / mine / needs human; open / resolved | **Build** (F5) |
-| Keyboard navigation | ✓ | Ctrl+Enter only | **Build** (F5) |
+| Inbox views Waiting/Unread/Open/Done | ✓ | Waiting (longest first) / Unread / Mine / Open / Done; "Not a customer" | **Built** (F5) |
+| Keyboard navigation | ✓ | J/K ↑↓ Enter E U R / Esc ? (`features/inbox/Shortcuts.tsx`) | **Built** (F5) |
 | Live updates | ✓ | ✓ Reverb | — |
 | Push notification on handover | ✓ | ✗ | Later (F10) |
 | **FB comment auto-reply + moderation** | ✓ | ✗ | **Build** (F6) — big win for BD F-commerce |
@@ -291,3 +291,97 @@ Estimates are dev-days for one developer, including tests. Each feature gets a F
 **Not yet:**
 - F4: synonyms, and the "questions nobody answered" list.
 - F10: per-channel switches and inbox stats on free vs AI vs human answers.
+
+## 9. Built — F3 welcome message (2026-11-29)
+
+A shop-wide welcome: when a customer writes on WhatsApp or Messenger for the first time, or comes back after a quiet gap, a chosen **shared** saved reply goes out by itself, free (no AI), before the normal answer. **It is not an answer.**
+
+**Settings** (`Inbox\Services\WelcomeSettings`, one `settings` row `inbox.welcome`, group `notification` like the other inbox settings — not a new `SettingGroup::InboxWelcome` as §4.4 sketched, since one row needs no group of its own):
+- `enabled` (default off), `new_reply_id`, `returning_reply_id` (null = the new-customer reply), `quiet_hours` (24–2160, default 168 = a week), `channels {whatsapp, messenger}` (default both on).
+- One welcome for both channels, not one per channel as §4.4 sketched: the channel switches decide where it goes.
+- Live chat is excluded: it has its own greeting (Integrations › Live chat).
+- Read with inbox.view, written with inbox.manage_saved_replies (`GET`/`PUT /inbox/welcome`). Not audited, like saved replies.
+
+**How it runs:**
+- `Inbox\Listeners\WelcomeCustomer` listens to `CustomerMessageReceived` next to `ScheduleAutoReply`. It is queued at once on the inbox queue (only while the welcome is on for the channel) and runs `Inbox\Actions\SendWelcome`.
+- The welcome is queued with the shared typing delay (`TypingDelay`, 4–15 s), so it lands before the debounced answer (`AutoReplyToConversation`, 8 s debounce, plus its own typing delay).
+
+**It is sent only when all of these hold:**
+1. The welcome is on, a new-customer reply is chosen, and the channel is WhatsApp or Messenger with its switch on.
+2. `FreeReplyGate::stillAllowed`: reply state `open`; the chat's automatic replies not off, not handed over, not paused after a staff reply.
+3. No staff member is assigned to the chat (`assigned_to` null).
+4. Nothing came after the message: no newer customer message, nothing by staff (a reply, a note, a hand-back line). A hand-back re-raises the event for an old message; that is not a first contact.
+5. **New:** this is the conversation's first customer message ever. **Returning:** the last text/template message either way before it is older than `quiet_hours`, **and** the linked customer has no order still on its way (`pending`, `on_hold`, `confirmed`, `processing`, `ready_to_ship`, `shipped`) — they are mid-order, so the answer matters, not a "welcome back". A customer who is not linked (most Messenger chats) has no orders to check.
+6. The reply (`returning_reply_id ?? new_reply_id`) exists, is shared, is not archived, and renders ready through `SavedReplyRenderer` (every blank filled, every product still on the store).
+7. No welcome was written for this message yet. This is idempotent on `meta.welcome_for` under the conversation's row lock, and re-checked there with rules 2–4.
+
+**Messages:** `direction out`, `kind text`, `delivery_status queued`, no sender. `meta = {author: welcome, welcome_for, saved_reply_id, shortcut, returning}`; a product card also carries `card`. The reply's `use_count`/`last_used_at` go up.
+
+**Not an answer:**
+- `SendInboxMessage` treats `author: welcome` like the AI's holding line. When it is due, it is withdrawn (deleted) if the window is no longer `open` or a person replied after it. Once sent it becomes the thread's last message, but Needs human stays as it was.
+- The free answer's burst (`AnswerWithSavedReply::burst`) looks past a welcome. Otherwise a customer's first message, which precedes the welcome, would drop out of the burst. Tested.
+- The hourly automatic-reply limit (`FreeReplyGate::overHourlyLimit`, `meta.author` ai|auto) does not count welcomes.
+- `QueueAiReply::superseded` only counts customer messages and staff messages, so a welcome never supersedes the answer.
+- The AI's prompt history (`InboxReplyContext`) includes outbound messages, so the AI sees the welcome as a shop line. Its prompt already says to greet "at most once in a conversation", so no change was made. Watch for a double greeting in the AI test screen once F3 is live.
+
+**Archiving the welcome reply** is allowed. The stored id stays, and the welcome simply skips until another reply is chosen. Saving the settings again with an archived or private reply is a 422.
+
+**API:** `docs/api/inbox.md` › Saved replies (`GET`/`PUT /inbox/welcome`; messages carry `author: welcome` and `welcome {saved_reply_id, shortcut, returning}`).
+
+**Tests:** `tests/Feature/Inbox/WelcomeTest.php` (16). It covers:
+- settings, validation and the role matrix for both routes;
+- the listener queued only while the welcome is on;
+- a first message welcomed, then the free answer still answering the burst;
+- returning after the gap (and falling back to the new-customer reply), and no welcome within the gap or on a second message;
+- every skip: off, channel off, live chat, assigned, switched off, paused, handed over, window closed, order on its way, unfilled blank, product off the store, archived;
+- product cards, idempotency, Needs human left on and the hourly limit untouched, withdrawal on a staff reply, and the thread resource.
+
+**Not yet:** per-channel replies. (The "not a customer" skip is built: F5, `Conversation::isNotCustomer()`.)
+
+## 10. Built — F4 free learning loop (2026-11-29)
+
+No AI anywhere: the shop teaches its saved replies from what customers actually ask.
+
+**Questions nobody answered for free** (`inbox_unanswered_questions`, migration `2026_12_22_100000`, model `UnansweredQuestion`) — the `inbox_unmatched_questions` sketched in §4.4, renamed:
+- A rebuildable projection, one row per `ReplyText::key`: `sample` (latest wording, ≤ 500), `count`, `first_seen_at`, `last_seen_at`, `last_conversation_id`, `last_message_id`, `dismissed_at`, `count_at_dismiss`.
+- Recorded by `AnswerWithSavedReply` only when the matcher could not answer the burst — never for a gate, window or attachment skip. Each unmatched, non-filler message of ≤ 12 words (`TeachableText`) is upserted atomically by `RecordUnansweredQuestions`, outside the answer's transaction; it catches and logs (no message text) and never throws into the answer path. `last_message_id` keeps a burst read again (the customer adds a line) from counting its earlier messages twice.
+- A dismissed question comes back when its count reaches `count_at_dismiss + 3`.
+- `php artisan inbox:rebuild-unanswered` rebuilds it from the last 30 days of inbound text (web form excluded) against today's replies, keeping dismissals. It cannot know which chats were paused at the time, so it counts a little more than live recording.
+- Live recording only runs when the debounced job runs, i.e. the AI is on or some reply answers by itself (`ScheduleAutoReply`). With neither, run the rebuild.
+
+**Teaching** (`AddSavedReplyTrigger`, checks in `TriggerLines` — the editor's rules: shared, not archived, not filler-only, not another reply's line, at most 30 lines; re-checked under the reply's row lock):
+- Saved replies page: the card under the tester, "Add to a reply…" + "Add as a line" (the question is dismissed) or dismiss.
+- Composer: after a saved-reply send, `meta.teach` on the send response offers "⚡ Answer “…” with /x by itself next time?" when the reply is shared, the viewer manages shared replies and the customer's latest text is a new teachable line. "Add as a line" adds it; switching on "Answer automatically" stays in the editor.
+
+**Suggestions** (`SavedReplySuggestions`): with an empty composer, up to 3 chips — replies the viewer may send ranked by the words their name, lines and text share with the customer's latest burst (since our last reply, welcomes ignored); prefix match either way so Bangla suffixes meet; ties → most used. Picking one is the `/` picker's pick.
+
+**API:** `docs/api/inbox.md` › Saved replies. **Tests:** `tests/Feature/Inbox/LearningTest.php` (16, role matrix included); Vitest `savedReplies/learning.test.tsx` (8).
+
+**Not yet:** synonyms (§4.2 phase 2).
+
+## 11. Built — F8 follow-ups inside the 24-hour window (2026-11-29)
+
+Automatic reminders to customers who asked and went quiet, sent free (a shared saved reply, no AI) inside Meta's 24-hour window. Judged by **rules**, never by an LLM.
+
+**Settings** (`Inbox\Services\FollowUpSettings`, one `settings` row `inbox.follow_ups`, group notification): `enabled` (default off); `hot {enabled, first_reply_id, second_reply_id}` (3 h and 20 h; no second = one reminder); `warm {enabled, reply_id}` (20 h); `channels {whatsapp, messenger}`. Replies must be shared and not archived (422 otherwise; required while follow-ups and that temperature are on). `GET`/`PUT /inbox/follow-ups/settings`: read inbox.view, write inbox.manage_saved_replies. Not audited, like saved replies.
+
+**Judging** (`Inbox\Services\FollowUpJudge`, lexicons in `Inbox\Support\FollowUpLexicon`, normalised with `ReplyText`):
+- A **visit** starts with a customer message after ≥ 24 h without one from them (or their first ever). One `inbox_follow_ups` row per visit (unique `conversation_id + visit_started_at`).
+- 3 h after the customer's last message the row is judged. **Hot** = asked about a product (lexicon, a product card we sent in the visit, or a catalogue product/brand word) **and** delivery / address / quantity / ordering words. **Warm** = a product or price only. **None** → no reminder (`cancelled`; re-watched if they write again).
+- **Skips** (stored on the row, shown in the list), checked when judging and again before each reminder: `disabled` (follow-ups or that temperature off), `channel_off`, `not_customer` (F5), `teammate_has_chat` (assigned, or a staff message in the visit), `ordered` (the linked customer ordered after the visit started), `said_no` (in their last 3 messages: "lagbe na", "দরকার নেই", "no thanks"…), `automation_off` (`FreeReplyGate::stillAllowed`), `window_closing` (≥ 23 h), `reply_not_ready` (reply missing/archived or a blank/product cannot be filled).
+- A customer message after a reminder ends the plan (`replied`). Before any reminder, a new message sends the row back to `watching`.
+
+**Runner:** `toymart:inbox:follow-ups`, every minute (`routes/console.php`, `withoutOverlapping`, `onOneServer`) → `Inbox\Actions\RunFollowUps`: track/judge (`TrackFollowUp`), send due reminders (`SendFollowUp`), close rows past 23 h, stamp "ordered after" for the stats.
+
+**Sending** (`SendFollowUp`): written `queued` with `meta {author: follow_up, follow_up_id, step, temperature, saved_reply_id, shortcut}` (+ `card` per product card) under the conversation row lock, idempotent per (follow-up, step), then `SendInboxMessage` after commit behind `TypingDelay`. Over the hourly limit (`FreeReplyGate::overHourlyLimit` now counts `follow_up` with `ai` and `auto`) it waits 10 min. `SendInboxMessage` withdraws a queued reminder if the customer wrote after it, staff replied or took the chat, automation stopped, the window is not `open` or 23 h passed (`WithdrawFollowUp` puts the plan back); once sent it becomes the last message and leaves Needs human alone.
+
+**API:** `GET /inbox/follow-ups?filter[status]=watching|upcoming|sent|skipped` (cursor), `GET /inbox/follow-ups/stats` (counts only: watching, planned, sent/replied/ordered-after in 14 days), settings above. Messages carry `author: follow_up` and `follow_up {step, temperature, shortcut}`. Role matrix in `tests/Feature/Inbox/FollowUpsTest.php`.
+
+**Admin:** `/inbox/follow-ups` (`features/inbox/followUps/`), linked from the Saved replies header. Thread bubble: grape (`bg-grape-subtle`, `border-grape`), "🔔 Follow-up · hot · 1st reminder /x · sent automatically · free" and "Judged hot: … Next reminder at 20 h unless they reply." The bubble's "next/last" line is inferred from step and temperature; it does not know whether a 2nd hot reply is chosen.
+
+**Tests:** `tests/Feature/Inbox/FollowUpsTest.php` (41); Vitest `followUps/followUps.test.tsx` (6).
+
+**Not in F8:**
+- AiPraktor's time-limited discount on the last reminder. If built, it must be a real server coupon, never a promise in text (rule 1).
+- "Ordered after" only sees chats linked to a customer, so most Messenger chats never count.
+- The lexicons need native-speaker review and growth from real chats. Meta's policy on promotional content inside the window is still unverified (F0).

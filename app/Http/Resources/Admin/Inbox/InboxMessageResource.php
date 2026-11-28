@@ -17,7 +17,10 @@ use Illuminate\Http\Request;
  * message (image, audio…) the inbox cannot show yet.
  *
  * `author`: `customer`, `staff`, `ai` (the AI auto-reply wrote it — the customer sees an ordinary
- * reply, no label), `auto` (a saved reply answered by itself, free — F2; `auto` names it) or `system`. `ai` carries the AI's confidence and whether it was the handover
+ * reply, no label), `auto` (a saved reply answered by itself, free — F2; `auto` names it), `welcome`
+ * (the welcome message, free, not an answer — F3; `welcome` names it), `follow_up` (a rule-based reminder
+ * inside the 24-hour window, free, not an answer — F8; `follow_up` names the step, temperature and
+ * saved reply) or `system`. `ai` carries the AI's confidence and whether it was the handover
  * holding line; while an AI reply is `queued` the admin shows it as "typing…". `reason` (handover
  * system line) and `until` (pause system line) explain AI timeline lines.
  *
@@ -41,11 +44,13 @@ final class InboxMessageResource extends ApiResource
             'kind' => $m->kind->value,
             /** @var string|null */
             'body' => $m->body,
-            /** @var 'customer'|'staff'|'ai'|'auto'|'system' */
+            /** @var 'customer'|'staff'|'ai'|'auto'|'welcome'|'follow_up'|'system' */
             'author' => match (true) {
                 $m->direction->value === 'in' => 'customer',
                 ($meta['author'] ?? null) === 'ai' => 'ai',
                 ($meta['author'] ?? null) === 'auto' => 'auto',
+                ($meta['author'] ?? null) === 'welcome' => 'welcome',
+                ($meta['author'] ?? null) === 'follow_up' => 'follow_up',
                 $m->kind->value === 'system' => 'system',
                 default => 'staff',
             },
@@ -61,11 +66,23 @@ final class InboxMessageResource extends ApiResource
                 'match' => ($meta['match'] ?? null) === 'words' ? 'words' : 'exact',
                 'trigger' => is_string($meta['trigger'] ?? null) ? $meta['trigger'] : '',
             ] : null,
+            /** @var array{saved_reply_id: int, shortcut: string, returning: bool}|null The welcome message's saved reply, and whether it welcomed a returning customer (author `welcome`, F3). */
+            'welcome' => ($meta['author'] ?? null) === 'welcome' ? [
+                'saved_reply_id' => is_int($meta['saved_reply_id'] ?? null) ? $meta['saved_reply_id'] : 0,
+                'shortcut' => is_string($meta['shortcut'] ?? null) ? $meta['shortcut'] : '',
+                'returning' => ($meta['returning'] ?? false) === true,
+            ] : null,
+            /** @var array{step: int, temperature: 'hot'|'warm', shortcut: string}|null A follow-up reminder (author `follow_up`, F8): which reminder (1 or 2), how the customer was judged, and the saved reply. */
+            'follow_up' => ($meta['author'] ?? null) === 'follow_up' ? [
+                'step' => is_int($meta['step'] ?? null) ? $meta['step'] : 1,
+                'temperature' => ($meta['temperature'] ?? null) === 'hot' ? 'hot' : 'warm',
+                'shortcut' => is_string($meta['shortcut'] ?? null) ? $meta['shortcut'] : '',
+            ] : null,
             /** @var string|null Handover reason code (system line `ai_handed_over`). */
             'reason' => is_string($meta['reason'] ?? null) ? $meta['reason'] : null,
             /** @var string|null Pause end (system line `ai_paused`). */
             'until' => is_string($meta['until'] ?? null) ? $meta['until'] : null,
-            /** @var 'assigned'|'unassigned'|'resolved'|'reopened'|'ai_handed_over'|'ai_paused'|'ai_handed_back'|'ai_turned_off'|'ai_turned_on'|null */
+            /** @var 'assigned'|'unassigned'|'resolved'|'reopened'|'ai_handed_over'|'ai_paused'|'ai_handed_back'|'ai_turned_off'|'ai_turned_on'|'not_customer'|'customer_again'|null */
             'system_event' => $m->system_event?->value,
             /** @var string|null Who was assigned (system line). */
             'assignee_name' => is_string($meta['assignee'] ?? null) ? $meta['assignee'] : null,

@@ -13,11 +13,19 @@ use Illuminate\Contracts\Pagination\CursorPaginator;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
- * The inbox list (Figma B · 22 left column), newest activity first, cursor-paginated.
+ * The inbox list (Figma B · 22 left column), cursor-paginated.
  *
  * Filters (all already allowlisted by the controller, rule 16):
- *   view    all | mine | needs_human   (the tabs)
- *   channel whatsapp | messenger | live_chat
+ *   view    the tabs (F5, docs/_design/10-inbox-free-replies.md):
+ *             waiting  open, waiting on a staff reply (needs_human), not marked "Not a customer";
+ *                      LONGEST WAIT FIRST (oldest last_inbound_at)
+ *             unread   unread_count > 0, open or resolved
+ *             mine     assigned to the viewer
+ *             open     status open
+ *             done     status resolved
+ *           and, kept for API v1 (rule 13): all (no view filter) and needs_human (an alias of waiting).
+ *           Every view but waiting is newest activity first.
+ *   channel whatsapp | messenger | live_chat | web_form
  *   status  open | resolved            (no status = both)
  *   search  a name (contact or linked customer), 4+ phone digits, or an order number prefix
  *   customer_id  one linked customer's conversations (customer details, Conversations tab)
@@ -26,7 +34,11 @@ use Illuminate\Database\Eloquent\Builder;
  */
 final readonly class ConversationList
 {
-    public const array VIEWS = ['all', 'mine', 'needs_human'];
+    /** Accepted `filter[view]` values: the F5 tabs, then the v1 aliases. */
+    public const array VIEWS = ['waiting', 'unread', 'mine', 'open', 'done', 'all', 'needs_human'];
+
+    /** The views sorted longest wait first. */
+    private const array WAIT_ORDER = ['waiting', 'needs_human'];
 
     /**
      * @param  array{view: string, channel: ?string, status: ?string, search: ?string, customer_id?: ?int}  $filters
@@ -36,9 +48,14 @@ final readonly class ConversationList
     {
         $query = $this->base($filters);
         $this->applyView($query, $filters['view'], $userId);
+        $query->with(['customer:id,name,phone', 'assignee:id,name']);
+
+        if (in_array($filters['view'], self::WAIT_ORDER, true)) {
+            // Longest wait first: the customer who wrote earliest and is still unanswered.
+            return $query->orderBy('last_inbound_at')->orderBy('id')->cursorPaginate($perPage);
+        }
 
         return $query
-            ->with(['customer:id,name,phone', 'assignee:id,name'])
             ->orderByDesc('last_message_at')
             ->orderByDesc('id')
             ->cursorPaginate($perPage);
@@ -46,7 +63,7 @@ final readonly class ConversationList
 
     /**
      * @param  array{view: string, channel: ?string, status: ?string, search: ?string, customer_id?: ?int}  $filters
-     * @return array{all: int, mine: int, needs_human: int}
+     * @return array{waiting: int, unread: int, mine: int, open: int, done: int, all: int, needs_human: int}
      */
     public function counts(array $filters, int $userId): array
     {
@@ -57,7 +74,7 @@ final readonly class ConversationList
             $counts[$view] = $query->count();
         }
 
-        /** @var array{all: int, mine: int, needs_human: int} $counts */
+        /** @var array{waiting: int, unread: int, mine: int, open: int, done: int, all: int, needs_human: int} $counts */
         return $counts;
     }
 
@@ -89,8 +106,14 @@ final readonly class ConversationList
     private function applyView(Builder $query, string $view, int $userId): void
     {
         match ($view) {
+            'waiting', 'needs_human' => $query
+                ->where('status', ConversationStatus::Open->value)
+                ->where('needs_human', true)
+                ->whereNull('not_customer_at'),
+            'unread' => $query->where('unread_count', '>', 0),
             'mine' => $query->where('assigned_to', $userId),
-            'needs_human' => $query->where('needs_human', true)->where('status', ConversationStatus::Open->value),
+            'open' => $query->where('status', ConversationStatus::Open->value),
+            'done' => $query->where('status', ConversationStatus::Resolved->value),
             default => null,
         };
     }

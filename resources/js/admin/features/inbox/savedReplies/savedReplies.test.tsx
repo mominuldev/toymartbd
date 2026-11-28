@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { mockApi, renderApp, viewer } from '@/test/renderApp';
 import type { Me } from '@/features/auth/api';
 import type { Conversation, ConversationDetail } from '../api';
-import type { Blank, RenderedSavedReply, SavedReply } from './api';
+import type { Blank, RenderedSavedReply, SavedReply, WelcomeSettings } from './api';
 
 afterEach(() => {
     cleanup();
@@ -52,13 +52,17 @@ const blanks: Blank[] = [
     { key: 'order_number', group: 'order', example: null },
 ];
 
-function savedApi(me: Me, meta = { can_manage_shared: true, can_create_own: true }) {
+const welcomeOff: WelcomeSettings = { enabled: false, new_reply_id: null, returning_reply_id: null, quiet_hours: 168, channels: { whatsapp: true, messenger: true }, can_update: true };
+
+function savedApi(me: Me, meta = { can_manage_shared: true, can_create_own: true }, welcome: WelcomeSettings = welcomeOff) {
     return mockApi((url, init) => {
         const method = init?.method ?? 'GET';
         const path = new URL(url, 'http://x').pathname.replace('/api/v1/admin', '');
         if (path === '/auth/me') return { status: 200, body: me };
         if (path === '/inbox/saved-replies' && method === 'GET') return { status: 200, body: { data: replies, meta } };
         if (path === '/inbox/saved-replies/blanks') return { status: 200, body: { data: blanks } };
+        if (path === '/inbox/welcome' && method === 'GET') return { status: 200, body: welcome };
+        if (path === '/inbox/welcome' && method === 'PUT') return { status: 200, body: { ...welcome, ...(JSON.parse(String(init?.body)) as object) } };
         if (path === '/inbox/saved-replies' && method === 'POST') return { status: 201, body: { ...replies[0], id: 9 } };
         if (path === '/inbox/saved-replies/match') {
             const { text } = JSON.parse(String(init?.body)) as { text: string };
@@ -188,6 +192,7 @@ const threadMessages = [
         author: 'auto',
         ai: null,
         auto: { saved_reply_id: 1, shortcut: 'delivery', match: 'words', trigger: 'delivery + charge' },
+        welcome: null,
         reason: null,
         until: null,
         system_event: null,
@@ -198,6 +203,30 @@ const threadMessages = [
         tag: null,
         sender: null,
         delivery_status: 'read',
+        failure_code: null,
+        failure_reason: null,
+        at: new Date().toISOString(),
+        read_at: null,
+    },
+    {
+        id: 20,
+        direction: 'out',
+        kind: 'text',
+        body: 'স্বাগতম Toy Mart BD-তে! কীভাবে সাহায্য করতে পারি?',
+        author: 'welcome',
+        ai: null,
+        auto: null,
+        welcome: { saved_reply_id: 2, shortcut: 'hello', returning: false },
+        reason: null,
+        until: null,
+        system_event: null,
+        assignee_name: null,
+        actor: null,
+        unsupported_type: null,
+        template: null,
+        tag: null,
+        sender: null,
+        delivery_status: 'delivered',
         failure_code: null,
         failure_reason: null,
         at: new Date().toISOString(),
@@ -315,5 +344,59 @@ describe('Composer / picker (Figma B · 49)', () => {
         await screen.findByRole('listbox');
         fireEvent.keyDown(box, { key: 'Escape' });
         expect(screen.queryByRole('listbox')).toBeNull();
+    });
+});
+
+describe('Welcome message (F3, Figma B · 48 Welcome message)', () => {
+    it('shows the server’s settings', async () => {
+        savedApi(manager, undefined, { enabled: true, new_reply_id: 2, returning_reply_id: 1, quiet_hours: 36, channels: { whatsapp: true, messenger: false }, can_update: true });
+        renderApp('/inbox/saved-replies');
+
+        const card = await screen.findByRole('region', { name: '👋 Welcome message' });
+        expect((await within(card).findByRole('switch', { name: 'Send a welcome message' })).getAttribute('aria-checked')).toBe('true');
+        expect((within(card).getByLabelText('New customers') as HTMLSelectElement).value).toBe('2');
+        expect((within(card).getByLabelText('Returning customers · optional') as HTMLSelectElement).value).toBe('1');
+        expect((within(card).getByLabelText('Send again after') as HTMLInputElement).value).toBe('36');
+        expect((within(card).getByRole('combobox', { name: 'Unit' }) as HTMLSelectElement).value).toBe('hours');
+        expect((within(card).getByRole('checkbox', { name: 'Messenger' }) as HTMLInputElement).checked).toBe(false);
+        // Only the team's live replies can welcome — never a private one.
+        const options = within(within(card).getByLabelText('New customers')).getAllByRole('option').map((o) => o.textContent);
+        expect(options).toEqual(['Choose a saved reply…', 'Delivery charge (/delivery)', 'How to pay (/pay)', 'LEGO Classic (/lego)']);
+    });
+
+    it('turns it on with a reply and a 2-week gap, and saves the exact body', async () => {
+        const fetchMock = savedApi(manager);
+        renderApp('/inbox/saved-replies');
+
+        const card = await screen.findByRole('region', { name: '👋 Welcome message' });
+        fireEvent.click(await within(card).findByRole('switch', { name: 'Send a welcome message' }));
+        fireEvent.change(within(card).getByLabelText('New customers'), { target: { value: '1' } });
+        fireEvent.change(within(card).getByLabelText('Send again after'), { target: { value: '14' } });
+        expect((within(card).getByRole('combobox', { name: 'Unit' }) as HTMLSelectElement).value).toBe('days');
+        fireEvent.click(within(card).getByRole('button', { name: 'Save welcome' }));
+
+        await waitFor(() => expect(fetchMock.mock.calls.some(([u, i]) => i?.method === 'PUT' && String(u).includes('/inbox/welcome'))).toBe(true));
+        const put = fetchMock.mock.calls.find(([u, i]) => i?.method === 'PUT' && String(u).includes('/inbox/welcome'));
+        expect(JSON.parse(String(put?.[1]?.body))).toEqual({ enabled: true, new_reply_id: 1, returning_reply_id: null, quiet_hours: 336, channels: { whatsapp: true, messenger: true } });
+        expect(await screen.findByText('Welcome message saved.')).toBeTruthy();
+    });
+
+    it('is read-only without the right to change it', async () => {
+        savedApi(operator, { can_manage_shared: false, can_create_own: true }, { ...welcomeOff, can_update: false });
+        renderApp('/inbox/saved-replies');
+
+        const card = await screen.findByRole('region', { name: '👋 Welcome message' });
+        expect((await within(card).findByRole('switch', { name: 'Send a welcome message' }) as HTMLButtonElement).disabled).toBe(true);
+        expect((within(card).getByLabelText('New customers') as HTMLSelectElement).disabled).toBe(true);
+        expect((within(card).getByRole('checkbox', { name: 'WhatsApp' }) as HTMLInputElement).disabled).toBe(true);
+        expect(within(card).queryByRole('button', { name: 'Save welcome' })).toBeNull();
+    });
+
+    it('shows a welcome message in the thread, info-toned, never counted as an answer', async () => {
+        composerApi();
+        renderApp('/inbox/1');
+
+        expect(await screen.findByText('👋 Welcome message /hello · sent automatically · free')).toBeTruthy();
+        expect(screen.getByText('First message from this customer. Not counted as an answer — the chat stays in Needs you.')).toBeTruthy();
     });
 });

@@ -1,5 +1,5 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
-import { Link } from 'react-router';
+import { Link, useLocation } from 'react-router';
 import {
     ArrowCounterClockwiseIcon,
     ArrowLeftIcon,
@@ -27,8 +27,11 @@ import { QueryError } from '@/components/ui/QueryError';
 import { useToast } from '@/components/ui/Toast';
 import { canReplyFreely, isWebForm, useAddNote, useAssign, useAssignees, useHandBack, useMessages, useResolve, useSendReply, useSetAiMode, useTakeOver, type ConversationDetail, type InboxMessage } from './api';
 import { TemplatePanel } from './TemplatePanel';
+import { NotCustomerStrip, ThreadMoreMenu } from './ThreadHeaderExtras';
 import { usePickerReplies, useSendSavedReply, type RenderedSavedReply } from './savedReplies/api';
 import { SavedReplyPicker, SLASH } from './savedReplies/SavedReplyPicker';
+import { SuggestedReplies, TeachBanner } from './savedReplies/Learning';
+import type { TeachOffer } from './savedReplies/api';
 import { AiDraftButton, AiDraftCard } from '@/features/ai/inbox/AiDraftCard';
 import { useAiDraft } from '@/features/ai/inbox/api';
 import { AiChip, ChannelIcon, ContactAvatar, channelLabel, dhakaDayTime, dhakaTime, displayPhone, langProps, useContactName } from './parts';
@@ -60,6 +63,8 @@ export function Thread({ detail }: { detail: ConversationDetail }) {
     const [picking, setPicking] = useState(false);
     const assignees = useAssignees(canReply && picking);
     const mine = me !== undefined && me !== null && detail.assignee?.id === me.id;
+    // The back link keeps the list's view and filters (F5).
+    const { search } = useLocation();
 
     const doAssign = (userId: number | null) =>
         assign.mutate({ user_id: userId }, { onSuccess: () => notify(t('inbox.toast.assigned')), onError: () => notify(t('inbox.toast.failed'), 'danger') });
@@ -72,7 +77,7 @@ export function Thread({ detail }: { detail: ConversationDetail }) {
     return (
         <section aria-label={t('inbox.threadLabel', { name })} className="flex min-h-0 min-w-0 flex-1 flex-col bg-surface">
             <header className="flex items-center gap-3 border-b border-line-default px-4 py-3 lg:px-5">
-                <Link to="/inbox" aria-label={t('inbox.back')} className="grid size-8 place-items-center rounded-sm text-fg-primary hover:bg-subtle lg:hidden">
+                <Link to={{ pathname: '/inbox', search }} aria-label={t('inbox.back')} className="grid size-8 place-items-center rounded-sm text-fg-primary hover:bg-subtle lg:hidden">
                     <ArrowLeftIcon size={18} aria-hidden />
                 </Link>
                 <ContactAvatar name={name} />
@@ -133,7 +138,9 @@ export function Thread({ detail }: { detail: ConversationDetail }) {
                         )}
                     </div>
                 )}
+                <ThreadMoreMenu detail={detail} mine={mine} onAssignToMe={() => me && doAssign(me.id)} />
             </header>
+            <NotCustomerStrip detail={detail} />
 
             <Messages conversationId={detail.id} detail={detail} />
 
@@ -301,6 +308,43 @@ export function MessageItem({ message: m, channel }: { message: InboxMessage; ch
     const ai = m.author === 'ai';
     // A saved reply that answered by itself, free (F2; Figma 735:64549): green, not the AI's brand.
     const auto = m.author === 'auto' ? m.auto : null;
+    // The welcome message (F3): a saved reply sent free on a first message or after a quiet gap — info-toned.
+    const welcome = m.author === 'welcome' ? m.welcome : null;
+    // A follow-up reminder (F8): judged hot or warm by rules, sent free inside the 24-hour window — grape-toned.
+    const followUp = m.author === 'follow_up' ? m.follow_up : null;
+    const followUpNth = followUp ? t(followUp.step >= 2 ? 'inboxFollowUps.nth.2' : 'inboxFollowUps.nth.1') : '';
+
+    if (followUp && m.delivery_status === 'queued') {
+        return (
+            <li className="flex flex-col items-end gap-1" data-kind="follow-up-typing">
+                <div className="flex items-center gap-2 rounded-md border border-dashed border-grape bg-grape-subtle px-4 py-3" role="status" aria-label={t('inboxFollowUps.thread.typing')}>
+                    <span aria-hidden className="flex items-center gap-1">
+                        {[0, 150, 300].map((delay) => (
+                            <span key={delay} className="size-1.5 animate-bounce rounded-full bg-grape motion-reduce:animate-none" style={{ animationDelay: `${delay}ms` }} />
+                        ))}
+                    </span>
+                    <span className="t-admin-caption-strong text-fg-primary">{t('inboxFollowUps.thread.typing')}</span>
+                </div>
+                <p className="max-w-[85%] text-right t-admin-caption text-fg-secondary">{t('inboxFollowUps.thread.typingHint')}</p>
+            </li>
+        );
+    }
+
+    if (welcome && m.delivery_status === 'queued') {
+        return (
+            <li className="flex flex-col items-end gap-1" data-kind="welcome-typing">
+                <div className="flex items-center gap-2 rounded-md border border-dashed border-feedback-info bg-info-subtle px-4 py-3" role="status" aria-label={t('savedReplies.welcome.thread.typing')}>
+                    <span aria-hidden className="flex items-center gap-1">
+                        {[0, 150, 300].map((delay) => (
+                            <span key={delay} className="size-1.5 animate-bounce rounded-full bg-feedback-info motion-reduce:animate-none" style={{ animationDelay: `${delay}ms` }} />
+                        ))}
+                    </span>
+                    <span className="t-admin-caption-strong text-fg-primary">{t('savedReplies.welcome.thread.typing')}</span>
+                </div>
+                <p className="max-w-[85%] text-right t-admin-caption text-fg-secondary">{t('savedReplies.welcome.thread.typingHint')}</p>
+            </li>
+        );
+    }
 
     if (auto && m.delivery_status === 'queued') {
         return (
@@ -338,7 +382,7 @@ export function MessageItem({ message: m, channel }: { message: InboxMessage; ch
     return (
         <li className={`flex flex-col gap-1 ${inbound ? 'items-start' : 'items-end'}`} data-kind={inbound ? 'in' : 'out'}>
             <div
-                className={`max-w-[85%] rounded-md px-4 py-3 ${inbound ? 'border border-line-default bg-surface' : auto ? 'border border-feedback-success bg-success-subtle' : ai ? 'border border-line-brand bg-brand-subtle' : 'bg-brand-subtle'} ${failed ? 'border border-line-danger' : ''}`}
+                className={`max-w-[85%] rounded-md px-4 py-3 ${inbound ? 'border border-line-default bg-surface' : auto ? 'border border-feedback-success bg-success-subtle' : followUp ? 'border border-grape bg-grape-subtle' : welcome ? 'border border-feedback-info bg-info-subtle' : ai ? 'border border-line-brand bg-brand-subtle' : 'bg-brand-subtle'} ${failed ? 'border border-line-danger' : ''}`}
             >
                 {m.kind === 'template' && <p className="mb-1 t-admin-overline text-fg-secondary">{t('inbox.msg.template', { name: m.template?.name ?? '' })}</p>}
                 <p lang={body.lang} className={`t-admin-body whitespace-pre-wrap break-words text-fg-primary ${m.body ? body.className : 'italic text-fg-secondary'}`}>
@@ -355,6 +399,18 @@ export function MessageItem({ message: m, channel }: { message: InboxMessage; ch
                     <>
                         {auto ? (
                             <span className="t-admin-caption-strong text-feedback-success">{t('savedReplies.thread.author', { shortcut: auto.shortcut })}</span>
+                        ) : followUp ? (
+                            <span className="t-admin-caption-strong text-grape">
+                                {t('inboxFollowUps.thread.author', {
+                                    temperature: t(followUp.temperature === 'hot' ? 'inboxFollowUps.thread.hot' : 'inboxFollowUps.thread.warm'),
+                                    nth: followUpNth,
+                                    shortcut: followUp.shortcut,
+                                })}
+                            </span>
+                        ) : welcome ? (
+                            <span className="t-admin-caption-strong text-feedback-info">
+                                {t(welcome.returning ? 'savedReplies.welcome.thread.authorBack' : 'savedReplies.welcome.thread.author', { shortcut: welcome.shortcut })}
+                            </span>
                         ) : ai ? (
                             <span className="inline-flex items-center gap-1 text-fg-brand">
                                 <RobotIcon size={13} weight="fill" aria-hidden />
@@ -375,6 +431,17 @@ export function MessageItem({ message: m, channel }: { message: InboxMessage; ch
                 )}
             </p>
             {failed && <p className="t-admin-caption text-feedback-danger">{t(failureKey(m.failure_code))}</p>}
+            {followUp && (
+                <p className="max-w-[85%] text-right t-admin-caption text-fg-tertiary" data-kind="follow-up-note">
+                    {t(followUp.temperature === 'hot' ? 'inboxFollowUps.thread.judgedHot' : 'inboxFollowUps.thread.judgedWarm')}{' '}
+                    {t(followUp.temperature === 'hot' && followUp.step < 2 ? 'inboxFollowUps.thread.next' : 'inboxFollowUps.thread.last')}
+                </p>
+            )}
+            {welcome && (
+                <p className="max-w-[85%] text-right t-admin-caption text-fg-tertiary">
+                    {t(welcome.returning ? 'savedReplies.welcome.thread.noteBack' : 'savedReplies.welcome.thread.note')}
+                </p>
+            )}
             {auto && (
                 <p className="max-w-[85%] text-right t-admin-caption text-fg-tertiary">
                     {t(auto.match === 'words' ? 'savedReplies.thread.matchWords' : 'savedReplies.thread.matchExact', { trigger: auto.trigger })}
@@ -428,11 +495,15 @@ export function Composer({ detail }: { detail: ConversationDetail }) {
     const pickerRows = pickerOpen ? (picker.data ?? []) : [];
     const unfilled = picked ? picked.missing.filter((b) => text.includes(`{${b}}`)) : [];
     const productsOnly = picked !== null && picked.products.length > 0;
+    // F4: suggested replies while the box is empty, and the offer to teach a reply after sending it.
+    const [teach, setTeach] = useState<TeachOffer | null>(null);
+    const suggest = mode === 'reply' && !replyBlocked && text === '' && picked === null;
 
     useEffect(() => {
         setText('');
         setError(null);
         setPicked(null);
+        setTeach(null);
     }, [detail.id]);
 
     const pick = (row: RenderedSavedReply) => {
@@ -467,7 +538,17 @@ export function Composer({ detail }: { detail: ConversationDetail }) {
             onError: (e: unknown) =>
                 setError(e instanceof ApiError ? (e.fieldError('text') ?? e.problem.detail ?? e.fieldError('body') ?? t('inbox.toast.failed')) : t('inbox.toast.failed')),
         };
-        if (savedReply) sendSaved.mutate({ id: savedReply.id, input: { text: body } }, done);
+        if (savedReply)
+            sendSaved.mutate(
+                { id: savedReply.id, input: { text: body } },
+                {
+                    ...done,
+                    onSuccess: (result) => {
+                        done.onSuccess();
+                        setTeach(result.meta?.teach ?? null);
+                    },
+                },
+            );
         else if (mode === 'reply') reply.mutate({ body }, done);
         else note.mutate({ body }, done);
     };
@@ -596,6 +677,7 @@ export function Composer({ detail }: { detail: ConversationDetail }) {
                             )}
                         </div>
                     )}
+                    <SuggestedReplies conversationId={detail.id} lastMessageAt={detail.last_message_at} enabled={suggest} onPick={pick} />
                     <label className="sr-only" htmlFor={`composer-${detail.id}`}>
                         {t(mode === 'reply' ? 'inbox.composer.reply' : 'inbox.composer.note')}
                     </label>
@@ -640,6 +722,7 @@ export function Composer({ detail }: { detail: ConversationDetail }) {
                     </div>
                 </form>
             )}
+            {teach && <TeachBanner offer={teach} onClose={() => setTeach(null)} />}
         </div>
     );
 }

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Http\Controllers\Api\V1\Admin\Inbox\InboxConversationSavedReplyController;
 use App\Http\Controllers\Api\V1\Admin\Inbox\InboxSavedReplyController;
+use App\Http\Controllers\Api\V1\Admin\Inbox\InboxWelcomeController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -24,3 +25,7 @@ Route::post('/inbox/saved-replies/{savedReply}/restore', [InboxSavedReplyControl
 
 Route::get('/inbox/conversations/{conversation}/saved-replies', [InboxConversationSavedReplyController::class, 'index'])->whereNumber('conversation')->name('inbox.conversations.saved-replies.index');
 Route::post('/inbox/conversations/{conversation}/saved-replies/{savedReply}/send', [InboxConversationSavedReplyController::class, 'send'])->whereNumber('conversation')->whereNumber('savedReply')->name('inbox.conversations.saved-replies.send');
+
+// F3: the welcome message — read inbox.view, write inbox.manage_saved_replies. Role matrix: tests/Feature/Inbox/WelcomeTest.php.
+Route::get('/inbox/welcome', [InboxWelcomeController::class, 'show'])->name('inbox.welcome.show');
+Route::put('/inbox/welcome', [InboxWelcomeController::class, 'update'])->name('inbox.welcome.update');

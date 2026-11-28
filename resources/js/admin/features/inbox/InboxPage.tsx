@@ -3,7 +3,7 @@ import { useParams, useSearchParams } from 'react-router';
 import { useI18n } from '@/i18n/I18nProvider';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { QueryError } from '@/components/ui/QueryError';
-import { channels, statuses, useConversation, useMarkRead, views, type InboxFilters } from './api';
+import { channels, defaultView, statuses, useConversation, useMarkRead, views, type InboxFilters } from './api';
 import { ConversationList } from './ConversationList';
 import { CustomerPanel } from './CustomerPanel';
 import { Thread } from './Thread';
@@ -14,7 +14,8 @@ const pick = <T extends string>(value: string | null, allowed: readonly T[]): T 
  * Unified inbox (Figma B · 22 241:43115, Theme B): conversation list · thread · customer
  * panel, full height beside the Shell's sidebar, under the topbar. Filters live in the URL;
  * `/inbox/:conversationId` selects a thread. Below 1024 the list and the thread take turns;
- * the customer panel joins at 1280.
+ * the customer panel joins at 1280. The list opens on Waiting, longest wait first (F5); its keyboard
+ * shortcuts live in ./Shortcuts.
  *
  * Every channel is UNVERIFIED (no WhatsApp Business account or Facebook Page): replies are
  * recorded and handed to the `log` driver until an owner connects one.
@@ -26,7 +27,7 @@ export function InboxPage() {
 
     const filters: InboxFilters = useMemo(
         () => ({
-            view: pick(params.get('view'), views) || 'all',
+            view: pick(params.get('view'), views) || defaultView,
             channel: pick(params.get('channel'), channels),
             status: pick(params.get('status'), statuses),
             search: params.get('q') ?? '',
@@ -40,7 +41,7 @@ export function InboxPage() {
                 const out = new URLSearchParams(current);
                 const map: Record<keyof InboxFilters, string> = { view: 'view', channel: 'channel', status: 'status', search: 'q' };
                 for (const [key, value] of Object.entries(next) as [keyof InboxFilters, string][]) {
-                    if (value && !(key === 'view' && value === 'all')) out.set(map[key], value);
+                    if (value && !(key === 'view' && value === defaultView)) out.set(map[key], value);
                     else out.delete(map[key]);
                 }
                 return out;

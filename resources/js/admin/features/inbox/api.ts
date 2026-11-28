@@ -4,8 +4,14 @@ import type { AssignConversationRequestInput, SendInboxReplyRequestInput, SendIn
 import { api } from '@/lib/api';
 import { useLivePollInterval } from '@/lib/realtime';
 
-export type Conversation = Schema<'InboxConversation'>;
-export type ConversationDetail = Schema<'InboxConversationDetail'>;
+/**
+ * F5 added `not_customer` and `last_inbound_at` to the row. They are optional here only so fixtures
+ * written before F5 still type-check; the server always sends both.
+ */
+type F5Fields = 'not_customer' | 'last_inbound_at';
+type WithOptionalF5<T extends Record<F5Fields, unknown>> = Omit<T, F5Fields> & Partial<Pick<T, F5Fields>>;
+export type Conversation = WithOptionalF5<Schema<'InboxConversation'>>;
+export type ConversationDetail = WithOptionalF5<Schema<'InboxConversationDetail'>>;
 export type InboxMessage = Schema<'InboxMessage'>;
 export type Channel = Conversation['channel'];
 export type ConversationStatus = Conversation['status'];
@@ -23,18 +29,23 @@ export type TemplateInput = SendInboxTemplateRequestInput;
 /** A free-form reply is allowed (inside the window, or Messenger's human-agent period). */
 export const canReplyFreely = (state: ReplyState): boolean => state === 'open' || state === 'human_agent';
 
-export const views = ['all', 'mine', 'needs_human'] as const;
+/** The list tabs (F5). The server also accepts `all` and `needs_human` (= waiting) for v1 clients. */
+export const views = ['waiting', 'unread', 'mine', 'open', 'done'] as const;
 export type View = (typeof views)[number];
+export const defaultView: View = 'waiting';
+/** What `filter[view]` accepts: the tabs plus the v1 values (`needs_human` = waiting). */
+export type ApiView = View | 'all' | 'needs_human';
 export const channels: Channel[] = ['whatsapp', 'messenger', 'live_chat', 'web_form'];
 /** Inbound only (the storefront Contact page form): staff answer by WhatsApp or a call. */
 export const isWebForm = (channel: Channel): boolean => channel === 'web_form';
 export const statuses: ConversationStatus[] = ['open', 'resolved'];
 
 /** Every filter is a server allowlist (rule 16); the browser computes nothing (rule 1). */
-export type InboxFilters = { view: View; channel: Channel | ''; status: ConversationStatus | ''; search: string };
+export type InboxFilters = { view: ApiView; channel: Channel | ''; status: ConversationStatus | ''; search: string };
 
 type CursorMeta = { next_cursor: string | null; prev_cursor: string | null; per_page: number };
-export type ConversationPage = { data: Conversation[]; meta: CursorMeta & { counts: Record<View, number> } };
+/** `meta.counts` has every tab, plus the v1 keys `all` and `needs_human`. */
+export type ConversationPage = { data: Conversation[]; meta: CursorMeta & { counts: Record<ApiView, number> } };
 export type MessagePage = { data: InboxMessage[]; meta: CursorMeta };
 export type Assignee = { id: number; name: string };
 
@@ -50,7 +61,7 @@ export const inboxKeys = {
 
 export function conversationsPath(f: InboxFilters, cursor?: string | null): string {
     const params = new URLSearchParams();
-    if (f.view !== 'all') params.set('filter[view]', f.view);
+    params.set('filter[view]', f.view);
     if (f.channel) params.set('filter[channel]', f.channel);
     if (f.status) params.set('filter[status]', f.status);
     if (f.search) params.set('filter[search]', f.search);
@@ -141,6 +152,12 @@ export function useTemplates(id: number, enabled: boolean) {
         staleTime: 60_000,
     });
 }
+
+/** "Mark unread" (F5, U): the unread count becomes at least 1 (inbox.view). */
+export const useMarkUnread = (id: number) => useInboxMutation(id, () => api<ConversationDetail>(`/inbox/conversations/${id}/unread`, post()));
+/** "Mark as not a customer" (true) / "Mark as a customer" — Undo (false); inbox.reply (F5). */
+export const useNotCustomer = (id: number) =>
+    useInboxMutation(id, (mark: boolean) => api<ConversationDetail>(`/inbox/conversations/${id}/not-customer`, { method: mark ? 'POST' : 'DELETE' }));
 
 /** Opening a thread clears its unread count (inbox.view). */
 export function useMarkRead(id: number) {
