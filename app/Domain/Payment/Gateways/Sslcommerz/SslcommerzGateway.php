@@ -301,13 +301,13 @@ final readonly class SslcommerzGateway implements ChecksConfiguration, ChecksCon
         } catch (Throwable $e) {
             self::logTransport('refund', $e);
 
-            return new RefundResult(RefundStatus::Failed, payload: ['driver' => self::PROVIDER, 'error' => 'gateway_unreachable']);
+            return self::refundOutcomeUnknown($refundTransId, 'gateway_unreachable');
         }
 
         $body = self::json($response);
         $kept = ['driver' => self::PROVIDER, 'refund_trans_id' => $refundTransId];
         if ($body === null) {
-            return new RefundResult(RefundStatus::Failed, payload: $kept + ['error' => 'malformed_response']);
+            return self::refundOutcomeUnknown($refundTransId, 'malformed_response');
         }
         foreach (['APIConnect', 'bank_tran_id', 'trans_id', 'refund_ref_id', 'status', 'errorReason'] as $field) {
             $kept[$field] = self::str($body[$field] ?? null);
@@ -318,11 +318,31 @@ final readonly class SslcommerzGateway implements ChecksConfiguration, ChecksCon
 
         // `success` means the refund request was accepted, not that the money has reached
         // the customer (SSLCommerz FAQ: 5–7 working days) — so it stays `processing` until
-        // the refund query reports `refunded` ({@see refundStatus()}).
+        // the refund query reports `refunded` ({@see refundStatus()}). Only a definite `failed`
+        // is a failure; any other status is unknown, never a failure (it could be paid again).
         return match (strtolower($kept['status'] ?? '')) {
             'success', 'processing' => new RefundResult(RefundStatus::Processing, $kept['refund_ref_id'], $kept),
-            default => new RefundResult(RefundStatus::Failed, $kept['refund_ref_id'], $kept),
+            'failed' => new RefundResult(RefundStatus::Failed, $kept['refund_ref_id'], $kept),
+            default => self::refundOutcomeUnknown($refundTransId, 'status_unconfirmed', $kept),
         };
+    }
+
+    /**
+     * We sent a refund request but cannot tell whether SSLCommerz accepted it: a timeout, a dropped
+     * connection, an unreadable or non-2xx answer, or an undocumented status. It may already have
+     * been accepted, so it is never `failed` — a failed refund can be paid again, which could
+     * refund the customer twice. It stays `processing` with no `refund_ref_id`, so the poller cannot
+     * settle it and staff check the SSLCommerz merchant panel by our `refund_trans_id`, which is
+     * logged here (not a credential). Looking it up through the API by `refund_trans_id` is not in
+     * the published docs (UNVERIFIED), so it is not done.
+     *
+     * @param  array<string, string|null>  $kept
+     */
+    private static function refundOutcomeUnknown(string $refundTransId, string $error, array $kept = []): RefundResult
+    {
+        Log::warning('payment.sslcommerz.refund_outcome_unknown', ['refund_trans_id' => $refundTransId, 'error' => $error]);
+
+        return new RefundResult(RefundStatus::Processing, payload: ['driver' => self::PROVIDER, 'refund_trans_id' => $refundTransId] + $kept + ['error' => $error, 'review' => 'outcome_unknown']);
     }
 
     /** The poller's capability ({@see ChecksRefundStatus}): the refund query by `refund_ref_id`. */

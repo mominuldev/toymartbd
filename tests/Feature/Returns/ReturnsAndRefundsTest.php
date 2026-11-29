@@ -307,6 +307,27 @@ it('refunds an online payment through its gateway, never more than was captured'
     expect(NullGateway::$refundCalls)->toHaveCount(2);
 });
 
+it('never lets staff pay again a gateway refund whose driver threw: it may have gone through', function (): void {
+    app(PaymentGatewayRegistry::class)->register(PaymentMethod::Bkash, NullGateway::class);
+    $order = ReturnsKit::deliveredOrder([$this->b->id => 2], PaymentMethod::Bkash);
+    $line = ReturnsKit::line($order, $this->b->id);
+    ReturnsKit::actingAs(Role::Manager);
+    $refund = rrInspect(rrOpenReturn($order, [['order_item_id' => $line->id, 'quantity' => 1]]), [['order_item_id' => $line->id, 'resellable' => 1, 'damaged' => 0]]);
+    $this->postJson("/api/v1/admin/refunds/{$refund->id}/approve")->assertOk();
+
+    // The driver throws after the request may have reached the provider.
+    NullGateway::$throwOnRefund = true;
+    $ledgerBefore = DB::table('financial_transactions')->count();
+
+    rrPay($refund, [])->assertOk()->assertJsonPath('status', 'processing');
+    rrPay($refund, [])->assertOk()->assertJsonPath('status', 'processing');
+
+    expect(NullGateway::$refundCalls)->toHaveCount(1)
+        ->and($refund->refresh()->status)->toBe(RefundStatus::Processing)
+        // No money is booked as paid out: the refund is not known to be complete.
+        ->and(DB::table('financial_transactions')->count())->toBe($ledgerBefore);
+});
+
 it('rejects a requested refund, freeing its units and closing the return', function (): void {
     ReturnsKit::actingAs(Role::Manager);
     $return = rrOpenReturn($this->order, [['order_item_id' => $this->lineB->id, 'quantity' => 1]]);

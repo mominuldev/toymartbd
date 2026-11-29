@@ -14,6 +14,7 @@ use App\Domain\Payment\Enums\PaymentStatus;
 use App\Domain\Payment\Enums\RefundStatus;
 use App\Domain\Payment\Models\Payment;
 use App\Support\Money;
+use RuntimeException;
 
 /**
  * A stand-in online gateway for CI and local work (CLAUDE.md rule 33a spirit): no online
@@ -29,6 +30,9 @@ final class NullGateway implements ChecksRefundStatus, PaymentGateway
 {
     public static ?RefundResult $nextRefund = null;
 
+    /** Throw from refund() after recording the call, as a driver that loses the answer would. */
+    public static bool $throwOnRefund = false;
+
     /** The refund-status answer (default: still processing). */
     public static ?RefundResult $nextRefundStatus = null;
 
@@ -43,6 +47,7 @@ final class NullGateway implements ChecksRefundStatus, PaymentGateway
     public static function reset(): void
     {
         self::$nextRefund = null;
+        self::$throwOnRefund = false;
         self::$refundCalls = [];
         self::$nextRefundStatus = null;
         self::$refundStatusCalls = [];
@@ -66,6 +71,9 @@ final class NullGateway implements ChecksRefundStatus, PaymentGateway
     public function refund(Payment $payment, Money $amount, string $reason): RefundResult
     {
         self::$refundCalls[] = ['payment_id' => $payment->id, 'amount' => $amount->toDecimal(), 'reason' => $reason];
+        if (self::$throwOnRefund) {
+            throw new RuntimeException('NullGateway: the refund answer was lost.');
+        }
 
         return self::$nextRefund ?? new RefundResult(RefundStatus::Completed, 'NULL-REFUND-'.$payment->id.'-'.count(self::$refundCalls), [
             'driver' => 'null',

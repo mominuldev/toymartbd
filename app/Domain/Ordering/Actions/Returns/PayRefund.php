@@ -111,8 +111,10 @@ final readonly class PayRefund
         try {
             $result = $this->gateways->for($payment->method)->refund($payment, $claimedRefund->amount, $claimedRefund->reason);
         } catch (Throwable $e) {
+            // The driver may have reached the provider before it threw, so the refund may have gone
+            // through: never `failed` (staff could pay it again). It stays `processing` for a person.
             Log::warning('refund.gateway_error', ['refund_id' => $claimedRefund->id, 'exception' => $e::class]);
-            $result = new RefundResult(RefundStatus::Failed, payload: ['error' => $e::class]);
+            $result = new RefundResult(RefundStatus::Processing, payload: ['error' => $e::class, 'review' => 'outcome_unknown']);
         }
 
         return $this->settle($claimedRefund, $result, $userId);

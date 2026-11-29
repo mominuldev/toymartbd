@@ -190,6 +190,39 @@ it('refunds a paid payment by bank_tran_id: `success` is processing (money not y
     'refused' => ['refund.failed', RefundStatus::Failed],
 ]);
 
+it('never fails a refund it cannot read: it may have gone through, so paying again could refund twice', function (Closure $answer): void {
+    Log::spy();
+    $payment = sslPaid($this->payment);
+    $payment->forceFill(['status' => PaymentStatus::Paid, 'gateway_reference' => '2611121600301ABCDEF'])->save();
+    Http::fake([Fixtures::SANDBOX.'/*' => $answer]);
+
+    $result = $this->gateway->refund($payment, Money::of('500.00'), 'x');
+
+    expect($result->status)->toBe(RefundStatus::Processing)
+        ->and($result->gatewayReference)->toBeNull()
+        ->and($result->payload['review'])->toBe('outcome_unknown')
+        ->and($result->payload['refund_trans_id'])->toStartWith('RF'.$payment->id.'T')
+        ->and(json_encode($result->payload))->not->toContain(Fixtures::STORE_PASSWORD);
+    Log::shouldHaveReceived('warning')->withArgs(fn (string $m, array $c): bool => $m === 'payment.sslcommerz.refund_outcome_unknown'
+        && $c['refund_trans_id'] === $result->payload['refund_trans_id'] && ! str_contains((string) json_encode($c), Fixtures::STORE_PASSWORD))->once();
+})->with([
+    'timeout' => [fn () => fn () => throw new ConnectionException('cURL error 28: timed out')],
+    'server error' => [fn () => Http::response('{"APIConnect":"DONE","status":"success"}', 500)],
+    'html page' => [fn () => Http::response('<html>Maintenance</html>', 200)],
+    'undocumented status' => [fn () => Http::response(['APIConnect' => 'DONE', 'status' => 'pending', 'refund_ref_id' => ''])],
+]);
+
+it('still fails a refund SSLCommerz clearly refused, so staff can try again', function (array $body): void {
+    $payment = sslPaid($this->payment);
+    $payment->forceFill(['status' => PaymentStatus::Paid, 'gateway_reference' => '2611121600301ABCDEF'])->save();
+    Http::fake([Fixtures::SANDBOX.'/*' => Http::response($body)]);
+
+    expect($this->gateway->refund($payment, Money::of('500.00'), 'x')->status)->toBe(RefundStatus::Failed);
+})->with([
+    'APIConnect not DONE' => [['APIConnect' => 'INVALID_REQUEST']],
+    'status failed' => [['APIConnect' => 'DONE', 'status' => 'failed', 'errorReason' => 'Refund amount exceeds the transaction amount']],
+]);
+
 it('refuses to refund an unpaid payment without calling SSLCommerz, and reads a refund status', function (): void {
     Http::fake([Fixtures::SANDBOX.'/*' => Http::response(Fixtures::load('refund-query.refunded', ['tran_id' => 'T']))]);
 
