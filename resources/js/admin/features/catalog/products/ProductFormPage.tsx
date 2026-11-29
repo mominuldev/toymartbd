@@ -847,6 +847,7 @@ function ProductForm({ id, product }: { id: number | null; product?: Product }) 
                                                     {simpleStock ? t('products.stock.summary', { available: simpleStock.available, onHand: simpleStock.on_hand, reserved: simpleStock.reserved }) : '—'}
                                                     <ArrowSquareOutIcon size={12} aria-hidden className="text-fg-tertiary" />
                                                 </p>
+                                                {simpleStock && simpleStock.incoming > 0 && <p className="t-admin-caption text-fg-secondary">{t('products.stock.incoming', { incoming: simpleStock.incoming })}</p>}
                                                 <p className="t-admin-caption text-fg-secondary">{t('products.stock.readOnly')}</p>
                                             </div>
                                         )}

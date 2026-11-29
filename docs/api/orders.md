@@ -69,13 +69,18 @@ fulfilled → returned · returned terminal.
 | cancel | `CancelOrder` | release reservation (Inventory `ReleaseStock`), cancel open payments |
 | shipped (manual, P5) | `MarkOrderShipped` / `BulkMarkOrdersShipped` — `POST /admin/orders/{order}/ship`, `/orders/bulk/ship` | consume reservation (Inventory `ConsumeReservedStock`: `sale_out`), `quantity_shipped`, fulfilment → fulfilled; courier name + tracking ref on the event `meta`; no ledger row |
 | delivered (manual, P5) | `MarkOrderDelivered` / `BulkMarkOrdersDelivered` — `POST /admin/orders/{order}/deliver`, `/orders/bulk/deliver` | pending COD payment → paid (`CollectCodPayment`), order payment_status re-derived; ledger via Finance's `OrderDelivered` listener (recognised, not cash) |
+| returned — failed delivery, back at the shop (manual) | `RecordReturnToOrigin` — `POST /admin/orders/{order}/return-to-origin` `{reason, note?}` | shipped only (a delivered order coming back is a customer return). With a courier shipment that holds the parcel: Fulfilment `MarkShipmentReturned` → `ApplyCourierStatus` (source `manual`) → shipment `returned` + provider return charge → `ShipmentReturned` → `RecordCourierReturn` + Finance `courier_return_charge`. Without one (shipped outside the system): `RecordCourierReturn` directly — `courier_return_in` at the cost snapshot, open COD cancelled, fulfilment + order `returned`, **no ledger row** (nothing recognised; no known charge). Timeline meta: `courier_return`, `manual`, `failed_delivery_reason`; the note is the description |
 | shipped | courier booking (Phase 6, §4.2) | consume stock (`sale_out`), ledger |
 | delivered / returned | Fulfilment (Phase 6, §4.3–4.4) | COD collection, ledger, restock |
 
 Manual fulfilment routes need orders.update + shipments.book and an `Idempotency-Key`; a move
 the state machine refuses is a 409 `conflict`, a line whose `on_hand` no longer covers it a 409
 `insufficient-stock`. Bulk variants answer 200 with one result per id (`done` / `conflict` /
-`not_found`). `available_actions` on the order includes `ship` / `deliver` when allowed.
+`not_found`). `available_actions` on the order includes `ship` / `deliver` / `return_to_origin`
+when allowed (`return_to_origin` only on a shipped order). Return to origin `reason` is one of
+`customer_refused`, `customer_unreachable`, `wrong_address`, `customer_cancelled`, `damaged`,
+`other` (422 otherwise); the note is ≤ 500 characters. Admin timeline rows carry
+`failed_delivery_reason` (null except on a hand-recorded return).
 
 ## Cancel (P4-ORD-09)
 

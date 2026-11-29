@@ -313,7 +313,10 @@ function ActivityCard({ order }: { order: Order }) {
                     from: label(e.field, e.from),
                     to: label(e.field, e.to),
                 });
-            return { key: `e${e.id}`, at: e.created_at, actor, sentence, detail: e.description, customerVisible: e.is_customer_visible, note: e.type === 'note' };
+            // A hand-recorded failed delivery names its reason ahead of the staff note.
+            const reason = e.failed_delivery_reason ? t(`orders.rto.reasons.${e.failed_delivery_reason}` as MessageKey) : null;
+            const detail = reason && e.description ? `${reason} — ${e.description}` : (reason ?? e.description);
+            return { key: `e${e.id}`, at: e.created_at, actor, sentence, detail, customerVisible: e.is_customer_visible, note: e.type === 'note' };
         });
         const notes: FeedEntry[] = order.notes.map((n) => ({
             key: `n${n.id}`,

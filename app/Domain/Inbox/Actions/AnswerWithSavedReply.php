@@ -14,10 +14,12 @@ use App\Domain\Inbox\Jobs\SendInboxMessage;
 use App\Domain\Inbox\Models\Conversation;
 use App\Domain\Inbox\Models\ConversationMessage;
 use App\Domain\Inbox\Models\SavedReply;
+use App\Domain\Inbox\Services\ChatAttachments;
 use App\Domain\Inbox\Services\FreeReplyGate;
 use App\Domain\Inbox\Services\SavedReplyMatcher;
 use App\Domain\Inbox\Services\SavedReplyRenderer;
 use App\Domain\Inbox\Services\TypingIndicator;
+use App\Domain\Inbox\Support\ChatMedia;
 use App\Domain\Inbox\Support\ProductCard;
 use App\Domain\Inbox\Support\ReplyText;
 use App\Domain\Inbox\Support\TypingDelay;
@@ -120,6 +122,9 @@ final readonly class AnswerWithSavedReply
                 ];
                 if (trim($rendered->text) !== '') {
                     $out[] = $this->write($locked, $rendered->text, $meta);
+                }
+                foreach ($rendered->attachments as $a) {
+                    $out[] = $this->write($locked, ChatMedia::fallbackBody($a['type'], (string) $a['url'], $locale), $meta + ['attachment' => ChatAttachments::meta($a)]);
                 }
                 foreach ($rendered->products as $p) {
                     $product = Product::query()->find($p['product_id']);

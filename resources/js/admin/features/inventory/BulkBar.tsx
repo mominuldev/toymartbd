@@ -21,7 +21,8 @@ type BulkBarProps = {
     canCreatePo: boolean;
     /** "Select all 3 low stock" — absent once everything loaded is selected. */
     selectAll: { label: string; onSelect: () => void } | null;
-    exportHref: string;
+    /** The server-built export of the tab's list in either format (rule 1). */
+    exportHref: (format: 'csv' | 'xlsx') => string;
     onClear: () => void;
     /** After a bulk transfer, with the variants moved (the overview highlights one). */
     onTransferred: (variantIds: number[]) => void;
@@ -39,7 +40,7 @@ function transferSource(quote: ReplenishmentQuote | undefined) {
  * Figma BulkActionBar 193:740 as drawn on B · 48 "Low stock, 2 selected" 689:56327: floats 24
  * above the viewport bottom, centred on the content area (docked to the bottom below 1024) —
  * the count with "Select all N …", the context line from the replenishment quote ("Chattogram ·
- * Agrabad has stock for both"), then Create purchase order (primary), Transfer stock, Export CSV,
+ * Agrabad has stock for both"), then Create purchase order (primary), Transfer stock, Export Excel / CSV,
  * a divider and close.
  *
  * Everything it says and sends is the server's plan (`POST /inventory/replenishment/quote`,
@@ -160,7 +161,11 @@ export function BulkBar({ rows, locationId, locations, multi, canTransfer, canCr
                         {transfer.isPending ? t('inventory.bulk.transferring') : t('inventory.bulk.transfer')}
                     </Button>
                 )}
-                <a href={exportHref} download title={t('inventory.bulk.exportHint')} className={buttonClass('outline')}>
+                <a href={exportHref('xlsx')} download title={t('inventory.bulk.exportHint')} className={buttonClass('outline')}>
+                    <ExportIcon size={16} aria-hidden />
+                    {t('inventory.bulk.exportXlsx')}
+                </a>
+                <a href={exportHref('csv')} download title={t('inventory.bulk.exportHint')} className={buttonClass('outline')}>
                     <ExportIcon size={16} aria-hidden />
                     {t('inventory.bulk.export')}
                 </a>

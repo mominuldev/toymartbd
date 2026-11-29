@@ -286,7 +286,7 @@ describe('order helpers', () => {
             status: 'partially_returned',
             payment_status: 'paid',
             fulfillment_status: 'partially_fulfilled',
-            timeline: [{ id: 9, type: 'status_changed', field: 'status', from: 'shipped', to: 'partially_returned', description: null, user_id: null, user_name: null, is_customer_visible: false, created_at: '2026-11-07T05:48:00Z' }],
+            timeline: [{ id: 9, type: 'status_changed', field: 'status', from: 'shipped', to: 'partially_returned', description: null, failed_delivery_reason: null, user_id: null, user_name: null, is_customer_visible: false, created_at: '2026-11-07T05:48:00Z' }],
         });
         expect(returned[0]!.nodes.map((n) => `${n.key}:${n.state}`)).toEqual([
             'pending:done',

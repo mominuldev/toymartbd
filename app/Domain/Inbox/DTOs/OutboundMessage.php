@@ -14,7 +14,8 @@ use App\Domain\Inbox\Enums\InboxChannel;
  * Messenger reply with that message tag (`HUMAN_AGENT`) instead of `messaging_type: RESPONSE`.
  * `messagingType` (Messenger / Instagram only): `UPDATE` for a proactive in-window message — a
  * follow-up (F8) or a broadcast (F9), per docs/_research/meta-messaging-policy-2026.md; null =
- * `RESPONSE`. Ignored when a tag is set.
+ * `RESPONSE`. Ignored when a tag is set. `attachment` set (F1b): send this photo, video or voice note
+ * instead of the text; `body` is then only the text fallback (a driver with no file support sends it).
  */
 final readonly class OutboundMessage
 {
@@ -26,5 +27,6 @@ final readonly class OutboundMessage
         public ?OutboundTemplate $template = null,
         public ?string $tag = null,
         public ?string $messagingType = null,
+        public ?OutboundAttachment $attachment = null,
     ) {}
 }

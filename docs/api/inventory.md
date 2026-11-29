@@ -35,6 +35,18 @@ max-stock column, so the rule reuses the two planning figures already on `stock_
 more than two full reorders above the reorder point. A variant without a reorder quantity is
 never overstock. The summary's `counts.overstock` uses the same rule.
 
+## Incoming stock
+
+Each stock row carries `incoming` — units on open purchase orders (`ordered` or
+`partially_received`) delivering to **this** location that have not been received yet — and
+`incoming_expected`, the earliest `expected_date` among them (Y-m-d, null when none is set).
+Admin product variants carry the same figure across all locations as `stock.incoming`.
+
+It is computed on read from `purchase_items` (`App\Domain\Purchasing\Services\IncomingStock`),
+not stored (DATABASE-DESIGN §3.2). It is **display only**: never part of `on_hand`,
+`available`, the stock state, replenishment `need`, or anything a customer can buy. Drafts,
+cancelled and closed-short POs contribute nothing.
+
 ## Other branches and transfers
 
 Each stock row carries `elsewhere`: one entry per other active location, default first, with
@@ -94,3 +106,22 @@ the same as the list — no new permission.
 `GET /inventory/low-stock-count` is one COUNT with the Low stock tab's rule, cached per
 location (at most 5 minutes) and dropped whenever a stock level changes
 (`StockLevelChanged` → `ForgetLowStockCount`) or reorder levels are set.
+
+## Purchasing › supplier payments
+
+| Endpoint | Purpose |
+|---|---|
+| `GET /suppliers/{supplier}/payments` | Payments, newest first, cursor-paginated (`finance.view`). Each carries `reversal` (null, or `{id, amount, reversed_on, reason, reversed_by, created_at}`) |
+| `POST /suppliers/{supplier}/payments` | Record a payment (`finance.record_supplier_payments`, `Idempotency-Key`) |
+| `POST /suppliers/{supplier}/payments/{payment}/reverse` | Reverse a mistaken payment (`finance.record_supplier_payments`, `Idempotency-Key`) |
+
+**Reversing a payment** takes `{ "reason": "…" }` (required, 3–500 characters) and returns the
+payment (201) with its `reversal`. The payment row is never edited or deleted (rule 8):
+the server writes a reversal dated today (Dhaka) for the full amount and, after commit, the
+mirror ledger entry — `supplier_payment`, direction `in`, cash, not revenue, source
+`supplier_payment_reversal`. The original keeps its own day; the P&L never moves. The PO it
+paid against gets its `paid_amount` / `due_amount` back, and the supplier's `balance.paid`
+drops by the amount. Errors: 403 `forbidden` without the permission; 404 when the payment
+belongs to another supplier; 409 `conflict` when it has already been reversed (once only; a
+reversal cannot itself be reversed); 422 without a reason. Audited as
+`supplier_payment_reversed` (activity log, area Finance).

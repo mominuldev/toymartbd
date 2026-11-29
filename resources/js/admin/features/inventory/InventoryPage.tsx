@@ -620,6 +620,9 @@ export function InventoryPage() {
                                     <Th end className="w-20">
                                         {t('inventory.col.reserved')}
                                     </Th>
+                                    <Th end className="w-22">
+                                        {t('inventory.col.incoming')}
+                                    </Th>
                                     {multi && <Th className="w-31">{t('inventory.col.elsewhere')}</Th>}
                                     {viewCost && (
                                         <Th end className="w-25">
@@ -672,6 +675,17 @@ export function InventoryPage() {
                                                 <Label text={t('inventory.col.reserved')} />
                                                 {formatUnits(row.reserved)}
                                             </td>
+                                            <td className={`${figure} text-fg-secondary`} title={row.incoming > 0 ? t('inventory.incomingHint') : undefined}>
+                                                <Label text={t('inventory.col.incoming')} />
+                                                {row.incoming > 0 ? (
+                                                    <span className="inline-flex flex-col items-end">
+                                                        {formatUnits(row.incoming)}
+                                                        {row.incoming_expected && <span className="t-admin-caption text-fg-tertiary">{t('inventory.incomingBy', { day: dhakaWhen(`${row.incoming_expected}T00:00:00+06:00`, locale).day })}</span>}
+                                                    </span>
+                                                ) : (
+                                                    '—'
+                                                )}
+                                            </td>
                                             {multi && (
                                                 <td className={`${cell} max-xl:order-7 max-xl:basis-full`}>
                                                     <Label text={t('inventory.col.elsewhere')} />
@@ -723,7 +737,7 @@ export function InventoryPage() {
                     canTransfer={canTransfer}
                     canCreatePo={canCreatePo}
                     selectAll={selectAll}
-                    exportHref={stockExportUrl({ location: String(data.location_id), state, search: q })}
+                    exportHref={(format) => stockExportUrl({ location: String(data.location_id), state, search: q }, format)}
                     onClear={() => setSelected(new Set())}
                     onTransferred={(ids) => {
                         setSelected(new Set());

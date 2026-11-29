@@ -41,10 +41,12 @@ final class RenderedSavedReplyResource extends ApiResource
             'text' => $rendered->text,
             /** @var list<array{id: int, name: string, available: bool}> */
             'products' => array_map(static fn (array $p): array => ['id' => $p['product_id'], 'name' => $p['name'], 'available' => $p['available']], $rendered->products),
+            /** @var list<array{type: 'image'|'video'|'audio', url: string|null, name: string, duration_ms: int|null, available: bool}> Photos, videos and voice notes (F1b), sent after the text; `available: false` = gone, or this chat's channel cannot take its format. */
+            'attachments' => array_map(static fn (array $a): array => ['type' => $a['type'], 'url' => $a['url'], 'name' => $a['name'], 'duration_ms' => $a['duration_ms'], 'available' => $a['available']], $rendered->attachments),
             /** @var list<string> */
             'missing' => $rendered->missing,
             /**
-             * Every blank filled and every product still on the store: it can go as it is.
+             * Every blank filled, every product still on the store and every file sendable here: it can go as it is.
              *
              * @var bool
              */

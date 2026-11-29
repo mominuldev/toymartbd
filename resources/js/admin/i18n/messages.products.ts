@@ -130,6 +130,7 @@ export const productsEn = {
     'products.field.openingStock': 'Opening stock',
     'products.field.openingStockHint': 'Units on hand now. Recorded once, as the opening balance.',
     'products.stock.summary': '{available} available · {onHand} on hand · {reserved} reserved',
+    'products.stock.incoming': '{incoming} incoming on open purchase orders (not yet sellable)',
     'products.stock.readOnly': 'Stock is read-only here. Change it with a stock adjustment on the Inventory page.',
     'products.pricing.locked': 'Prices are read-only: changing a price needs the “Update prices” permission.',
 
@@ -572,6 +573,7 @@ export const productsBn: Record<ProductsMessageKey, string> = {
     'products.field.openingStock': 'শুরুর স্টক',
     'products.field.openingStockHint': 'এখন হাতে থাকা ইউনিট। শুরুর ব্যালান্স হিসেবে একবারই লেখা হয়।',
     'products.stock.summary': '{available}টি পাওয়া যাবে · হাতে {onHand}টি · সংরক্ষিত {reserved}টি',
+    'products.stock.incoming': 'খোলা পারচেজ অর্ডারে {incoming}টি আসছে (এখনো বিক্রয়যোগ্য নয়)',
     'products.stock.readOnly': 'এখানে স্টক শুধু দেখা যাবে। স্টক বদলাতে ইনভেন্টরি পেজে স্টক সমন্বয় করুন।',
     'products.pricing.locked': 'দাম শুধু দেখা যাবে: দাম বদলাতে “দাম হালনাগাদ” অনুমতি লাগে।',
 

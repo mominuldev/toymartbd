@@ -11,8 +11,6 @@ export const auditEn = {
     'audit.crumb.settings': 'Settings',
     'audit.crumb.staff': 'Staff & roles',
     'audit.openLog': 'Audit log',
-    'audit.export': 'Export',
-    'audit.exportHint': 'Download these rows as CSV',
 
     'audit.range.label': 'Date range',
     'audit.range.today': 'Today · {range}',
@@ -66,6 +64,7 @@ export const auditEn = {
     'audit.kind.capital_contribution_recorded': 'recorded money put in by {subject}',
     'audit.kind.capital_drawing_recorded': 'recorded a drawing by {subject}',
     'audit.kind.capital_entry_reversed': 'reversed a capital entry of {subject}',
+    'audit.kind.supplier_payment_reversed': 'reversed a payment to {subject}',
     'audit.kind.capital_holder_added': 'added {subject} as a capital holder',
     'audit.kind.capital_holder_changed': 'changed capital holder {subject}',
     'audit.kind.ad_spend_added': 'entered ad spend for {subject}',
@@ -96,8 +95,6 @@ export const auditBn: Record<keyof typeof auditEn, string> = {
     'audit.crumb.settings': 'সেটিংস',
     'audit.crumb.staff': 'স্টাফ ও রোল',
     'audit.openLog': 'অডিট লগ',
-    'audit.export': 'এক্সপোর্ট',
-    'audit.exportHint': 'এই সারিগুলো CSV হিসেবে ডাউনলোড করুন',
 
     'audit.range.label': 'তারিখের পরিসর',
     'audit.range.today': 'আজ · {range}',
@@ -151,6 +148,7 @@ export const auditBn: Record<keyof typeof auditEn, string> = {
     'audit.kind.capital_contribution_recorded': '{subject}-এর মূলধন জমা লিখেছেন',
     'audit.kind.capital_drawing_recorded': '{subject}-এর উত্তোলন লিখেছেন',
     'audit.kind.capital_entry_reversed': '{subject}-এর একটি মূলধন এন্ট্রি রিভার্স করেছেন',
+    'audit.kind.supplier_payment_reversed': '{subject}-কে দেওয়া একটি পেমেন্ট রিভার্স করেছেন',
     'audit.kind.capital_holder_added': '{subject}-কে মূলধন অংশীদার হিসেবে যোগ করেছেন',
     'audit.kind.capital_holder_changed': 'মূলধন অংশীদার {subject}-এর তথ্য বদলেছেন',
     'audit.kind.ad_spend_added': '{subject}-এর বিজ্ঞাপন খরচ লিখেছেন',

@@ -30,6 +30,7 @@ return [
             'source' => 'Profitability by source',
         ],
         'inventory_valuation' => 'Inventory valuation',
+        'activity_log' => 'Activity log',
     ],
     'metric' => [
         'range' => 'Period (Dhaka dates)',

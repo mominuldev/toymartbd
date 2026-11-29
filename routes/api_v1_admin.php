@@ -247,6 +247,7 @@ Route::middleware(['auth:sanctum', EnsureActiveStaffSession::class, EnsureTwoFac
     Route::delete('/suppliers/{supplier}', [SupplierController::class, 'destroy'])->whereNumber('supplier')->name('suppliers.destroy');
     Route::get('/suppliers/{supplier}/payments', [SupplierPaymentController::class, 'index'])->whereNumber('supplier')->name('suppliers.payments.index');
     Route::post('/suppliers/{supplier}/payments', [SupplierPaymentController::class, 'store'])->whereNumber('supplier')->middleware('idempotent')->name('suppliers.payments.store');
+    Route::post('/suppliers/{supplier}/payments/{payment}/reverse', [SupplierPaymentController::class, 'reverse'])->whereNumber(['supplier', 'payment'])->middleware('idempotent')->scopeBindings()->name('suppliers.payments.reverse');
     Route::get('/purchases', [PurchaseController::class, 'index'])->name('purchases.index');
     Route::get('/purchases/counts', [PurchaseController::class, 'counts'])->name('purchases.counts');
     Route::get('/purchases/summary', [PurchaseController::class, 'summary'])->name('purchases.summary');
@@ -309,6 +310,8 @@ Route::middleware(['auth:sanctum', EnsureActiveStaffSession::class, EnsureTwoFac
     Route::post('/orders/bulk/deliver', [OrderFulfilmentController::class, 'bulkDeliver'])->middleware('idempotent')->name('orders.bulk.deliver');
     Route::post('/orders/{order}/ship', [OrderFulfilmentController::class, 'ship'])->middleware('idempotent')->name('orders.ship');
     Route::post('/orders/{order}/deliver', [OrderFulfilmentController::class, 'deliver'])->middleware('idempotent')->name('orders.deliver');
+    // Manual failed delivery / return to origin — the courier-return path, recorded by staff.
+    Route::post('/orders/{order}/return-to-origin', [OrderFulfilmentController::class, 'returnToOrigin'])->middleware('idempotent')->name('orders.return-to-origin');
 
     // Courier booking (P6, docs/api/shipments.md): request → BookShipment on `courier` →
     // booked (order shipped) or failed (retry queue). Writes need an Idempotency-Key (rule 17).

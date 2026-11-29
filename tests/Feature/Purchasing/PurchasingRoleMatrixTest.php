@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Domain\Catalog\Models\ProductVariant;
 use App\Domain\Purchasing\Models\Supplier;
 use App\Domain\Purchasing\Models\SupplierPayment;
+use App\Domain\Purchasing\Models\SupplierPaymentReversal;
 use App\Models\Enums\Permission;
 use App\Models\Enums\Role;
 use Illuminate\Support\Facades\Http;
@@ -96,6 +97,20 @@ it('guards supplier payments: reading with finance.view, recording with finance.
     expect(SupplierPayment::query()->count())->toBe(allowedCount(Permission::FinanceRecordSupplierPayments));
 });
 
+it('guards reversing a supplier payment with finance.record_supplier_payments', function (): void {
+    RoleMatrix::assert($this, Permission::FinanceRecordSupplierPayments, function () {
+        $payment = SupplierPayment::query()->create(['supplier_id' => $this->supplier->id, 'amount' => '100.00', 'method' => 'cash', 'paid_at' => '2026-11-11']);
+
+        return $this->postJson(
+            "/api/v1/admin/suppliers/{$this->supplier->id}/payments/{$payment->id}/reverse",
+            ['reason' => 'Recorded twice'],
+            ['Idempotency-Key' => (string) Str::uuid()],
+        );
+    }, 201);
+
+    expect(SupplierPaymentReversal::query()->count())->toBe(allowedCount(Permission::FinanceRecordSupplierPayments));
+});
+
 it('shows the payable balance only with finance.view, and PO money only with catalog.view_cost', function (): void {
     $po = Kit::purchase([[$this->variant, 2, '10']], $this->supplier);
 
@@ -120,7 +135,7 @@ it('refuses a guest with 401 on every purchasing endpoint', function (string $me
         ->assertJsonPath('type', 'https://toymartbd.com/problems/unauthenticated');
 })->with([
     ['GET', 'suppliers'], ['POST', 'suppliers'], ['GET', 'suppliers/{s}'], ['PATCH', 'suppliers/{s}'], ['DELETE', 'suppliers/{s}'],
-    ['GET', 'suppliers/{s}/payments'], ['POST', 'suppliers/{s}/payments'],
+    ['GET', 'suppliers/{s}/payments'], ['POST', 'suppliers/{s}/payments'], ['POST', 'suppliers/{s}/payments/1/reverse'],
     ['GET', 'purchases'], ['GET', 'purchases/counts'], ['GET', 'purchases/summary'], ['POST', 'purchases/quote'], ['POST', 'purchases'], ['GET', 'purchases/{p}'], ['PUT', 'purchases/{p}'],
     ['POST', 'purchases/{p}/order'], ['POST', 'purchases/{p}/cancel'], ['POST', 'purchases/{p}/close'], ['POST', 'purchases/{p}/receipts/quote'], ['POST', 'purchases/{p}/receipts'],
 ]);

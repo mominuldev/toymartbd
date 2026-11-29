@@ -171,6 +171,12 @@ final class OrderResource extends ApiResource
                 'to' => $e->to_status,
                 /** @var string|null */
                 'description' => $e->description,
+                /**
+                 * Why delivery failed, on a return to origin staff recorded by hand.
+                 *
+                 * @var 'customer_refused'|'customer_unreachable'|'wrong_address'|'customer_cancelled'|'damaged'|'other'|null
+                 */
+                'failed_delivery_reason' => is_string($e->meta['failed_delivery_reason'] ?? null) ? $e->meta['failed_delivery_reason'] : null,
                 /** @var int|null */
                 'user_id' => $e->user_id,
                 /** @var string|null */
@@ -214,7 +220,7 @@ final class OrderResource extends ApiResource
              * What this user may do to the order now — the state machine and their permissions,
              * decided here so the client never re-derives a transition rule.
              *
-             * @var list<'confirm'|'hold'|'release'|'processing'|'ready_to_ship'|'ship'|'deliver'|'cancel'|'add_note'>
+             * @var list<'confirm'|'hold'|'release'|'processing'|'ready_to_ship'|'ship'|'deliver'|'return_to_origin'|'cancel'|'add_note'>
              */
             'available_actions' => self::availableActions($order, $user instanceof User ? $user : null),
             /** Whether this user may edit the order now (P4-ORD-07: pre-packing status and orders.update). */
@@ -258,6 +264,8 @@ final class OrderResource extends ApiResource
             // Manual fulfilment (P5) until Phase 6 courier booking.
             'ship' => $status->canTransitionTo(OrderStatus::Shipped) && $user->can('fulfil', $order),
             'deliver' => $status->canTransitionTo(OrderStatus::Delivered) && $user->can('fulfil', $order),
+            // Manual failed delivery / return to origin: only a shipped order (a delivered one is a customer return).
+            'return_to_origin' => $status === OrderStatus::Shipped && $user->can('returnToOrigin', $order),
             'cancel' => $status->isCancellable() && $user->can('cancel', $order),
             'add_note' => $user->can('addNote', $order),
         ];

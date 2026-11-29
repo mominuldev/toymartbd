@@ -112,6 +112,20 @@ return [
     // notifications' short-link convention (config notifications.short_link_base).
     'storefront_url' => env('STOREFRONT_URL', 'https://smartjunior.com.bd'),
 
+    // F1b: photos, videos and voice notes in saved replies (docs/_design/10-inbox-free-replies.md §19).
+    // Photos come from the media library; audio and video are uploaded here, ≤ 16 MB (WhatsApp's
+    // audio/video cap, the smallest of the channels). `ffmpeg`: an ffmpeg binary path; when set, a
+    // recording in a format WhatsApp or Instagram refuse (WebM/Ogg Opus from Chrome/Firefox) is
+    // converted to AAC in M4A on upload. Unset = stored as recorded.
+    'media' => [
+        'max_bytes' => 16 * 1048576,
+        'max_seconds' => 300,
+        'ffmpeg' => env('INBOX_FFMPEG_PATH'),
+        // The JPEG copy of a library image that chats receive (Instagram takes PNG/JPEG only).
+        'image_max_px' => 1600,
+        'image_quality' => 82,
+    ],
+
     // Raw verified webhook payloads are kept this long for disputes, then pruned.
     'receipt_retention_days' => 90,
 ];

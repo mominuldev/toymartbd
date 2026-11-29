@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\Admin\Inbox;
 
+use App\Domain\Catalog\Media\Models\Media;
 use App\Domain\Inbox\Enums\ReplyBlank;
 use App\Domain\Inbox\Enums\SavedReplyMessageKind;
 use App\Domain\Inbox\Enums\SavedReplyTriggerKind;
+use App\Domain\Inbox\Models\InboxMediaFile;
 use App\Domain\Inbox\Models\SavedReply;
 use App\Domain\Inbox\Models\SavedReplyTrigger;
 use App\Domain\Inbox\Services\CommentReplyRenderer;
@@ -22,8 +24,13 @@ use Illuminate\Validation\Validator;
  * inbox.reply. Turning a private reply into a shared one needs both rights (SavedReplyPolicy).
  *
  * A text body may name only the allowlisted blanks ({@see ReplyBlank}), written `{key}`; anything
- * else in braces is refused. At least one text message; at most {@see SavedReply::MAX_MESSAGES}
- * messages, of which at most {@see SavedReply::MAX_PRODUCTS} product cards.
+ * else in braces is refused. At least one text, photo, video or voice-note message; at most
+ * {@see SavedReply::MAX_MESSAGES} messages, of which at most {@see SavedReply::MAX_PRODUCTS} product cards
+ * and {@see SavedReply::MAX_MEDIA} files.
+ *
+ * F1b — files: an `image` message names a media-library image (`media_id`; a raster image — an SVG or a
+ * PDF is refused, chats need pixels); a `video` or `audio` message names a file uploaded with
+ * `POST /inbox/saved-replies/media-files` (`inbox_media_file_id`, of that kind).
  *
  * F2 — answering by itself: `auto_send` (shared replies only) and `triggers` — `exact` lines and
  * `words` rules ("delivery + charge"). A line that is only greetings or punctuation, a rule with no
@@ -75,12 +82,16 @@ final class SaveSavedReplyRequest extends ApiFormRequest
             /** True: every staff member may send it (inbox.manage_saved_replies). False: only you. */
             'shared' => ['required', 'boolean'],
             'messages' => ['required', 'array', 'min:1', 'max:'.SavedReply::MAX_MESSAGES],
-            /** @var 'text'|'product' */
+            /** @var 'text'|'product'|'image'|'video'|'audio' */
             'messages.*.kind' => ['required', 'string', Rule::in(SavedReplyMessageKind::values())],
             /** A text message; may name blanks such as {delivery_inside_dhaka}, filled in when it is used. */
             'messages.*.body' => ['nullable', 'required_if:messages.*.kind,text', 'string', 'max:'.SavedReply::MAX_BODY],
             /** A product message: the product whose card (name and link, no price) is sent. */
             'messages.*.product_id' => ['nullable', 'required_if:messages.*.kind,product', 'integer', Rule::exists('products', 'id')],
+            /** An image message (F1b): a media-library image (not an SVG). */
+            'messages.*.media_id' => ['nullable', 'required_if:messages.*.kind,image', 'integer', Rule::exists('media', 'id')],
+            /** A video or voice-note message (F1b): a file from `POST /inbox/saved-replies/media-files`. */
+            'messages.*.inbox_media_file_id' => ['nullable', 'required_if:messages.*.kind,video,audio', 'integer', Rule::exists('inbox_media_files', 'id')],
             /** Answer matching customer messages by itself, free (shared replies only). */
             'auto_send' => ['sometimes', 'boolean'],
             'triggers' => ['sometimes', 'array:exact,words'],
@@ -109,10 +120,17 @@ final class SaveSavedReplyRequest extends ApiFormRequest
             }
             $texts = 0;
             $products = 0;
+            $files = 0;
             foreach ((array) $this->input('messages', []) as $i => $message) {
                 $kind = is_array($message) ? ($message['kind'] ?? null) : null;
                 if ($kind === SavedReplyMessageKind::Product->value) {
                     $products++;
+
+                    continue;
+                }
+                if (is_array($message) && is_string($kind) && SavedReplyMessageKind::from($kind)->isMedia()) {
+                    $files++;
+                    $this->checkFile($validator, (int) $i, SavedReplyMessageKind::from($kind), $message);
 
                     continue;
                 }
@@ -128,8 +146,11 @@ final class SaveSavedReplyRequest extends ApiFormRequest
                     $validator->errors()->add("messages.{$i}.body", __('inbox.saved_replies.unknown_blank', ['blanks' => '{'.implode('}, {', $unknown).'}']));
                 }
             }
-            if ($texts === 0) {
+            if ($texts === 0 && $files === 0) {
                 $validator->errors()->add('messages', __('inbox.saved_replies.need_text'));
+            }
+            if ($files > SavedReply::MAX_MEDIA) {
+                $validator->errors()->add('messages', __('inbox.media.too_many', ['max' => SavedReply::MAX_MEDIA]));
             }
             if ($products > SavedReply::MAX_PRODUCTS) {
                 $validator->errors()->add('messages', __('inbox.saved_replies.too_many_products', ['max' => SavedReply::MAX_PRODUCTS]));
@@ -137,6 +158,23 @@ final class SaveSavedReplyRequest extends ApiFormRequest
             $this->checkTriggers($validator);
             $this->checkComments($validator);
         }];
+    }
+
+    /** @param  array<mixed>  $message */
+    private function checkFile(Validator $validator, int $i, SavedReplyMessageKind $kind, array $message): void
+    {
+        if ($kind === SavedReplyMessageKind::Image) {
+            $media = Media::query()->find((int) ($message['media_id'] ?? 0));
+            if (! $media instanceof Media || ! $media->isRaster()) {
+                $validator->errors()->add("messages.{$i}.media_id", __('inbox.media.image_only'));
+            }
+
+            return;
+        }
+        $file = InboxMediaFile::query()->find((int) ($message['inbox_media_file_id'] ?? 0));
+        if (! $file instanceof InboxMediaFile || $file->kind->value !== $kind->value) {
+            $validator->errors()->add("messages.{$i}.inbox_media_file_id", __('inbox.media.wrong_kind'));
+        }
     }
 
     private function checkComments(Validator $validator): void
@@ -275,7 +313,7 @@ final class SaveSavedReplyRequest extends ApiFormRequest
     }
 
     /**
-     * @return array{name: string, shortcut: string, folder: string|null, owner_user_id: int|null, auto_send: bool, messages: list<array{kind: SavedReplyMessageKind, body: string|null, product_id: int|null}>, triggers: list<array{kind: SavedReplyTriggerKind, raw: string, normalized: string}>, comment: array{comment_enabled: bool, comment_public_text: string|null, comment_variants: list<string>}|null}
+     * @return array{name: string, shortcut: string, folder: string|null, owner_user_id: int|null, auto_send: bool, messages: list<array{kind: SavedReplyMessageKind, body: string|null, product_id: int|null, media_id: int|null, inbox_media_file_id: int|null}>, triggers: list<array{kind: SavedReplyTriggerKind, raw: string, normalized: string}>, comment: array{comment_enabled: bool, comment_public_text: string|null, comment_variants: list<string>}|null}
      */
     public function values(): array
     {
@@ -303,6 +341,8 @@ final class SaveSavedReplyRequest extends ApiFormRequest
                 'kind' => $kind,
                 'body' => $kind === SavedReplyMessageKind::Text ? trim((string) ($message['body'] ?? '')) : null,
                 'product_id' => $kind === SavedReplyMessageKind::Product ? (int) ($message['product_id'] ?? 0) : null,
+                'media_id' => $kind === SavedReplyMessageKind::Image ? (int) ($message['media_id'] ?? 0) : null,
+                'inbox_media_file_id' => $kind->usesMediaFile() ? (int) ($message['inbox_media_file_id'] ?? 0) : null,
             ];
         }
 

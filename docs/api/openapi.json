@@ -8624,6 +8624,113 @@
                 }
             }
         },
+        "/admin/suppliers/{supplier}/payments/{payment}/reverse": {
+            "post": {
+                "operationId": "v1.admin.suppliers.payments.reverse",
+                "summary": "`POST /suppliers/{supplier}/payments/{payment}/reverse` \u2014 undo a mistaken payment with a\nrequired reason: a reversal dated today (Dhaka) and the mirror `supplier_payment` ledger\nentry (cash back in, not revenue). The PO's paid/due amounts and the supplier balance\nfollow. Needs finance.record_supplier_payments and an `Idempotency-Key`. Returns the payment\nwith its `reversal`",
+                "tags": [
+                    "Admin"
+                ],
+                "parameters": [
+                    {
+                        "name": "supplier",
+                        "in": "path",
+                        "required": true,
+                        "description": "The supplier ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "payment",
+                        "in": "path",
+                        "required": true,
+                        "description": "The payment ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "$ref": "#/components/parameters/IdempotencyKey"
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/ReverseSupplierPaymentRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "`SupplierPayment`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/SupplierPayment"
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "The payment has already been reversed (`conflict`)",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "The payment does not belong to this supplier (`not-found`)",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "description": "Key reused with a different body, or validation failed",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Missing finance.record_supplier_payments (`forbidden`)",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Idempotency-Key missing or invalid",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/admin/purchases": {
             "get": {
                 "operationId": "v1.admin.purchases.index",
@@ -12204,6 +12311,90 @@
                         "application/json": {
                             "schema": {
                                 "$ref": "#/components/schemas/DeliverOrderRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "`Order`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Order"
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "The order is not shipped (`conflict`)",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "description": "Key reused with a different body, or validation failed",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "400": {
+                        "description": "Idempotency-Key missing or invalid",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/admin/orders/{order}/return-to-origin": {
+            "post": {
+                "operationId": "v1.admin.orders.return-to-origin",
+                "summary": "`POST /orders/{order}/return-to-origin` \u2014 shipped \u2192 returned: the parcel failed delivery\nand came back to the shop, recorded by hand because the order shipped outside the system\nor its courier never reported the return. Same path as a courier return: stock back as\n`courier_return_in`, open COD cancelled, a courier shipment moved to returned with its\nreturn charge; never revenue. Needs orders.update + shipments.book and an Idempotency-Key",
+                "tags": [
+                    "Admin"
+                ],
+                "parameters": [
+                    {
+                        "name": "order",
+                        "in": "path",
+                        "required": true,
+                        "description": "The order ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "$ref": "#/components/parameters/IdempotencyKey"
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/ReturnToOriginRequest"
                             }
                         }
                     }
@@ -23415,7 +23606,7 @@
         "/admin/audit/export": {
             "get": {
                 "operationId": "v1.admin.audit.export",
-                "summary": "`GET /audit/export` \u2014 the same rows and filters as CSV (masked IP, short device)",
+                "summary": "`GET /audit/export` \u2014 the same rows and filters as CSV or XLSX (masked IP, short device), streamed",
                 "tags": [
                     "Admin"
                 ],
@@ -23461,12 +23652,42 @@
                             "type": "string",
                             "format": "date"
                         }
+                    },
+                    {
+                        "name": "format",
+                        "in": "query",
+                        "description": "csv (default, unchanged) or xlsx (one worksheet, ids as numeric cells).",
+                        "schema": {
+                            "type": "string",
+                            "enum": [
+                                "csv",
+                                "xlsx"
+                            ],
+                            "default": "csv"
+                        }
+                    },
+                    {
+                        "name": "locale",
+                        "in": "query",
+                        "description": "Language of the worksheet name. Default: the request locale.",
+                        "schema": {
+                            "type": "string",
+                            "enum": [
+                                "en",
+                                "bn"
+                            ]
+                        }
                     }
                 ],
                 "responses": {
                     "200": {
                         "description": "",
                         "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object"
+                                }
+                            },
                             "text/csv; charset=UTF-8": {
                                 "schema": {
                                     "type": "string",
@@ -23476,11 +23697,20 @@
                         },
                         "headers": {
                             "Content-Disposition": {
-                                "required": true,
                                 "schema": {
                                     "type": "string"
                                 },
                                 "example": "attachment; filename=.csv"
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Unlisted filter, a sort, an invalid filter value, or an unknown format or locale (`bad-request`)",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
                             }
                         }
                     },
@@ -23496,16 +23726,6 @@
                     },
                     "401": {
                         "$ref": "#/components/responses/AuthenticationException"
-                    },
-                    "400": {
-                        "description": "Unlisted filter, a sort, or an invalid filter value (`bad-request`)",
-                        "content": {
-                            "application/problem+json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/ProblemDetails"
-                                }
-                            }
-                        }
                     }
                 }
             }
@@ -29284,6 +29504,60 @@
                     },
                     "403": {
                         "description": "Missing inbox.view (`forbidden`)",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/admin/inbox/saved-replies/media-files": {
+            "post": {
+                "operationId": "v1.admin.inbox.saved-replies.media-files.store",
+                "summary": "`POST /inbox/saved-replies/media-files` (multipart: `kind`, `file`, `duration_ms`, `recorded`) \u2014 a voice\nnote or video for a saved reply (F1b), uploaded or recorded in the browser. Its id goes into an\n`audio` / `video` message of the save. Photos come from the media library instead",
+                "tags": [
+                    "Admin"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "multipart/form-data": {
+                            "schema": {
+                                "$ref": "#/components/schemas/UploadInboxMediaFileRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "`InboxMediaFile`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/InboxMediaFile"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "description": "Not an accepted audio/video type, or over 16 MB (`validation-error`)",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "May not write saved replies (`forbidden`)",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -47669,6 +47943,7 @@
                             "capital_drawing_recorded",
                             "capital_contribution_recorded",
                             "capital_entry_reversed",
+                            "supplier_payment_reversed",
                             "capital_holder_added",
                             "capital_holder_changed",
                             "ad_spend_added",
@@ -57795,6 +58070,19 @@
                 ],
                 "title": "ExpenseSummary"
             },
+            "FailedDeliveryReason": {
+                "type": "string",
+                "description": "Why a parcel failed delivery and came back to the shop (return to origin), as staff record it by hand \u2014 for an order shipped outside the system, or one whose courier never sent the return. A fixed list so the reasons can be counted. Stored as the code on the order's `order_events.meta.failed_delivery_reason`; each admin screen shows its own language's label.\n",
+                "enum": [
+                    "customer_refused",
+                    "customer_unreachable",
+                    "wrong_address",
+                    "customer_cancelled",
+                    "damaged",
+                    "other"
+                ],
+                "title": "FailedDeliveryReason"
+            },
             "FinanceLedgerEntry": {
                 "type": "object",
                 "properties": {
@@ -62184,6 +62472,78 @@
                 ],
                 "title": "InboxKnowledgeEntry"
             },
+            "InboxMediaFile": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "integer"
+                    },
+                    "kind": {
+                        "type": "string",
+                        "enum": [
+                            "audio",
+                            "video"
+                        ]
+                    },
+                    "url": {
+                        "type": "string"
+                    },
+                    "mime": {
+                        "type": "string"
+                    },
+                    "filename": {
+                        "type": "string"
+                    },
+                    "size_bytes": {
+                        "type": "integer"
+                    },
+                    "duration_ms": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ]
+                    },
+                    "recorded": {
+                        "type": "boolean"
+                    },
+                    "channels": {
+                        "type": "object",
+                        "description": "Channels that take this format.",
+                        "properties": {
+                            "whatsapp": {
+                                "type": "boolean"
+                            },
+                            "messenger": {
+                                "type": "boolean"
+                            },
+                            "instagram": {
+                                "type": "boolean"
+                            },
+                            "live_chat": {
+                                "type": "boolean"
+                            }
+                        },
+                        "required": [
+                            "whatsapp",
+                            "messenger",
+                            "instagram",
+                            "live_chat"
+                        ]
+                    }
+                },
+                "required": [
+                    "id",
+                    "kind",
+                    "url",
+                    "mime",
+                    "filename",
+                    "size_bytes",
+                    "duration_ms",
+                    "recorded",
+                    "channels"
+                ],
+                "title": "InboxMediaFile"
+            },
             "InboxMessage": {
                 "type": "object",
                 "properties": {
@@ -62404,6 +62764,45 @@
                             "null"
                         ]
                     },
+                    "attachment": {
+                        "type": [
+                            "object",
+                            "null"
+                        ],
+                        "description": "A photo, video or voice note from a saved reply (F1b).",
+                        "properties": {
+                            "type": {
+                                "type": "string",
+                                "enum": [
+                                    "image",
+                                    "video",
+                                    "audio"
+                                ]
+                            },
+                            "url": {
+                                "type": "string"
+                            },
+                            "name": {
+                                "type": "string"
+                            },
+                            "mime": {
+                                "type": "string"
+                            },
+                            "duration_ms": {
+                                "type": [
+                                    "integer",
+                                    "null"
+                                ]
+                            }
+                        },
+                        "required": [
+                            "type",
+                            "url",
+                            "name",
+                            "mime",
+                            "duration_ms"
+                        ]
+                    },
                     "template": {
                         "type": [
                             "object",
@@ -62510,6 +62909,7 @@
                     "assignee_name",
                     "actor",
                     "unsupported_type",
+                    "attachment",
                     "template",
                     "tag",
                     "sender",
@@ -62568,6 +62968,48 @@
                             ]
                         }
                     },
+                    "attachments": {
+                        "type": "array",
+                        "description": "Photos, videos and voice notes (F1b), sent after the text; `available: false` = gone, or this chat's channel cannot take its format.",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "type": {
+                                    "type": "string",
+                                    "enum": [
+                                        "image",
+                                        "video",
+                                        "audio"
+                                    ]
+                                },
+                                "url": {
+                                    "type": [
+                                        "string",
+                                        "null"
+                                    ]
+                                },
+                                "name": {
+                                    "type": "string"
+                                },
+                                "duration_ms": {
+                                    "type": [
+                                        "integer",
+                                        "null"
+                                    ]
+                                },
+                                "available": {
+                                    "type": "boolean"
+                                }
+                            },
+                            "required": [
+                                "type",
+                                "url",
+                                "name",
+                                "duration_ms",
+                                "available"
+                            ]
+                        }
+                    },
                     "missing": {
                         "type": "array",
                         "items": {
@@ -62576,7 +63018,7 @@
                     },
                     "ready": {
                         "type": "boolean",
-                        "description": "Every blank filled and every product still on the store: it can go as it is."
+                        "description": "Every blank filled, every product still on the store and every file sendable here: it can go as it is."
                     }
                 },
                 "required": [
@@ -62587,6 +63029,7 @@
                     "shared",
                     "text",
                     "products",
+                    "attachments",
                     "missing",
                     "ready"
                 ],
@@ -62709,7 +63152,10 @@
                                     "type": "string",
                                     "enum": [
                                         "text",
-                                        "product"
+                                        "product",
+                                        "image",
+                                        "video",
+                                        "audio"
                                     ]
                                 },
                                 "body": {
@@ -62735,12 +63181,108 @@
                                         "id",
                                         "name"
                                     ]
+                                },
+                                "media": {
+                                    "type": [
+                                        "object",
+                                        "null"
+                                    ],
+                                    "properties": {
+                                        "id": {
+                                            "type": "integer"
+                                        },
+                                        "url": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "filename": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "id",
+                                        "url",
+                                        "filename"
+                                    ]
+                                },
+                                "file": {
+                                    "type": [
+                                        "object",
+                                        "null"
+                                    ],
+                                    "properties": {
+                                        "id": {
+                                            "type": "integer"
+                                        },
+                                        "kind": {
+                                            "type": "string",
+                                            "enum": [
+                                                "audio",
+                                                "video"
+                                            ]
+                                        },
+                                        "url": {
+                                            "type": "string"
+                                        },
+                                        "mime": {
+                                            "type": "string"
+                                        },
+                                        "filename": {
+                                            "type": "string"
+                                        },
+                                        "size_bytes": {
+                                            "type": "integer"
+                                        },
+                                        "duration_ms": {
+                                            "type": [
+                                                "integer",
+                                                "null"
+                                            ]
+                                        },
+                                        "channels": {
+                                            "type": "object",
+                                            "properties": {
+                                                "whatsapp": {
+                                                    "type": "boolean"
+                                                },
+                                                "messenger": {
+                                                    "type": "boolean"
+                                                },
+                                                "instagram": {
+                                                    "type": "boolean"
+                                                },
+                                                "live_chat": {
+                                                    "type": "boolean"
+                                                }
+                                            },
+                                            "required": [
+                                                "whatsapp",
+                                                "messenger",
+                                                "instagram",
+                                                "live_chat"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "id",
+                                        "kind",
+                                        "url",
+                                        "mime",
+                                        "filename",
+                                        "size_bytes",
+                                        "duration_ms",
+                                        "channels"
+                                    ]
                                 }
                             },
                             "required": [
                                 "kind",
                                 "body",
-                                "product"
+                                "product",
+                                "media",
+                                "file"
                             ]
                         }
                     }
@@ -64055,6 +64597,17 @@
                         "type": "integer",
                         "description": "on_hand \u2212 reserved. May be negative only if the ledger has drifted."
                     },
+                    "incoming": {
+                        "type": "integer",
+                        "description": "Units on open purchase orders (ordered or partially received) delivering to this\nlocation and not yet received. Display only: never part of on_hand or available,\nand never sellable."
+                    },
+                    "incoming_expected": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "Earliest expected date (Dhaka, Y-m-d) among those open POs; null when none or unset."
+                    },
                     "reorder_point": {
                         "type": "integer"
                     },
@@ -64158,6 +64711,8 @@
                     "on_hand",
                     "reserved",
                     "available",
+                    "incoming",
+                    "incoming_expected",
                     "reorder_point",
                     "reorder_quantity",
                     "state",
@@ -65822,6 +66377,40 @@
                             "url"
                         ]
                     },
+                    "attachment": {
+                        "type": [
+                            "object",
+                            "null"
+                        ],
+                        "properties": {
+                            "type": {
+                                "type": "string",
+                                "enum": [
+                                    "image",
+                                    "video",
+                                    "audio"
+                                ]
+                            },
+                            "url": {
+                                "type": "string"
+                            },
+                            "mime": {
+                                "type": "string"
+                            },
+                            "duration_ms": {
+                                "type": [
+                                    "integer",
+                                    "null"
+                                ]
+                            }
+                        },
+                        "required": [
+                            "type",
+                            "url",
+                            "mime",
+                            "duration_ms"
+                        ]
+                    },
                     "at": {
                         "type": [
                             "string",
@@ -65835,6 +66424,7 @@
                     "sender_name",
                     "body",
                     "card",
+                    "attachment",
                     "at"
                 ],
                 "title": "LiveChatMessage"
@@ -69585,6 +70175,22 @@
                                         "null"
                                     ]
                                 },
+                                "failed_delivery_reason": {
+                                    "type": [
+                                        "string",
+                                        "null"
+                                    ],
+                                    "description": "Why delivery failed, on a return to origin staff recorded by hand.",
+                                    "enum": [
+                                        "customer_refused",
+                                        "customer_unreachable",
+                                        "wrong_address",
+                                        "customer_cancelled",
+                                        "damaged",
+                                        "other",
+                                        null
+                                    ]
+                                },
                                 "user_id": {
                                     "type": [
                                         "integer",
@@ -69614,6 +70220,7 @@
                                 "from",
                                 "to",
                                 "description",
+                                "failed_delivery_reason",
                                 "user_id",
                                 "user_name",
                                 "is_customer_visible",
@@ -69726,6 +70333,7 @@
                                 "ready_to_ship",
                                 "ship",
                                 "deliver",
+                                "return_to_origin",
                                 "cancel",
                                 "add_note"
                             ]
@@ -76715,7 +77323,7 @@
                     },
                     "stock": {
                         "type": "object",
-                        "description": "Current stock at all locations; only with inventory.view. Read-only here:\nopening stock is set on create (`opening_stock`), later changes are\nstock adjustments (Phase 5).",
+                        "description": "Current stock at all locations; only with inventory.view. Read-only here:\nopening stock is set on create (`opening_stock`), later changes are\nstock adjustments (Phase 5). `incoming` = units on open purchase orders not yet\nreceived (all locations) \u2014 display only, never part of `available`.",
                         "properties": {
                             "on_hand": {
                                 "type": "integer"
@@ -76725,12 +77333,16 @@
                             },
                             "available": {
                                 "type": "integer"
+                            },
+                            "incoming": {
+                                "type": "integer"
                             }
                         },
                         "required": [
                             "on_hand",
                             "reserved",
-                            "available"
+                            "available",
+                            "incoming"
                         ]
                     },
                     "is_default": {
@@ -80451,6 +81063,28 @@
                 ],
                 "title": "ReturnReason"
             },
+            "ReturnToOriginRequest": {
+                "type": "object",
+                "description": "`POST /orders/{order}/return-to-origin` \u2014 staff record that a shipped parcel failed\ndelivery and came back to the shop. Moves stock (restock) and money (COD cancelled, a\ncourier's return charge), so it needs orders.update + shipments.book, like manual fulfilment.",
+                "properties": {
+                    "reason": {
+                        "description": "Why delivery failed \u2014 a fixed code; each screen shows its own language's label.",
+                        "$ref": "#/components/schemas/FailedDeliveryReason"
+                    },
+                    "note": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "Shown on the order's activity timeline next to the change.",
+                        "maxLength": 500
+                    }
+                },
+                "required": [
+                    "reason"
+                ],
+                "title": "ReturnToOriginRequest"
+            },
             "ReverseCapitalEntryRequest": {
                 "type": "object",
                 "description": "`POST /finance/capital/entries/{entry}/reverse` \u2014 `reason` (required, 3\u2013500 characters; kept\nas the reversal's note). Needs finance.manage_capital and an `Idempotency-Key`.",
@@ -80465,6 +81099,22 @@
                     "reason"
                 ],
                 "title": "ReverseCapitalEntryRequest"
+            },
+            "ReverseSupplierPaymentRequest": {
+                "type": "object",
+                "description": "`POST /suppliers/{supplier}/payments/{payment}/reverse` \u2014 `reason` (required, 3\u2013500\ncharacters; kept on the reversal and in the audit row). Needs\nfinance.record_supplier_payments and an `Idempotency-Key`.",
+                "properties": {
+                    "reason": {
+                        "type": "string",
+                        "description": "Why the payment is being reversed (3\u2013500 characters).",
+                        "minLength": 3,
+                        "maxLength": 500
+                    }
+                },
+                "required": [
+                    "reason"
+                ],
+                "title": "ReverseSupplierPaymentRequest"
             },
             "RevertCmsLayoutRequest": {
                 "type": "object",
@@ -82415,7 +83065,7 @@
             },
             "SaveSavedReplyRequest": {
                 "type": "object",
-                "description": "`POST /inbox/saved-replies` and `PUT /inbox/saved-replies/{savedReply}`. A shared reply needs\ninbox.manage_saved_replies; a private one (`shared: false`) is the requester's own and needs\ninbox.reply. Turning a private reply into a shared one needs both rights (SavedReplyPolicy).\n\nA text body may name only the allowlisted blanks ({@see ReplyBlank}), written `{key}`; anything\nelse in braces is refused. At least one text message; at most {@see SavedReply::MAX_MESSAGES}\nmessages, of which at most {@see SavedReply::MAX_PRODUCTS} product cards.\n\nF2 \u2014 answering by itself: `auto_send` (shared replies only) and `triggers` \u2014 `exact` lines and\n`words` rules (\"delivery + charge\"). A line that is only greetings or punctuation, a rule with no\nusable word, or one another reply already answers is refused, so one customer message can never\npoint at two replies. Triggers are kept when `auto_send` is off.\n\nF6 \u2014 answering Facebook comments, free: `comment_enabled` (shared replies only, needs triggers),\n`comment_public_text` (the line under the comment; blanks {customer_name}, {post_product}, {post_link}\nonly \u2014 no price, rule 1) and `comment_variants` (other wordings, rotated). Omitted fields keep the\nreply's current values.",
+                "description": "`POST /inbox/saved-replies` and `PUT /inbox/saved-replies/{savedReply}`. A shared reply needs\ninbox.manage_saved_replies; a private one (`shared: false`) is the requester's own and needs\ninbox.reply. Turning a private reply into a shared one needs both rights (SavedReplyPolicy).\n\nA text body may name only the allowlisted blanks ({@see ReplyBlank}), written `{key}`; anything\nelse in braces is refused. At least one text, photo, video or voice-note message; at most\n{@see SavedReply::MAX_MESSAGES} messages, of which at most {@see SavedReply::MAX_PRODUCTS} product cards\nand {@see SavedReply::MAX_MEDIA} files.\n\nF1b \u2014 files: an `image` message names a media-library image (`media_id`; a raster image \u2014 an SVG or a\nPDF is refused, chats need pixels); a `video` or `audio` message names a file uploaded with\n`POST /inbox/saved-replies/media-files` (`inbox_media_file_id`, of that kind).\n\nF2 \u2014 answering by itself: `auto_send` (shared replies only) and `triggers` \u2014 `exact` lines and\n`words` rules (\"delivery + charge\"). A line that is only greetings or punctuation, a rule with no\nusable word, or one another reply already answers is refused, so one customer message can never\npoint at two replies. Triggers are kept when `auto_send` is off.\n\nF6 \u2014 answering Facebook comments, free: `comment_enabled` (shared replies only, needs triggers),\n`comment_public_text` (the line under the comment; blanks {customer_name}, {post_product}, {post_link}\nonly \u2014 no price, rule 1) and `comment_variants` (other wordings, rotated). Omitted fields keep the\nreply's current values.",
                 "properties": {
                     "name": {
                         "type": "string",
@@ -82447,7 +83097,10 @@
                                     "type": "string",
                                     "enum": [
                                         "text",
-                                        "product"
+                                        "product",
+                                        "image",
+                                        "video",
+                                        "audio"
                                     ]
                                 },
                                 "body": {
@@ -82464,6 +83117,20 @@
                                         "null"
                                     ],
                                     "description": "A product message: the product whose card (name and link, no price) is sent."
+                                },
+                                "media_id": {
+                                    "type": [
+                                        "integer",
+                                        "null"
+                                    ],
+                                    "description": "An image message (F1b): a media-library image (not an SVG)."
+                                },
+                                "inbox_media_file_id": {
+                                    "type": [
+                                        "integer",
+                                        "null"
+                                    ],
+                                    "description": "A video or voice-note message (F1b): a file from `POST /inbox/saved-replies/media-files`."
                                 }
                             },
                             "required": [
@@ -92903,6 +93570,56 @@
                     "created_at": {
                         "type": "string",
                         "format": "date-time"
+                    },
+                    "reversal": {
+                        "type": [
+                            "object",
+                            "null"
+                        ],
+                        "description": "Set once the payment has been reversed: it then no longer counts as paid (supplier\nbalance, PO paid/due), and a mirror cash-in ledger entry is dated `reversed_on`.",
+                        "properties": {
+                            "id": {
+                                "type": "integer"
+                            },
+                            "amount": {
+                                "type": "string"
+                            },
+                            "reversed_on": {
+                                "type": "string"
+                            },
+                            "reason": {
+                                "type": "string"
+                            },
+                            "reversed_by": {
+                                "type": [
+                                    "object",
+                                    "null"
+                                ],
+                                "properties": {
+                                    "id": {
+                                        "type": "integer"
+                                    },
+                                    "name": {
+                                        "type": "string"
+                                    }
+                                },
+                                "required": [
+                                    "id",
+                                    "name"
+                                ]
+                            },
+                            "created_at": {
+                                "type": "string"
+                            }
+                        },
+                        "required": [
+                            "id",
+                            "amount",
+                            "reversed_on",
+                            "reason",
+                            "reversed_by",
+                            "created_at"
+                        ]
                     }
                 },
                 "required": [
@@ -92915,7 +93632,8 @@
                     "reference",
                     "paid_at",
                     "note",
-                    "created_at"
+                    "created_at",
+                    "reversal"
                 ],
                 "title": "SupplierPayment"
             },
@@ -97975,6 +98693,44 @@
                     "status"
                 ],
                 "title": "UpdateWhatsAppStatusRequest"
+            },
+            "UploadInboxMediaFileRequest": {
+                "type": "object",
+                "description": "`POST /inbox/saved-replies/media-files` (multipart) \u2014 a voice note or video for saved replies (F1b).\nAnyone who may write a saved reply (a shared one with inbox.manage_saved_replies, their own with\ninbox.reply). The type is checked by content in UploadInboxMediaFile; here only the size.",
+                "properties": {
+                    "kind": {
+                        "type": "string",
+                        "description": "`audio` (a voice note) or `video`.",
+                        "enum": [
+                            "audio",
+                            "video"
+                        ]
+                    },
+                    "file": {
+                        "type": "string",
+                        "format": "binary",
+                        "contentMediaType": "application/octet-stream",
+                        "description": "Audio: M4A, MP3, AAC, Ogg, WebM, WAV or AMR. Video: MP4. At most 16 MB."
+                    },
+                    "duration_ms": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ],
+                        "description": "Length in milliseconds, as the browser measured it (display only).",
+                        "minimum": 0,
+                        "maximum": 3600000
+                    },
+                    "recorded": {
+                        "type": "boolean",
+                        "description": "True when it was recorded in the browser (named \"voice-note-\u2026\")."
+                    }
+                },
+                "required": [
+                    "kind",
+                    "file"
+                ],
+                "title": "UploadInboxMediaFileRequest"
             },
             "VariantStatus": {
                 "type": "string",

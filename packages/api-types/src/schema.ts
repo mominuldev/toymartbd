@@ -1766,6 +1766,29 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/suppliers/{supplier}/payments/{payment}/reverse": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * `POST /suppliers/{supplier}/payments/{payment}/reverse` — undo a mistaken payment with a
+         *     required reason: a reversal dated today (Dhaka) and the mirror `supplier_payment` ledger
+         *     entry (cash back in, not revenue). The PO's paid/due amounts and the supplier balance
+         *     follow. Needs finance.record_supplier_payments and an `Idempotency-Key`. Returns the payment
+         *     with its `reversal`
+         */
+        post: operations["v1.admin.suppliers.payments.reverse"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/purchases": {
         parameters: {
             query?: never;
@@ -2508,6 +2531,29 @@ export interface paths {
          *     Finance recognises revenue from OrderDelivered. Needs orders.update + shipments.book
          */
         post: operations["v1.admin.orders.deliver"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/orders/{order}/return-to-origin": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * `POST /orders/{order}/return-to-origin` — shipped → returned: the parcel failed delivery
+         *     and came back to the shop, recorded by hand because the order shipped outside the system
+         *     or its courier never reported the return. Same path as a courier return: stock back as
+         *     `courier_return_in`, open COD cancelled, a courier shipment moved to returned with its
+         *     return charge; never revenue. Needs orders.update + shipments.book and an Idempotency-Key
+         */
+        post: operations["v1.admin.orders.return-to-origin"];
         delete?: never;
         options?: never;
         head?: never;
@@ -4908,7 +4954,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** `GET /audit/export` — the same rows and filters as CSV (masked IP, short device) */
+        /** `GET /audit/export` — the same rows and filters as CSV or XLSX (masked IP, short device), streamed */
         get: operations["v1.admin.audit.export"];
         put?: never;
         post?: never;
@@ -6499,6 +6545,27 @@ export interface paths {
          *     same matcher the inbox uses; only replies with `auto_send` on answer. Sends nothing
          */
         post: operations["v1.admin.inbox.saved-replies.match"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/inbox/saved-replies/media-files": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * `POST /inbox/saved-replies/media-files` (multipart: `kind`, `file`, `duration_ms`, `recorded`) — a voice
+         *     note or video for a saved reply (F1b), uploaded or recorded in the browser. Its id goes into an
+         *     `audio` / `video` message of the save. Photos come from the media library instead
+         */
+        post: operations["v1.admin.inbox.saved-replies.media-files.store"];
         delete?: never;
         options?: never;
         head?: never;
@@ -10547,7 +10614,7 @@ export interface components {
             /** @description `App\Models\Enums\AuditAction` */
             action: string;
             /** @enum {string} */
-            kind: "price_changed" | "cost_changed" | "refund_created" | "refund_approved" | "staff_added" | "staff_reactivated" | "role_changed" | "staff_deactivated" | "permissions_changed" | "rider_recorded" | "report_resent" | "capital_drawing_recorded" | "capital_contribution_recorded" | "capital_entry_reversed" | "capital_holder_added" | "capital_holder_changed" | "ad_spend_added" | "ad_spend_changed" | "ad_spend_deleted" | "loyalty_points_deducted" | "loyalty_points_added" | "loyalty_settings_changed" | "password_reset" | "two_factor_enabled" | "two_factor_disabled" | "two_factor_reset" | "two_factor_recovery_used" | "two_factor_codes_regenerated" | "two_factor_changed" | "two_factor_required" | "two_factor_optional" | "messaging_settings" | "tracking_settings" | "connection_tested" | "courier_credentials" | "credentials_changed";
+            kind: "price_changed" | "cost_changed" | "refund_created" | "refund_approved" | "staff_added" | "staff_reactivated" | "role_changed" | "staff_deactivated" | "permissions_changed" | "rider_recorded" | "report_resent" | "capital_drawing_recorded" | "capital_contribution_recorded" | "capital_entry_reversed" | "supplier_payment_reversed" | "capital_holder_added" | "capital_holder_changed" | "ad_spend_added" | "ad_spend_changed" | "ad_spend_deleted" | "loyalty_points_deducted" | "loyalty_points_added" | "loyalty_settings_changed" | "password_reset" | "two_factor_enabled" | "two_factor_disabled" | "two_factor_reset" | "two_factor_recovery_used" | "two_factor_codes_regenerated" | "two_factor_changed" | "two_factor_required" | "two_factor_optional" | "messaging_settings" | "tracking_settings" | "connection_tested" | "courier_credentials" | "credentials_changed";
             /** @enum {string} */
             area: "catalog" | "refunds" | "staff" | "integrations" | "fulfilment" | "reports" | "finance" | "loyalty";
             actor: {
@@ -13161,6 +13228,12 @@ export interface components {
             ad_spend_ratio: string | null;
             pending_count: number;
         };
+        /**
+         * FailedDeliveryReason
+         * @description Why a parcel failed delivery and came back to the shop (return to origin), as staff record it by hand — for an order shipped outside the system, or one whose courier never sent the return. A fixed list so the reasons can be counted. Stored as the code on the order's `order_events.meta.failed_delivery_reason`; each admin screen shows its own language's label.
+         * @enum {string}
+         */
+        FailedDeliveryReason: "customer_refused" | "customer_unreachable" | "wrong_address" | "customer_cancelled" | "damaged" | "other";
         /** FinanceLedgerEntry */
         FinanceLedgerEntry: {
             id: number;
@@ -14253,6 +14326,25 @@ export interface components {
             is_active: boolean;
             updated_at: string | null;
         };
+        /** InboxMediaFile */
+        InboxMediaFile: {
+            id: number;
+            /** @enum {string} */
+            kind: "audio" | "video";
+            url: string;
+            mime: string;
+            filename: string;
+            size_bytes: number;
+            duration_ms: number | null;
+            recorded: boolean;
+            /** @description Channels that take this format. */
+            channels: {
+                whatsapp: boolean;
+                messenger: boolean;
+                instagram: boolean;
+                live_chat: boolean;
+            };
+        };
         /** InboxMessage */
         InboxMessage: {
             id: number;
@@ -14305,6 +14397,15 @@ export interface components {
             /** @description Who did it: a staff name, or `customer` for an automatic reopen. */
             actor: string | null;
             unsupported_type: string | null;
+            /** @description A photo, video or voice note from a saved reply (F1b). */
+            attachment: {
+                /** @enum {string} */
+                type: "image" | "video" | "audio";
+                url: string;
+                name: string;
+                mime: string;
+                duration_ms: number | null;
+            } | null;
             /** @description Meta's template name and language code (kind `template`). */
             template: {
                 name: string;
@@ -14342,8 +14443,17 @@ export interface components {
                 name: string;
                 available: boolean;
             }[];
+            /** @description Photos, videos and voice notes (F1b), sent after the text; `available: false` = gone, or this chat's channel cannot take its format. */
+            attachments: {
+                /** @enum {string} */
+                type: "image" | "video" | "audio";
+                url: string | null;
+                name: string;
+                duration_ms: number | null;
+                available: boolean;
+            }[];
             missing: string[];
-            /** @description Every blank filled and every product still on the store: it can go as it is. */
+            /** @description Every blank filled, every product still on the store and every file sendable here: it can go as it is. */
             ready: boolean;
         };
         /** InboxSavedReply */
@@ -14379,11 +14489,32 @@ export interface components {
             updated_at: string | null;
             messages: {
                 /** @enum {string} */
-                kind: "text" | "product";
+                kind: "text" | "product" | "image" | "video" | "audio";
                 body: string | null;
                 product: {
                     id: number;
                     name: string;
+                } | null;
+                media: {
+                    id: number;
+                    url: string | null;
+                    filename: string;
+                } | null;
+                file: {
+                    id: number;
+                    /** @enum {string} */
+                    kind: "audio" | "video";
+                    url: string;
+                    mime: string;
+                    filename: string;
+                    size_bytes: number;
+                    duration_ms: number | null;
+                    channels: {
+                        whatsapp: boolean;
+                        messenger: boolean;
+                        instagram: boolean;
+                        live_chat: boolean;
+                    };
                 } | null;
             }[];
         };
@@ -14755,6 +14886,14 @@ export interface components {
             reserved: number;
             /** @description on_hand − reserved. May be negative only if the ledger has drifted. */
             available: number;
+            /**
+             * @description Units on open purchase orders (ordered or partially received) delivering to this
+             *     location and not yet received. Display only: never part of on_hand or available,
+             *     and never sellable.
+             */
+            incoming: number;
+            /** @description Earliest expected date (Dhaka, Y-m-d) among those open POs; null when none or unset. */
+            incoming_expected: string | null;
             reorder_point: number;
             /** @description Units a reorder brings in; 0 = not set (the variant is then never overstock). */
             reorder_quantity: number;
@@ -15260,6 +15399,13 @@ export interface components {
                 type: "product";
                 name: string;
                 url: string;
+            } | null;
+            attachment: {
+                /** @enum {string} */
+                type: "image" | "video" | "audio";
+                url: string;
+                mime: string;
+                duration_ms: number | null;
             } | null;
             at: string | null;
         };
@@ -16157,6 +16303,11 @@ export interface components {
                 from: string | null;
                 to: string | null;
                 description: string | null;
+                /**
+                 * @description Why delivery failed, on a return to origin staff recorded by hand.
+                 * @enum {string|null}
+                 */
+                failed_delivery_reason: "customer_refused" | "customer_unreachable" | "wrong_address" | "customer_cancelled" | "damaged" | "other" | null;
                 user_id: number | null;
                 user_name: string | null;
                 is_customer_visible: boolean;
@@ -16191,7 +16342,7 @@ export interface components {
              * @description What this user may do to the order now — the state machine and their permissions,
              *     decided here so the client never re-derives a transition rule.
              */
-            available_actions: ("confirm" | "hold" | "release" | "processing" | "ready_to_ship" | "ship" | "deliver" | "cancel" | "add_note")[];
+            available_actions: ("confirm" | "hold" | "release" | "processing" | "ready_to_ship" | "ship" | "deliver" | "return_to_origin" | "cancel" | "add_note")[];
             /** @description Whether this user may edit the order now (P4-ORD-07: pre-packing status and orders.update). */
             editable: boolean;
             /** @description Whether this user may print the invoice / packing slip (orders.view + customers.view_pii). */
@@ -17954,12 +18105,14 @@ export interface components {
             /**
              * @description Current stock at all locations; only with inventory.view. Read-only here:
              *     opening stock is set on create (`opening_stock`), later changes are
-             *     stock adjustments (Phase 5).
+             *     stock adjustments (Phase 5). `incoming` = units on open purchase orders not yet
+             *     received (all locations) — display only, never part of `available`.
              */
             stock?: {
                 on_hand: number;
                 reserved: number;
                 available: number;
+                incoming: number;
             };
             is_default: boolean;
             position: number;
@@ -19042,11 +19195,33 @@ export interface components {
          */
         ReturnReason: "damaged_in_transit" | "defective" | "wrong_item" | "missing_parts" | "not_as_described" | "changed_mind" | "other";
         /**
+         * ReturnToOriginRequest
+         * @description `POST /orders/{order}/return-to-origin` — staff record that a shipped parcel failed
+         *     delivery and came back to the shop. Moves stock (restock) and money (COD cancelled, a
+         *     courier's return charge), so it needs orders.update + shipments.book, like manual fulfilment.
+         */
+        ReturnToOriginRequest: {
+            /** @description Why delivery failed — a fixed code; each screen shows its own language's label. */
+            reason: components["schemas"]["FailedDeliveryReason"];
+            /** @description Shown on the order's activity timeline next to the change. */
+            note?: string | null;
+        };
+        /**
          * ReverseCapitalEntryRequest
          * @description `POST /finance/capital/entries/{entry}/reverse` — `reason` (required, 3–500 characters; kept
          *     as the reversal's note). Needs finance.manage_capital and an `Idempotency-Key`.
          */
         ReverseCapitalEntryRequest: {
+            reason: string;
+        };
+        /**
+         * ReverseSupplierPaymentRequest
+         * @description `POST /suppliers/{supplier}/payments/{payment}/reverse` — `reason` (required, 3–500
+         *     characters; kept on the reversal and in the audit row). Needs
+         *     finance.record_supplier_payments and an `Idempotency-Key`.
+         */
+        ReverseSupplierPaymentRequest: {
+            /** @description Why the payment is being reversed (3–500 characters). */
             reason: string;
         };
         /**
@@ -19559,8 +19734,13 @@ export interface components {
          *     inbox.reply. Turning a private reply into a shared one needs both rights (SavedReplyPolicy).
          *
          *     A text body may name only the allowlisted blanks ({@see ReplyBlank}), written `{key}`; anything
-         *     else in braces is refused. At least one text message; at most {@see SavedReply::MAX_MESSAGES}
-         *     messages, of which at most {@see SavedReply::MAX_PRODUCTS} product cards.
+         *     else in braces is refused. At least one text, photo, video or voice-note message; at most
+         *     {@see SavedReply::MAX_MESSAGES} messages, of which at most {@see SavedReply::MAX_PRODUCTS} product cards
+         *     and {@see SavedReply::MAX_MEDIA} files.
+         *
+         *     F1b — files: an `image` message names a media-library image (`media_id`; a raster image — an SVG or a
+         *     PDF is refused, chats need pixels); a `video` or `audio` message names a file uploaded with
+         *     `POST /inbox/saved-replies/media-files` (`inbox_media_file_id`, of that kind).
          *
          *     F2 — answering by itself: `auto_send` (shared replies only) and `triggers` — `exact` lines and
          *     `words` rules ("delivery + charge"). A line that is only greetings or punctuation, a rule with no
@@ -19582,11 +19762,15 @@ export interface components {
             shared: boolean;
             messages: {
                 /** @enum {string} */
-                kind: "text" | "product";
+                kind: "text" | "product" | "image" | "video" | "audio";
                 /** @description A text message; may name blanks such as {delivery_inside_dhaka}, filled in when it is used. */
                 body?: string | null;
                 /** @description A product message: the product whose card (name and link, no price) is sent. */
                 product_id?: number | null;
+                /** @description An image message (F1b): a media-library image (not an SVG). */
+                media_id?: number | null;
+                /** @description A video or voice-note message (F1b): a file from `POST /inbox/saved-replies/media-files`. */
+                inbox_media_file_id?: number | null;
             }[];
             /** @description Answer matching customer messages by itself, free (shared replies only). */
             auto_send?: boolean;
@@ -22242,6 +22426,21 @@ export interface components {
             note: string | null;
             /** Format: date-time */
             created_at: string;
+            /**
+             * @description Set once the payment has been reversed: it then no longer counts as paid (supplier
+             *     balance, PO paid/due), and a mirror cash-in ledger entry is dated `reversed_on`.
+             */
+            reversal: {
+                id: number;
+                amount: string;
+                reversed_on: string;
+                reason: string;
+                reversed_by: {
+                    id: number;
+                    name: string;
+                } | null;
+                created_at: string;
+            } | null;
         };
         /**
          * SupplierPaymentMethod
@@ -23824,6 +24023,28 @@ export interface components {
         UpdateWhatsAppStatusRequest: {
             /** @enum {string} */
             status: "draft" | "submitted" | "approved" | "rejected" | "paused" | "disabled";
+        };
+        /**
+         * UploadInboxMediaFileRequest
+         * @description `POST /inbox/saved-replies/media-files` (multipart) — a voice note or video for saved replies (F1b).
+         *     Anyone who may write a saved reply (a shared one with inbox.manage_saved_replies, their own with
+         *     inbox.reply). The type is checked by content in UploadInboxMediaFile; here only the size.
+         */
+        UploadInboxMediaFileRequest: {
+            /**
+             * @description `audio` (a voice note) or `video`.
+             * @enum {string}
+             */
+            kind: "audio" | "video";
+            /**
+             * Format: binary
+             * @description Audio: M4A, MP3, AAC, Ogg, WebM, WAV or AMR. Video: MP4. At most 16 MB.
+             */
+            file: string;
+            /** @description Length in milliseconds, as the browser measured it (display only). */
+            duration_ms?: number | null;
+            /** @description True when it was recorded in the browser (named "voice-note-…"). */
+            recorded?: boolean;
         };
         /**
          * VariantStatus
@@ -28708,6 +28929,84 @@ export interface operations {
             };
         };
     };
+    "v1.admin.suppliers.payments.reverse": {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Client-generated unique key (a UUID v4 is ideal), 8–255 printable ASCII characters. Retrying with the same key and body replays the stored 2xx response for 24h with `Idempotent-Replayed: true`; the same key with a different body is 422 `idempotency-key-reused`; while the first request runs, 409 `request-in-progress`. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                /** @description The supplier ID */
+                supplier: number;
+                /** @description The payment ID */
+                payment: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReverseSupplierPaymentRequest"];
+            };
+        };
+        responses: {
+            /** @description `SupplierPayment` */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupplierPayment"];
+                };
+            };
+            /** @description Idempotency-Key missing or invalid */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            /** @description Missing finance.record_supplier_payments (`forbidden`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description The payment does not belong to this supplier (`not-found`) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description The payment has already been reversed (`conflict`) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Key reused with a different body, or validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
     "v1.admin.purchases.index": {
         parameters: {
             query?: {
@@ -30576,6 +30875,66 @@ export interface operations {
         requestBody?: {
             content: {
                 "application/json": components["schemas"]["DeliverOrderRequest"];
+            };
+        };
+        responses: {
+            /** @description `Order` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Order"];
+                };
+            };
+            /** @description Idempotency-Key missing or invalid */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            /** @description The order is not shipped (`conflict`) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Key reused with a different body, or validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "v1.admin.orders.return-to-origin": {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Client-generated unique key (a UUID v4 is ideal), 8–255 printable ASCII characters. Retrying with the same key and body replays the stored 2xx response for 24h with `Idempotent-Replayed: true`; the same key with a different body is 422 `idempotency-key-reused`; while the first request runs, 409 `request-in-progress`. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                /** @description The order ID */
+                order: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReturnToOriginRequest"];
             };
         };
         responses: {
@@ -36563,6 +36922,10 @@ export interface operations {
                 "filter[from]"?: string;
                 /** @description As on GET /audit. */
                 "filter[to]"?: string;
+                /** @description csv (default, unchanged) or xlsx (one worksheet, ids as numeric cells). */
+                format?: "csv" | "xlsx";
+                /** @description Language of the worksheet name. Default: the request locale. */
+                locale?: "en" | "bn";
             };
             header?: never;
             path?: never;
@@ -36573,14 +36936,15 @@ export interface operations {
             200: {
                 headers: {
                     /** @example attachment; filename=.csv */
-                    "Content-Disposition": string;
+                    "Content-Disposition"?: string;
                     [name: string]: unknown;
                 };
                 content: {
+                    "application/json": Record<string, never>;
                     "text/csv; charset=UTF-8": string;
                 };
             };
-            /** @description Unlisted filter, a sort, or an invalid filter value (`bad-request`) */
+            /** @description Unlisted filter, a sort, an invalid filter value, or an unknown format or locale (`bad-request`) */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -40269,6 +40633,49 @@ export interface operations {
                 };
             };
             422: components["responses"]["ValidationException"];
+        };
+    };
+    "v1.admin.inbox.saved-replies.media-files.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["UploadInboxMediaFileRequest"];
+            };
+        };
+        responses: {
+            /** @description `InboxMediaFile` */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InboxMediaFile"];
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            /** @description May not write saved replies (`forbidden`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not an accepted audio/video type, or over 16 MB (`validation-error`) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
         };
     };
     "v1.admin.inbox.saved-replies.update": {

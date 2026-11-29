@@ -12,6 +12,7 @@ use App\Domain\Fulfilment\Models\CourierProvider;
 use App\Domain\Fulfilment\Models\Shipment;
 use App\Domain\Marketing\Models\AdSpend;
 use App\Domain\Payment\Models\Refund;
+use App\Domain\Purchasing\Models\SupplierPayment;
 use App\Domain\Reporting\Models\ReportScheduleRun;
 use App\Models\AuditSensitive;
 use App\Models\User;
@@ -41,6 +42,7 @@ final class AuditSubjects
         CapitalHolder::class => 'capital_holder',
         AdSpend::class => 'ad_spend',
         Customer::class => 'customer',
+        SupplierPayment::class => 'supplier_payment',
     ];
 
     /** @var array<string, array<int, string>> type → id → label */
@@ -152,6 +154,11 @@ final class AuditSubjects
             case 'customer':
                 // A loyalty adjustment (B · 51): known by the customer's name — never the phone.
                 $labels = Customer::withTrashed()->whereIn('id', $ids)->pluck('name', 'id')->all();
+                break;
+            case 'supplier_payment':
+                // A supplier payment is known by its supplier — never by its amount.
+                $labels = DB::table('supplier_payments')->join('suppliers', 'suppliers.id', '=', 'supplier_payments.supplier_id')
+                    ->whereIn('supplier_payments.id', $ids)->pluck('suppliers.name', 'supplier_payments.id')->all();
                 break;
         }
 

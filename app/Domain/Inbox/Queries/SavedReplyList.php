@@ -21,7 +21,7 @@ final readonly class SavedReplyList
     public function all(User $user, bool $archived, ?string $search): Collection
     {
         return $this->base($user, $archived, $search)
-            ->with(['messages.product', 'triggers', 'updater'])
+            ->with(['messages.product', 'messages.media', 'messages.mediaFile', 'triggers', 'updater'])
             ->orderBy('name')->orderBy('id')
             ->get();
     }
@@ -35,7 +35,7 @@ final readonly class SavedReplyList
     public function picker(User $user, ?string $search): array
     {
         $rows = $this->base($user, false, $search)
-            ->with('messages.product')
+            ->with(['messages.product', 'messages.media', 'messages.mediaFile'])
             ->orderByDesc('use_count')->orderByDesc('last_used_at')->orderBy('name')
             ->limit(40)->get()->all();
 

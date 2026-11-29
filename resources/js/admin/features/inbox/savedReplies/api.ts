@@ -8,7 +8,7 @@ import type {
     SendSavedReplyRequestInput,
     UpdateInboxWelcomeRequestInput,
 } from '@toymart/api-types/zod';
-import { api } from '@/lib/api';
+import { ApiError, api, apiLocale, csrfToken, isProblem } from '@/lib/api';
 import { inboxKeys, type InboxMessage } from '../api';
 
 /** A saved reply as written, blanks still `{key}` (Figma B · 48). */
@@ -33,12 +33,19 @@ export type UnansweredList = { data: UnansweredQuestion[]; meta: { can_manage: b
 /** F4: after a saved-reply send, the server's offer to add the customer's message to that reply as a line. */
 export type TeachOffer = Schema<'InboxSavedReplyTeachOffer'>;
 export type SendSavedReplyResult = { data: InboxMessage[]; meta?: { teach?: TeachOffer | null } };
+/** F1b: a voice note or video uploaded (or recorded) for saved replies. Photos come from the media library. */
+export type InboxMediaFile = Schema<'InboxMediaFile'>;
+export type MediaChannels = InboxMediaFile['channels'];
 
 /** The pattern of a blank in a body — the server's ReplyBlank::PATTERN. */
 export const BLANK = /\{([a-z_]+)\}/g;
 export const MAX_BODY = 1000;
 export const MAX_MESSAGES = 5;
 export const MAX_PRODUCTS = 3;
+/** F1b: photos, videos and voice notes per reply (SavedReply::MAX_MEDIA). */
+export const MAX_MEDIA = 3;
+/** The longest voice note the recorder keeps (config inbox.media.max_seconds). */
+export const MAX_RECORD_SECONDS = 300;
 
 export const savedReplyKeys = {
     all: ['inbox', 'saved-replies'] as const,
@@ -131,6 +138,48 @@ export function useSendSavedReply(conversationId: number) {
             void client.invalidateQueries({ queryKey: savedReplyKeys.all });
         },
     });
+}
+
+/**
+ * F1b: uploads a voice note or video (multipart; the browser sets the boundary). The server checks the type by
+ * content and answers which channels take it. Same RFC 9457 errors as `api()`.
+ */
+export function useUploadMediaFile() {
+    return useMutation({
+        mutationFn: async ({ kind, file, durationMs, recorded }: { kind: 'audio' | 'video'; file: Blob; durationMs?: number | null; recorded?: boolean }) => {
+            const body = new FormData();
+            body.append('kind', kind);
+            body.append('file', file, file instanceof File ? file.name : `voice-note.${extensionOf(file.type)}`);
+            if (durationMs != null) body.append('duration_ms', String(Math.round(durationMs)));
+            if (recorded) body.append('recorded', '1');
+            const response = await fetch('/api/v1/admin/inbox/saved-replies/media-files', {
+                method: 'POST',
+                body,
+                credentials: 'same-origin',
+                headers: { Accept: 'application/json', 'Accept-Language': apiLocale(), 'X-XSRF-TOKEN': csrfToken() },
+            });
+            const payload: unknown = await response.json().catch(() => null);
+            if (!response.ok) {
+                throw new ApiError(response.status, isProblem(payload) ? payload : { type: 'about:blank', title: response.statusText || 'Upload failed', status: response.status });
+            }
+            return payload as InboxMediaFile;
+        },
+    });
+}
+
+/** The file extension the server would store for a recording's MIME type (for the upload's file name only). */
+export function extensionOf(mime: string): string {
+    const base = mime.split(';')[0]?.trim() ?? '';
+    if (base === 'audio/mp4' || base === 'audio/x-m4a') return 'm4a';
+    if (base === 'audio/ogg') return 'ogg';
+    if (base === 'audio/webm') return 'webm';
+    if (base === 'audio/mpeg') return 'mp3';
+    return 'bin';
+}
+
+/** The channels a file cannot be sent on, in a fixed order. */
+export function blockedChannels(channels: MediaChannels): (keyof MediaChannels)[] {
+    return (['whatsapp', 'messenger', 'instagram', 'live_chat'] as const).filter((c) => !channels[c]);
 }
 
 /** F4: the questions no saved reply answered for free in the last 30 days, most asked first (top 50). */

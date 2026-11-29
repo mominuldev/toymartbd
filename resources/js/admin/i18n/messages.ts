@@ -71,6 +71,7 @@ import { savedRepliesBn, savedRepliesEn } from './messages.savedReplies';
 import { inboxFollowUpsBn, inboxFollowUpsEn } from './messages.inboxFollowUps';
 import { inboxBroadcastsBn, inboxBroadcastsEn } from './messages.inboxBroadcasts';
 import { inboxInstagramBn, inboxInstagramEn } from './messages.inboxInstagram';
+import { inboxMediaBn, inboxMediaEn } from './messages.inboxMedia';
 import { inboxLearningBn, inboxLearningEn } from './messages.inboxLearning';
 import { inboxAnalyticsBn, inboxAnalyticsEn } from './messages.inboxAnalytics';
 import { inboxViewsBn, inboxViewsEn } from './messages.inboxViews';
@@ -136,6 +137,7 @@ export const en = {
     ...inboxFollowUpsEn,
     ...inboxBroadcastsEn,
     ...inboxInstagramEn,
+    ...inboxMediaEn,
     ...inboxLearningEn,
     ...inboxAnalyticsEn,
     ...inboxViewsEn,
@@ -491,6 +493,7 @@ export const bn: Messages = {
     ...inboxFollowUpsBn,
     ...inboxBroadcastsBn,
     ...inboxInstagramBn,
+    ...inboxMediaBn,
     ...inboxLearningBn,
     ...inboxAnalyticsBn,
     ...inboxViewsBn,

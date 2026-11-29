@@ -50,6 +50,9 @@ final class SavedReply extends Model
 
     public const int MAX_PRODUCTS = 3;
 
+    /** F1b: photos, videos and voice notes per reply. */
+    public const int MAX_MEDIA = 3;
+
     public const int MAX_BODY = 1000;
 
     /** F6: the public line and its other wordings under a Facebook comment. */

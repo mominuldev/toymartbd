@@ -11,6 +11,7 @@ use App\Domain\Inbox\Enums\MessageDirection;
 use App\Domain\Inbox\Enums\MessageKind;
 use App\Domain\Inbox\Models\ConversationMessage;
 use App\Domain\Inbox\Models\LiveChatSession;
+use App\Domain\Inbox\Services\ChatAttachments;
 use App\Domain\Inbox\Services\LiveChatSettings;
 use App\Support\StorefrontUrl;
 
@@ -25,7 +26,10 @@ use App\Support\StorefrontUrl;
  *    "{first name} · {team name}" when `show_staff_names` is on, the team name otherwise. Never a
  *    surname;
  *  - a product card (from a staff quick reply) as `{name, url}` with the server-built storefront
- *    link — a "View" link only, no add-to-cart, no price (rule 1).
+ *    link — a "View" link only, no add-to-cart, no price (rule 1);
+ *  - a photo, video or voice note from a saved reply (F1b) as `attachment {type, url, mime, duration_ms}`.
+ *    Its `body` is the text fallback ("🎤 Voice note: {url}"), so a widget that does not know
+ *    `attachment` still shows a working link.
  *
  * Cursor: `after` is a message id. A staff reply is stored `queued` and sent a moment later, so it
  * can be overtaken by a newer visitor message; `next_after` therefore never moves past the oldest
@@ -35,10 +39,10 @@ final readonly class LiveChatFeed
 {
     public const int PAGE = 50;
 
-    public function __construct(private LiveChatSettings $settings) {}
+    public function __construct(private LiveChatSettings $settings, private ChatAttachments $attachments) {}
 
     /**
-     * @return array{messages: list<array{id: int, from: 'visitor'|'shop', sender_name: string|null, body: string, card: array{type: 'product', name: string, url: string}|null, at: string|null}>, next_after: int, delivered: list<int>}
+     * @return array{messages: list<array{id: int, from: 'visitor'|'shop', sender_name: string|null, body: string, card: array{type: 'product', name: string, url: string}|null, attachment: array{type: string, url: string, mime: string, duration_ms: int|null}|null, at: string|null}>, next_after: int, delivered: list<int>}
      */
     public function after(LiveChatSession $session, int $after): array
     {
@@ -76,6 +80,7 @@ final readonly class LiveChatFeed
                 'sender_name' => $shop ? self::senderName($m, $team, $settings['show_staff_names']) : null,
                 'body' => (string) $m->body,
                 'card' => $shop ? self::card($m, $locale) : null,
+                'attachment' => $shop ? $this->attachment($m) : null,
                 'at' => ($m->sent_at ?? $m->provider_sent_at ?? $m->created_at)?->toIso8601String(),
             ];
         }
@@ -105,6 +110,14 @@ final readonly class LiveChatFeed
         $first = preg_split('/\s+/u', trim($m->sender->name), 2)[0] ?? '';
 
         return $first === '' ? $team : $first.' · '.$team;
+    }
+
+    /** @return array{type: string, url: string, mime: string, duration_ms: int|null}|null */
+    private function attachment(ConversationMessage $m): ?array
+    {
+        $file = $this->attachments->describe($m->meta['attachment'] ?? null);
+
+        return $file === null ? null : ['type' => $file['type'], 'url' => $file['url'], 'mime' => $file['mime'], 'duration_ms' => $file['duration_ms']];
     }
 
     /** @return array{type: 'product', name: string, url: string}|null */

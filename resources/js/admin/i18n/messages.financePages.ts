@@ -114,6 +114,7 @@ export const financePagesEn = {
     'finUi.led.source.capital_entry': 'Capital entry #{id}',
     'finUi.led.source.capital_reversal': 'Capital reversal #{id}',
     'finUi.led.source.payment': 'Payment #{id}',
+    'finUi.led.source.supplier_payment_reversal': 'Supplier payment reversal #{id}',
 
     // COD settlements
     'finUi.set.subtitle': 'Cash the couriers collected for us, what they kept, and what actually reached the bank. Nothing is booked until you reconcile a statement.',
@@ -338,6 +339,7 @@ export const financePagesBn: Record<keyof typeof financePagesEn, string> = {
     'finUi.led.source.capital_entry': 'মূলধন এন্ট্রি #{id}',
     'finUi.led.source.capital_reversal': 'মূলধন বিপরীত #{id}',
     'finUi.led.source.payment': 'পেমেন্ট #{id}',
+    'finUi.led.source.supplier_payment_reversal': 'সাপ্লায়ার পেমেন্ট রিভার্সাল #{id}',
 
     'finUi.set.subtitle': 'কুরিয়ার আমাদের হয়ে যে নগদ তুলেছে, তারা যা রেখেছে, আর যা সত্যিই ব্যাংকে এসেছে। স্টেটমেন্ট মিলানোর আগে কিছুই বুক হয় না।',
     'finUi.set.stat.with': 'এখন কুরিয়ারের কাছে',

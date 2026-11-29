@@ -135,10 +135,17 @@ export function VariantMatrixEditor({ attributes, value, combos, onChange, error
     const stockCell = (combo: Combination, row: MatrixRow) => {
         if (stockMode === 'opening') return cell(combo, row, 'opening_stock', t('products.field.openingStock'));
         const stock = row.stock;
-        const summary = stock ? t('products.stock.summary', { available: stock.available, onHand: stock.on_hand, reserved: stock.reserved }) : undefined;
+        const summary = stock
+            ? [t('products.stock.summary', { available: stock.available, onHand: stock.on_hand, reserved: stock.reserved }), stock.incoming > 0 ? t('products.stock.incoming', { incoming: stock.incoming }) : null].filter(Boolean).join(' · ')
+            : undefined;
         return (
             <span title={summary ? `${summary}. ${t('products.stock.readOnly')}` : t('products.stock.readOnly')} className="flex items-center justify-end gap-1">
                 <span className={`t-admin-num tabular ${stock ? 'text-fg-primary' : 'text-fg-tertiary'}`}>{stock ? stock.available : '—'}</span>
+                {stock && stock.incoming > 0 && (
+                    <span aria-hidden className="t-admin-caption tabular text-fg-tertiary">
+                        +{stock.incoming}
+                    </span>
+                )}
                 {summary && <span className="sr-only">{summary}</span>}
                 <ArrowSquareOutIcon size={12} aria-hidden className="text-fg-tertiary" />
             </span>

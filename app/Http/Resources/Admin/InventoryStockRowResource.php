@@ -34,6 +34,8 @@ final class InventoryStockRowResource extends ApiResource
         $viewCost = InventoryVariantPart::canViewCost($request);
         /** @var list<array{location_id: int, code: string, on_hand: int, available: int, reorder_point: int}> $elsewhere */
         $elsewhere = $variant->getAttribute('elsewhere') ?? [];
+        /** @var array{units: int, next_expected: string|null}|null $incoming */
+        $incoming = $variant->getAttribute('incoming_open');
         $need = Replenishment::need($onHand - $reserved, $reorderPoint, $reorderQuantity);
 
         return [
@@ -59,6 +61,20 @@ final class InventoryStockRowResource extends ApiResource
              * @var int
              */
             'available' => $onHand - $reserved,
+            /**
+             * Units on open purchase orders (ordered or partially received) delivering to this
+             * location and not yet received. Display only: never part of on_hand or available,
+             * and never sellable.
+             *
+             * @var int
+             */
+            'incoming' => $incoming['units'] ?? 0,
+            /**
+             * Earliest expected date (Dhaka, Y-m-d) among those open POs; null when none or unset.
+             *
+             * @var string|null
+             */
+            'incoming_expected' => $incoming['next_expected'] ?? null,
             /** @var int */
             'reorder_point' => $reorderPoint,
             /**

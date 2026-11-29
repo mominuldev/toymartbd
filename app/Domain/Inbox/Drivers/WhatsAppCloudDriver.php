@@ -162,6 +162,12 @@ final readonly class WhatsAppCloudDriver implements InboxChannelDriver, Receives
             return [...$base, 'type' => 'template', 'template' => $template];
         }
 
+        if ($message->attachment !== null) {
+            // F1b: a media message by link (Cloud API messages reference: `{type: image|audio|video, <type>: {link}}`).
+            // Formats and the 16 MB cap: Support\ChatMedia. UNVERIFIED against a live number.
+            return [...$base, 'type' => $message->attachment->type, $message->attachment->type => ['link' => $message->attachment->url]];
+        }
+
         return [...$base, 'type' => 'text', 'text' => ['preview_url' => true, 'body' => mb_substr($message->body, 0, self::MAX_BODY)]];
     }
 

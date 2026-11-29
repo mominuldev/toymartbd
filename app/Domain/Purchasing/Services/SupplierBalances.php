@@ -11,8 +11,10 @@ use Illuminate\Support\Facades\DB;
 /**
  * Supplier payables (PRD N-10): what we owe each supplier.
  *
- *     balance = opening_balance + Σ receipts' payable_amount − Σ payments
+ *     balance = opening_balance + Σ receipts' payable_amount − (Σ payments − Σ reversals)
  *
+ * `paid` is net of reversed payments (a mistaken payment undone by
+ * ReverseSupplierPayment no longer counts as paid).
  * A PO only becomes payable as goods arrive (a receipt), never when it is merely
  * ordered. A negative balance is an advance paid ahead of delivery.
  */
@@ -50,11 +52,16 @@ final class SupplierBalances
             ->groupBy('supplier_id')
             ->selectRaw('supplier_id, SUM(amount) as total')
             ->pluck('total', 'supplier_id');
+        $reversed = DB::table('supplier_payment_reversals')
+            ->whereIn('supplier_id', $ids)
+            ->groupBy('supplier_id')
+            ->selectRaw('supplier_id, SUM(amount) as total')
+            ->pluck('total', 'supplier_id');
 
         $out = [];
         foreach ($byId as $id => $supplier) {
             $in = Money::of(self::decimal($received[$id] ?? null));
-            $out_ = Money::of(self::decimal($paid[$id] ?? null));
+            $out_ = Money::of(self::decimal($paid[$id] ?? null))->minus(Money::of(self::decimal($reversed[$id] ?? null)));
             $out[$id] = [
                 'opening' => $supplier->opening_balance,
                 'received' => $in,

@@ -9,12 +9,14 @@ use App\Support\Casts\MoneyCast;
 use App\Support\Money;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Carbon;
 use LogicException;
 
 /**
  * Money paid to a supplier (DATABASE-DESIGN §3.2). Immutable once written — it is the
- * source of an append-only `supplier_payment` ledger entry (rule 8).
+ * source of an append-only `supplier_payment` ledger entry (rule 8). A mistaken payment is
+ * undone by a SupplierPaymentReversal (ReverseSupplierPayment), never an edit.
  *
  * @property int $id
  * @property int $supplier_id
@@ -29,6 +31,7 @@ use LogicException;
  * @property Carbon|null $updated_at
  * @property-read Supplier $supplier
  * @property-read Purchase|null $purchase
+ * @property-read SupplierPaymentReversal|null $reversal
  */
 final class SupplierPayment extends Model
 {
@@ -54,6 +57,12 @@ final class SupplierPayment extends Model
     public function purchase(): BelongsTo
     {
         return $this->belongsTo(Purchase::class);
+    }
+
+    /** @return HasOne<SupplierPaymentReversal, $this> */
+    public function reversal(): HasOne
+    {
+        return $this->hasOne(SupplierPaymentReversal::class, 'supplier_payment_id');
     }
 
     /** @return array<string, string> */

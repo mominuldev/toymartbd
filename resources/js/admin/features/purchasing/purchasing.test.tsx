@@ -212,7 +212,7 @@ const poQuote: PurchaseQuote = {
     lines: [{ variant_id: 111, quantity: 20, line_total: '14400.00', last_unit_cost: '720.0000' }],
 };
 
-const payment: SupplierPayment = { id: 9, supplier_id: 3, purchase_id: null, purchase_number: null, amount: '600.00', method: 'bkash', reference: 'TXN-8ABC12', paid_at: '2026-11-11', note: null, created_at: '2026-11-11T04:00:00Z' };
+const payment: SupplierPayment = { id: 9, supplier_id: 3, purchase_id: null, purchase_number: null, amount: '600.00', method: 'bkash', reference: 'TXN-8ABC12', paid_at: '2026-11-11', note: null, created_at: '2026-11-11T04:00:00Z', reversal: null };
 
 const page = <T,>(data: T[]) => ({ data, meta: { next_cursor: null } });
 const stockRow = {
@@ -250,6 +250,9 @@ function purchasingApi(me: Me) {
         if (url.includes('/purchases')) {
             const visible = rows.map(({ total: _t, due_amount: _d, is_paid: _p, ...rest }) => (cost ? { ...rest, total: _t, due_amount: _d, is_paid: _p } : rest));
             return { status: 200, body: page(visible) };
+        }
+        if (url.includes('/suppliers/3/payments/9/reverse') && post) {
+            return { status: 201, body: { ...payment, reversal: { id: 1, amount: '600.00', reversed_on: '2026-11-29', reason: 'Paid twice', reversed_by: { id: 1, name: 'Owner' }, created_at: '2026-11-29T04:00:00Z' } } };
         }
         if (url.includes('/suppliers/3/payments') && post) return { status: 201, body: { ...payment, amount: '1500.00' } };
         if (url.includes('/suppliers/3/payments')) return { status: 200, body: page([payment]) };
@@ -550,6 +553,31 @@ describe('suppliers', () => {
         expect(await screen.findByRole('heading', { name: 'Bangshal Kids Imports' })).toBeTruthy();
         expect(screen.queryByRole('region', { name: 'Payables' })).toBeNull();
         expect(screen.queryByRole('button', { name: 'Record payment' })).toBeNull();
+    });
+
+    it('reverses a payment with a required reason and an Idempotency-Key', async () => {
+        const calls = purchasingApi(manager);
+        renderApp('/purchasing/suppliers/3');
+
+        fireEvent.click(await screen.findByRole('button', { name: /^Reverse the ৳600 payment of/ }));
+        const dialog = await screen.findByRole('dialog', { name: 'Reverse this payment?' });
+        fireEvent.click(within(dialog).getByRole('button', { name: 'Reverse payment' }));
+        expect(await within(dialog).findByText('Enter a reason of at least 3 characters.')).toBeTruthy();
+        expect(posts(calls, '/reverse')).toHaveLength(0);
+
+        fireEvent.change(within(dialog).getByRole('textbox', { name: /Why are you reversing it/ }), { target: { value: 'Paid twice' } });
+        fireEvent.click(within(dialog).getByRole('button', { name: 'Reverse payment' }));
+        await waitFor(() => expect(posts(calls, '/suppliers/3/payments/9/reverse')).toHaveLength(1));
+        const sent = posts(calls, '/suppliers/3/payments/9/reverse')[0]!.init;
+        expect(JSON.parse(String(sent.body))).toEqual({ reason: 'Paid twice' });
+        expect((sent.headers as Record<string, string>)['Idempotency-Key']).toBeTruthy();
+    });
+
+    it('offers no Reverse without finance.record_supplier_payments', async () => {
+        purchasingApi(readOnly);
+        renderApp('/purchasing/suppliers/3');
+        expect(await screen.findByRole('heading', { name: 'Bangshal Kids Imports' })).toBeTruthy();
+        expect(screen.queryByRole('button', { name: /^Reverse the/ })).toBeNull();
     });
 
     it('records a payment through the generated schema with an Idempotency-Key', async () => {

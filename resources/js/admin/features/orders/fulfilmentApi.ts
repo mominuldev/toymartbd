@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import type { DeliverOrderRequestInput, ShipOrderRequestInput } from '@toymart/api-types/zod';
+import type { DeliverOrderRequestInput, ReturnToOriginRequestInput, ShipOrderRequestInput } from '@toymart/api-types/zod';
 import { api, withIdempotency } from '@/lib/api';
 import { orderKeys, type BulkResult, type Order } from './api';
 
@@ -12,14 +12,17 @@ import { orderKeys, type BulkResult, type Order } from './api';
 
 export type ShipInput = ShipOrderRequestInput;
 export type DeliverInput = DeliverOrderRequestInput;
-export type FulfilMove = 'ship' | 'deliver';
+/** Failed delivery, parcel back at the shop: restock and COD cancellation happen on the server. */
+export type ReturnToOriginInput = ReturnToOriginRequestInput;
+export type FulfilMove = 'ship' | 'deliver' | 'return-to-origin';
+type BulkMove = 'ship' | 'deliver';
 type BulkResponse = { data: BulkResult[]; meta: { done: number; failed: number } };
 
 export function useFulfilOrder(id: number) {
     const client = useQueryClient();
 
     return useMutation({
-        mutationFn: ({ move, input, idempotencyKey }: { move: FulfilMove; input: ShipInput | DeliverInput; idempotencyKey: string }) =>
+        mutationFn: ({ move, input, idempotencyKey }: { move: FulfilMove; input: ShipInput | DeliverInput | ReturnToOriginInput; idempotencyKey: string }) =>
             api<Order>(`/orders/${id}/${move}`, { method: 'POST', body: JSON.stringify(input), headers: { 'Idempotency-Key': idempotencyKey } }),
         onSuccess: (order) => {
             client.setQueryData(orderKeys.detail(id), order);
@@ -30,7 +33,7 @@ export function useFulfilOrder(id: number) {
 }
 
 /** Bulk mark shipped / delivered: one result per order, partial failure reported per order. */
-export function useBulkFulfil(move: FulfilMove) {
+export function useBulkFulfil(move: BulkMove) {
     const client = useQueryClient();
 
     return useMutation({

@@ -12,6 +12,9 @@ use Illuminate\Foundation\Events\Dispatchable;
  * listener restocks (`courier_return_in`) and moves the order to `returned`; Finance's
  * queued listener writes `courier_return_charge` and reverses revenue only if it had been
  * recognised. The outbound `courier_charge` stays as a sunk loss.
+ *
+ * A return staff record by hand (MarkShipmentReturned — the courier never sent it) carries
+ * who, why and a note; a courier-reported one leaves them null.
  */
 final readonly class ShipmentReturned
 {
@@ -26,5 +29,9 @@ final readonly class ShipmentReturned
         public string $returnCharge,
         /** ISO-8601 instant of the return. */
         public string $returnedAt,
+        public ?int $userId = null,
+        /** FailedDeliveryReason code, set only on a manual return. */
+        public ?string $reason = null,
+        public ?string $note = null,
     ) {}
 }

@@ -21,7 +21,7 @@ use Illuminate\Validation\ValidationException;
 final readonly class SaveSavedReply
 {
     /**
-     * @param  array{name: string, shortcut: string, folder: string|null, owner_user_id: int|null, auto_send: bool, messages: list<array{kind: SavedReplyMessageKind, body: string|null, product_id: int|null}>, triggers: list<array{kind: SavedReplyTriggerKind, raw: string, normalized: string}>, comment?: array{comment_enabled: bool, comment_public_text: string|null, comment_variants: list<string>}|null}  $values
+     * @param  array{name: string, shortcut: string, folder: string|null, owner_user_id: int|null, auto_send: bool, messages: list<array{kind: SavedReplyMessageKind, body: string|null, product_id: int|null, media_id?: int|null, inbox_media_file_id?: int|null}>, triggers: list<array{kind: SavedReplyTriggerKind, raw: string, normalized: string}>, comment?: array{comment_enabled: bool, comment_public_text: string|null, comment_variants: list<string>}|null}  $values
      */
     public function handle(?SavedReply $reply, array $values, ?int $userId): SavedReply
     {
@@ -59,6 +59,8 @@ final readonly class SaveSavedReply
                     'kind' => $message['kind'],
                     'body' => $message['kind'] === SavedReplyMessageKind::Text ? $message['body'] : null,
                     'product_id' => $message['kind'] === SavedReplyMessageKind::Product ? $message['product_id'] : null,
+                    'media_id' => $message['kind'] === SavedReplyMessageKind::Image ? ($message['media_id'] ?? null) : null,
+                    'inbox_media_file_id' => $message['kind']->usesMediaFile() ? ($message['inbox_media_file_id'] ?? null) : null,
                 ]);
             }
 
@@ -67,7 +69,7 @@ final readonly class SaveSavedReply
                 SavedReplyTrigger::query()->create(['saved_reply_id' => $reply->id] + $trigger);
             }
 
-            return $reply->load(['messages.product', 'triggers', 'updater']);
+            return $reply->load(['messages.product', 'messages.media', 'messages.mediaFile', 'triggers', 'updater']);
         });
     }
 }

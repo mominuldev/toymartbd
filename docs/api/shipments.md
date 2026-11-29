@@ -90,6 +90,12 @@ An order has at most **one open shipment** (anything but `failed` or `cancelled`
      `courier_charge` stays as a sunk loss (§4.4);
    - `partially_delivered` → recorded on the shipment and flagged on the order timeline for
      staff; settling the delivered lines is a staff step (no per-line data from providers).
+5. **Courier never reported the return** — staff record it from the order: `POST
+   /orders/{order}/return-to-origin` (`docs/api/orders.md`). For a dispatched shipment that can
+   still become `returned`, Fulfilment's `MarkShipmentReturned` applies `returned` through the
+   same `ApplyCourierStatus` (source `manual`, raw status `manual_return`), so the return charge,
+   `ShipmentReturned`, restock and ledger rows are exactly step 4's. A later courier "returned"
+   is then a same-status no-op.
 
 ## Admin endpoints (`/api/v1/admin`, Sanctum cookie session)
 

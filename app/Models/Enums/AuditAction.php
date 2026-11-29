@@ -23,6 +23,8 @@ enum AuditAction: string
     case CapitalEntryRecorded = 'capital_entry_recorded';
     /** An owner-capital entry reversed by a mirror entry (P10); the reason is in the payload. */
     case CapitalEntryReversed = 'capital_entry_reversed';
+    /** A mistaken supplier payment reversed by a mirror entry; amount and reason in the payload. */
+    case SupplierPaymentReversed = 'supplier_payment_reversed';
     /** A capital holder (owner / partner) added or changed (P10). */
     case CapitalHolderSaved = 'capital_holder_saved';
     /** Ad spend typed in for a campaign and month (P10, Analytics › Marketing ROI). */
@@ -55,6 +57,7 @@ enum AuditAction: string
             self::ScheduledReportResent => 'reports',
             self::CapitalEntryRecorded, self::CapitalEntryReversed, self::CapitalHolderSaved => 'finance',
             self::AdSpendCreated, self::AdSpendUpdated, self::AdSpendDeleted => 'finance',
+            self::SupplierPaymentReversed => 'finance',
             self::LoyaltyPointsAdjusted, self::LoyaltySettingsChanged => 'loyalty',
         };
     }

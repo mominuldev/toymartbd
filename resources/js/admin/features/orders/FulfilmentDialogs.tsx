@@ -1,7 +1,8 @@
 import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from 'react';
-import { CheckCircleIcon, TruckIcon } from '@phosphor-icons/react';
-import { deliverOrderRequestSchema, shipOrderRequestSchema } from '@toymart/api-types/zod';
+import { ArrowUUpLeftIcon, CheckCircleIcon, TruckIcon } from '@phosphor-icons/react';
+import { deliverOrderRequestSchema, failedDeliveryReasonSchema, returnToOriginRequestSchema, shipOrderRequestSchema } from '@toymart/api-types/zod';
 import { useI18n } from '@/i18n/I18nProvider';
+import type { MessageKey } from '@/i18n/messages';
 import { Button } from '@/components/ui/Button';
 import { Field, inputClass, monoInputClass } from '@/components/ui/Field';
 import { useToast } from '@/components/ui/Toast';
@@ -19,14 +20,16 @@ function problemText(error: unknown, fallback: string): string {
  * The detail header's manual fulfilment buttons (P5, until Phase 6 courier booking), each
  * shown only when `available_actions` offers it: "Mark shipped" opens a dialog with an
  * optional courier name and tracking reference; "Mark delivered" asks once before revenue
- * is recognised. The primary look goes to whichever is the order's next step.
+ * is recognised; "Returned to shop" records a failed delivery (the parcel came back) with a
+ * reason and an optional note. The primary look goes to whichever is the order's next step.
  */
 export function FulfilmentActions({ order }: { order: Order }) {
     const { t } = useI18n();
-    const [dialog, setDialog] = useState<'ship' | 'deliver' | null>(null);
+    const [dialog, setDialog] = useState<'ship' | 'deliver' | 'return' | null>(null);
     const actions = order.available_actions;
     const canShip = actions.includes('ship');
     const canDeliver = actions.includes('deliver');
+    const canReturn = actions.includes('return_to_origin');
     // Packed orders ship next; earlier ones still have a workflow move as their primary.
     const shipPrimary = order.status === 'ready_to_ship';
 
@@ -44,8 +47,15 @@ export function FulfilmentActions({ order }: { order: Order }) {
                     {t('orders.deliver.action')}
                 </Button>
             )}
+            {canReturn && (
+                <Button variant="outline" onClick={() => setDialog('return')}>
+                    <ArrowUUpLeftIcon size={16} aria-hidden />
+                    {t('orders.rto.action')}
+                </Button>
+            )}
             {canShip && <ShipDialog open={dialog === 'ship'} order={order} onClose={() => setDialog(null)} />}
             {canDeliver && <DeliverDialog open={dialog === 'deliver'} order={order} onClose={() => setDialog(null)} />}
+            {canReturn && <ReturnDialog open={dialog === 'return'} order={order} onClose={() => setDialog(null)} />}
         </>
     );
 }
@@ -214,5 +224,92 @@ function DeliverDialog({ open, order, onClose }: { open: boolean; order: Order; 
                 </>
             }
         />
+    );
+}
+
+type ReturnErrors = { reason?: string; note?: string };
+const failedDeliveryReasons = failedDeliveryReasonSchema.options;
+
+/**
+ * "Returned to shop": the parcel failed delivery and came back — shipped outside the system,
+ * or the courier never sent the return. The server restocks, cancels an unpaid COD payment and,
+ * for a courier booking, books the courier's return charge (rule 1); nothing is computed here.
+ */
+function ReturnDialog({ open, order, onClose }: { open: boolean; order: Order; onClose: () => void }) {
+    const { t } = useI18n();
+    const toast = useToast();
+    const fulfil = useFulfilOrder(order.id);
+    const [reason, setReason] = useState('');
+    const [note, setNote] = useState('');
+    const [errors, setErrors] = useState<ReturnErrors>({});
+    const [idempotencyKey, setIdempotencyKey] = useState(() => crypto.randomUUID());
+
+    useEffect(() => {
+        if (open) {
+            setReason('');
+            setNote('');
+            setErrors({});
+            setIdempotencyKey(crypto.randomUUID());
+        }
+    }, [open]);
+
+    const submit = (event: FormEvent) => {
+        event.preventDefault();
+        const parsed = returnToOriginRequestSchema.safeParse({ reason, note: note.trim() || null });
+        if (!parsed.success) {
+            const next: ReturnErrors = {};
+            for (const issue of parsed.error.issues) next[issue.path[0] as keyof ReturnErrors] ??= issue.path[0] === 'reason' ? t('orders.rto.reasonRequired') : issue.message;
+            setErrors(next);
+            return;
+        }
+        fulfil.mutate(
+            { move: 'return-to-origin', input: parsed.data, idempotencyKey },
+            {
+                onSuccess: () => {
+                    toast.notify(t('orders.rto.done', { number: order.number }));
+                    onClose();
+                },
+                onError: (e) => toast.notify(problemText(e, t('error.title')), 'danger'),
+            },
+        );
+    };
+
+    return (
+        <Shell
+            open={open}
+            icon={<ArrowUUpLeftIcon size={22} />}
+            title={t('orders.rto.title', { number: order.number })}
+            body={t('orders.rto.body')}
+            onClose={onClose}
+            onSubmit={submit}
+            footer={
+                <>
+                    <Button variant="ghost" onClick={onClose}>
+                        {t('common.cancel')}
+                    </Button>
+                    <Button type="submit" disabled={fulfil.isPending} aria-busy={fulfil.isPending || undefined}>
+                        {t('orders.rto.submit')}
+                    </Button>
+                </>
+            }
+        >
+            <Field label={t('orders.rto.reason')} error={errors.reason}>
+                {({ id, describedBy, invalid }) => (
+                    <select id={id} aria-describedby={describedBy} aria-invalid={invalid || undefined} className={`h-11 ${inputClass}`} value={reason} onChange={(e) => setReason(e.target.value)}>
+                        <option value="">{t('orders.rto.reasonPlaceholder')}</option>
+                        {failedDeliveryReasons.map((r) => (
+                            <option key={r} value={r}>
+                                {t(`orders.rto.reasons.${r}` as MessageKey)}
+                            </option>
+                        ))}
+                    </select>
+                )}
+            </Field>
+            <Field label={t('orders.ship.note')} error={errors.note} optional>
+                {({ id, describedBy, invalid }) => (
+                    <textarea id={id} aria-describedby={describedBy} aria-invalid={invalid || undefined} rows={2} maxLength={500} className={`py-2 ${inputClass}`} value={note} onChange={(e) => setNote(e.target.value)} />
+                )}
+            </Field>
+        </Shell>
     );
 }

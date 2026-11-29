@@ -46,6 +46,8 @@ use RuntimeException;
  *    Whether the tag needs Meta app review / a permission could NOT be confirmed.
  *  - The sender's name is not in the webhook (it needs a separate User Profile call, which
  *    is not built); a Messenger thread has no name and no phone until linked.
+ *  - Attachments (F1b): a photo, video or voice note goes as `message.attachment` from its public URL
+ *    ({@see self::message()}).
  *  - Typing: the same endpoint with `{recipient, sender_action: mark_seen}` then
  *    `typing_on` (…/messenger-platform/send-messages/sender-actions). Meta shows the indicator
  *    for about 20 seconds or until the reply arrives.
@@ -152,7 +154,7 @@ final readonly class MessengerDriver implements InboxChannelDriver, ReceivesWebh
                     // HUMAN_AGENT (24 h – 7 days after the user's last message) goes as a message tag.
                     // UPDATE for a proactive in-window message (follow-up, broadcast), RESPONSE otherwise.
                     ...($message->tag === null ? ['messaging_type' => $message->messagingType === 'UPDATE' ? 'UPDATE' : 'RESPONSE'] : ['messaging_type' => 'MESSAGE_TAG', 'tag' => $message->tag]),
-                    'message' => ['text' => $message->body],
+                    'message' => self::message($message),
                 ]);
         } catch (ConnectionException) {
             throw new RuntimeException('Messenger Send API unreachable.');
@@ -177,6 +179,23 @@ final readonly class MessengerDriver implements InboxChannelDriver, ReceivesWebh
         $title = $response->json('error.message');
 
         return SendResult::rejected('provider_error:'.$code, is_string($title) ? $title : 'Messenger refused the message.');
+    }
+
+    /**
+     * The `message` object: text, or (F1b) one attachment sent from its public URL —
+     * `{attachment: {type: image|video|audio, payload: {url, is_reusable: true}}}`. Meta's send-messages page:
+     * "Sending audio, video, or a file from a URL will use the same format" as its image example. The
+     * accepted formats are not listed (UNVERIFIED); 25 MB per the saving-assets page.
+     *
+     * @return array<string, mixed>
+     */
+    public static function message(OutboundMessage $message): array
+    {
+        if ($message->attachment !== null) {
+            return ['attachment' => ['type' => $message->attachment->type, 'payload' => ['url' => $message->attachment->url, 'is_reusable' => true]]];
+        }
+
+        return ['text' => $message->body];
     }
 
     public function typing(string $recipient, ?string $replyTo): void

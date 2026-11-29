@@ -15,6 +15,6 @@ final readonly class ArchiveSavedReply
             $reply->fill(['archived_at' => now(), 'updated_by' => $userId])->save();
         }
 
-        return $reply->load(['messages.product', 'triggers', 'updater']);
+        return $reply->load(['messages.product', 'messages.media', 'messages.mediaFile', 'triggers', 'updater']);
     }
 }
