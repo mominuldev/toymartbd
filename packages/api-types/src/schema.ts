@@ -22487,7 +22487,7 @@ export interface components {
         };
         /** StorefrontWishlistItem */
         StorefrontWishlistItem: {
-            product_id: string;
+            product_id: number;
             saved_at: string | null;
             available: boolean;
             product: components["schemas"]["StorefrontProductCard"] | null;

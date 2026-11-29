@@ -35,7 +35,7 @@ final class WishlistItemResource extends ApiResource
         $live = $product !== null;
 
         return [
-            'product_id' => $item->product_id,
+            'product_id' => (int) $item->product_id,
             /** @var string|null */
             'saved_at' => $item->created_at?->format('Y-m-d\TH:i:sP'),
             'available' => $live,
