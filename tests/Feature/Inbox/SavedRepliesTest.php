@@ -215,8 +215,7 @@ describe('the / picker', function (): void {
             ->and($rows[0]['ready'])->toBeTrue();
 
         $status = $this->getJson('/api/v1/admin/inbox/conversations/'.$c->id.'/saved-replies?filter[search]=status')->json('data.0');
-        $base = config('notifications.short_link_base', 'tmbd.co');
-        expect($status['text'])->toBe('Rahim, আপনার অর্ডার TMB-26-00121 এখন '.__('ai_inbox.order.shipped', [], 'bn').'। ট্র্যাক করুন: '.$base.'/TMB-26-00121')
+        expect($status['text'])->toBe('Rahim, আপনার অর্ডার TMB-26-00121 এখন '.__('ai_inbox.order.shipped', [], 'bn').'। ট্র্যাক করুন: '.rtrim((string) config('inbox.storefront_url'), '/').'/track?number=TMB-26-00121')
             ->and($status['missing'])->toBe([]);
     });
 

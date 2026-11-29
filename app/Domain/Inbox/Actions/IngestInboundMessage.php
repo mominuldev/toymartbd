@@ -12,8 +12,10 @@ use App\Domain\Inbox\Enums\MessageDirection;
 use App\Domain\Inbox\Enums\MessageKind;
 use App\Domain\Inbox\Enums\SystemEvent;
 use App\Domain\Inbox\Events\CustomerMessageReceived;
+use App\Domain\Inbox\Jobs\StoreInboundMedia;
 use App\Domain\Inbox\Models\Conversation;
 use App\Domain\Inbox\Models\ConversationMessage;
+use App\Domain\Inbox\Models\InboxInboundMedia;
 use App\Domain\Inbox\Support\MessagePreview;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
@@ -29,6 +31,9 @@ use Illuminate\Support\Facades\DB;
  * extends Meta's 24-hour window (`last_inbound_at`) and marks the thread as waiting for a
  * staff reply (`needs_human`). After commit it raises {@see CustomerMessageReceived}, which the AI
  * auto-reply listens to.
+ *
+ * F1c: the photos, videos, voice notes and files it carried are recorded `pending` and copied to our
+ * private disk by {@see StoreInboundMedia}, queued after commit — never an HTTP call in here (rule 4).
  */
 final readonly class IngestInboundMessage
 {
@@ -48,12 +53,26 @@ final readonly class IngestInboundMessage
                     'direction' => MessageDirection::In,
                     'kind' => MessageKind::Text,
                     'body' => $inbound->body === null ? null : mb_substr($inbound->body, 0, 10000),
-                    'meta' => $inbound->unsupportedType === null ? null : ['type' => $inbound->unsupportedType],
+                    'meta' => self::meta($inbound),
                     'provider_message_id' => $inbound->providerMessageId,
                     'provider_sent_at' => $inbound->sentAt,
                 ]);
             } catch (UniqueConstraintViolationException) {
                 return null; // A concurrent delivery of the same message won.
+            }
+
+            // F1c: each photo, video, voice note or file is recorded `pending` and copied after commit (rule 4).
+            foreach ($inbound->media as $position => $ref) {
+                $media = InboxInboundMedia::query()->create([
+                    'conversation_message_id' => $message->id,
+                    'position' => $position,
+                    'type' => $ref->type,
+                    'source' => $ref->source,
+                    'mime' => $ref->mime,
+                    'filename' => $ref->filename,
+                    'voice' => $ref->voice,
+                ]);
+                StoreInboundMedia::dispatch($media->id)->afterCommit();
             }
 
             if ($conversation->status === ConversationStatus::Resolved) {
@@ -85,7 +104,7 @@ final readonly class IngestInboundMessage
 
             if ($conversation->last_message_at === null || ! $inbound->sentAt->isBefore($conversation->last_message_at)) {
                 $conversation->last_message_at = $inbound->sentAt;
-                $conversation->last_message_preview = MessagePreview::of($inbound->body, $inbound->unsupportedType);
+                $conversation->last_message_preview = MessagePreview::of($inbound->body ?? $inbound->caption, $inbound->unsupportedType);
                 $conversation->last_message_direction = MessageDirection::In->value;
             }
             if ($conversation->last_inbound_at === null || $inbound->sentAt->isAfter($conversation->last_inbound_at)) {
@@ -99,6 +118,17 @@ final readonly class IngestInboundMessage
 
             return $message;
         });
+    }
+
+    /** @return array<string, string>|null */
+    private static function meta(InboundMessage $inbound): ?array
+    {
+        $meta = array_filter([
+            'type' => $inbound->unsupportedType,
+            'caption' => $inbound->caption === null ? null : mb_substr($inbound->caption, 0, 10000),
+        ], static fn (?string $value): bool => $value !== null);
+
+        return $meta === [] ? null : $meta;
     }
 
     private function conversationFor(InboxChannel $channel, InboundMessage $inbound): Conversation

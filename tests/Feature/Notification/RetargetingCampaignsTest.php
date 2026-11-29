@@ -181,14 +181,15 @@ it('counts reach on the server, consent-filtered, and messages only opted-in cus
 
     $reach = $this->postJson('/api/v1/admin/retargeting/reach', rtPayload($key))->assertOk()->json();
     expect($reach)->toMatchArray(['in_audience' => 4, 'reachable' => 1, 'no_consent' => 2, 'opted_out' => 1, 'recently_messaged' => 0, 'blocker' => null, 'rate_confirmed' => true])
-        ->and($reach['estimated_cost'])->toBe('0.26')
+        ->and($reach['estimated_cost'])->toBe('0.52') // the template's 2 segments with sample values (coupon, longer name and domain)
         ->and($reach['preview']['en'])->toContain('Rumana, new toys for you!');
 
     rtLive($key);
     expect(rtRun()['queued'])->toBe(1)
         ->and($sms->sent)->toHaveCount(1)
         ->and($sms->sent[0]['to'])->toBe($optedIn->phone)
-        ->and($sms->sent[0]['body'])->toContain('https://toymartbd.com/en?utm_source=sms&utm_medium=retargeting&utm_campaign=winback-180');
+        ->and($sms->sent[0]['body'])->toContain('https://toymartbd.com/en?utm_source=sms&utm_medium=retargeting&utm_campaign=winback-180')
+        ->and(App\Domain\Notification\Support\SmsSegments::count($sms->sent[0]['body']))->toBe(1); // no coupon here: the estimate is on the high side
 
     $log = NotificationLog::query()->sole();
     expect($log->category)->toBe(NotificationCategory::Marketing)

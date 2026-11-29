@@ -34,6 +34,7 @@ use Illuminate\Support\Carbon;
  * @property int|null $approved_by
  * @property Carbon|null $approved_at
  * @property Carbon|null $processed_at
+ * @property Carbon|null $gateway_checked_at last refund-status poll (toymart:payments:refunds)
  * @property string|null $note
  */
 final class Refund extends Model
@@ -41,7 +42,7 @@ final class Refund extends Model
     /** @var list<string> */
     protected $fillable = [
         'order_id', 'payment_id', 'amount', 'shipping_amount', 'reason', 'type', 'method', 'status', 'gateway_reference',
-        'restock', 'requested_by', 'approved_by', 'approved_at', 'processed_at', 'note',
+        'restock', 'requested_by', 'approved_by', 'approved_at', 'processed_at', 'gateway_checked_at', 'note',
     ];
 
     /** @return array<string, string> */
@@ -60,6 +61,7 @@ final class Refund extends Model
             'restock' => 'boolean',
             'approved_at' => 'datetime',
             'processed_at' => 'datetime',
+            'gateway_checked_at' => 'datetime',
         ];
     }
 

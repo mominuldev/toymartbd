@@ -26,7 +26,8 @@ final class CustomTemplateVariables
             ...TemplateCatalog::sampleValues($locale),
             'store_name' => $locale === 'bn' ? 'Smart Junior' : 'Smart Junior',
             'coupon_code' => 'WELCOMEBACK10',
-            'campaign_url' => 'smartjunior.com.bd/?utm_campaign=winback-90',
+            // As RetargetingMessage::link builds it; an SMS is measured as sent (SmsLinkShortener).
+            'campaign_url' => 'https://smartjunior.com.bd/?utm_source=sms&utm_medium=retargeting&utm_campaign=winback-90',
         ];
     }
 }

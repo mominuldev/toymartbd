@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domain\Inbox\Services;
 
+use App\Domain\Inbox\Contracts\FetchesInboundMedia;
 use App\Domain\Inbox\Contracts\InboxChannelDriver;
 use App\Domain\Inbox\Contracts\ReceivesWebhooks;
 use App\Domain\Inbox\Drivers\InstagramDriver;
@@ -51,6 +52,17 @@ final readonly class InboxChannels
             InboxChannel::Instagram => new InstagramDriver($this->settings),
             InboxChannel::LiveChat, InboxChannel::WebForm => null,
         };
+    }
+
+    /**
+     * F1c: who copies a customer's photo, voice note or file — the Meta driver that received it, whatever the
+     * send driver is. Null for a channel whose customers cannot send files (live chat, web form).
+     */
+    public function mediaFetcher(InboxChannel $channel): ?FetchesInboundMedia
+    {
+        $receiver = $this->receiver($channel);
+
+        return $receiver instanceof FetchesInboundMedia ? $receiver : null;
     }
 
     /**

@@ -6,6 +6,7 @@ namespace App\Domain\Payment\Gateways\Sslcommerz;
 
 use App\Domain\Payment\Contracts\ChecksConfiguration;
 use App\Domain\Payment\Contracts\ChecksConnection;
+use App\Domain\Payment\Contracts\ChecksRefundStatus;
 use App\Domain\Payment\Contracts\PaymentGateway;
 use App\Domain\Payment\DTOs\GatewayResult;
 use App\Domain\Payment\DTOs\PaymentContext;
@@ -47,7 +48,7 @@ use Throwable;
  * request URLs nor transport exception messages (which embed the URL) are ever logged or
  * copied into a result — only the exception class.
  */
-final readonly class SslcommerzGateway implements ChecksConfiguration, ChecksConnection, PaymentGateway
+final readonly class SslcommerzGateway implements ChecksConfiguration, ChecksConnection, ChecksRefundStatus, PaymentGateway
 {
     public const string PROVIDER = 'sslcommerz';
 
@@ -324,10 +325,19 @@ final readonly class SslcommerzGateway implements ChecksConfiguration, ChecksCon
         };
     }
 
+    /** The poller's capability ({@see ChecksRefundStatus}): the refund query by `refund_ref_id`. */
+    public function queryRefund(Payment $payment, string $gatewayReference): RefundResult
+    {
+        return $this->refundStatus($gatewayReference);
+    }
+
     /**
-     * Refund query API by `refund_ref_id`: `refunded` → completed, `processing` → processing.
-     * The v4 doc describes `cancelled` as "proceeded successfully", contradicting its name
-     * — treated as failed until SSLCommerz confirms ([UNVERIFIED]).
+     * Refund query API by `refund_ref_id` (v4 doc, re-read 2026-11-29): `refunded` → completed,
+     * `processing` → processing. The doc describes `cancelled` with the same words as
+     * `refunded` ("proceeded successfully"), contradicting its name, and defines no other
+     * status — so `cancelled` and anything undocumented stay `processing` with a `review`
+     * marker ([UNVERIFIED]). Never `failed` on a guess: a failed refund can be paid again,
+     * which would refund the customer twice if the money did go back.
      */
     public function refundStatus(string $refundRefId): RefundResult
     {
@@ -361,7 +371,7 @@ final readonly class SslcommerzGateway implements ChecksConfiguration, ChecksCon
         return match (strtolower($kept['status'] ?? '')) {
             'refunded' => new RefundResult(RefundStatus::Completed, $refundRefId, $kept),
             'processing' => new RefundResult(RefundStatus::Processing, $refundRefId, $kept),
-            default => new RefundResult(RefundStatus::Failed, $refundRefId, $kept),
+            default => new RefundResult(RefundStatus::Processing, $refundRefId, $kept + ['review' => 'status_unconfirmed']),
         };
     }
 

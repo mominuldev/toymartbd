@@ -314,7 +314,6 @@ final class TemplateCatalog
     public static function sampleValues(string $locale): array
     {
         $bn = $locale === 'bn';
-        $short = (string) config('notifications.short_link_base', 'tmbd.co');
 
         return [
             'code' => '482917',
@@ -324,7 +323,8 @@ final class TemplateCatalog
             'item_count' => '2',
             'total' => '2450',
             'cod_amount' => '2450',
-            'track_url' => $short.'/TMB-26-00482',
+            // The full tracking URL; the SMS counter measures it as sent (SmsLinkShortener::preview).
+            'track_url' => StorefrontUrl::url((string) (config('services.storefront.url') ?: config('cart_recovery.storefront_url', 'https://smartjunior.com.bd')), $bn ? 'bn' : 'en', '/track?number=TMB-26-00482'),
             'hotline' => (string) config('notifications.hotline', '09600123456'),
             'store_url' => (string) config('notifications.store_url', 'smartjunior.com.bd'),
             'date_range' => (string) trans('notifications.delivery_window', [], $locale),

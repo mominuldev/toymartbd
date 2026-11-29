@@ -4,9 +4,13 @@ declare(strict_types=1);
 
 namespace App\Domain\Inbox\Enums;
 
-/** What an {@see \App\Domain\Inbox\Models\InboxMediaFile} holds (F1b). Images live in the media library. */
+/**
+ * What an {@see \App\Domain\Inbox\Models\InboxMediaFile} holds (F1b). A saved reply's photos live in the media library;
+ * `image` is a one-off photo attached in the composer (F1c).
+ */
 enum InboxMediaKind: string
 {
+    case Image = 'image';
     case Audio = 'audio';
     case Video = 'video';
 

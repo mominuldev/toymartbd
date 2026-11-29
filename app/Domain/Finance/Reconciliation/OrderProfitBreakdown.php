@@ -274,12 +274,15 @@ final readonly class OrderProfitBreakdown
             }
         }
 
-        // Gateway fees: what the gateway kept on a captured payment (payments.fee_amount).
+        // Gateway fees: what the gateway kept on a captured payment (payments.fee_amount),
+        // once the order was delivered (nothing is on the ledger before that, §7.6).
         $payments = DB::table('payments')->whereIn('order_id', $orderIds)->whereNotNull('paid_at')
             ->orderBy('id')->get(['order_id', 'fee_amount']);
         foreach ($payments as $payment) {
             $id = (int) $payment->order_id;
-            $out[$id]['components']['gateway_fees'] = $out[$id]['components']['gateway_fees']->plus(self::money($payment->fee_amount));
+            if ($recognised[$id] ?? false) {
+                $out[$id]['components']['gateway_fees'] = $out[$id]['components']['gateway_fees']->plus(self::money($payment->fee_amount));
+            }
         }
 
         // Courier charges: no source exists until Phase 6 courier booking (manual fulfilment

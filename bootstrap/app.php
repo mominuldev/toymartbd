@@ -51,6 +51,10 @@ return Application::configure(basePath: dirname(__DIR__))
                 ->name('api.v1.webhooks.')
                 ->group(base_path('routes/api_v1_webhooks.php'));
 
+            // SMS short links, `/s/{code}` and the short domain → storefront (docs/api/short-links.md). No `web`
+            // group: a click sets no session cookie.
+            Route::group([], base_path('routes/short_links.php'));
+
             // One public health endpoint for the load balancer and uptime checks (§11).
             Route::middleware(['api', 'throttle:health'])
                 ->get('api/v1/health', HealthController::class)

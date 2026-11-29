@@ -6043,6 +6043,43 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/inbox/conversations/{conversation}/files": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * `POST /inbox/conversations/{conversation}/files` — a one-off photo, video or voice note (F1c), with an
+         *     optional text sent first; 202 with the messages in sending order. inbox.reply
+         */
+        post: operations["v1.admin.inbox.files.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/inbox/inbound-media/{inboundMedia}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** `GET /inbox/inbound-media/{inboundMedia}` — a customer's photo, video, voice note or file. inbox.view */
+        get: operations["v1.admin.inbox.inbound-media.show"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/inbox/conversations/{conversation}/notes": {
         parameters: {
             query?: never;
@@ -9199,6 +9236,44 @@ export interface paths {
          */
         post: operations["v1.storefront.cart.restore"];
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/storefront/wishlist": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** `GET /wishlist` — the guest list, newest first, with live cards */
+        get: operations["v1.storefront.wishlist.show"];
+        put?: never;
+        /**
+         * `POST /wishlist` — save a toy; saving it again is a no-op. Without `X-Wishlist-Token` a new
+         *     list is started and the response is 201 with its token (show the first-save toast then)
+         */
+        post: operations["v1.storefront.wishlist.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/storefront/wishlist/{product}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** `DELETE /wishlist/{product}` — unsave; a no-op when it was not saved */
+        delete: operations["v1.storefront.wishlist.destroy"];
         options?: never;
         head?: never;
         patch?: never;
@@ -14330,7 +14405,7 @@ export interface components {
         InboxMediaFile: {
             id: number;
             /** @enum {string} */
-            kind: "audio" | "video";
+            kind: "audio" | "video" | "image";
             url: string;
             mime: string;
             filename: string;
@@ -14406,6 +14481,22 @@ export interface components {
                 mime: string;
                 duration_ms: number | null;
             } | null;
+            /** @description F1c: the words under a customer's photo, video or document (WhatsApp). Never in `body`. */
+            caption: string | null;
+            /** @description F1c: what the customer sent. `show` is how it may be shown, from its real content; `url` (staff only, same origin) once `stored`; `failure`: gone, too_large, not_configured, refused, transport, expired (deleted after its retention period). */
+            inbound_media: {
+                id: number;
+                /** @enum {string} */
+                show: "image" | "video" | "audio" | "file";
+                /** @enum {string} */
+                type: "image" | "video" | "audio" | "file";
+                /** @enum {string} */
+                status: "pending" | "stored" | "failed";
+                failure: string | null;
+                url: string | null;
+                name: string | null;
+                size_bytes: number | null;
+            }[];
             /** @description Meta's template name and language code (kind `template`). */
             template: {
                 name: string;
@@ -19672,6 +19763,14 @@ export interface components {
             birth_year: number | null;
         };
         /**
+         * SaveGuestWishlistRequest
+         * @description `POST /wishlist` `{ product_id }` — save a live (published) product to the guest wishlist.
+         *     Without `X-Wishlist-Token` a new list is started.
+         */
+        SaveGuestWishlistRequest: {
+            product_id: number;
+        };
+        /**
          * SaveInboxBroadcastRequest
          * @description `POST /inbox/broadcasts` and `PUT /inbox/broadcasts/{broadcast}` — a broadcast draft (F9). Needs
          *     marketing.send_campaigns AND inbox.reply (InboxBroadcastPolicy): a broadcast is a campaign sent into
@@ -19833,6 +19932,17 @@ export interface components {
         SendInboxBroadcastTestRequest: {
             /** @description The chat that receives the test — usually the shop's own. */
             conversation_id: number;
+        };
+        /**
+         * SendInboxFileRequest
+         * @description `POST /inbox/conversations/{conversation}/files` — a one-off photo, video or voice note attached in the
+         *     composer (F1c), with an optional text before it. Needs inbox.reply. The file was uploaded through
+         *     `POST /inbox/saved-replies/media-files`.
+         */
+        SendInboxFileRequest: {
+            inbox_media_file_id: number;
+            /** @description Sent first, as its own message. */
+            body?: string | null;
         };
         /**
          * SendInboxReplyRequest
@@ -21496,6 +21606,14 @@ export interface components {
                 token: string;
                 item_count: number;
             } | null;
+            /**
+             * @description Null unless `X-Wishlist-Token` was sent. `merged`: toys moved onto the account list
+             *     (0 for an unknown or expired token); `item_count`: the account list's size after.
+             */
+            wishlist: {
+                merged: number;
+                item_count: number;
+            } | null;
         };
         /** StorefrontAddress */
         StorefrontAddress: {
@@ -21749,6 +21867,15 @@ export interface components {
             };
             upazila_required: string;
             city_option: boolean;
+        };
+        /** StorefrontGuestWishlist */
+        StorefrontGuestWishlist: {
+            /** @description Opaque list token: keep it in an httpOnly cookie and send it back as `X-Wishlist-Token`. */
+            token: string;
+            /** @description The token stops working after this (60 days after the last save or remove). */
+            expires_at: string;
+            item_count: number;
+            items: components["schemas"]["StorefrontWishlistItem"][];
         };
         /** StorefrontHome */
         StorefrontHome: {
@@ -22360,7 +22487,7 @@ export interface components {
         };
         /** StorefrontWishlistItem */
         StorefrontWishlistItem: {
-            product_id: number;
+            product_id: string;
             saved_at: string | null;
             available: boolean;
             product: components["schemas"]["StorefrontProductCard"] | null;
@@ -24026,19 +24153,20 @@ export interface components {
         };
         /**
          * UploadInboxMediaFileRequest
-         * @description `POST /inbox/saved-replies/media-files` (multipart) — a voice note or video for saved replies (F1b).
+         * @description `POST /inbox/saved-replies/media-files` (multipart) — a voice note or video for saved replies (F1b),
+         *     or a file of any kind attached once in the composer (F1c).
          *     Anyone who may write a saved reply (a shared one with inbox.manage_saved_replies, their own with
          *     inbox.reply). The type is checked by content in UploadInboxMediaFile; here only the size.
          */
         UploadInboxMediaFileRequest: {
             /**
-             * @description `audio` (a voice note) or `video`.
+             * @description `audio` (a voice note), `video`, or `image` (the composer only: a saved reply's photo is a media-library image).
              * @enum {string}
              */
-            kind: "audio" | "video";
+            kind: "image" | "audio" | "video";
             /**
              * Format: binary
-             * @description Audio: M4A, MP3, AAC, Ogg, WebM, WAV or AMR. Video: MP4. At most 16 MB.
+             * @description Audio: M4A, MP3, AAC, Ogg, WebM, WAV or AMR. Video: MP4. Image: JPEG, PNG, WebP or GIF (kept as a JPEG). At most 16 MB.
              */
             file: string;
             /** @description Length in milliseconds, as the browser measured it (display only). */
@@ -39518,6 +39646,89 @@ export interface operations {
             422: components["responses"]["ValidationException"];
         };
     };
+    "v1.admin.inbox.files.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The conversation ID */
+                conversation: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SendInboxFileRequest"];
+            };
+        };
+        responses: {
+            /** @description Array of `InboxMessage` */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["InboxMessage"][];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            /** @description The reply window has closed, this channel cannot send the file's format, or the file is gone (`conflict`) — nothing was queued */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "v1.admin.inbox.inbound-media.show": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The inbound media ID */
+                inboundMedia: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": Record<string, never>;
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            /** @description Missing inbox.view (`forbidden`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not saved yet, could not be saved, or gone (`not-found`) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
     "v1.admin.inbox.notes.store": {
         parameters: {
             query?: never;
@@ -47639,6 +47850,173 @@ export interface operations {
             422: components["responses"]["ValidationException"];
         };
     };
+    "v1.storefront.wishlist.show": {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The guest wishlist token. */
+                "X-Wishlist-Token": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `StorefrontGuestWishlist` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StorefrontGuestWishlist"];
+                };
+            };
+            /** @description An unlisted query parameter (`bad-request`) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            /** @description The token lacks the `storefront:read` ability */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description No live guest wishlist has this token (`not-found`) — drop the cookie */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "v1.storefront.wishlist.store": {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description The guest wishlist token; omit to start a new list. */
+                "X-Wishlist-Token"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveGuestWishlistRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": string;
+                };
+            };
+            /** @description An unlisted query parameter (`bad-request`) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            /** @description The token lacks the `storefront:read` ability */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description No live guest wishlist has this token (`not-found`) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unknown or unpublished product, or the list is full (`validation-error`) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "v1.storefront.wishlist.destroy": {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The guest wishlist token. */
+                "X-Wishlist-Token": string;
+            };
+            path: {
+                product: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description An unlisted query parameter (`bad-request`) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            /** @description The token lacks the `storefront:read` ability */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description No live guest wishlist has this token (`not-found`) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            422: components["responses"]["ValidationException"];
+        };
+    };
     "v1.storefront.checkout.store": {
         parameters: {
             query?: never;
@@ -48777,6 +49155,8 @@ export interface operations {
             header?: {
                 /** @description The guest cart to merge into the customer's cart. */
                 "X-Cart-Token"?: string;
+                /** @description The guest wishlist to merge into the customer's wishlist. */
+                "X-Wishlist-Token"?: string;
             };
             path?: never;
             cookie?: never;
@@ -48832,6 +49212,8 @@ export interface operations {
             header?: {
                 /** @description The guest cart to merge into the customer's cart. */
                 "X-Cart-Token"?: string;
+                /** @description The guest wishlist to merge into the customer's wishlist. */
+                "X-Wishlist-Token"?: string;
             };
             path?: never;
             cookie?: never;
@@ -48948,6 +49330,8 @@ export interface operations {
             header?: {
                 /** @description The guest cart to merge into the customer's cart. */
                 "X-Cart-Token"?: string;
+                /** @description The guest wishlist to merge into the customer's wishlist. */
+                "X-Wishlist-Token"?: string;
             };
             path?: never;
             cookie?: never;
@@ -49064,6 +49448,8 @@ export interface operations {
             header?: {
                 /** @description The guest cart to merge into the customer's cart. */
                 "X-Cart-Token"?: string;
+                /** @description The guest wishlist to merge into the customer's wishlist. */
+                "X-Wishlist-Token"?: string;
             };
             path?: never;
             cookie?: never;

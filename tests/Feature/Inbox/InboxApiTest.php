@@ -428,7 +428,7 @@ describe('quick replies', function (): void {
 
         $this->postJson(INBOX.'/conversations/'.$c->id.'/quick-replies', ['kind' => 'tracking_link', 'target_id' => $own->id])
             ->assertStatus(202)
-            ->assertJsonPath('body', 'Track your order TMB-26-00121 here: '.config('notifications.short_link_base', 'tmbd.co').'/TMB-26-00121');
+            ->assertJsonPath('body', 'Track your order TMB-26-00121 here: '.rtrim((string) config('inbox.storefront_url'), '/').'/en/track?number=TMB-26-00121');
         $this->postJson(INBOX.'/conversations/'.$c->id.'/quick-replies', ['kind' => 'tracking_link', 'target_id' => $other->id])->assertStatus(409);
         $this->postJson(INBOX.'/conversations/'.$c->id.'/quick-replies', ['kind' => 'bkash_link', 'target_id' => 1])->assertStatus(422);
     });

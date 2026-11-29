@@ -146,7 +146,7 @@ export function useSendSavedReply(conversationId: number) {
  */
 export function useUploadMediaFile() {
     return useMutation({
-        mutationFn: async ({ kind, file, durationMs, recorded }: { kind: 'audio' | 'video'; file: Blob; durationMs?: number | null; recorded?: boolean }) => {
+        mutationFn: async ({ kind, file, durationMs, recorded }: { kind: InboxMediaFile['kind']; file: Blob; durationMs?: number | null; recorded?: boolean }) => {
             const body = new FormData();
             body.append('kind', kind);
             body.append('file', file, file instanceof File ? file.name : `voice-note.${extensionOf(file.type)}`);

@@ -14,6 +14,9 @@ use Illuminate\Support\Facades\Process;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
+use Intervention\Image\Drivers\Gd\Driver as GdDriver;
+use Intervention\Image\Encoders\JpegEncoder;
+use Intervention\Image\ImageManager;
 use Throwable;
 
 /**
@@ -25,6 +28,9 @@ use Throwable;
  *  - With `inbox.media.ffmpeg` set, a WebM, Ogg or WAV recording is converted to mono AAC in M4A — the one
  *    audio format WhatsApp, Instagram and Messenger all take. Unset (the default), it is kept as recorded
  *    and a channel that refuses the format simply cannot send it ({@see ChatMedia::accepts()}).
+ *  - A photo (F1c, the composer's one-off attachment) — JPEG, PNG, WebP or GIF — is stored as a JPEG, at most
+ *    `image_max_px`, with its metadata (location) removed: every channel takes that. More than
+ *    `image_max_pixels` is refused before it is decoded.
  *  - The file goes to the public media disk as `inbox/media/{ulid}.{ext}`: Meta and WhatsApp fetch an
  *    attachment by URL. One insert, no transaction; disk writes never happen inside one (rule 4).
  */
@@ -39,6 +45,9 @@ final readonly class UploadInboxMediaFile
         }
 
         $sniffed = (new finfo(FILEINFO_MIME_TYPE))->file($path);
+        if ($kind === InboxMediaKind::Image) {
+            return $this->storePhoto($path, is_string($sniffed) ? $sniffed : '', $clientName, $userId);
+        }
         $mime = is_string($sniffed) ? ChatMedia::normalise($kind->value, $sniffed) : null;
         if ($mime === null) {
             throw ValidationException::withMessages(['file' => __($kind === InboxMediaKind::Audio ? 'inbox.media.wrong_audio' : 'inbox.media.wrong_video')]);
@@ -79,6 +88,42 @@ final readonly class UploadInboxMediaFile
                 'size_bytes' => $size,
                 'duration_ms' => $durationMs === null ? null : max(0, min($durationMs, (int) config('inbox.media.max_seconds', 300) * 1000)),
                 'recorded' => $recorded,
+                'uploaded_by' => $userId,
+            ]);
+        } catch (Throwable $e) {
+            $disk->delete($stored);
+
+            throw $e;
+        }
+    }
+
+    private function storePhoto(string $path, string $sniffed, string $clientName, ?int $userId): InboxMediaFile
+    {
+        $size = in_array($sniffed, ['image/jpeg', 'image/png', 'image/webp', 'image/gif'], true) ? @getimagesize($path) : false;
+        if ($size === false || (int) config('inbox.media.image_max_pixels', 40_000_000) < $size[0] * $size[1]) {
+            throw ValidationException::withMessages(['file' => __('inbox.media.wrong_image')]);
+        }
+
+        try {
+            $max = (int) config('inbox.media.image_max_px', 1600);
+            $image = (new ImageManager(new GdDriver, autoOrientation: true, decodeAnimation: false, strip: true))->decodePath($path);
+            $image->scaleDown($max, $max);
+            $jpeg = $image->encode(new JpegEncoder(quality: (int) config('inbox.media.image_quality', 82), strip: true))->toString();
+        } catch (Throwable) {
+            throw ValidationException::withMessages(['file' => __('inbox.media.wrong_image')]);
+        }
+
+        $stored = 'inbox/media/'.Str::lower((string) Str::ulid()).'.jpg';
+        $disk = Storage::disk(MediaUrls::disk());
+        $disk->put($stored, $jpeg);
+
+        try {
+            return InboxMediaFile::query()->create([
+                'kind' => InboxMediaKind::Image,
+                'path' => $stored,
+                'mime' => 'image/jpeg',
+                'filename' => self::displayName($clientName, InboxMediaKind::Image, 'jpg', false),
+                'size_bytes' => strlen($jpeg),
                 'uploaded_by' => $userId,
             ]);
         } catch (Throwable $e) {

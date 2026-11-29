@@ -105,7 +105,7 @@ final class OrderInvoicePdf
     {
         $store = config('notifications.store_url');
 
-        return StorefrontUrl::url('https://'.(is_string($store) ? $store : 'smartjunior.com.bd'), $bn ? 'bn' : 'en', '/track?order='.rawurlencode($orderNumber));
+        return StorefrontUrl::url('https://'.(is_string($store) ? $store : 'smartjunior.com.bd'), $bn ? 'bn' : 'en', '/track?number='.rawurlencode($orderNumber));
     }
 
     /**

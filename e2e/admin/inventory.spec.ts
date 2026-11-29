@@ -29,14 +29,15 @@ test('three branches (DemoInventorySeeder): low rows offer Create PO and Transfe
     await expect(barbie).toContainText('Sylhet pickup point: 0 available');
     // A low row's ⋯ menu offers Create PO and a transfer from the branch that has stock.
     await barbie.getByRole('button', { name: /^Actions for Barbie/ }).click();
-    await expect(page.getByRole('menuitem', { name: 'Create PO' })).toHaveAttribute('href', /\/purchasing\/new\?sku=/);
-    await expect(page.getByRole('menuitem', { name: /^Transfer 4 from Chattogram/ })).toBeEnabled();
+    await expect(page.getByRole('menuitem', { name: 'Create purchase order' })).toHaveAttribute('href', /\/purchasing\/new\?sku=/);
+    // 1, not all 4: a suggestion never leaves the source at less than its own reorder point (3).
+    await expect(page.getByRole('menuitem', { name: /^Transfer 1 from Chattogram/ })).toBeEnabled();
     await page.keyboard.press('Escape');
 
     // Selecting Chattogram scopes the page; the URL carries it.
-    await page.getByRole('main').getByRole('button', { name: /Chattogram · Agrabad/ }).click();
+    await page.getByRole('main').getByRole('button', { name: /^Chattogram · Agrabad/ }).click();
     await expect(page).toHaveURL(/location=\d+/);
-    await expect(page.getByRole('main').getByRole('button', { name: /Chattogram · Agrabad/ })).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.getByRole('main').getByRole('button', { name: /^Chattogram · Agrabad/ })).toHaveAttribute('aria-pressed', 'true');
     await expect(page.getByRole('columnheader', { name: 'Other branches' })).toBeVisible();
 });
 
@@ -52,12 +53,12 @@ test('owner records damage on a variant; the ledger shows it and still matches t
     await expect(page.getByRole('row').filter({ hasText: 'TM-00001-90PCS-BOX' })).toHaveCount(0);
     const row = page.getByRole('row').filter({ hasText: sku });
     await expect(row).toHaveCount(1);
-    // Cells: product · status · on hand …
-    const onHandBefore = Number((await row.getByRole('cell').nth(2).innerText()).replace(/\D/g, ''));
+    // Cells: select · product · status · available · on hand …
+    const onHandBefore = Number((await row.getByRole('cell').nth(4).innerText()).replace(/\D/g, ''));
     expect(onHandBefore).toBeGreaterThan(1);
 
     // Adjusting lives in the header (Figma's rows carry no Adjust): search, pick, record.
-    const dialog = page.getByRole('dialog', { name: 'Stock adjustment' });
+    const dialog = page.getByRole('dialog', { name: 'Adjust stock' });
     const pick = async () => {
         await page.getByRole('button', { name: 'New adjustment' }).click();
         await expect(dialog).toBeVisible();
@@ -65,17 +66,17 @@ test('owner records damage on a variant; the ledger shows it and still matches t
         await dialog.getByRole('button', { name: new RegExp(sku) }).click();
     };
     await pick();
-    await dialog.getByLabel('Reason').selectOption('damage');
-    await dialog.getByLabel(/Change in units/).fill('1');
+    await dialog.getByRole('radio', { name: 'Damaged' }).click();
+    await dialog.getByLabel('Units removed').fill('1');
     await dialog.getByLabel(/Note/).fill('Crushed box — বাক্স ভাঙা');
     await dialog.getByRole('button', { name: 'Record adjustment' }).click();
     await expect(page.getByText(/^Adjustment ADJ-\d{4}-\d{4} recorded$/)).toBeVisible();
-    await expect(row.getByRole('cell').nth(2)).toHaveText(new RegExp(`${onHandBefore - 1}$`));
+    await expect(row.getByRole('cell').nth(4)).toHaveText(new RegExp(`${onHandBefore - 1}$`));
 
     // A reason that only removes stock cannot add it: the server refuses the line.
     await pick();
-    await dialog.getByLabel('Reason').selectOption('correction');
-    await dialog.getByLabel(/Change in units/).fill(`-${onHandBefore * 10}`);
+    await dialog.getByRole('radio', { name: 'Correction' }).click();
+    await dialog.getByLabel('Change in units').fill(`-${onHandBefore * 10}`);
     await dialog.getByRole('button', { name: 'Record adjustment' }).click();
     await expect(dialog.getByText(/reserved for open orders|unchanged|can only/)).toBeVisible();
     await dialog.getByRole('button', { name: 'Cancel' }).click();
@@ -83,7 +84,7 @@ test('owner records damage on a variant; the ledger shows it and still matches t
     // A row's ⋯ → View ledger opens the movements ledger; clearing its variant shows every movement.
     await tabs(page).getByRole('button', { name: /^All variants/ }).click();
     await page.getByRole('button', { name: /^Actions for / }).first().click();
-    await page.getByRole('menuitem', { name: 'View ledger' }).click();
+    await page.getByRole('menuitem', { name: 'View stock ledger' }).click();
     await expect(page.getByRole('heading', { name: 'Stock movements' })).toBeVisible();
     await page.getByRole('button', { name: 'Show every variant' }).click();
     const ledger = page.getByRole('table');

@@ -35,13 +35,11 @@ final class TemplateMeasurer
         $rendered = $allowed === null
             ? TemplateRenderer::render($body, TemplateCatalog::sampleValues($locale), TemplateCatalog::variables($key))
             : TemplateRenderer::render($body, CustomTemplateVariables::sampleValues($locale), $allowed);
-        $chars = mb_strlen($rendered);
-        $encoding = SmsSegments::encoding($rendered);
 
         if ($channel !== NotificationChannel::Sms) {
             return [
                 'rendered' => $rendered,
-                'chars' => $chars,
+                'chars' => mb_strlen($rendered),
                 'encoding' => $channel === NotificationChannel::WhatsApp ? 'utf8' : 'html',
                 'segments' => null,
                 'per_segment_limit' => null,
@@ -49,6 +47,10 @@ final class TemplateMeasurer
             ];
         }
 
+        // Measured as sent: with short links when they are on, full URLs when they are off.
+        $rendered = SmsLinkShortener::preview($rendered);
+        $chars = mb_strlen($rendered);
+        $encoding = SmsSegments::encoding($rendered);
         $segments = SmsSegments::count($rendered);
         $gsm = $encoding === 'gsm7';
 

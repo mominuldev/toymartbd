@@ -285,12 +285,30 @@ never touched.
 `SslcommerzGateway::refund()` (the `PaymentGateway` contract) calls the refund API with the paid
 payment's `bank_tran_id` (kept in `payments.gateway_reference` once paid). `success` means *initiated*
 (SSLCommerz: 5–7 working days), so it returns `processing` with `refund_ref_id`; `refundStatus()`
-reads the refund query (`refunded` → completed). **Gap:** nothing polls `refundStatus()` yet, so an
-SSLCommerz refund stays `processing` in `PayRefund` until one is built.
+reads the refund query (`refunded` → completed).
+
+`toymart:payments:refunds` (hourly; `--limit`, `--sync`) re-queries every `processing` refund that has
+a provider reference, through the optional driver capability `ChecksRefundStatus`, and settles it with
+`PayRefund::settle()`. Only SSLCommerz implements it. bKash answers a refund at once, and PayStation
+has no refund call. A driver error leaves the refund `processing`.
+
+**[UNVERIFIED] `cancelled`:** the v4 docs give it the same description as `refunded`. It, and any
+undocumented status, stays `processing`: marking it `failed` would let staff pay the customer twice.
+SSLCommerz must confirm the meaning. Also unverified: which refund the `refund_ref_id` belongs to when
+the refund request itself answers `processing` ("already initiated"). If two refunds of one payment
+share a reference, the poller settles neither.
+
+**Stuck refunds.** `GET /admin/finance/reports/refunds-owed` lists them with status `processing`,
+oldest approval first (the list stops at 50; the total and count include all). The log also has
+`refund.poll_unconfirmed_status` and `refund.poll_shared_reference`. Staff check the refund in the
+SSLCommerz merchant panel. **Gap:** staff cannot settle it in the admin. `pay` on a `processing`
+refund changes nothing, and there is no alert. Who may declare a gateway refund paid or failed is an
+owner decision. Never edit the row by hand: that skips the order status and the ledger.
 
 ### Not done / unverified
 
-- Online payments write **no ledger rows** yet (gateway fee is on `payments.fee_amount`; cash on
+- The gateway fee is booked as `gateway_fee` once the payment is captured and the order delivered
+  (DATABASE-DESIGN §3.7). Online receipts still write **no cash rows** (cash on
   settlement is unmodelled — settlement timing is [UNVERIFIED]). COD cash stays `cod_received` only.
 - `shipping_method=NO` is sent (no shipping address to the gateway); whether SSLCommerz requires
   shipping fields for this store profile is an onboarding question.

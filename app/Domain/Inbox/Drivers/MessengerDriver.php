@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domain\Inbox\Drivers;
 
+use App\Domain\Inbox\Contracts\FetchesInboundMedia;
 use App\Domain\Inbox\Contracts\InboxChannelDriver;
 use App\Domain\Inbox\Contracts\ReceivesWebhooks;
 use App\Domain\Inbox\Contracts\ShowsTypingIndicator;
@@ -15,6 +16,8 @@ use App\Domain\Inbox\DTOs\WatermarkUpdate;
 use App\Domain\Inbox\Enums\DeliveryStatus;
 use App\Domain\Inbox\Enums\InboxChannel;
 use App\Domain\Inbox\Services\InboxChannelSettings;
+use App\Domain\Inbox\Support\InboundMediaParser;
+use App\Domain\Inbox\Support\MetaMediaDownload;
 use App\Domain\Inbox\Support\MetaSignature;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Carbon;
@@ -52,7 +55,7 @@ use RuntimeException;
  *    `typing_on` (…/messenger-platform/send-messages/sender-actions). Meta shows the indicator
  *    for about 20 seconds or until the reply arrives.
  */
-final readonly class MessengerDriver implements InboxChannelDriver, ReceivesWebhooks, ShowsTypingIndicator
+final readonly class MessengerDriver implements FetchesInboundMedia, InboxChannelDriver, ReceivesWebhooks, ShowsTypingIndicator
 {
     public function __construct(private InboxChannelSettings $settings) {}
 
@@ -108,7 +111,8 @@ final readonly class MessengerDriver implements InboxChannelDriver, ReceivesWebh
                         providerMessageId: mb_substr($message['mid'], 0, 191),
                         body: $text,
                         sentAt: self::ms($event['timestamp'] ?? null),
-                        unsupportedType: $text === null ? (is_array($message['attachments'] ?? null) ? 'attachment' : 'unknown') : null,
+                        unsupportedType: $text === null ? self::unsupported($message) : null,
+                        media: InboundMediaParser::meta($message),
                     );
                 }
 
@@ -229,5 +233,27 @@ final readonly class MessengerDriver implements InboxChannelDriver, ReceivesWebh
         }
 
         return now();
+    }
+
+    /**
+     * The first attachment's type (`image`, `audio`, `sticker`…) for the list preview; `attachment` when it has
+     * none we can name. F1c: the media itself is copied by {@see \App\Domain\Inbox\Jobs\StoreInboundMedia}.
+     *
+     * @param  array<mixed>  $message
+     */
+    private static function unsupported(array $message): string
+    {
+        $first = is_array($message['attachments'] ?? null) ? ($message['attachments'][0] ?? null) : null;
+        if (is_array($first) && is_string($first['type'] ?? null) && preg_match('/^[a-z_]{1,32}$/', $first['type']) === 1) {
+            return $first['type'];
+        }
+
+        return is_array($message['attachments'] ?? null) ? 'attachment' : 'unknown';
+    }
+
+    /** F1c: the attachment's CDN URL needs no token. How long Meta keeps it valid is not published (UNVERIFIED). */
+    public function fetchMedia(string $source, int $maxBytes): string
+    {
+        return MetaMediaDownload::get($source, null, $maxBytes);
     }
 }

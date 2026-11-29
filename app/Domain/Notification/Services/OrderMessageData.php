@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domain\Notification\Services;
 
+use App\Domain\Notification\Actions\ResolveShortLink;
 use App\Domain\Notification\Support\StoreHotline;
 use App\Domain\Ordering\Models\Order;
 use App\Domain\Ordering\Queries\OrderRiderContact;
@@ -36,7 +37,10 @@ final class OrderMessageData
             'item_count' => (string) $order->items->sum('quantity'),
             'total' => self::amount($order->grand_total),
             'cod_amount' => self::amount($order->due_total),
-            'track_url' => config('notifications.short_link_base', 'tmbd.co').'/'.$order->number,
+            // The full tracking URL (number pre-filled, phone still asked — rule 22). An SMS send
+            // swaps it for a short link when those are on (SmsLinkShortener); WhatsApp and email
+            // are not billed by length and keep it whole.
+            'track_url' => ResolveShortLink::trackUrl($order->number, $locale),
             'hotline' => StoreHotline::current(),
             // The RIDER's number from the shipment (owner decision 2026-11-13), `01XXXXXXXXX` as
             // customers dial it — never our hotline. Empty when none is recorded; the listener

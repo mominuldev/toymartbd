@@ -1,6 +1,6 @@
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { Schema } from '@toymart/api-types';
-import type { AssignConversationRequestInput, SendInboxReplyRequestInput, SendInboxTemplateRequestInput, SendQuickReplyRequestInput, StoreInboxNoteRequestInput } from '@toymart/api-types/zod';
+import type { AssignConversationRequestInput, SendInboxFileRequestInput, SendInboxReplyRequestInput, SendInboxTemplateRequestInput, SendQuickReplyRequestInput, StoreInboxNoteRequestInput } from '@toymart/api-types/zod';
 import { api } from '@/lib/api';
 import { useLivePollInterval } from '@/lib/realtime';
 
@@ -12,7 +12,9 @@ type F5Fields = 'not_customer' | 'last_inbound_at';
 type WithOptionalF5<T extends Record<F5Fields, unknown>> = Omit<T, F5Fields> & Partial<Pick<T, F5Fields>>;
 export type Conversation = WithOptionalF5<Schema<'InboxConversation'>>;
 export type ConversationDetail = WithOptionalF5<Schema<'InboxConversationDetail'>>;
-export type InboxMessage = Schema<'InboxMessage'>;
+/** F1c added these two; optional only so fixtures written before it still type-check (the server always sends both). */
+type F1cFields = 'caption' | 'inbound_media';
+export type InboxMessage = Omit<Schema<'InboxMessage'>, F1cFields> & Partial<Pick<Schema<'InboxMessage'>, F1cFields>>;
 export type Channel = Conversation['channel'];
 export type ConversationStatus = Conversation['status'];
 export type InboxCustomer = NonNullable<ConversationDetail['customer']>;
@@ -21,6 +23,7 @@ export type InboxTemplate = Schema<'InboxTemplate'>;
 export type ReplyState = Conversation['reply']['state'];
 /** The POST bodies — generated from the FormRequests (rule 27). */
 export type ReplyInput = SendInboxReplyRequestInput;
+export type FileInput = SendInboxFileRequestInput;
 export type NoteInput = StoreInboxNoteRequestInput;
 export type AssignInput = AssignConversationRequestInput;
 export type QuickReplyInput = SendQuickReplyRequestInput;
@@ -132,6 +135,8 @@ function useInboxMutation<TInput, TResult>(id: number, request: (input: TInput) 
 const post = (body?: unknown): RequestInit => ({ method: 'POST', ...(body === undefined ? {} : { body: JSON.stringify(body) }) });
 
 export const useSendReply = (id: number) => useInboxMutation(id, (input: ReplyInput) => api<InboxMessage>(`/inbox/conversations/${id}/messages`, post(input)));
+/** F1c: a one-off file, with an optional text sent before it. */
+export const useSendFile = (id: number) => useInboxMutation(id, (input: FileInput) => api<{ data: InboxMessage[] }>(`/inbox/conversations/${id}/files`, post(input)));
 export const useAddNote = (id: number) => useInboxMutation(id, (input: NoteInput) => api<InboxMessage>(`/inbox/conversations/${id}/notes`, post(input)));
 export const useQuickReply = (id: number) => useInboxMutation(id, (input: QuickReplyInput) => api<InboxMessage>(`/inbox/conversations/${id}/quick-replies`, post(input)));
 export const useAssign = (id: number) => useInboxMutation(id, (input: AssignInput) => api<ConversationDetail>(`/inbox/conversations/${id}/assign`, post(input)));

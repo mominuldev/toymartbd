@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domain\Inbox\Drivers;
 
+use App\Domain\Inbox\Contracts\FetchesInboundMedia;
 use App\Domain\Inbox\Contracts\InboxChannelDriver;
 use App\Domain\Inbox\Contracts\ReceivesWebhooks;
 use App\Domain\Inbox\Contracts\ShowsTypingIndicator;
@@ -15,6 +16,8 @@ use App\Domain\Inbox\DTOs\WatermarkUpdate;
 use App\Domain\Inbox\Enums\DeliveryStatus;
 use App\Domain\Inbox\Enums\InboxChannel;
 use App\Domain\Inbox\Services\InboxChannelSettings;
+use App\Domain\Inbox\Support\InboundMediaParser;
+use App\Domain\Inbox\Support\MetaMediaDownload;
 use App\Domain\Inbox\Support\MetaSignature;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Response;
@@ -56,7 +59,7 @@ use RuntimeException;
  *  - Typing (…/features/sender-actions; available on Instagram since 2025-09-23 per F0): `{recipient, sender_action: mark_seen | typing_on}` on
  *    the same endpoint, one action per request.
  */
-final readonly class InstagramDriver implements InboxChannelDriver, ReceivesWebhooks, ShowsTypingIndicator
+final readonly class InstagramDriver implements FetchesInboundMedia, InboxChannelDriver, ReceivesWebhooks, ShowsTypingIndicator
 {
     public function __construct(private InboxChannelSettings $settings) {}
 
@@ -115,6 +118,7 @@ final readonly class InstagramDriver implements InboxChannelDriver, ReceivesWebh
                         body: $text,
                         sentAt: self::ms($event['timestamp'] ?? null),
                         unsupportedType: $text === null ? self::unsupported($message) : null,
+                        media: InboundMediaParser::meta($message),
                     );
                 }
 
@@ -299,5 +303,11 @@ final readonly class InstagramDriver implements InboxChannelDriver, ReceivesWebh
         }
 
         return now();
+    }
+
+    /** F1c: the attachment's CDN URL needs no token. How long Meta keeps it valid is not published (UNVERIFIED). */
+    public function fetchMedia(string $source, int $maxBytes): string
+    {
+        return MetaMediaDownload::get($source, null, $maxBytes);
     }
 }

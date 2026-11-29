@@ -10,12 +10,14 @@ use App\Domain\Notification\Contracts\WhatsAppGateway;
 use App\Domain\Notification\Enums\NotificationCategory;
 use App\Domain\Notification\Enums\NotificationChannel;
 use App\Domain\Notification\Enums\NotificationStatus;
+use App\Domain\Notification\Enums\ShortLinkPurpose;
 use App\Domain\Notification\Exceptions\NotificationSendFailed;
 use App\Domain\Notification\Mail\OrderNotificationMail;
 use App\Domain\Notification\Models\NotificationLog;
 use App\Domain\Notification\Models\NotificationTemplate;
 use App\Domain\Notification\Retargeting\RetargetingMessage;
 use App\Domain\Notification\Services\SmsDrivers;
+use App\Domain\Notification\Services\SmsLinkShortener;
 use App\Domain\Notification\Services\WhatsAppDrivers;
 use App\Domain\Notification\Support\SmsSegments;
 use App\Domain\Ordering\Models\Order;
@@ -145,7 +147,13 @@ final class SendNotification implements ShouldQueue
             return;
         }
 
-        $body = $template->render($log->locale, $variables);
+        // Storefront URLs become short links when those are on (rule 39: a Bangla SMS is billed
+        // per 70 characters). A retry reuses this log's links rather than minting new codes.
+        $body = app(SmsLinkShortener::class)->shorten(
+            $template->render($log->locale, $variables),
+            ShortLinkPurpose::forTemplate($log->template, $log->category),
+            $log->id,
+        );
         $result = $sms->driver()->send($phone->e164(), $body, $log->template);
 
         $log->fill([

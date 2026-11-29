@@ -30,7 +30,8 @@ use Illuminate\Support\Facades\DB;
  */
 final readonly class RecognizeOrderRevenue
 {
-    private const array RECOGNISABLE = [
+    /** Statuses (with `delivered_at`) at which an order is recognised; shared with RecordGatewayFees. */
+    public const array RECOGNISABLE = [
         OrderStatus::Delivered, OrderStatus::Completed, OrderStatus::Returned, OrderStatus::PartiallyReturned,
     ];
 

@@ -12,6 +12,7 @@ use App\Domain\Notification\Enums\WhatsAppApprovalStatus;
 use App\Domain\Notification\Models\NotificationTemplate;
 use App\Domain\Notification\Models\RetargetingCampaign;
 use App\Domain\Notification\Services\MessagingSettings;
+use App\Domain\Notification\Services\SmsLinkShortener;
 use App\Domain\Notification\Support\CustomTemplateVariables;
 use App\Support\Money;
 use App\Support\StorefrontUrl;
@@ -105,7 +106,9 @@ final readonly class RetargetingMessage
                 'coupon_code' => (string) ($campaign->coupon_code ?? ''),
                 'campaign_url' => self::link($campaign, $locale),
             ];
-            $out[$locale] = $template->render($locale, $values);
+            $rendered = $template->render($locale, $values);
+            // An SMS is previewed as sent: with a short link when those are on.
+            $out[$locale] = $campaign->channel === NotificationChannel::Sms ? SmsLinkShortener::preview($rendered) : $rendered;
         }
 
         return $out;

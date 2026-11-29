@@ -103,6 +103,16 @@ Route::middleware(['auth:sanctum', CheckAbilities::class.':storefront:read'])->p
     Route::post('/restore', [App\Http\Controllers\Api\V1\Storefront\CartRecoveryController::class, 'restore'])->middleware('throttle:order-track')->name('restore');
 });
 
+// Guest wishlist (storefront spec §A22) — docs/api/wishlist.md. Saving works without signing in:
+// the list is found by its own opaque token (`X-Wishlist-Token`, kept by the Next.js server in an
+// httpOnly cookie) and merged into `account/wishlist` at sign-in. Same token, ability and limits
+// as the cart.
+Route::middleware(['auth:sanctum', CheckAbilities::class.':storefront:read'])->prefix('wishlist')->name('wishlist.')->group(function (): void {
+    Route::get('/', [App\Http\Controllers\Api\V1\Storefront\GuestWishlistController::class, 'show'])->name('show');
+    Route::post('/', [App\Http\Controllers\Api\V1\Storefront\GuestWishlistController::class, 'store'])->name('store');
+    Route::delete('/{product}', [App\Http\Controllers\Api\V1\Storefront\GuestWishlistController::class, 'destroy'])->whereNumber('product')->name('destroy');
+});
+
 // Checkout, confirmation and tracking (P4-ORD-02, P4-STO-09/10) — docs/api/checkout.md.
 // Checkout needs an Idempotency-Key (rule 17; `idempotent` runs after auth, so the key is
 // scoped to this token) and is limited per cart. Tracking needs number + phone (rule 22).

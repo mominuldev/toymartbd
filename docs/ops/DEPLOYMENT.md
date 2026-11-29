@@ -295,7 +295,8 @@ Then `curl -s https://api.<domain>/api/v1/health`.
 3. **The GitHub secrets** in §6 (deploy key, host, known_hosts) and the `production` environment.
 4. **The `CHANGE_ME` values** in `shared/.env`: storefront URL, SMTP account.
 5. **Escrow** `APP_KEY` and `BACKUP_ARCHIVE_PASSWORD`.
-6. **Off-host backups:** an S3-compatible bucket, then `composer require league/flysystem-aws-s3-v3` (a code change through a PR) and `BACKUP_DISK=backups_s3` (`backup-and-restore.md`).
+6. **Off-host backups:** an S3-compatible bucket, then `BACKUP_DISK=backups_s3` (`league/flysystem-aws-s3-v3` is installed since 2026-11-29) (`backup-and-restore.md`).
+   **Customers' inbox files (Cloudflare R2, owner decision 2026-11-29):** create a **separate, private** R2 bucket: public access (r2.dev and custom domains) off, and an API token with object read and write on that bucket only. Set `INBOX_R2_ACCESS_KEY_ID`, `INBOX_R2_SECRET_ACCESS_KEY`, `INBOX_R2_BUCKET` and `INBOX_R2_ENDPOINT` (`https://<account id>.r2.cloudflarestorage.com`), and only then `INBOX_INBOUND_DISK=inbox_r2`. Run `config:cache` and restart the queue workers. Keep the `inbox_r2` settings while any row in `inbox_inbound_media` still uses that disk, even after changing disks. The app deletes files after 90 days. As a backstop for a file it lost track of, add a bucket lifecycle rule that deletes `inbox/inbound/` objects after 97 days.
 7. **A Vercel project** (§7): env vars for Production (and Preview, if there is a staging API), the three `VERCEL_*` secrets, and the region nearest the VPS.
 8. **Sentry** (optional): DSN in `.env`, `SENTRY_AUTH_TOKEN` / `SENTRY_ORG` / `SENTRY_PROJECTS` in GitHub.
 9. **The first real run** — watch the warnings list `provision.sh` prints, and report anything that failed so the scripts can be corrected. Record `MEILI_SHA256` from that run.

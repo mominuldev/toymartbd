@@ -98,6 +98,9 @@ class AuthServiceProvider extends ServiceProvider
         \App\Domain\Reporting\Queries\Customers\CustomerAnalytics::class => \App\Policies\CustomerAnalyticsPolicy::class,
         // Storefront customers reach their own wishlist through the `customer` guard, scoped by query.
         WishlistItem::class => CustomerPolicy::class,
+        // Guest wishlists are reached by their opaque token through the storefront server, never by staff.
+        \App\Domain\Customer\Models\GuestWishlist::class => CustomerPolicy::class,
+        \App\Domain\Customer\Models\GuestWishlistItem::class => CustomerPolicy::class,
         CustomerOtp::class => CustomerOtpPolicy::class,
         Order::class => OrderPolicy::class,
         OrderItem::class => OrderPartPolicy::class,
@@ -118,6 +121,7 @@ class AuthServiceProvider extends ServiceProvider
         \App\Domain\Marketing\Models\FlashSaleItem::class => PromotionPolicy::class,
         \App\Domain\Marketing\Models\PromotionUsage::class => PromotionPolicy::class,
         \App\Domain\Notification\Models\CartRecovery::class => \App\Policies\CartRecoveryPolicy::class,
+        \App\Domain\Notification\Models\ShortLink::class => \App\Policies\NotificationLogPolicy::class,
         \App\Domain\Notification\Models\RetargetingCampaign::class => \App\Policies\RetargetingCampaignPolicy::class,
         \App\Domain\Notification\Models\RetargetingSend::class => \App\Policies\RetargetingCampaignPolicy::class,
         StockAdjustment::class => StockPolicy::class,
@@ -155,6 +159,7 @@ class AuthServiceProvider extends ServiceProvider
         // Unified inbox (P10, B · 22): inbox.view reads, inbox.reply writes.
         \App\Domain\Inbox\Models\Conversation::class => \App\Policies\ConversationPolicy::class,
         \App\Domain\Inbox\Models\ConversationMessage::class => \App\Policies\ConversationPolicy::class,
+        \App\Domain\Inbox\Models\InboxInboundMedia::class => \App\Policies\ConversationPolicy::class,
         \App\Domain\Inbox\Models\InboxWebhookReceipt::class => \App\Policies\ConversationPolicy::class,
         \App\Domain\Inbox\Models\KnowledgeEntry::class => \App\Policies\KnowledgeEntryPolicy::class,
         \App\Domain\Inbox\Models\SavedReply::class => \App\Policies\SavedReplyPolicy::class,

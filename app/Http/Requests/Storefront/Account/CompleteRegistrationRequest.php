@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Requests\Storefront\Account;
 
 use App\Http\Requests\Storefront\Cart\CartRequest;
+use App\Http\Requests\Storefront\Wishlist\ReadsWishlistToken;
 use App\Support\PhoneNumber;
 
 /**
@@ -14,6 +15,7 @@ use App\Support\PhoneNumber;
 final class CompleteRegistrationRequest extends CartRequest
 {
     use NormalisesOtpCode;
+    use ReadsWishlistToken;
 
     /** @return array<string, mixed> */
     public function rules(): array

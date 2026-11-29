@@ -92,12 +92,13 @@ These now have matrix tests in `tests/Feature/Security/RoleMatrixGapsTest.php`:
 ### S-1 — Security headers (fixed)
 
 - **Laravel:** `app/Http/Middleware/SecurityHeaders.php` is appended to the global stack in `bootstrap/app.php`.
-  - **Every response:** `nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: strict-origin-when-cross-origin`, and a `Permissions-Policy`. HSTS is added over HTTPS only.
+  - **Every response:** `nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: strict-origin-when-cross-origin`, and a `Permissions-Policy` (the microphone is allowed on the admin shell only, as `microphone=(self)`, for inbox voice notes: owner decision 2026-11-29). HSTS is added over HTTPS only.
   - **`api/v1/*`:** `default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'`.
   - **Admin shell:** a per-request **nonce CSP**:
     - scripts: `'self'` plus the nonce, with no `unsafe-inline` and no `unsafe-eval`;
     - styles: `'self' 'unsafe-inline'` (for React style props) plus fonts.bunny.net;
     - images: `https:`, plus `http:` outside production;
+    - `media-src`: `'self'`, `blob:` (recording previews) and the media host only;
     - `frame-src` allows the storefront origin, for the live homepage builder;
     - `frame-ancestors 'none'`;
     - while `public/hot` exists, the Vite dev origin and its websocket are added.

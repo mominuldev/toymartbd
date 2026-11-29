@@ -25,10 +25,12 @@ import { Button } from '@/components/ui/Button';
 import { IconButton } from '@/components/ui/IconButton';
 import { QueryError } from '@/components/ui/QueryError';
 import { useToast } from '@/components/ui/Toast';
-import { canReplyFreely, isWebForm, useAddNote, useAssign, useAssignees, useHandBack, useMessages, useResolve, useSendReply, useSetAiMode, useTakeOver, type ConversationDetail, type InboxMessage } from './api';
+import { canReplyFreely, isWebForm, useAddNote, useAssign, useAssignees, useHandBack, useMessages, useResolve, useSendFile, useSendReply, useSetAiMode, useTakeOver, type ConversationDetail, type InboxMessage } from './api';
+import { canCarry, ComposerAttachment } from './ComposerAttachment';
+import { InboundMedia } from './InboundMedia';
 import { TemplatePanel } from './TemplatePanel';
 import { NotCustomerStrip, ThreadMoreMenu } from './ThreadHeaderExtras';
-import { usePickerReplies, useSendSavedReply, type RenderedSavedReply } from './savedReplies/api';
+import { usePickerReplies, useSendSavedReply, type InboxMediaFile, type RenderedSavedReply } from './savedReplies/api';
 import { SavedReplyPicker, SLASH } from './savedReplies/SavedReplyPicker';
 import { SuggestedReplies, TeachBanner } from './savedReplies/Learning';
 import { AttachmentView } from './savedReplies/MediaMessage';
@@ -49,8 +51,8 @@ type Mode = 'reply' | 'note';
  * features/ai/inbox). The AI auto-reply (Figma B · 46): the header's AI chip and controls (Turn
  * off / on, Take over, Hand back), AI bubbles marked "sent automatically" for staff only (the
  * customer sees an ordinary reply), an "AI is typing…" bubble while an AI reply waits out its typing
- * pause, and the handover banner. Typing `/` opens the saved-reply picker (Figma B · 49). Still left
- * out: the composer's attachment icons.
+ * pause, and the handover banner. Typing `/` opens the saved-reply picker (Figma B · 49). A
+ * customer's files and the composer's attach and voice-note buttons (F1c) have no Figma frame yet.
  */
 export function Thread({ detail }: { detail: ConversationDetail }) {
     const { t } = useI18n();
@@ -260,7 +262,7 @@ const failureKey = (code: string | null): MessageKey => {
 export function MessageItem({ message: m, channel }: { message: InboxMessage; channel: ConversationDetail['channel'] }) {
     const { t, locale } = useI18n();
     const time = m.at ? dhakaTime(m.at, locale) : '';
-    const body = langProps(m.body);
+    const body = langProps(m.body ?? m.caption ?? null);
 
     if (m.kind === 'system') {
         const by = m.actor === 'customer' ? '' : (m.actor ?? '');
@@ -304,7 +306,8 @@ export function MessageItem({ message: m, channel }: { message: InboxMessage; ch
     }
 
     const inbound = m.direction === 'in';
-    const content = m.body ?? t('inbox.msg.unsupported', { type: m.unsupported_type ?? '' });
+    const received = m.inbound_media ?? [];
+    const content = m.body ?? m.caption ?? t('inbox.msg.unsupported', { type: m.unsupported_type ?? '' });
     const failed = m.delivery_status === 'failed';
     const ai = m.author === 'ai';
     // A saved reply that answered by itself, free (F2; Figma 735:64549): green, not the AI's brand.
@@ -388,11 +391,13 @@ export function MessageItem({ message: m, channel }: { message: InboxMessage; ch
                 className={`max-w-[85%] rounded-md px-4 py-3 ${inbound ? 'border border-line-default bg-surface' : auto ? 'border border-feedback-success bg-success-subtle' : followUp ? 'border border-grape bg-grape-subtle' : broadcast ? 'border border-line-brand bg-brand-subtle' : welcome ? 'border border-feedback-info bg-info-subtle' : ai ? 'border border-line-brand bg-brand-subtle' : 'bg-brand-subtle'} ${failed ? 'border border-line-danger' : ''}`}
             >
                 {m.kind === 'template' && <p className="mb-1 t-admin-overline text-fg-secondary">{t('inbox.msg.template', { name: m.template?.name ?? '' })}</p>}
+                {/* F1c: what the customer sent; its caption follows. */}
+                {received.length > 0 && <InboundMedia media={received} />}
                 {/* F1b: a photo, video or voice note from a saved reply; the body is only its text fallback. */}
                 {m.attachment ? (
                     <AttachmentView type={m.attachment.type} url={m.attachment.url} name={m.attachment.name} />
-                ) : (
-                    <p lang={body.lang} className={`t-admin-body whitespace-pre-wrap break-words text-fg-primary ${m.body ? body.className : 'italic text-fg-secondary'}`}>
+                ) : received.length > 0 && !m.body && !m.caption ? null : (
+                    <p lang={body.lang} className={`t-admin-body whitespace-pre-wrap break-words text-fg-primary ${m.body || m.caption ? body.className : 'italic text-fg-secondary'}`}>
                         {content}
                     </p>
                 )}
@@ -494,11 +499,15 @@ export function Composer({ detail }: { detail: ConversationDetail }) {
     const [text, setText] = useState('');
     const [error, setError] = useState<string | null>(null);
     const reply = useSendReply(detail.id);
+    const sendFile = useSendFile(detail.id);
     const note = useAddNote(detail.id);
+    // F1c: one attached file, sent with the reply (never with a note or a picked saved reply).
+    const [file, setFile] = useState<InboxMediaFile | null>(null);
+    const [uploading, setUploading] = useState(false);
     const sendSaved = useSendSavedReply(detail.id);
     const state = detail.reply.state;
     const replyBlocked = mode === 'reply' && !canReplyFreely(state);
-    const pending = reply.isPending || note.isPending || sendSaved.isPending;
+    const pending = reply.isPending || sendFile.isPending || note.isPending || sendSaved.isPending;
     const aiDraft = useAiDraft(detail.id);
     const contactName = useContactName();
     const boxRef = useRef<HTMLTextAreaElement>(null);
@@ -509,7 +518,7 @@ export function Composer({ detail }: { detail: ConversationDetail }) {
     const [picked, setPicked] = useState<RenderedSavedReply | null>(null);
     const [pickerIndex, setPickerIndex] = useState(0);
     const [pickerDismissed, setPickerDismissed] = useState(false);
-    const slash = mode === 'reply' && !replyBlocked ? SLASH.exec(text) : null;
+    const slash = mode === 'reply' && !replyBlocked && !file ? SLASH.exec(text) : null;
     const pickerOpen = slash !== null && !pickerDismissed;
     const query = slash?.[1] ?? '';
     const picker = usePickerReplies(detail.id, query, pickerOpen);
@@ -519,13 +528,17 @@ export function Composer({ detail }: { detail: ConversationDetail }) {
     const productsOnly = picked !== null && (picked.products.length > 0 || picked.attachments.length > 0);
     // F4: suggested replies while the box is empty, and the offer to teach a reply after sending it.
     const [teach, setTeach] = useState<TeachOffer | null>(null);
-    const suggest = mode === 'reply' && !replyBlocked && text === '' && picked === null;
+    const suggest = mode === 'reply' && !replyBlocked && text === '' && picked === null && file === null && !uploading;
+    const fileToSend = mode === 'reply' ? file : null;
+    const fileBlocked = mode === 'reply' && (uploading || (file !== null && !canCarry(file, detail.channel)));
 
     useEffect(() => {
         setText('');
         setError(null);
         setPicked(null);
         setTeach(null);
+        setFile(null);
+        setUploading(false);
     }, [detail.id]);
 
     const pick = (row: RenderedSavedReply) => {
@@ -549,12 +562,13 @@ export function Composer({ detail }: { detail: ConversationDetail }) {
         event?.preventDefault();
         const body = text.trim();
         const savedReply = mode === 'reply' ? picked : null;
-        if ((!body && !(savedReply && productsOnly)) || replyBlocked || pending || pickerOpen) return;
+        if ((!body && !fileToSend && !(savedReply && productsOnly)) || fileBlocked || replyBlocked || pending || pickerOpen) return;
         const done = {
             onSuccess: () => {
                 setText('');
                 setError(null);
                 setPicked(null);
+                if (fileToSend) setFile(null);
                 notify(t(mode === 'reply' ? 'inbox.toast.sent' : 'inbox.toast.noted'));
             },
             onError: (e: unknown) =>
@@ -571,6 +585,7 @@ export function Composer({ detail }: { detail: ConversationDetail }) {
                     },
                 },
             );
+        else if (fileToSend) sendFile.mutate({ inbox_media_file_id: fileToSend.id, body: body || null }, done);
         else if (mode === 'reply') reply.mutate({ body }, done);
         else note.mutate({ body }, done);
     };
@@ -633,7 +648,7 @@ export function Composer({ detail }: { detail: ConversationDetail }) {
                     ))}
                 </div>
                 <span className="ml-auto flex items-center gap-1">
-                    {!replyBlocked && (
+                    {!replyBlocked && !file && !uploading && (
                         <Button type="button" size="sm" variant="ghost" onClick={openPicker}>
                             <LightningIcon size={16} aria-hidden />
                             {t('savedReplies.composer.open')}
@@ -706,6 +721,9 @@ export function Composer({ detail }: { detail: ConversationDetail }) {
                             )}
                         </div>
                     )}
+                    {mode === 'reply' && !replyBlocked && !picked && (
+                        <ComposerAttachment key={detail.id} channel={detail.channel} file={file} uploading={uploading} onFile={setFile} onUploading={setUploading} />
+                    )}
                     <SuggestedReplies conversationId={detail.id} lastMessageAt={detail.last_message_at} enabled={suggest} onPick={pick} />
                     <label className="sr-only" htmlFor={`composer-${detail.id}`}>
                         {t(mode === 'reply' ? 'inbox.composer.reply' : 'inbox.composer.note')}
@@ -744,7 +762,7 @@ export function Composer({ detail }: { detail: ConversationDetail }) {
                             )}
                             {!notice && <span>{t('inbox.composer.sendHint')}</span>}
                         </p>
-                        <Button type="submit" size="sm" variant={mode === 'note' ? 'outline' : 'primary'} disabled={(!text.trim() && !(mode === 'reply' && productsOnly)) || replyBlocked || pending || pickerOpen}>
+                        <Button type="submit" size="sm" variant={mode === 'note' ? 'outline' : 'primary'} disabled={(!text.trim() && !fileToSend && !(mode === 'reply' && productsOnly)) || fileBlocked || replyBlocked || pending || pickerOpen}>
                             {mode === 'reply' && <PaperPlaneRightIcon size={16} aria-hidden />}
                             {t(mode === 'reply' ? 'inbox.composer.send' : 'inbox.composer.addNote')}
                         </Button>

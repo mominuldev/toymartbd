@@ -17,6 +17,9 @@ export SESSION_DRIVER=file CACHE_STORE=file QUEUE_CONNECTION=sync
 export MAIL_MAILER=log
 export SANCTUM_STATEFUL_DOMAINS="localhost:$PORT" SESSION_DOMAIN=
 export STOREFRONT_URL= STOREFRONT_REVALIDATE_SECRET=
+# No Reverb in this run (as in e2e/admin/serve.sh): a local .env with BROADCAST_CONNECTION=reverb
+# would fail the demo inbox seeding whenever the Reverb server is not running.
+export BROADCAST_CONNECTION=log
 export SCOUT_DRIVER=null SENTRY_LARAVEL_DSN=
 # Demo-seed shape shared with the admin E2E harness (images off, demo branches on).
 . e2e/demo-seed.env.sh

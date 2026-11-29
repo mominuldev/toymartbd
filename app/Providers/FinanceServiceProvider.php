@@ -31,6 +31,10 @@ final class FinanceServiceProvider extends ServiceProvider
         // Orders: revenue recognised on delivery (§4.3). Cancel before delivery: nothing to do.
         Event::listen(OrderDelivered::class, RecognizeRevenueOnDelivery::class);
 
+        // Online payments: gateway_fee (recognised, not cash) once captured AND delivered (§7.6).
+        Event::listen(OrderDelivered::class, \App\Domain\Finance\Listeners\Payments\RecordGatewayFee::class);
+        Event::listen(\App\Domain\Payment\Events\PaymentStatusChanged::class, \App\Domain\Finance\Listeners\Payments\RecordGatewayFee::class);
+
         // Courier COD settlement (§4.5): confirmed lines → cod_received + unbooked courier costs.
         Event::listen(\App\Domain\Finance\Events\CourierSettlementReconciled::class, \App\Domain\Finance\Listeners\Settlement\BookCourierSettlement::class);
         \Illuminate\Support\Facades\Gate::policy(\App\Domain\Finance\Models\CourierSettlement::class, \App\Policies\CourierSettlementPolicy::class);

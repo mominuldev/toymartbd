@@ -39,7 +39,7 @@ net profit = item_revenue − discount + delivery_charge − cogs + cogs_reverse
 | `write_off` | Σ **damaged** returned units × snapshot | delivered and return inspected |
 | `refunds` | Σ `refunds.amount` approved and not rejected (includes a refunded delivery charge) | delivered |
 | `courier_charges` | **always 0 until Phase 6.** Manual fulfilment records no courier charge or COD fee (`DATABASE-DESIGN.md` §4.3 "as built"). Profit is overstated by the courier bill until then. Enter courier bills as an expense against the order (category "Courier bills") to see them here, under `order_expenses`. | — |
-| `gateway_fees` | Σ `payments.fee_amount` on paid payments (SSLCommerz). COD = 0. | when paid |
+| `gateway_fees` | Σ `payments.fee_amount` on paid payments (SSLCommerz). COD = 0. | paid and delivered |
 | `order_expenses` | approved expenses with `order_id` = this order (e.g. packaging), in a non-capitalised category | when approved |
 | `other` | always 0 on the order side; anything else the ledger holds for the order | — |
 
@@ -93,7 +93,8 @@ net profit = item_revenue − discount + delivery_charge − cogs + cogs_reverse
 
 | Where | What you will see | Why | Status |
 |---|---|---|---|
-| Online (SSLCommerz) orders | `DIFFERS`, `mismatched_components = gateway_fees`; the difference is the negative fee | The gateway's fee is stored on the payment but **never booked to the ledger** (no `gateway_fee` writer exists). Net profit in the P&L is overstated by the fee. | **Open.** Needs a decision on the booking date (capture vs delivery) and whether it is a cash entry, plus a Finance listener. The gateway is inactive for launch, so COD-only orders are unaffected. |
+| Online orders delivered before 2026-11-29 | `DIFFERS`, `mismatched_components = gateway_fees`; the difference is the negative fee | The fee was not booked before that date, and there is no backfill. | **Closed for later deliveries** (`RecordGatewayFees`). |
+| A paid online order cancelled before delivery | `OK`, with `gateway_fees` = 0 on both sides | Nothing is booked before delivery (DATABASE-DESIGN §7 invariant 6), so the P&L leaves out any fee the gateway keeps. | **Owner decision open.** |
 | Every order | `order_courier_charges` = `ledger_courier_charges` = 0 | No courier charge is recorded before Phase 6 | By design until Phase 6. The P&L overstates profit by the courier bill. |
 
 ## Rehearsal (2026-11-13)

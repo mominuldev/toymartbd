@@ -58,6 +58,29 @@ it('never lets the script directive fall back to unsafe-inline', function (): vo
         ->not->toMatch("/script-src[^;]*'unsafe-inline'/");
 });
 
+it('allows the microphone on the admin shell only, for its own origin', function (): void {
+    $this->withoutVite();
+
+    foreach (['/admin', '/admin/inbox'] as $path) {
+        expect($this->get($path)->assertOk()->headers->get('Permissions-Policy'))->toBe('camera=(), microphone=(self), geolocation=(), payment=(), usb=()');
+    }
+    // The admin's API is not the admin shell, and a look-alike path is not either.
+    foreach (['/api/v1/storefront/ping', '/api/v1/admin/orders', '/api/v1/health', '/administrator', '/'] as $path) {
+        expect($this->get($path)->headers->get('Permissions-Policy'))->toContain('microphone=()');
+    }
+});
+
+it('plays sound and video from this origin, a recording and the media host only', function (): void {
+    config(['media.cdn_url' => 'https://media.smartjunior.com.bd/files']);
+    expect(SecurityHeaders::adminPolicy('abc'))->toContain("media-src 'self' blob: https://media.smartjunior.com.bd;");
+
+    config(['media.cdn_url' => null, 'media.disk' => 'public', 'filesystems.disks.public.url' => 'https://api.smartjunior.com.bd/storage']);
+    expect(SecurityHeaders::adminPolicy('abc'))->toContain("media-src 'self' blob: https://api.smartjunior.com.bd;");
+
+    config(['filesystems.disks.public.url' => null]);
+    expect(SecurityHeaders::adminPolicy('abc'))->toContain("media-src 'self' blob:;");
+});
+
 it('keeps a header a response already set', function (): void {
     Illuminate\Support\Facades\Route::get('/_test/own-frame-policy', fn () => response('ok')->header('X-Frame-Options', 'SAMEORIGIN'));
 

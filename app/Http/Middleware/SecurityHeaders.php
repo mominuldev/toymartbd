@@ -25,6 +25,10 @@ use Symfony\Component\HttpFoundation\Response;
  *   the homepage builder's live canvas. While `npm run dev` is hot, the Vite dev server's
  *   origin (and its websocket) is added.
  *
+ * The microphone is allowed on the admin shell only (inbox voice notes, owner decision 2026-11-29),
+ * and only for this origin; everything else Laravel serves denies it. `media-src` allows this
+ * origin, blob: (the preview of a recording) and the media disk's own host, never all of https.
+ *
  * Responses that already set a header keep theirs (e.g. Laravel's signed file serving).
  */
 final class SecurityHeaders
@@ -42,7 +46,7 @@ final class SecurityHeaders
             'X-Content-Type-Options' => 'nosniff',
             'X-Frame-Options' => 'DENY',
             'Referrer-Policy' => 'strict-origin-when-cross-origin',
-            'Permissions-Policy' => 'camera=(), microphone=(), geolocation=(), payment=(), usb=()',
+            'Permissions-Policy' => 'camera=(), microphone='.($admin ? '(self)' : '()').', geolocation=(), payment=(), usb=()',
         ];
 
         if ($request->isSecure()) {
@@ -76,6 +80,7 @@ final class SecurityHeaders
             'style-src' => ["'self'", "'unsafe-inline'", 'https://fonts.bunny.net', ...$hot['http']],
             'font-src' => ["'self'", 'data:', 'https://fonts.bunny.net', ...$hot['http']],
             'img-src' => ["'self'", 'data:', 'blob:', 'https:', ...($local ? ['http:'] : [])],
+            'media-src' => ["'self'", 'blob:', ...(($media = self::mediaOrigin()) !== null ? [$media] : [])],
             // + the admin's Sentry ingest origin, only when SENTRY_ADMIN_DSN is set (P10).
             // + the Reverb socket for live updates (Inbox), only while BROADCAST_CONNECTION=reverb.
             'connect-src' => ["'self'", ...$hot['http'], ...$hot['ws'], ...self::reverbOrigins(), ...(($sentry = self::origin(config('monitoring.sentry_admin.dsn'))) !== null ? [$sentry] : [])],
@@ -117,6 +122,15 @@ final class SecurityHeaders
         $suffix = ($tls && $port === 443) || (! $tls && $port === 80) ? '' : ':'.$port;
 
         return [($tls ? 'wss://' : 'ws://').$host.$suffix];
+    }
+
+    /** Where uploaded voice notes and videos are served from: MEDIA_CDN_URL, else the media disk's URL. */
+    private static function mediaOrigin(): ?string
+    {
+        $disk = config('media.disk', 'public');
+
+        return self::origin(config('media.cdn_url'))
+            ?? (is_string($disk) ? self::origin(config("filesystems.disks.{$disk}.url")) : null);
     }
 
     /** @return array{http: list<string>, ws: list<string>} */

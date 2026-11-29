@@ -14,6 +14,7 @@ use App\Models\User;
 use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Carbon;
 
 /**
@@ -43,6 +44,7 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $updated_at
  * @property-read Conversation $conversation
  * @property-read User|null $sender
+ * @property-read \Illuminate\Database\Eloquent\Collection<int, InboxInboundMedia> $inboundMedia
  */
 #[Table(name: 'inbox_messages')]
 final class ConversationMessage extends Model
@@ -99,5 +101,11 @@ final class ConversationMessage extends Model
     public function sender(): BelongsTo
     {
         return $this->belongsTo(User::class, 'sender_user_id');
+    }
+
+    /** @return HasMany<InboxInboundMedia, $this> F1c: the photos, videos, voice notes and files a customer sent with it. */
+    public function inboundMedia(): HasMany
+    {
+        return $this->hasMany(InboxInboundMedia::class, 'conversation_message_id')->orderBy('position');
     }
 }

@@ -630,3 +630,35 @@ One short message — a **shared saved reply**, filled in per recipient on the s
 
 **Not in F1b:** product carousels; cleaning up uploaded files no reply uses (a prune of `inbox_media_files` older than a day with no `saved_reply_messages` row is the obvious next step); staff attaching a one-off file in the composer without a saved reply; inbound customer photos and voice notes (still "unsupported" in the thread); Meta's Attachment Upload API (re-using an `attachment_id` instead of a URL); transcoding video.
 
+
+## 20. Built — F1c customers' files, one-off files and the prune (2026-11-29)
+
+Closes three items of §19's "Not in F1b" list: inbound files, a one-off file from the composer, and cleaning up unused uploads.
+
+**Figma:** no frames, no Figma write. Missing: the thread's received photo / video / sound / file link with its "saving", "could not be saved" and "too large" states; the composer's "Attach a file" and "Voice note" buttons, the attached-file strip and its "this channel cannot send it" state.
+
+**What the webhooks gave us before:** only the *type* (`meta.type`), never the reference. Now `InboundMediaParser` reads Messenger and Instagram `attachments[].payload.url` (image, video, audio, file) and WhatsApp image, sticker, video, audio and document media ids. Shares, story mentions, reels, ephemeral photos and Messenger stickers (an id, no URL) stay "unsupported". `fixtures/messenger-attachment.json` is hand-authored.
+
+**Decision — copy, do not link.** WhatsApp: "Media URLs expire after 5 minutes", a webhook's media id works for 7 days, and the download needs our token, which must never reach a browser. Messenger and Instagram publish **no** lifetime for their links (**UNVERIFIED**). Each file is an `inbox_inbound_media` row (migration `2026_12_25_200000`), written `pending` with the message; `StoreInboundMedia` copies it after commit (rule 4), one job per file. Transport errors get 3 tries; `gone`, `too_large` (> 25 MB), `not_configured` and `refused` fail at once. `source` is cleared afterwards. The raw webhook receipt still holds the link until its own pruning.
+
+**Private.** A customer's photo can show a face, an address or a payment screen, so copies go to a private disk (`INBOX_INBOUND_DISK`, default `local`) as `inbox/inbound/{ulid}.{ext}`. **Production uses a private Cloudflare R2 bucket** (owner decision 2026-11-29): `INBOX_INBOUND_DISK=inbox_r2`, set up as in `docs/ops/DEPLOYMENT.md`. Each row keeps its own `disk`, so changing the setting neither loses a file nor leaves one undeleted.
+
+**Download safety** (`MetaMediaDownload`): the HTTP client follows no redirects; each hop (≤ 3) must be https, on the default port, on a Meta host, without credentials or ambiguous characters, *before* it is requested, so the token never reaches another host. The media-id lookup follows no redirects. The body is streamed and reading stops one byte past the cap, with or without a Content-Length; one 30 s deadline covers all hops. Also checked against a real local server, since `Http::fake()` bypasses Guzzle's stream handler.
+
+**Serving safety** (`GET /inbox/inbound-media/{id}`, inbox.view): the stored type comes from the bytes. Only listed raster image, video and audio types open inline; everything else (SVG, HTML, XHTML, PDF, text) is an `application/octet-stream` download. Always `nosniff`, `private, no-store` and a `sandbox` CSP. Every disk answers Range requests (Safari needs them). An R2 file is served through a temporary copy (25 MB at most), never by a link to the bucket, so the permission check and these headers always apply.
+
+**Decision — a caption is not the message's text.** It is stored in `meta.caption` and shown to staff; `body` stays null. Automatic replies hand an attachment without text to a person; a caption in `body` would let one answer "how much is this?" without seeing the photo.
+
+**One-off files.** The composer uploads through F1b's endpoint, which now also takes `kind: image` (JPEG, PNG, WebP, GIF → a JPEG ≤ 1600 px without metadata; over 40 megapixels refused before decoding). A saved reply's photo is still a media-library image. `POST /inbox/conversations/{id}/files` (`SendFileReply`) answers 409 before queueing anything when the channel cannot carry the format, the file is gone or the window closed; otherwise the text goes first, then the file. One file per send, never with a note or a picked saved reply. An upload that finishes after staff open another chat is dropped.
+
+**Prune.** `toymart:inbox:prune-media` (daily, 04:40 Dhaka) deletes `inbox_media_files` untouched for `orphan_grace_hours` (24) that no saved reply (archived included) and no chat message (queued, sent or failed) names. Each row is locked and re-checked; a composer send renews the grace period first. The stored file is deleted after commit.
+
+**Customers' files are kept 90 days** (owner decision 2026-11-29; `inbox.media.inbound_retention_days`), counted from when we received them. `toymart:inbox:expire-inbound-media` (daily, 04:50 Dhaka) deletes the stored file first, then clears the row's path, name and link and marks it `failed: expired`, which the thread shows. If a file cannot be deleted, its row keeps the path, the command fails and the next run tries again. Raw webhook receipts, which hold the provider's links, are also kept 90 days.
+
+**Security headers (owner decision 2026-11-29: admin only).** The microphone was denied everywhere, so browser recording (F1b's and the composer's) could not work. `SecurityHeaders` now sends `microphone=(self)` on the admin shell only, and the admin CSP has `media-src 'self' blob:` plus the media host (`MEDIA_CDN_URL`, else the media disk's URL). Not yet tried in a real browser.
+
+**Tests:** `InboundMediaTest` (41), `ComposerFileTest` (9), Vitest `inboundMedia.test.tsx` (5). Bangla copy NEEDS NATIVE-SPEAKER REVIEW.
+
+**UNVERIFIED:** every download end to end (no Meta accounts); Messenger and Instagram link lifetimes, and whether their links need no token; that all three use only the listed hosts (others fail as `refused`, or are left out at capture); Instagram stickers (Meta's page contradicts itself); sending one-off files, as in §19. The migration and the prune's JSON query ran on the test suite's SQLite, not on MySQL 8.4.
+
+**Needs the owner:** the R2 bucket and key. `league/flysystem-aws-s3-v3` is installed. No real R2 bucket has been used yet (**UNVERIFIED**).

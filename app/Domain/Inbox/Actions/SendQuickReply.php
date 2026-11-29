@@ -8,6 +8,7 @@ use App\Domain\Catalog\Models\Product;
 use App\Domain\Inbox\Exceptions\QuickReplyNotAllowed;
 use App\Domain\Inbox\Models\Conversation;
 use App\Domain\Inbox\Models\ConversationMessage;
+use App\Domain\Inbox\Support\OrderTrackingLink;
 use App\Domain\Inbox\Support\ProductCard;
 use App\Domain\Ordering\Models\Order;
 use App\Models\User;
@@ -21,9 +22,8 @@ use App\Models\User;
  *    customer pays depends on variant and promotions, which the storefront resolves; a
  *    quoted price here could be wrong (rule 1). Messenger and WhatsApp unfurl the link; the
  *    live-chat widget shows a card with a "View" link (`meta.card`, no add-to-cart).
- *  - `tracking_link`: the order number and the tracking short link, the same link order
- *    notifications send (config notifications.short_link_base). Only an order of the
- *    conversation's linked customer. Tracking still asks for the phone digits (rule 22).
+ *  - `tracking_link`: the order number and the full tracking page link with that number
+ *    pre-filled ({@see OrderTrackingLink}). Only an order of the conversation's linked customer. Tracking still asks for the phone digits (rule 22).
  */
 final readonly class SendQuickReply
 {
@@ -69,11 +69,9 @@ final readonly class SendQuickReply
             throw QuickReplyNotAllowed::make(__('inbox.errors.order_not_shareable'));
         }
 
-        $base = config('notifications.short_link_base', 'tmbd.co');
-
         return __('inbox.quick.tracking_link', [
             'number' => $order->number,
-            'url' => (is_string($base) ? $base : 'tmbd.co').'/'.$order->number,
+            'url' => OrderTrackingLink::url($order->number, $locale),
         ], $locale);
     }
 }

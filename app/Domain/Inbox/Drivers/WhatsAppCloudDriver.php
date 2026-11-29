@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domain\Inbox\Drivers;
 
+use App\Domain\Inbox\Contracts\FetchesInboundMedia;
 use App\Domain\Inbox\Contracts\InboxChannelDriver;
 use App\Domain\Inbox\Contracts\ReceivesWebhooks;
 use App\Domain\Inbox\Contracts\ShowsTypingIndicator;
@@ -14,7 +15,10 @@ use App\Domain\Inbox\DTOs\StatusUpdate;
 use App\Domain\Inbox\DTOs\WatermarkUpdate;
 use App\Domain\Inbox\Enums\DeliveryStatus;
 use App\Domain\Inbox\Enums\InboxChannel;
+use App\Domain\Inbox\Exceptions\InboundMediaUnavailable;
 use App\Domain\Inbox\Services\InboxChannelSettings;
+use App\Domain\Inbox\Support\InboundMediaParser;
+use App\Domain\Inbox\Support\MetaMediaDownload;
 use App\Domain\Inbox\Support\MetaSignature;
 use App\Support\PhoneNumber;
 use Illuminate\Http\Client\ConnectionException;
@@ -52,7 +56,7 @@ use RuntimeException;
  * Users who adopted a WhatsApp username may arrive without `from`/`wa_id` and only a BSUID
  * (`from_user_id`); the thread is then keyed on the BSUID and has no phone.
  */
-final readonly class WhatsAppCloudDriver implements InboxChannelDriver, ReceivesWebhooks, ShowsTypingIndicator
+final readonly class WhatsAppCloudDriver implements FetchesInboundMedia, InboxChannelDriver, ReceivesWebhooks, ShowsTypingIndicator
 {
     public const int MAX_BODY = 4096;
 
@@ -211,6 +215,8 @@ final readonly class WhatsAppCloudDriver implements InboxChannelDriver, Receives
                 contactName: $names[$thread] ?? null,
                 phoneE164: $from !== null && ctype_digit($from) ? PhoneNumber::tryParse('+'.$from)?->e164() : null,
                 unsupportedType: $type === 'text' ? null : mb_substr($type, 0, 32),
+                media: InboundMediaParser::whatsApp($m),
+                caption: InboundMediaParser::whatsAppCaption($m),
             );
         }
 
@@ -288,5 +294,39 @@ final readonly class WhatsAppCloudDriver implements InboxChannelDriver, Receives
         } catch (ConnectionException) {
             Log::info('inbox.whatsapp.typing_unreachable');
         }
+    }
+
+    /**
+     * F1c: a customer's media by id (Cloud API media reference, read 2026-11-29): `GET /{media-id}` with the
+     * token answers `{url, mime_type, sha256, file_size, id}`; the url is fetched with the same token. "Media
+     * URLs expire after 5 minutes" and "the media ID will only be available to download for 7 days" — so the
+     * copy runs right after the message is stored, and a retry asks for a fresh url each time.
+     */
+    public function fetchMedia(string $source, int $maxBytes): string
+    {
+        $token = $this->settings->get(InboxChannel::WhatsApp, 'access_token');
+        if ($token === null) {
+            throw new InboundMediaUnavailable('not_configured');
+        }
+        $url = rtrim((string) config('inbox.graph_base_url'), '/').'/'.config('inbox.graph_version').'/'.rawurlencode($source);
+
+        try {
+            $response = Http::withToken($token)->acceptJson()->timeout((int) config('inbox.timeout', 10))->withoutRedirecting()->get($url);
+        } catch (ConnectionException) {
+            throw new RuntimeException('WhatsApp Cloud API unreachable.');
+        }
+        if ($response->serverError() || $response->status() === 429) {
+            throw new RuntimeException("WhatsApp Cloud API answered {$response->status()}.");
+        }
+        $link = $response->json('url');
+        if (! $response->successful() || ! is_string($link) || $link === '') {
+            throw new InboundMediaUnavailable('gone');
+        }
+        $size = $response->json('file_size');
+        if (is_numeric($size) && (int) $size > $maxBytes) {
+            throw new InboundMediaUnavailable('too_large');
+        }
+
+        return MetaMediaDownload::get($link, $token, $maxBytes);
     }
 }

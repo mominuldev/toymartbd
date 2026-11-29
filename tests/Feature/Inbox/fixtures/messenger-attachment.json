@@ -1,0 +1,25 @@
+{
+  "object": "page",
+  "entry": [
+    {
+      "id": "100000000000001",
+      "time": 1763191000500,
+      "messaging": [
+        {
+          "sender": { "id": "6543210987654321" },
+          "recipient": { "id": "100000000000001" },
+          "timestamp": 1763191000000,
+          "message": {
+            "mid": "m_ATTACHMENTS0001",
+            "attachments": [
+              { "type": "image", "payload": { "url": "https://scontent.xx.fbcdn.net/v/photo.jpg?sig=TEST" } },
+              { "type": "audio", "payload": { "url": "https://cdn.fbsbx.com/v/voice.mp4?sig=TEST" } },
+              { "type": "sticker", "payload": { "sticker_id": 369239263222822 } },
+              { "type": "file", "payload": { "url": "https://169.254.169.254/latest/meta-data" } }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

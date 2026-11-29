@@ -71,8 +71,10 @@ async function expectShell(page: Page, h1: string | RegExp) {
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(h1);
     // The rail announces the shop's name once, not twice (sr-only copy for the collapsed rail only).
     const rail = page.getByRole('complementary').filter({ has: page.getByRole('navigation', { name: 'Main navigation' }) });
-    const brand = await rail.evaluate((el) => (el as HTMLElement).innerText);
-    expect(brand.split('Smart Junior').length - 1, 'shop name announced once in the expanded rail').toBe(1);
+    // The expanded rail's name is the logo's alt; count it with any text copy. getByRole skips hidden artwork.
+    const logos = await rail.getByRole('img', { name: 'Smart Junior' }).count();
+    const text = await rail.evaluate((el) => (el as HTMLElement).innerText);
+    expect(logos + text.split('Smart Junior').length - 1, 'shop name announced once in the expanded rail').toBe(1);
 }
 
 /** Heading levels never skip downward (h1 → h3 without an h2), in document order. */

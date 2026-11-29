@@ -72,7 +72,22 @@ return [
 
     // PLACEHOLDER business values rendered into templates (UI-UX-DESIGN-SPEC §10).
     'hotline' => env('STORE_HOTLINE', '09600123456'),
-    // `tmbd.co` must actually be registered (05-content-and-assets-spec open item 7).
-    'short_link_base' => env('NOTIFICATION_SHORT_LINK_BASE', 'tmbd.co'),
+    // SMS short links (SmsLinkShortener): days each kind keeps redirecting before it is pruned.
+    // A cart-restore link dies with its restore token (cart_recovery.restore_ttl_days) instead.
+    'short_links' => [
+        // Null (the default) = OFF: SMS carry full URLs. Set NOTIFICATION_SHORT_LINK_BASE only once
+        // the domain is registered and points at THIS host (or use `{APP_URL host}/s`), then run
+        // config:cache and route:cache and restart the queue workers. An unsafe value also
+        // stays off (ShortLinkBase, docs/api/short-links.md).
+        'base' => env('NOTIFICATION_SHORT_LINK_BASE'),
+        'ttl_days' => [
+            'tracking' => 120,
+            'review' => 60,
+            'cart_recovery' => 7,
+            'birthday' => 30,
+            'campaign' => 30,
+            'other' => 30,
+        ],
+    ],
     'store_url' => env('STORE_PUBLIC_DOMAIN', 'smartjunior.com.bd'),
 ];

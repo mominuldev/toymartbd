@@ -108,8 +108,8 @@ return [
         'driver' => 'live_chat',
     ],
 
-    // Quick actions compose links from these. The tracking link follows the order
-    // notifications' short-link convention (config notifications.short_link_base).
+    // Quick actions compose links from these. The tracking link is always the
+    // full storefront URL, never an SMS short link (OrderTrackingLink).
     'storefront_url' => env('STOREFRONT_URL', 'https://smartjunior.com.bd'),
 
     // F1b: photos, videos and voice notes in saved replies (docs/_design/10-inbox-free-replies.md §19).
@@ -124,6 +124,23 @@ return [
         // The JPEG copy of a library image that chats receive (Instagram takes PNG/JPEG only).
         'image_max_px' => 1600,
         'image_quality' => 82,
+        // A composer photo with more pixels than this is refused before it is decoded.
+        'image_max_pixels' => 40_000_000,
+        // F1c: photos, videos, voice notes and files customers send are copied to this PRIVATE disk (served
+        // to staff only, through the admin API) by a queued job after commit. 25 MB is Messenger's and
+        // Instagram's attachment cap; WhatsApp documents can be larger and stay "too large to save".
+        // Production: `inbox_r2`, a private Cloudflare R2 bucket (owner decision 2026-11-29).
+        'inbound_disk' => env('INBOX_INBOUND_DISK', 'local'),
+        // Owner decision 2026-11-29: deleted 90 days after we received them, like the webhook receipts
+        // below, by toymart:inbox:expire-inbound-media (daily).
+        'inbound_retention_days' => 90,
+        'inbound_max_bytes' => 25 * 1048576,
+        'inbound_timeout' => 30,
+        'inbound_tries' => 3,
+        'inbound_backoff' => 60,
+        // F1c: a composer upload or a saved-reply file that no reply and no sent message uses is deleted
+        // after this many hours by toymart:inbox:prune-media (daily).
+        'orphan_grace_hours' => 24,
     ],
 
     // Raw verified webhook payloads are kept this long for disputes, then pruned.
