@@ -5,9 +5,12 @@ declare(strict_types=1);
 namespace App\Domain\Inbox\Jobs;
 
 use App\Domain\Inbox\Actions\QueueAiReply;
+use App\Domain\Inbox\Actions\RecordBroadcastDelivery;
 use App\Domain\Inbox\Actions\WithdrawFollowUp;
 use App\Domain\Inbox\DTOs\OutboundMessage;
 use App\Domain\Inbox\DTOs\OutboundTemplate;
+use App\Domain\Inbox\Enums\BroadcastSkipReason;
+use App\Domain\Inbox\Enums\BroadcastStatus;
 use App\Domain\Inbox\Enums\DeliveryStatus;
 use App\Domain\Inbox\Enums\FollowUpSkipReason;
 use App\Domain\Inbox\Enums\InboxChannel;
@@ -16,7 +19,9 @@ use App\Domain\Inbox\Enums\MessageKind;
 use App\Domain\Inbox\Enums\ReplyState;
 use App\Domain\Inbox\Models\Conversation;
 use App\Domain\Inbox\Models\ConversationMessage;
+use App\Domain\Inbox\Models\InboxBroadcast;
 use App\Domain\Inbox\Services\AutoReplyGate;
+use App\Domain\Inbox\Services\BroadcastAudience;
 use App\Domain\Inbox\Services\FollowUpJudge;
 use App\Domain\Inbox\Services\FreeReplyGate;
 use App\Domain\Inbox\Services\InboxChannels;
@@ -61,6 +66,12 @@ use Throwable;
  * ({@see FreeReplyGate::stillAllowed()}), the window is no longer `open` or 23 hours have passed since
  * the customer's last message ({@see WithdrawFollowUp} puts the plan back). Once sent it becomes the
  * last message but leaves Needs human as it is.
+ *
+ * A broadcast message (`meta.author = broadcast`, F9) is withdrawn when its turn comes if the broadcast was
+ * cancelled, the customer is now marked not a customer, the window is no longer `open` or 23 hours passed,
+ * or automatic messages stopped in the chat ({@see BroadcastAudience::sendBlocker()}); a test message only
+ * if the window is no longer `open`. The recipient row is settled sent / skipped / failed
+ * ({@see RecordBroadcastDelivery}). Once sent it becomes the last message but leaves Needs human as it is.
  */
 final class SendInboxMessage implements ShouldQueue
 {
@@ -84,7 +95,7 @@ final class SendInboxMessage implements ShouldQueue
         $this->backoff = is_array($backoff) ? array_values(array_map(intval(...), $backoff)) : [30, 120];
     }
 
-    public function handle(InboxChannels $channels, ReplyWindow $window, WhatsAppTemplateLibrary $library, AutoReplyGate $gate, QueueAiReply $queue, FreeReplyGate $freeGate, WithdrawFollowUp $withdrawFollowUp): void
+    public function handle(InboxChannels $channels, ReplyWindow $window, WhatsAppTemplateLibrary $library, AutoReplyGate $gate, QueueAiReply $queue, FreeReplyGate $freeGate, WithdrawFollowUp $withdrawFollowUp, RecordBroadcastDelivery $broadcasts, BroadcastAudience $audience): void
     {
         $message = ConversationMessage::query()->with('conversation')->find($this->messageId);
         if ($message === null
@@ -98,7 +109,7 @@ final class SendInboxMessage implements ShouldQueue
         $conversation = $message->conversation;
         $state = $window->for($conversation)->state;
         $author = $message->meta['author'] ?? null;
-        $ai = $author === 'ai' || $author === 'auto' || $author === 'welcome' || $author === 'follow_up';
+        $ai = $author === 'ai' || $author === 'auto' || $author === 'welcome' || $author === 'follow_up' || $author === 'broadcast';
 
         if ($author === 'ai' && $this->withdrawn($message, $conversation, $state, $gate, $queue)) {
             $message->delete();
@@ -119,6 +130,15 @@ final class SendInboxMessage implements ShouldQueue
             $why = $this->followUpWithdrawn($message, $conversation, $state, $freeGate);
             if ($why !== false) {
                 $withdrawFollowUp->handle($message, $why);
+                $message->delete();
+
+                return;
+            }
+        }
+        if ($author === 'broadcast') {
+            $why = $this->broadcastWithdrawn($message, $conversation, $state, $audience);
+            if ($why !== null) {
+                $broadcasts->withdrawn($message, $why);
                 $message->delete();
 
                 return;
@@ -145,7 +165,7 @@ final class SendInboxMessage implements ShouldQueue
 
                 return;
             }
-            $tag = $conversation->channel === InboxChannel::Messenger ? $state->messengerTag() : null;
+            $tag = $conversation->channel->supportsHumanAgentTag() ? $state->messengerTag() : null;
         }
 
         $message->attempts++;
@@ -166,6 +186,9 @@ final class SendInboxMessage implements ShouldQueue
             $message->body,
             $template,
             $tag,
+            // Proactive in-window sends go as UPDATE (F0 policy): follow-ups, and any message the
+            // writer marked `meta.messaging_type = UPDATE` (broadcasts). Replies stay RESPONSE.
+            (($message->meta['messaging_type'] ?? null) === 'UPDATE' || ($message->meta['author'] ?? null) === 'follow_up') ? 'UPDATE' : null,
         ));
 
         if ($result->accepted) {
@@ -175,6 +198,9 @@ final class SendInboxMessage implements ShouldQueue
             $message->save();
             if ($ai) {
                 $this->recordAiSent($message, $conversation);
+            }
+            if ($author === 'broadcast') {
+                $broadcasts->sent($message);
             }
 
             return;
@@ -246,6 +272,21 @@ final class SendInboxMessage implements ShouldQueue
         };
     }
 
+    /** Should this queued broadcast message no longer go (F9)? Null = it may go; otherwise why not. */
+    private function broadcastWithdrawn(ConversationMessage $message, Conversation $conversation, ReplyState $state, BroadcastAudience $audience): ?BroadcastSkipReason
+    {
+        if (($message->meta['test'] ?? false) === true) {
+            return $state === ReplyState::Open ? null : BroadcastSkipReason::WindowClosed;
+        }
+        $id = $message->meta['broadcast_id'] ?? null;
+        $broadcast = is_int($id) ? InboxBroadcast::query()->find($id, ['id', 'status']) : null;
+        if ($broadcast === null || $broadcast->status === BroadcastStatus::Cancelled) {
+            return BroadcastSkipReason::Cancelled;
+        }
+
+        return $audience->sendBlocker($conversation);
+    }
+
     /** A person replied after this automatic message was queued. */
     private function staffRepliedAfter(ConversationMessage $message, Conversation $conversation): bool
     {
@@ -257,8 +298,8 @@ final class SendInboxMessage implements ShouldQueue
         $conversation->last_message_at = now();
         $conversation->last_message_preview = MessagePreview::of($message->body);
         $conversation->last_message_direction = MessageDirection::Out->value;
-        // Neither the holding line, a welcome (F3) nor a follow-up (F8) answers the customer: Needs human stays.
-        if (($message->meta['holding'] ?? false) !== true && ! in_array($message->meta['author'] ?? null, ['welcome', 'follow_up'], true)) {
+        // Neither the holding line, a welcome (F3), a follow-up (F8) nor a broadcast (F9) answers the customer: Needs human stays.
+        if (($message->meta['holding'] ?? false) !== true && ! in_array($message->meta['author'] ?? null, ['welcome', 'follow_up', 'broadcast'], true)) {
             $conversation->needs_human = false;
         }
         $conversation->save();
@@ -279,5 +320,8 @@ final class SendInboxMessage implements ShouldQueue
         $message->failure_reason = $reason === null ? null : mb_substr($reason, 0, 300);
         $message->failed_at = now();
         $message->save();
+        if (($message->meta['author'] ?? null) === 'broadcast') {
+            app(RecordBroadcastDelivery::class)->failed($message);
+        }
     }
 }

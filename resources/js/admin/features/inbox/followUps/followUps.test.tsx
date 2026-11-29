@@ -47,7 +47,7 @@ const settingsOff: FollowUpSettings = {
     enabled: false,
     hot: { enabled: true, first_reply_id: null, second_reply_id: null },
     warm: { enabled: true, reply_id: null },
-    channels: { whatsapp: true, messenger: true },
+    channels: { whatsapp: true, messenger: true, instagram: false },
     can_update: true,
 };
 
@@ -155,7 +155,7 @@ describe('Follow-ups page (F8)', () => {
             enabled: true,
             hot: { enabled: true, first_reply_id: 1, second_reply_id: 2 },
             warm: { enabled: true, reply_id: 3 },
-            channels: { whatsapp: true, messenger: false },
+            channels: { whatsapp: true, messenger: false, instagram: false },
         });
     });
 

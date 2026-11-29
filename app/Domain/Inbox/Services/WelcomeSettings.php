@@ -19,13 +19,13 @@ use App\Models\Setting;
  *  - `returning_reply_id` — the one sent when they write again after a quiet gap; null = the new one;
  *  - `quiet_hours` — how long both sides must have been silent before a customer counts as
  *    returning (24–2160, default 168 = a week);
- *  - `channels` — WhatsApp and Messenger. Live chat is never welcomed here: it has its own greeting
+ *  - `channels` — WhatsApp, Messenger and Instagram (F7, default off). Live chat is never welcomed here: it has its own greeting
  *    (Integrations › Live chat).
  *
  * A chosen reply that is later archived or made private stays stored; the welcome then simply skips
  * ({@see self::usable()}) until another one is chosen.
  *
- * @phpstan-type WelcomeValues array{enabled: bool, new_reply_id: int|null, returning_reply_id: int|null, quiet_hours: int, channels: array{whatsapp: bool, messenger: bool}}
+ * @phpstan-type WelcomeValues array{enabled: bool, new_reply_id: int|null, returning_reply_id: int|null, quiet_hours: int, channels: array{whatsapp: bool, messenger: bool, instagram: bool}}
  */
 final class WelcomeSettings
 {
@@ -36,14 +36,14 @@ final class WelcomeSettings
     public const int MAX_QUIET_HOURS = 2160;
 
     /** @var list<InboxChannel> */
-    public const array CHANNELS = [InboxChannel::WhatsApp, InboxChannel::Messenger];
+    public const array CHANNELS = [InboxChannel::WhatsApp, InboxChannel::Messenger, InboxChannel::Instagram];
 
     public const array DEFAULTS = [
         'enabled' => false,
         'new_reply_id' => null,
         'returning_reply_id' => null,
         'quiet_hours' => 168,
-        'channels' => ['whatsapp' => true, 'messenger' => true],
+        'channels' => ['whatsapp' => true, 'messenger' => true, 'instagram' => false],
     ];
 
     /** @return WelcomeValues */
@@ -62,6 +62,8 @@ final class WelcomeSettings
             'channels' => [
                 'whatsapp' => is_bool($channels['whatsapp'] ?? null) ? $channels['whatsapp'] : true,
                 'messenger' => is_bool($channels['messenger'] ?? null) ? $channels['messenger'] : true,
+                // F7: off by default.
+                'instagram' => ($channels['instagram'] ?? false) === true,
             ],
         ];
     }
@@ -74,6 +76,7 @@ final class WelcomeSettings
         return $all['enabled'] && $all['new_reply_id'] !== null && match ($channel) {
             InboxChannel::WhatsApp => $all['channels']['whatsapp'],
             InboxChannel::Messenger => $all['channels']['messenger'],
+            InboxChannel::Instagram => $all['channels']['instagram'],
             default => false,
         };
     }

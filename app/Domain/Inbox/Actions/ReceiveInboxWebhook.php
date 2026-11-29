@@ -47,6 +47,16 @@ final readonly class ReceiveInboxWebhook
             throw InvalidInboxWebhookSignature::make();
         }
 
+        // F7: one Meta app signs Page and Instagram webhooks with the same secret, so an
+        // `object: instagram` body that reached the Messenger URL (one callback URL for both in
+        // the app dashboard) is the Instagram channel's. Only after the signature check (rule 19).
+        if ($channel === InboxChannel::Messenger && str_contains($rawBody, '"instagram"')) {
+            $decoded = json_decode($rawBody, true);
+            if (is_array($decoded) && ($decoded['object'] ?? null) === 'instagram') {
+                $channel = InboxChannel::Instagram;
+            }
+        }
+
         $hash = hash('sha256', $rawBody);
         $inserted = InboxWebhookReceipt::query()->insertOrIgnore([[
             'channel' => $channel->value,

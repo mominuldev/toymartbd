@@ -26,7 +26,7 @@ export type AssignInput = AssignConversationRequestInput;
 export type QuickReplyInput = SendQuickReplyRequestInput;
 export type TemplateInput = SendInboxTemplateRequestInput;
 
-/** A free-form reply is allowed (inside the window, or Messenger's human-agent period). */
+/** A free-form reply is allowed (inside the window, or the Messenger / Instagram human-agent period). */
 export const canReplyFreely = (state: ReplyState): boolean => state === 'open' || state === 'human_agent';
 
 /** The list tabs (F5). The server also accepts `all` and `needs_human` (= waiting) for v1 clients. */
@@ -35,7 +35,7 @@ export type View = (typeof views)[number];
 export const defaultView: View = 'waiting';
 /** What `filter[view]` accepts: the tabs plus the v1 values (`needs_human` = waiting). */
 export type ApiView = View | 'all' | 'needs_human';
-export const channels: Channel[] = ['whatsapp', 'messenger', 'live_chat', 'web_form'];
+export const channels: Channel[] = ['whatsapp', 'messenger', 'instagram', 'live_chat', 'web_form'];
 /** Inbound only (the storefront Contact page form): staff answer by WhatsApp or a call. */
 export const isWebForm = (channel: Channel): boolean => channel === 'web_form';
 export const statuses: ConversationStatus[] = ['open', 'resolved'];

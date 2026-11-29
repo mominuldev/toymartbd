@@ -25,6 +25,7 @@ final readonly class FinishMessengerLogin
     public function handle(string $code, string $state, int $userId): array
     {
         $owner = Cache::pull(StartMessengerLogin::STATE_KEY.$state);
+        $instagram = Cache::pull(StartMessengerLogin::INSTAGRAM_KEY.$state) === true;
         if ($owner !== $userId) {
             throw new MetaConnectionFailed('This Facebook sign-in has expired or was started by someone else. Press Continue with Facebook again.', 'state_mismatch');
         }
@@ -35,7 +36,7 @@ final readonly class FinishMessengerLogin
         }
 
         $session = Str::random(48);
-        Cache::put(self::SESSION_KEY.$session, encrypt(['user' => $userId, 'pages' => $pages]), now()->addMinutes((int) config('inbox.oauth_ttl_minutes', 10)));
+        Cache::put(self::SESSION_KEY.$session, encrypt(['user' => $userId, 'pages' => $pages, 'instagram' => $instagram]), now()->addMinutes((int) config('inbox.oauth_ttl_minutes', 10)));
 
         return [
             'session' => $session,

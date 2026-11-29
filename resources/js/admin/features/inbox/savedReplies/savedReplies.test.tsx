@@ -20,6 +20,9 @@ const reply = (r: Partial<SavedReply> & Pick<SavedReply, 'id' | 'name' | 'shortc
     editable: true,
     archived: false,
     auto_send: false,
+    comment_enabled: false,
+    comment_public_text: null,
+    comment_variants: [],
     triggers: { exact: [], words: [] },
     use_count: 0,
     last_used_at: null,
@@ -52,7 +55,7 @@ const blanks: Blank[] = [
     { key: 'order_number', group: 'order', example: null },
 ];
 
-const welcomeOff: WelcomeSettings = { enabled: false, new_reply_id: null, returning_reply_id: null, quiet_hours: 168, channels: { whatsapp: true, messenger: true }, can_update: true };
+const welcomeOff: WelcomeSettings = { enabled: false, new_reply_id: null, returning_reply_id: null, quiet_hours: 168, channels: { whatsapp: true, messenger: true, instagram: false }, can_update: true };
 
 function savedApi(me: Me, meta = { can_manage_shared: true, can_create_own: true }, welcome: WelcomeSettings = welcomeOff) {
     return mockApi((url, init) => {
@@ -122,6 +125,10 @@ describe('Saved replies (Figma B · 48)', () => {
             messages: [{ kind: 'text', body: 'ঢাকার ভিতরে {delivery_inside_dhaka}' }],
             auto_send: false,
             triggers: { exact: [], words: [] },
+            // F6: the comment answer is sent with every save (off by default).
+            comment_enabled: false,
+            comment_public_text: null,
+            comment_variants: [],
         });
     });
 
@@ -349,7 +356,7 @@ describe('Composer / picker (Figma B · 49)', () => {
 
 describe('Welcome message (F3, Figma B · 48 Welcome message)', () => {
     it('shows the server’s settings', async () => {
-        savedApi(manager, undefined, { enabled: true, new_reply_id: 2, returning_reply_id: 1, quiet_hours: 36, channels: { whatsapp: true, messenger: false }, can_update: true });
+        savedApi(manager, undefined, { enabled: true, new_reply_id: 2, returning_reply_id: 1, quiet_hours: 36, channels: { whatsapp: true, messenger: false, instagram: false }, can_update: true });
         renderApp('/inbox/saved-replies');
 
         const card = await screen.findByRole('region', { name: '👋 Welcome message' });
@@ -377,7 +384,7 @@ describe('Welcome message (F3, Figma B · 48 Welcome message)', () => {
 
         await waitFor(() => expect(fetchMock.mock.calls.some(([u, i]) => i?.method === 'PUT' && String(u).includes('/inbox/welcome'))).toBe(true));
         const put = fetchMock.mock.calls.find(([u, i]) => i?.method === 'PUT' && String(u).includes('/inbox/welcome'));
-        expect(JSON.parse(String(put?.[1]?.body))).toEqual({ enabled: true, new_reply_id: 1, returning_reply_id: null, quiet_hours: 336, channels: { whatsapp: true, messenger: true } });
+        expect(JSON.parse(String(put?.[1]?.body))).toEqual({ enabled: true, new_reply_id: 1, returning_reply_id: null, quiet_hours: 336, channels: { whatsapp: true, messenger: true, instagram: false } });
         expect(await screen.findByText('Welcome message saved.')).toBeTruthy();
     });
 

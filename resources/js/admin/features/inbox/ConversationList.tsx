@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router';
-import { BellRingingIcon, ChartBarIcon, ClockIcon, FunnelIcon, LightningIcon } from '@phosphor-icons/react';
+import { BellRingingIcon, ChartBarIcon, MegaphoneIcon, ChatsTeardropIcon, ClockIcon, FunnelIcon, LightningIcon } from '@phosphor-icons/react';
 import { useI18n } from '@/i18n/I18nProvider';
 import type { MessageKey } from '@/i18n/messages';
 import { Button } from '@/components/ui/Button';
@@ -69,8 +69,14 @@ export function ConversationList({ filters, onFilters, selectedId }: Props) {
                     >
                         <LightningIcon size={16} aria-hidden />
                     </Link>
+                    <Link to="/inbox/comments" aria-label={t('inboxComments.title')} title={t('inboxComments.title')} className={iconButtonClass('outline', 'sm')}>
+                        <ChatsTeardropIcon size={16} aria-hidden />
+                    </Link>
                     <Link to="/inbox/follow-ups" aria-label={t('inboxFollowUps.title')} title={t('inboxFollowUps.title')} className={iconButtonClass('outline', 'sm')}>
                         <BellRingingIcon size={16} aria-hidden />
+                    </Link>
+                    <Link to="/inbox/broadcasts" aria-label={t('inboxBroadcasts.title')} title={t('inboxBroadcasts.title')} className={iconButtonClass('outline', 'sm')}>
+                        <MegaphoneIcon size={16} aria-hidden />
                     </Link>
                     <Link to="/inbox/analytics" aria-label={t('inboxAnalytics.title')} title={t('inboxAnalytics.title')} className={iconButtonClass('outline', 'sm')}>
                         <ChartBarIcon size={16} aria-hidden />
@@ -114,7 +120,7 @@ export function ConversationList({ filters, onFilters, selectedId }: Props) {
                 )}
                 <TabList label={t('inbox.tabs')} className="-mx-4 px-1">
                     {views.map((view) => (
-                        <TabButton key={view} label={t(`inbox.tab.${view}` as MessageKey)} active={filters.view === view} count={counts?.[view]} onClick={() => onFilters({ view })} />
+                        <TabButton key={view} label={t(`inbox.tab.${view}` as MessageKey)} active={filters.view === view} count={counts?.[view]} onClick={() => onFilters({ view })} compact />
                     ))}
                 </TabList>
                 {waiting && <p className="-mt-1 t-admin-caption text-fg-tertiary">{t('inboxViews.longestFirst')}</p>}

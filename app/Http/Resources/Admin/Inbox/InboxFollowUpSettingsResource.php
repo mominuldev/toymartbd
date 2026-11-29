@@ -30,7 +30,7 @@ final class InboxFollowUpSettingsResource extends ApiResource
             'hot' => $r['hot'],
             /** @var array{enabled: bool, reply_id: int|null} One reminder at 20 h. */
             'warm' => $r['warm'],
-            /** @var array{whatsapp: bool, messenger: bool} */
+            /** @var array{whatsapp: bool, messenger: bool, instagram: bool} */
             'channels' => $r['channels'],
             /** @var bool */
             'can_update' => $r['can_update'],

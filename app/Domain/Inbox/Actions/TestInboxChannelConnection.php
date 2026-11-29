@@ -6,6 +6,7 @@ namespace App\Domain\Inbox\Actions;
 
 use App\Domain\Inbox\Enums\InboxChannel;
 use App\Domain\Inbox\Services\InboxChannelSettings;
+use App\Domain\Inbox\Services\MetaPageLogin;
 use App\Models\AuditSensitive;
 use App\Models\Enums\AuditAction;
 use App\Models\Enums\SettingGroup;
@@ -26,6 +27,9 @@ use InvalidArgumentException;
  *    (documentation/business-messaging/whatsapp/reference/whatsapp-business-phone-number/…).
  *  - Messenger: `GET /{page-id}?fields=name` (docs/graph-api/reference/page), then — when the
  *    App ID is saved — `GET /{page-id}/subscribed_apps`: our app missing is `not_subscribed`.
+ *  - Instagram (F7): `GET /{page-id}?fields=instagram_business_account{id,username}` with the Page
+ *    token — the Page must still have the Instagram account we saved (`no_instagram_account`,
+ *    `account_changed` otherwise). `display_name` is "@username". UNVERIFIED like the driver.
  *
  * The provider call happens BEFORE the transaction (rule 4). The stored result holds what Meta
  * said about the account (display name / number, quality rating) or a Graph error code and its
@@ -40,10 +44,10 @@ final readonly class TestInboxChannelConnection
     public function handle(InboxChannel $channel, ?int $userId): array
     {
         if (! $channel->receivesMetaWebhooks()) {
-            throw new InvalidArgumentException('Only WhatsApp and Messenger can be tested.');
+            throw new InvalidArgumentException('Only WhatsApp, Messenger and Instagram can be tested.');
         }
 
-        $result = $this->probe($channel);
+        $result = $channel === InboxChannel::Instagram ? $this->probeInstagram() : $this->probe($channel);
 
         DB::transaction(function () use ($channel, $result, $userId): void {
             Setting::put(InboxChannelSettings::key($channel, InboxChannelSettings::LAST_CHECK), $result, SettingGroup::Notification, false, $userId);
@@ -112,6 +116,46 @@ final readonly class TestInboxChannelConnection
             'display_name' => $channel === InboxChannel::WhatsApp ? $text('verified_name') : $text('name'),
             'display_number' => $channel === InboxChannel::WhatsApp ? $text('display_phone_number') : null,
             'quality_rating' => $channel === InboxChannel::WhatsApp ? $text('quality_rating') : null,
+            'error_code' => null,
+            'error_message' => null,
+        ];
+    }
+
+    /** @return array{ok: bool, checked_at: string, display_name: ?string, display_number: ?string, quality_rating: ?string, error_code: ?string, error_message: ?string} */
+    private function probeInstagram(): array
+    {
+        $saved = $this->settings->get(InboxChannel::Instagram, 'account_id');
+        $pageId = $this->settings->get(InboxChannel::Messenger, 'page_id');
+        $token = $this->settings->get(InboxChannel::Messenger, 'page_access_token');
+        if ($saved === null || $pageId === null || $token === null) {
+            return self::failed('not_configured', null);
+        }
+
+        $url = rtrim((string) config('inbox.graph_base_url'), '/').'/'.config('inbox.graph_version').'/'.rawurlencode($pageId);
+        try {
+            $response = Http::withToken($token)->acceptJson()->timeout((int) config('inbox.timeout', 10))
+                ->get($url, ['fields' => 'instagram_business_account{id,username}']);
+        } catch (ConnectionException) {
+            return self::failed('unreachable', null);
+        }
+        if (! $response->successful()) {
+            return self::failed(self::errorCode($response), self::errorMessage($response, $token));
+        }
+
+        $account = MetaPageLogin::instagramFrom($response->json('instagram_business_account'));
+        if ($account === null) {
+            return self::failed('no_instagram_account', 'The Facebook Page has no Instagram professional account linked to it.');
+        }
+        if ($account['id'] !== $saved) {
+            return self::failed('account_changed', 'The Facebook Page is now linked to a different Instagram account. Press Reconnect.');
+        }
+
+        return [
+            'ok' => true,
+            'checked_at' => now()->toIso8601String(),
+            'display_name' => $account['username'] !== null ? '@'.$account['username'] : null,
+            'display_number' => null,
+            'quality_rating' => null,
             'error_code' => null,
             'error_message' => null,
         ];

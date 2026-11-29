@@ -20,6 +20,7 @@ use App\Domain\Customer\Contracts\CustomerOrderHistory;
 use App\Domain\Customer\Listeners\RefreshAggregatesOnOrderChange;
 use App\Domain\Fulfilment\Contracts\FreeShippingPromotion;
 use App\Domain\Inbox\Events\CustomerMessageReceived;
+use App\Domain\Inbox\Listeners\RecordBroadcastOptOutOnReply;
 use App\Domain\Inbox\Listeners\WelcomeCustomer;
 use App\Domain\Inventory\Events\StockLevelChanged;
 use App\Domain\Inventory\Listeners\ForgetLowStockCount;
@@ -69,6 +70,10 @@ class AppServiceProvider extends ServiceProvider
         $this->app->bind(\App\Domain\Inventory\Contracts\OpenOrderReservations::class, \App\Domain\Ordering\Queries\EloquentOpenOrderReservations::class);
         // Saved replies fill their shop blanks (store name, hotline, rate card) through this seam (F1).
         $this->app->bind(\App\Domain\Inbox\Contracts\ReplyShopFacts::class, \App\Http\Inbox\SettingsReplyShopFacts::class);
+        // Facebook Page comments (F6): the Messenger channel's Page token when its driver is `messenger`, else the log driver (rule 5).
+        $this->app->bind(\App\Domain\Inbox\Contracts\CommentsDriver::class, static fn ($app): \App\Domain\Inbox\Contracts\CommentsDriver => $app->make(\App\Domain\Inbox\Services\InboxChannelSettings::class)->driver(\App\Domain\Inbox\Enums\InboxChannel::Messenger) === 'messenger'
+            ? new \App\Domain\Inbox\Drivers\MessengerCommentsDriver($app->make(\App\Domain\Inbox\Services\InboxChannelSettings::class))
+            : new \App\Domain\Inbox\Drivers\LogCommentsDriver);
 
         // Media usage resolver (docs/api/media-library.md): every place a media row can be
         // referenced is a tagged provider. Blog covers, pages and banners add a line here.
@@ -108,6 +113,8 @@ class AppServiceProvider extends ServiceProvider
         // auto-discovered, so each is registered here.
         // The welcome (F3) first: with an inline queue it is then written before the answer.
         Event::listen(CustomerMessageReceived::class, WelcomeCustomer::class);
+        // A STOP reply opts the chat out of broadcasts (F9).
+        Event::listen(CustomerMessageReceived::class, RecordBroadcastOptOutOnReply::class);
         Event::listen(CustomerMessageReceived::class, ScheduleAutoReply::class);
         Event::listen(BrandChanged::class, RevalidateBrandPages::class);
         Event::listen(CategoryChanged::class, RevalidateCategoryPages::class);

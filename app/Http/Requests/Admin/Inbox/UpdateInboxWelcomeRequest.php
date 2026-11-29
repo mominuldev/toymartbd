@@ -41,9 +41,11 @@ final class UpdateInboxWelcomeRequest extends ApiFormRequest
             'returning_reply_id' => ['present', 'nullable', 'integer', $reply],
             /** Hours without a message either way before a customer counts as returning (24–2160). */
             'quiet_hours' => ['required', 'integer', 'min:'.WelcomeSettings::MIN_QUIET_HOURS, 'max:'.WelcomeSettings::MAX_QUIET_HOURS],
-            'channels' => ['required', 'array:whatsapp,messenger'],
+            'channels' => ['required', 'array:whatsapp,messenger,instagram'],
             'channels.whatsapp' => ['required', 'boolean'],
             'channels.messenger' => ['required', 'boolean'],
+            /** Instagram (F7, default off). Absent = keep the saved switch. */
+            'channels.instagram' => ['sometimes', 'boolean'],
         ];
     }
 
@@ -68,6 +70,7 @@ final class UpdateInboxWelcomeRequest extends ApiFormRequest
             'channels' => [
                 'whatsapp' => $this->boolean('channels.whatsapp'),
                 'messenger' => $this->boolean('channels.messenger'),
+                'instagram' => $this->has('channels.instagram') ? $this->boolean('channels.instagram') : app(WelcomeSettings::class)->all()['channels']['instagram'],
             ],
         ];
     }

@@ -125,7 +125,7 @@ final class AutoReplyToConversation implements ShouldQueue
             'model' => $decision->model,
             'confidence' => $decision->confidence,
             'language' => $decision->language,
-        ], self::typingSeconds($reply));
+        ], TypingDelay::within(self::typingSeconds($reply), $inbound->created_at ?? now()));
     }
 
     /** Hand over, then (except for the loop guard) one holding line after a short typing pause. */
@@ -142,7 +142,7 @@ final class AutoReplyToConversation implements ShouldQueue
             : __('ai_inbox.holding_after_hours', ['time' => self::when($opens, $locale)], $locale);
         $text = is_string($text) ? $text : '';
         $typing->show($conversation, $inbound->provider_message_id);
-        $queue->handle($conversation, $inbound->id, $text, ['language' => $language, 'reason' => $reason->value], self::typingSeconds($text), holding: true);
+        $queue->handle($conversation, $inbound->id, $text, ['language' => $language, 'reason' => $reason->value], TypingDelay::within(self::typingSeconds($text), $inbound->created_at ?? now()), holding: true);
     }
 
     /** "10:00 am" today, or "tomorrow 10:00 am" — Western digits in both languages (rule 36). */

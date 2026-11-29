@@ -11,8 +11,8 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 /**
  * `POST /settings/inbox-channels/{channel}/test` — one read-only Graph API call with the saved
- * WhatsApp / Messenger credentials; needs settings.manage_integrations. No body: the channel is
- * in the path (`whatsapp` | `messenger`, constrained on the route).
+ * WhatsApp / Messenger / Instagram credentials; needs settings.manage_integrations. No body: the
+ * channel is in the path (`whatsapp` | `messenger` | `instagram`).
  */
 final class TestInboxChannelConnectionRequest extends ApiFormRequest
 {
@@ -30,7 +30,7 @@ final class TestInboxChannelConnectionRequest extends ApiFormRequest
     public function channel(): InboxChannel
     {
         $channel = InboxChannel::tryFrom((string) $this->route('channel'));
-        if (! in_array($channel, [InboxChannel::WhatsApp, InboxChannel::Messenger], true)) {
+        if (! in_array($channel, [InboxChannel::WhatsApp, InboxChannel::Messenger, InboxChannel::Instagram], true)) {
             throw new NotFoundHttpException('No such inbox channel to test.');
         }
 

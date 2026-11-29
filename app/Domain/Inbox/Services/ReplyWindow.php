@@ -24,6 +24,8 @@ use Illuminate\Support\Carbon;
  *  - Messenger: `open` within 24 hours; `human_agent` from 24 hours to 7 days after the
  *    customer's last message when the `inbox.messenger.human_agent` switch is on (Meta's
  *    HUMAN_AGENT tag allows a human reply for 7 days); otherwise `closed`.
+ *  - Instagram (F7): the same as Messenger — Meta's Human Agent feature names "Instagram/Messenger"
+ *    and is one App Review for the app, so the one switch covers both (UNVERIFIED on Instagram).
  *
  * The switch is read from `settings` (key `inbox.messenger.human_agent`, group notification —
  * saved at Admin → Integrations → Messaging) and falls back to
@@ -59,7 +61,7 @@ final class ReplyWindow
         }
 
         $humanAgentUntil = $conversation->last_inbound_at?->copy()->addDays(self::HUMAN_AGENT_DAYS);
-        if ($conversation->channel === InboxChannel::Messenger && $humanAgentUntil !== null && $humanAgentUntil->isAfter($now) && $this->humanAgentEnabled()) {
+        if ($conversation->channel->supportsHumanAgentTag() && $humanAgentUntil !== null && $humanAgentUntil->isAfter($now) && $this->humanAgentEnabled()) {
             return new ReplyAllowance(ReplyState::HumanAgent, $humanAgentUntil);
         }
 

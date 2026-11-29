@@ -123,13 +123,13 @@ describe('settings', function (): void {
 
         $this->getJson(WELCOME)->assertOk()
             ->assertJsonPath('enabled', false)->assertJsonPath('new_reply_id', null)->assertJsonPath('returning_reply_id', null)
-            ->assertJsonPath('quiet_hours', 168)->assertJsonPath('channels', ['whatsapp' => true, 'messenger' => true])
+            ->assertJsonPath('quiet_hours', 168)->assertJsonPath('channels', ['whatsapp' => true, 'messenger' => true, 'instagram' => false])
             ->assertJsonPath('can_update', true);
 
         $this->putJson(WELCOME, welcomePayload(['enabled' => true, 'new_reply_id' => $hello->id, 'returning_reply_id' => $back->id, 'quiet_hours' => 72, 'channels' => ['messenger' => false]]))
             ->assertOk()
             ->assertJsonPath('enabled', true)->assertJsonPath('new_reply_id', $hello->id)->assertJsonPath('returning_reply_id', $back->id)
-            ->assertJsonPath('quiet_hours', 72)->assertJsonPath('channels', ['whatsapp' => true, 'messenger' => false]);
+            ->assertJsonPath('quiet_hours', 72)->assertJsonPath('channels', ['whatsapp' => true, 'messenger' => false, 'instagram' => false]);
 
         expect(app(WelcomeSettings::class)->enabledFor(InboxChannel::WhatsApp))->toBeTrue()
             ->and(app(WelcomeSettings::class)->enabledFor(InboxChannel::Messenger))->toBeFalse()

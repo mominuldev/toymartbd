@@ -1,0 +1,29 @@
+{
+  "object": "instagram",
+  "entry": [
+    {
+      "id": "17841400000000001",
+      "time": 1763191000500,
+      "messaging": [
+        {
+          "sender": { "id": "1234567890123456" },
+          "recipient": { "id": "17841400000000001" },
+          "timestamp": 1763191000000,
+          "message": { "mid": "aWdfZAG1faXRlbToxOklHTWVzc2FnZAUlEOjE3ODQxNDAwMDAwMDAwMDAz", "attachments": [ { "type": "image", "payload": { "url": "https://lookaside.fbsbx.com/ig_messaging_cdn/?asset_id=1&signature=TEST" } } ] }
+        },
+        {
+          "sender": { "id": "1234567890123456" },
+          "recipient": { "id": "17841400000000001" },
+          "timestamp": 1763191001000,
+          "message": { "mid": "aWdfZAG1faXRlbToxOklHTWVzc2FnZAUlEOjE3ODQxNDAwMDAwMDAwMDA0", "is_unsupported": true }
+        },
+        {
+          "sender": { "id": "1234567890123456" },
+          "recipient": { "id": "17841400000000001" },
+          "timestamp": 1763191002000,
+          "message": { "mid": "aWdfZAG1faXRlbToxOklHTWVzc2FnZAUlEOjE3ODQxNDAwMDAwMDAwMDAx", "is_deleted": true }
+        }
+      ]
+    }
+  ]
+}

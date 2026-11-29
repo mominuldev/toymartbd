@@ -41,7 +41,7 @@ const CONFIDENCE = [50, 55, 60, 65, 70, 75, 80, 85, 90, 95];
 type Skill = (typeof SKILLS)[number];
 type Draft = {
     enabled: boolean;
-    channels: { whatsapp: boolean; messenger: boolean; live_chat: boolean };
+    channels: { whatsapp: boolean; messenger: boolean; live_chat: boolean; instagram: boolean };
     skills: Record<Skill, boolean>;
     tone: string;
     language: string;
@@ -337,7 +337,13 @@ function ChannelsCard({ draft, set, editable }: CardProps) {
                     disabled={!editable || !draft.enabled}
                     onChange={(v) => set({ channels: { ...draft.channels, live_chat: v } })}
                 />
-                <ToggleRow label={t('autoReply.channel.instagram')} hint={t('autoReply.channel.notYet')} checked={false} dim />
+                <ToggleRow
+                    label={t('autoReply.channel.instagram')}
+                    hint={t('inboxInstagram.toggleHint')}
+                    checked={draft.channels.instagram}
+                    disabled={!editable || !draft.enabled}
+                    onChange={(v) => set({ channels: { ...draft.channels, instagram: v } })}
+                />
             </ul>
         </section>
     );

@@ -22,7 +22,18 @@ function useStoreSettings() {
 /** "Continue with Facebook", step 1: the dialog URL (state bound to this staff member). */
 export function useStartMessengerLogin() {
     return useMutation({
-        mutationFn: () => api<MessengerLoginStart>('/settings/inbox-channels/messenger/login', { method: 'POST' }),
+        // `instagram`: also ask for the Instagram messaging permissions (F7).
+        mutationFn: (input?: { instagram: boolean }) =>
+            api<MessengerLoginStart>('/settings/inbox-channels/messenger/login', { method: 'POST', body: JSON.stringify(input ?? {}) }),
+    });
+}
+
+/** "Also answer Instagram messages" (F7): the Instagram send driver on or off; returns the channel settings. */
+export function useSetInstagramReplies() {
+    const store = useStoreSettings();
+    return useMutation({
+        mutationFn: (enabled: boolean) => api<InboxChannelSettings>('/settings/inbox-channels/instagram', { method: 'PUT', body: JSON.stringify({ enabled }) }),
+        onSuccess: store,
     });
 }
 

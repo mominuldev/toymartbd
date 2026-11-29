@@ -9,6 +9,7 @@ use App\Domain\Inbox\Enums\SavedReplyMessageKind;
 use App\Domain\Inbox\Enums\SavedReplyTriggerKind;
 use App\Domain\Inbox\Models\SavedReply;
 use App\Domain\Inbox\Models\SavedReplyTrigger;
+use App\Domain\Inbox\Services\CommentReplyRenderer;
 use App\Domain\Inbox\Support\ReplyText;
 use App\Http\Requests\ApiFormRequest;
 use App\Models\User;
@@ -28,6 +29,11 @@ use Illuminate\Validation\Validator;
  * `words` rules ("delivery + charge"). A line that is only greetings or punctuation, a rule with no
  * usable word, or one another reply already answers is refused, so one customer message can never
  * point at two replies. Triggers are kept when `auto_send` is off.
+ *
+ * F6 — answering Facebook comments, free: `comment_enabled` (shared replies only, needs triggers),
+ * `comment_public_text` (the line under the comment; blanks {customer_name}, {post_product}, {post_link}
+ * only — no price, rule 1) and `comment_variants` (other wordings, rotated). Omitted fields keep the
+ * reply's current values.
  */
 final class SaveSavedReplyRequest extends ApiFormRequest
 {
@@ -84,6 +90,13 @@ final class SaveSavedReplyRequest extends ApiFormRequest
             /** Word rules, words joined with `+` ("delivery + charge"): a short message holding all of them. */
             'triggers.words' => ['sometimes', 'array', 'max:'.SavedReplyTrigger::MAX_WORD_RULES],
             'triggers.words.*' => ['nullable', 'string', 'max:'.SavedReplyTrigger::MAX_LENGTH],
+            /** F6: answer matching Facebook comments by itself, free (shared replies only). */
+            'comment_enabled' => ['sometimes', 'boolean'],
+            /** F6: the line that goes up under the comment. Blanks: {customer_name}, {post_product}, {post_link}. */
+            'comment_public_text' => ['sometimes', 'nullable', 'string', 'max:'.SavedReply::MAX_COMMENT_TEXT],
+            /** F6: other wordings of that line, rotated so Facebook never sees the same sentence again and again. */
+            'comment_variants' => ['sometimes', 'array', 'max:'.SavedReply::MAX_COMMENT_VARIANTS],
+            'comment_variants.*' => ['nullable', 'string', 'max:'.SavedReply::MAX_COMMENT_TEXT],
         ];
     }
 
@@ -122,7 +135,35 @@ final class SaveSavedReplyRequest extends ApiFormRequest
                 $validator->errors()->add('messages', __('inbox.saved_replies.too_many_products', ['max' => SavedReply::MAX_PRODUCTS]));
             }
             $this->checkTriggers($validator);
+            $this->checkComments($validator);
         }];
+    }
+
+    private function checkComments(Validator $validator): void
+    {
+        $texts = ['comment_public_text' => $this->commentText()];
+        foreach ($this->commentVariants() as $i => $variant) {
+            $texts["comment_variants.{$i}"] = $variant;
+        }
+        foreach ($texts as $field => $text) {
+            $unknown = $text === null ? [] : CommentReplyRenderer::unknownPublicBlanks($text);
+            if ($unknown !== []) {
+                $validator->errors()->add($field, __('inbox_comments.unknown_blank', ['blanks' => '{'.implode('}, {', $unknown).'}']));
+            }
+        }
+        if (! $this->boolean('comment_enabled')) {
+            return;
+        }
+        if (! $this->boolean('shared')) {
+            $validator->errors()->add('comment_enabled', __('inbox_comments.shared_only'));
+        }
+        if ($this->commentText() === null) {
+            $validator->errors()->add('comment_public_text', __('inbox_comments.needs_text'));
+        }
+        $triggers = $this->triggers();
+        if ($triggers['exact'] === [] && $triggers['words'] === []) {
+            $validator->errors()->add('triggers', __('inbox_comments.needs_trigger'));
+        }
     }
 
     private function checkTriggers(Validator $validator): void
@@ -192,8 +233,49 @@ final class SaveSavedReplyRequest extends ApiFormRequest
         return $out;
     }
 
+    private function commentText(): ?string
+    {
+        $text = trim((string) $this->input('comment_public_text', ''));
+
+        return $text === '' ? null : $text;
+    }
+
+    /** @return array<int, string> the non-blank wordings, keyed by their input position */
+    private function commentVariants(): array
+    {
+        $out = [];
+        foreach ((array) $this->input('comment_variants', []) as $i => $v) {
+            $v = trim(is_string($v) ? $v : '');
+            if ($v !== '') {
+                $out[(int) $i] = $v;
+            }
+        }
+
+        return $out;
+    }
+
     /**
-     * @return array{name: string, shortcut: string, folder: string|null, owner_user_id: int|null, auto_send: bool, messages: list<array{kind: SavedReplyMessageKind, body: string|null, product_id: int|null}>, triggers: list<array{kind: SavedReplyTriggerKind, raw: string, normalized: string}>}
+     * F6 fields; null when the request did not send them (the reply keeps its values).
+     *
+     * @return array{comment_enabled: bool, comment_public_text: string|null, comment_variants: list<string>}|null
+     */
+    public function commentValues(): ?array
+    {
+        if (! $this->has('comment_enabled') && ! $this->has('comment_public_text') && ! $this->has('comment_variants')) {
+            return null;
+        }
+        $reply = $this->route('savedReply');
+        $current = $reply instanceof SavedReply ? $reply : null;
+
+        return [
+            'comment_enabled' => ($this->has('comment_enabled') ? $this->boolean('comment_enabled') : (bool) $current?->comment_enabled) && $this->boolean('shared'),
+            'comment_public_text' => $this->has('comment_public_text') ? $this->commentText() : $current?->comment_public_text,
+            'comment_variants' => $this->has('comment_variants') ? array_values(array_unique($this->commentVariants())) : ($current === null ? [] : ($current->comment_variants ?? [])),
+        ];
+    }
+
+    /**
+     * @return array{name: string, shortcut: string, folder: string|null, owner_user_id: int|null, auto_send: bool, messages: list<array{kind: SavedReplyMessageKind, body: string|null, product_id: int|null}>, triggers: list<array{kind: SavedReplyTriggerKind, raw: string, normalized: string}>, comment: array{comment_enabled: bool, comment_public_text: string|null, comment_variants: list<string>}|null}
      */
     public function values(): array
     {
@@ -232,6 +314,7 @@ final class SaveSavedReplyRequest extends ApiFormRequest
             'auto_send' => $this->boolean('auto_send') && $this->boolean('shared'),
             'messages' => $messages,
             'triggers' => $triggers,
+            'comment' => $this->commentValues(),
         ];
     }
 }

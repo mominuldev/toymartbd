@@ -10,7 +10,7 @@ use Normalizer;
  * How a customer message is compared with a saved reply's trigger lines (F2, no AI). Pure functions,
  * the same for the stored line and the incoming message:
  *
- *  - Unicode NFC, zero-width joiners removed (Bangla keyboards differ in ZWJ/ZWNJ);
+ *  - Unicode NFC, zero-width joiners and emoji variation selectors removed (Bangla keyboards differ in ZWJ/ZWNJ);
  *  - lower case; Bangla digits → Western (rule 36);
  *  - everything but letters, marks and digits becomes a space (punctuation, `।`, emoji);
  *  - a letter repeated 3+ times counts once ("kotooo" = "koto", "???" disappears);
@@ -37,7 +37,9 @@ final class ReplyText
     public static function words(string $text): array
     {
         $text = Normalizer::normalize($text, Normalizer::FORM_C) ?: $text;
-        $text = (string) preg_replace('/[\x{200B}-\x{200D}\x{FEFF}]/u', '', $text);
+        // Zero-width characters, and emoji variation selectors (U+FE0E/FE0F inside "❤️"): they are marks,
+        // so they would survive the letters-marks-digits filter and stop "দাম কত ❤️" matching "দাম কত".
+        $text = (string) preg_replace('/[\x{200B}-\x{200D}\x{FEFF}\x{FE00}-\x{FE0F}\x{E0100}-\x{E01EF}]/u', '', $text);
         $text = strtr(mb_strtolower($text), self::DIGITS);
         $text = (string) preg_replace('/[^\p{L}\p{M}\p{N}]+/u', ' ', $text);
         $text = (string) preg_replace('/(\p{L})\1{2,}/u', '$1', $text);

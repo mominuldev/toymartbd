@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import { Link } from 'react-router';
-import { ArrowBendUpLeftIcon, BellRingingIcon, ClockIcon, EyeIcon, ShoppingBagIcon } from '@phosphor-icons/react';
 import { useI18n } from '@/i18n/I18nProvider';
 import type { MessageKey } from '@/i18n/messages';
 import { ContentHeader } from '@/components/shell/ContentHeader';
@@ -37,7 +36,8 @@ export function FollowUpsPage() {
                 }
             />
             <Stats />
-            <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
+            {/* Figma 739:65429: settings, then the list, both full width. */}
+            <div className="flex flex-col gap-6">
                 {replies.isError ? <QueryError error={replies.error} onRetry={() => void replies.refetch()} /> : <FollowUpSettingsCard replies={replies.data?.data ?? []} />}
                 <FollowUpList />
             </div>
@@ -54,11 +54,11 @@ function Stats() {
 
     return (
         <section aria-label={t('inboxFollowUps.kpi.label')} className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-5">
-            <KpiCard icon={EyeIcon} tone="info" label={t('inboxFollowUps.kpi.watching')} value={n(s?.watching)} hint={t('inboxFollowUps.kpi.watchingHint')} />
-            <KpiCard icon={ClockIcon} tone="warning" label={t('inboxFollowUps.kpi.planned')} value={n(s?.planned)} hint={t('inboxFollowUps.kpi.plannedHint')} />
-            <KpiCard icon={BellRingingIcon} tone="brand" label={t('inboxFollowUps.kpi.sent')} value={n(s?.sent)} hint={t('inboxFollowUps.kpi.sentHint')} />
-            <KpiCard icon={ArrowBendUpLeftIcon} tone="neutral" label={t('inboxFollowUps.kpi.replied')} value={n(s?.replied)} hint={t('inboxFollowUps.kpi.repliedHint')} />
-            <KpiCard icon={ShoppingBagIcon} tone="neutral" label={t('inboxFollowUps.kpi.ordered')} value={n(s?.ordered)} hint={t('inboxFollowUps.kpi.orderedHint')} />
+            <KpiCard label={t('inboxFollowUps.kpi.watching')} value={n(s?.watching)} hint={t('inboxFollowUps.kpi.watchingHint')} />
+            <KpiCard label={t('inboxFollowUps.kpi.planned')} value={n(s?.planned)} hint={t('inboxFollowUps.kpi.plannedHint')} />
+            <KpiCard label={t('inboxFollowUps.kpi.sent')} value={n(s?.sent)} hint={t('inboxFollowUps.kpi.sentHint')} />
+            <KpiCard label={t('inboxFollowUps.kpi.replied')} value={n(s?.replied)} hint={t('inboxFollowUps.kpi.repliedHint')} />
+            <KpiCard label={t('inboxFollowUps.kpi.ordered')} value={n(s?.ordered)} hint={t('inboxFollowUps.kpi.orderedHint')} />
         </section>
     );
 }

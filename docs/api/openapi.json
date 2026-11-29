@@ -28706,10 +28706,19 @@
         "/admin/settings/inbox-channels/messenger/login": {
             "post": {
                 "operationId": "v1.admin.settings.inbox-channels.messenger.login",
-                "summary": "`POST /settings/inbox-channels/messenger/login` \u2014 \"Continue with Facebook\", step 1: the\nFacebook dialog URL (Facebook Login for Business on Toy Mart's own Meta app) with a one-time\nstate bound to this staff member. 409 `conflict` until the App ID and App secret are saved",
+                "summary": "`POST /settings/inbox-channels/messenger/login` \u2014 \"Continue with Facebook\", step 1: the\nFacebook dialog URL (Facebook Login for Business on Toy Mart's own Meta app) with a one-time\nstate bound to this staff member. 409 `conflict` until the App ID and App secret are saved.\n`{instagram: true}` also asks for the Instagram messaging permissions (F7)",
                 "tags": [
                     "Admin"
                 ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/StartMessengerLoginRequest"
+                            }
+                        }
+                    }
+                },
                 "responses": {
                     "200": {
                         "description": "`MessengerLoginStart`",
@@ -28882,6 +28891,56 @@
                     },
                     "429": {
                         "description": "Too many attempts (`too-many-requests`)",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/admin/settings/inbox-channels/instagram": {
+            "put": {
+                "operationId": "v1.admin.settings.inbox-channels.instagram",
+                "summary": "`PUT /settings/inbox-channels/instagram` \u2014 \"Also answer Instagram messages\" (F7): `{enabled}`\nswitches Instagram sending between the `instagram` driver and `log`. Turning it on needs the\nFacebook Page connected and its Instagram account saved (409 `conflict` otherwise). Audited\nwhen it changes. Returns the channel settings. Never marks the channel verified",
+                "tags": [
+                    "Admin"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/UpdateInstagramChannelRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "`InboxChannelSettings`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/InboxChannelSettings"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "409": {
+                        "description": "No Facebook Page, or the Page has no Instagram account saved (`conflict`)",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -30497,6 +30556,1432 @@
                     },
                     "401": {
                         "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/admin/inbox/comments": {
+            "get": {
+                "operationId": "v1.admin.inbox.comments.index",
+                "summary": "`GET /inbox/comments` \u2014 cursor-paginated, newest first. `filter[tab]`: `to_check` (default),\n`needs_you`, `complaints`, `removed`, `all`. `meta.counts` has every tab's count. Any other\nparameter is a 400 (rule 16)",
+                "tags": [
+                    "Admin"
+                ],
+                "parameters": [
+                    {
+                        "name": "filter",
+                        "in": "query",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "filter[tab]",
+                        "in": "query",
+                        "description": "to_check, needs_you, complaints, removed or all.",
+                        "schema": {
+                            "type": "string",
+                            "enum": [
+                                "to_check",
+                                "needs_you",
+                                "complaints",
+                                "removed",
+                                "all"
+                            ]
+                        }
+                    },
+                    {
+                        "name": "cursor",
+                        "in": "query",
+                        "description": "Opaque cursor from `meta.next_cursor`.",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Paginated set of `InboxComment`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/components/schemas/InboxComment"
+                                            }
+                                        },
+                                        "links": {
+                                            "type": "object",
+                                            "properties": {
+                                                "first": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "last": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "prev": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "next": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                }
+                                            },
+                                            "required": [
+                                                "first",
+                                                "last",
+                                                "prev",
+                                                "next"
+                                            ]
+                                        },
+                                        "meta": {
+                                            "type": "object",
+                                            "properties": {
+                                                "path": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ],
+                                                    "description": "Base path for paginator generated URLs."
+                                                },
+                                                "per_page": {
+                                                    "type": "integer",
+                                                    "description": "Number of items shown per page.",
+                                                    "minimum": 0
+                                                },
+                                                "next_cursor": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ],
+                                                    "description": "The \"cursor\" that points to the next set of items."
+                                                },
+                                                "prev_cursor": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ],
+                                                    "description": "The \"cursor\" that points to the previous set of items."
+                                                },
+                                                "counts": {
+                                                    "type": "object",
+                                                    "additionalProperties": {
+                                                        "type": "integer"
+                                                    }
+                                                },
+                                                "can_act": {
+                                                    "type": "boolean"
+                                                },
+                                                "can_manage_rules": {
+                                                    "type": "boolean"
+                                                }
+                                            },
+                                            "required": [
+                                                "path",
+                                                "per_page",
+                                                "next_cursor",
+                                                "prev_cursor",
+                                                "counts",
+                                                "can_act",
+                                                "can_manage_rules"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data",
+                                        "links",
+                                        "meta"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Unlisted parameter or tab (`bad-request`)",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Missing inbox.view (`forbidden`)",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/admin/inbox/comments/settings": {
+            "get": {
+                "operationId": "v1.admin.inbox.comments.settings.show",
+                "summary": "`GET /inbox/comments/settings` \u2014 the comment rules",
+                "tags": [
+                    "Admin"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "`InboxCommentRules`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/InboxCommentRules"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Missing inbox.view (`forbidden`)",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            },
+            "put": {
+                "operationId": "v1.admin.inbox.comments.settings.update",
+                "summary": "`PUT /inbox/comments/settings` \u2014 the whole card",
+                "tags": [
+                    "Admin"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/UpdateCommentRulesRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "`InboxCommentRules`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/InboxCommentRules"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "403": {
+                        "description": "Missing inbox.manage_saved_replies (`forbidden`)",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/admin/inbox/comments/{comment}/done": {
+            "post": {
+                "operationId": "v1.admin.inbox.comments.done",
+                "summary": "`POST /inbox/comments/{comment}/done` \u2014 a teammate looked at it",
+                "tags": [
+                    "Admin"
+                ],
+                "parameters": [
+                    {
+                        "name": "comment",
+                        "in": "path",
+                        "required": true,
+                        "description": "The comment ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "`InboxComment`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/InboxComment"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Missing inbox.reply (`forbidden`)",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/admin/inbox/comments/{comment}/reply": {
+            "post": {
+                "operationId": "v1.admin.inbox.comments.reply",
+                "summary": "`POST /inbox/comments/{comment}/reply` \u2014 \"Reply publicly\"; queued, answered once Facebook confirms. 422 on a removed comment",
+                "tags": [
+                    "Admin"
+                ],
+                "parameters": [
+                    {
+                        "name": "comment",
+                        "in": "path",
+                        "required": true,
+                        "description": "The comment ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/ReplyToCommentRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "`InboxComment`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/InboxComment"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "403": {
+                        "description": "Missing inbox.reply (`forbidden`)",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/admin/inbox/comments/{comment}/hide": {
+            "post": {
+                "operationId": "v1.admin.inbox.comments.hide",
+                "summary": "`POST /inbox/comments/{comment}/hide` \u2014 queued; hidden once Facebook confirms",
+                "tags": [
+                    "Admin"
+                ],
+                "parameters": [
+                    {
+                        "name": "comment",
+                        "in": "path",
+                        "required": true,
+                        "description": "The comment ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "`InboxComment`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/InboxComment"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Missing inbox.reply (`forbidden`)",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/admin/inbox/comments/{comment}/unhide": {
+            "post": {
+                "operationId": "v1.admin.inbox.comments.unhide",
+                "summary": "`POST /inbox/comments/{comment}/unhide`",
+                "tags": [
+                    "Admin"
+                ],
+                "parameters": [
+                    {
+                        "name": "comment",
+                        "in": "path",
+                        "required": true,
+                        "description": "The comment ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "`InboxComment`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/InboxComment"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Missing inbox.reply (`forbidden`)",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/admin/inbox/comments/{comment}": {
+            "delete": {
+                "operationId": "v1.admin.inbox.comments.destroy",
+                "summary": "`DELETE /inbox/comments/{comment}` \u2014 removes it from Facebook (queued). Our row stays, as `deleted`",
+                "tags": [
+                    "Admin"
+                ],
+                "parameters": [
+                    {
+                        "name": "comment",
+                        "in": "path",
+                        "required": true,
+                        "description": "The comment ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "`InboxComment`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/InboxComment"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Missing inbox.reply (`forbidden`)",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/admin/inbox/comment-posts/{post}/product": {
+            "put": {
+                "operationId": "v1.admin.inbox.comment-posts.product",
+                "summary": "`PUT /inbox/comment-posts/{post}/product` \u2014 \"Fix product\"",
+                "tags": [
+                    "Admin"
+                ],
+                "parameters": [
+                    {
+                        "name": "post",
+                        "in": "path",
+                        "required": true,
+                        "description": "The post ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/SetCommentPostProductRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "`InboxCommentPost`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/InboxCommentPost"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "403": {
+                        "description": "Missing inbox.reply (`forbidden`)",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/admin/inbox/broadcasts": {
+            "get": {
+                "operationId": "v1.admin.inbox.broadcasts.index",
+                "summary": "`GET /inbox/broadcasts` \u2014 cursor-paginated. `filter[status]`: `drafts` (draft, scheduled and sending;\nnewest first) or `sent` (sent and cancelled; latest first). Default `drafts`",
+                "tags": [
+                    "Admin"
+                ],
+                "parameters": [
+                    {
+                        "name": "filter[status]",
+                        "in": "query",
+                        "description": "drafts or sent.",
+                        "schema": {
+                            "type": "string",
+                            "enum": [
+                                "drafts",
+                                "sent"
+                            ]
+                        }
+                    },
+                    {
+                        "name": "cursor",
+                        "in": "query",
+                        "description": "Opaque cursor from `meta.next_cursor`.",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Paginated set of `InboxBroadcast`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/components/schemas/InboxBroadcast"
+                                            }
+                                        },
+                                        "links": {
+                                            "type": "object",
+                                            "properties": {
+                                                "first": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "last": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "prev": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "next": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                }
+                                            },
+                                            "required": [
+                                                "first",
+                                                "last",
+                                                "prev",
+                                                "next"
+                                            ]
+                                        },
+                                        "meta": {
+                                            "type": "object",
+                                            "properties": {
+                                                "path": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ],
+                                                    "description": "Base path for paginator generated URLs."
+                                                },
+                                                "per_page": {
+                                                    "type": "integer",
+                                                    "description": "Number of items shown per page.",
+                                                    "minimum": 0
+                                                },
+                                                "next_cursor": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ],
+                                                    "description": "The \"cursor\" that points to the next set of items."
+                                                },
+                                                "prev_cursor": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ],
+                                                    "description": "The \"cursor\" that points to the previous set of items."
+                                                },
+                                                "can_send": {
+                                                    "type": "boolean"
+                                                }
+                                            },
+                                            "required": [
+                                                "path",
+                                                "per_page",
+                                                "next_cursor",
+                                                "prev_cursor",
+                                                "can_send"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data",
+                                        "links",
+                                        "meta"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Missing inbox.view (`forbidden`)",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "400": {
+                        "description": "Unlisted filter (`bad-request`)",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "post": {
+                "operationId": "v1.admin.inbox.broadcasts.store",
+                "summary": "`POST /inbox/broadcasts` \u2014 a new draft",
+                "tags": [
+                    "Admin"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/SaveInboxBroadcastRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "`InboxBroadcast`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/InboxBroadcast"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "403": {
+                        "description": "Missing marketing.send_campaigns or inbox.reply (`forbidden`)",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/admin/inbox/broadcasts/reach": {
+            "post": {
+                "operationId": "v1.admin.inbox.broadcasts.reach",
+                "summary": "`POST /inbox/broadcasts/reach` \u2014 the live count: \"{n} people would receive this right now\", the chats\nthe rules exclude by reason, and \u2014 with `saved_reply_id` \u2014 the reply filled in for the first recipient\n(a blank sample when nobody would receive it). Sends nothing",
+                "tags": [
+                    "Admin"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/InboxBroadcastReachRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "count": {
+                                            "type": "integer"
+                                        },
+                                        "excluded": {
+                                            "type": "object",
+                                            "properties": {
+                                                "not_customer": {
+                                                    "type": "integer"
+                                                },
+                                                "opted_out": {
+                                                    "type": "integer"
+                                                },
+                                                "automation_off": {
+                                                    "type": "integer"
+                                                },
+                                                "recently_broadcast": {
+                                                    "type": "integer"
+                                                }
+                                            },
+                                            "required": [
+                                                "not_customer",
+                                                "opted_out",
+                                                "automation_off",
+                                                "recently_broadcast"
+                                            ]
+                                        },
+                                        "sample": {
+                                            "type": [
+                                                "object",
+                                                "null"
+                                            ],
+                                            "properties": {
+                                                "conversation_id": {
+                                                    "type": "integer"
+                                                },
+                                                "contact_name": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "channel": {
+                                                    "type": "string"
+                                                }
+                                            },
+                                            "required": [
+                                                "conversation_id",
+                                                "contact_name",
+                                                "channel"
+                                            ]
+                                        },
+                                        "preview": {
+                                            "type": [
+                                                "object",
+                                                "null"
+                                            ],
+                                            "properties": {
+                                                "text": {
+                                                    "type": "string"
+                                                },
+                                                "products": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "product_id": {
+                                                                "type": "integer"
+                                                            },
+                                                            "name": {
+                                                                "type": "string"
+                                                            },
+                                                            "available": {
+                                                                "type": "boolean"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "product_id",
+                                                            "name",
+                                                            "available"
+                                                        ]
+                                                    }
+                                                },
+                                                "missing": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "string"
+                                                    }
+                                                },
+                                                "ready": {
+                                                    "type": "boolean"
+                                                }
+                                            },
+                                            "required": [
+                                                "text",
+                                                "products",
+                                                "missing",
+                                                "ready"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "count",
+                                        "excluded",
+                                        "sample",
+                                        "preview"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "403": {
+                        "description": "Missing inbox.view (`forbidden`)",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/admin/inbox/broadcasts/test-chats": {
+            "get": {
+                "operationId": "v1.admin.inbox.broadcasts.test-chats",
+                "summary": "`GET /inbox/broadcasts/test-chats` \u2014 chats a test may go to: on a broadcast channel with the window\nopen, latest first (20). `filter[search]` matches the contact name",
+                "tags": [
+                    "Admin"
+                ],
+                "parameters": [
+                    {
+                        "name": "filter[search]",
+                        "in": "query",
+                        "description": "Words in the contact name.",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Array of `InboxBroadcastTestChat`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/components/schemas/InboxBroadcastTestChat"
+                                            }
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Unlisted parameter or filter (`bad-request`)",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Missing inbox.view (`forbidden`)",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/admin/inbox/broadcasts/{broadcast}": {
+            "get": {
+                "operationId": "v1.admin.inbox.broadcasts.show",
+                "summary": "`GET /inbox/broadcasts/{broadcast}` \u2014 with its counts (skips by reason, replied, ordered)",
+                "tags": [
+                    "Admin"
+                ],
+                "parameters": [
+                    {
+                        "name": "broadcast",
+                        "in": "path",
+                        "required": true,
+                        "description": "The broadcast ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "`InboxBroadcast`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/InboxBroadcast"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Missing inbox.view (`forbidden`)",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            },
+            "put": {
+                "operationId": "v1.admin.inbox.broadcasts.update",
+                "summary": "`PUT /inbox/broadcasts/{broadcast}` \u2014 a draft only (409 otherwise). Changing the reply clears the test",
+                "tags": [
+                    "Admin"
+                ],
+                "parameters": [
+                    {
+                        "name": "broadcast",
+                        "in": "path",
+                        "required": true,
+                        "description": "The broadcast ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/SaveInboxBroadcastRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "`InboxBroadcast`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/InboxBroadcast"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "403": {
+                        "description": "Missing marketing.send_campaigns or inbox.reply (`forbidden`)",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "No longer a draft (`conflict`)",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/admin/inbox/broadcasts/{broadcast}/test": {
+            "post": {
+                "operationId": "v1.admin.inbox.broadcasts.test",
+                "summary": "`POST /inbox/broadcasts/{broadcast}/test` \u2014 send to one chat first; unlocks Send now and Schedule. Idempotency-Key required",
+                "tags": [
+                    "Admin"
+                ],
+                "parameters": [
+                    {
+                        "name": "broadcast",
+                        "in": "path",
+                        "required": true,
+                        "description": "The broadcast ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "$ref": "#/components/parameters/IdempotencyKey"
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/SendInboxBroadcastTestRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "`InboxBroadcast`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/InboxBroadcast"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "description": "Key reused with a different body, or validation failed",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Missing marketing.send_campaigns or inbox.reply (`forbidden`)",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "The chat is not on a broadcast channel or its window is not open, or the broadcast is not a draft (`conflict`)",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Idempotency-Key missing or invalid",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/admin/inbox/broadcasts/{broadcast}/send": {
+            "post": {
+                "operationId": "v1.admin.inbox.broadcasts.send",
+                "summary": "`POST /inbox/broadcasts/{broadcast}/send` \u2014 send now. Idempotency-Key required; a test first (409 otherwise)",
+                "tags": [
+                    "Admin"
+                ],
+                "parameters": [
+                    {
+                        "name": "broadcast",
+                        "in": "path",
+                        "required": true,
+                        "description": "The broadcast ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "$ref": "#/components/parameters/IdempotencyKey"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "`InboxBroadcast`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/InboxBroadcast"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Missing marketing.send_campaigns or inbox.reply (`forbidden`)",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "409": {
+                        "description": "No test sent yet, or already started (`conflict`)",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Idempotency-Key missing or invalid",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Key reused with a different body, or validation failed",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/admin/inbox/broadcasts/{broadcast}/schedule": {
+            "post": {
+                "operationId": "v1.admin.inbox.broadcasts.schedule",
+                "summary": "`POST /inbox/broadcasts/{broadcast}/schedule` \u2014 at a Dhaka time. Idempotency-Key required; a test first (409 otherwise)",
+                "tags": [
+                    "Admin"
+                ],
+                "parameters": [
+                    {
+                        "name": "broadcast",
+                        "in": "path",
+                        "required": true,
+                        "description": "The broadcast ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "$ref": "#/components/parameters/IdempotencyKey"
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/ScheduleInboxBroadcastRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "`InboxBroadcast`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/InboxBroadcast"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "description": "Key reused with a different body, or validation failed",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Missing marketing.send_campaigns or inbox.reply (`forbidden`)",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "No test sent yet, or already started (`conflict`)",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Idempotency-Key missing or invalid",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/admin/inbox/broadcasts/{broadcast}/cancel": {
+            "post": {
+                "operationId": "v1.admin.inbox.broadcasts.cancel",
+                "summary": "`POST /inbox/broadcasts/{broadcast}/cancel` \u2014 a scheduled or sending broadcast; the rest of the queue stops",
+                "tags": [
+                    "Admin"
+                ],
+                "parameters": [
+                    {
+                        "name": "broadcast",
+                        "in": "path",
+                        "required": true,
+                        "description": "The broadcast ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "`InboxBroadcast`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/InboxBroadcast"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Missing marketing.send_campaigns or inbox.reply (`forbidden`)",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "409": {
+                        "description": "Not scheduled or sending (`conflict`)",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -48021,6 +49506,16 @@
                 ],
                 "title": "Brand"
             },
+            "BroadcastBoughtBefore": {
+                "type": "string",
+                "description": "The \"Bought before\" audience switch (F9): `yes` = the chat's linked customer has a delivered order; `no` = it has none (a chat linked to no customer counts as no); `any` = either.\n",
+                "enum": [
+                    "any",
+                    "yes",
+                    "no"
+                ],
+                "title": "BroadcastBoughtBefore"
+            },
             "BulkConfirmOrdersRequest": {
                 "type": "object",
                 "description": "`POST /orders/bulk/confirm` \u2014 needs orders.confirm. Up to 100 ids (one board page is\n25). Unknown ids are not a validation error: they come back as `not_found` results,\nso a stale selection still reports per order.",
@@ -52935,6 +54430,7 @@
                             "messenger",
                             "live_chat",
                             "web_form",
+                            "instagram",
                             null
                         ]
                     },
@@ -58089,12 +59585,16 @@
                             },
                             "live_chat": {
                                 "type": "boolean"
+                            },
+                            "instagram": {
+                                "type": "boolean"
                             }
                         },
                         "required": [
                             "whatsapp",
                             "messenger",
-                            "live_chat"
+                            "live_chat",
+                            "instagram"
                         ]
                     },
                     "resume_hours": {
@@ -58316,6 +59816,368 @@
                     "used"
                 ],
                 "title": "InboxAutoReplyTest"
+            },
+            "InboxBroadcast": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "integer"
+                    },
+                    "name": {
+                        "type": "string",
+                        "description": "Staff only \u2014 never sent."
+                    },
+                    "status": {
+                        "type": "string",
+                        "enum": [
+                            "draft",
+                            "scheduled",
+                            "sending",
+                            "sent",
+                            "cancelled"
+                        ]
+                    },
+                    "audience": {
+                        "type": "object",
+                        "properties": {
+                            "channels": {
+                                "type": "array",
+                                "items": {
+                                    "type": "string",
+                                    "enum": [
+                                        "whatsapp",
+                                        "messenger",
+                                        "instagram"
+                                    ]
+                                }
+                            },
+                            "inbound_within_hours": {
+                                "type": "integer"
+                            },
+                            "interests": {
+                                "type": "array",
+                                "items": {
+                                    "type": "string",
+                                    "enum": [
+                                        "hot",
+                                        "warm",
+                                        "none"
+                                    ]
+                                }
+                            },
+                            "bought_before": {
+                                "type": "string",
+                                "enum": [
+                                    "any",
+                                    "yes",
+                                    "no"
+                                ]
+                            },
+                            "skip_recent_hours": {
+                                "type": "integer"
+                            }
+                        },
+                        "required": [
+                            "channels",
+                            "inbound_within_hours",
+                            "interests",
+                            "bought_before",
+                            "skip_recent_hours"
+                        ]
+                    },
+                    "saved_reply": {
+                        "type": [
+                            "object",
+                            "null"
+                        ],
+                        "description": "The saved reply; `usable` = still shared and not archived.",
+                        "properties": {
+                            "id": {
+                                "type": "integer"
+                            },
+                            "name": {
+                                "type": "string"
+                            },
+                            "shortcut": {
+                                "type": "string"
+                            },
+                            "usable": {
+                                "type": "boolean"
+                            }
+                        },
+                        "required": [
+                            "id",
+                            "name",
+                            "shortcut",
+                            "usable"
+                        ]
+                    },
+                    "offer_note": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "A note for staff and the AI \u2014 no discount is created."
+                    },
+                    "offer_valid_until": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "tested_at": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "When a test landed; Send now and Schedule need one."
+                    },
+                    "scheduled_at": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "started_at": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "finished_at": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "cancelled_at": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "stats": {
+                        "type": "object",
+                        "description": "`replied` = wrote back within 24 h; `ordered` = the linked customer ordered within 7 days.",
+                        "properties": {
+                            "recipients": {
+                                "type": "integer"
+                            },
+                            "queued": {
+                                "type": "integer"
+                            },
+                            "sent": {
+                                "type": "integer"
+                            },
+                            "skipped": {
+                                "type": "integer"
+                            },
+                            "failed": {
+                                "type": "integer"
+                            },
+                            "replied": {
+                                "type": "integer"
+                            },
+                            "ordered": {
+                                "type": "integer"
+                            },
+                            "skipped_by_reason": {
+                                "type": "object",
+                                "properties": {
+                                    "not_customer": {
+                                        "type": "integer"
+                                    },
+                                    "opted_out": {
+                                        "type": "integer"
+                                    },
+                                    "automation_off": {
+                                        "type": "integer"
+                                    },
+                                    "recently_broadcast": {
+                                        "type": "integer"
+                                    },
+                                    "window_closed": {
+                                        "type": "integer"
+                                    },
+                                    "reply_not_ready": {
+                                        "type": "integer"
+                                    },
+                                    "cancelled": {
+                                        "type": "integer"
+                                    }
+                                },
+                                "required": [
+                                    "not_customer",
+                                    "opted_out",
+                                    "automation_off",
+                                    "recently_broadcast",
+                                    "window_closed",
+                                    "reply_not_ready",
+                                    "cancelled"
+                                ]
+                            }
+                        },
+                        "required": [
+                            "recipients",
+                            "queued",
+                            "sent",
+                            "skipped",
+                            "failed",
+                            "replied",
+                            "ordered",
+                            "skipped_by_reason"
+                        ]
+                    },
+                    "can_send": {
+                        "type": "boolean"
+                    },
+                    "created_at": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "updated_at": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    }
+                },
+                "required": [
+                    "id",
+                    "name",
+                    "status",
+                    "audience",
+                    "saved_reply",
+                    "offer_note",
+                    "offer_valid_until",
+                    "tested_at",
+                    "scheduled_at",
+                    "started_at",
+                    "finished_at",
+                    "cancelled_at",
+                    "stats",
+                    "can_send",
+                    "created_at",
+                    "updated_at"
+                ],
+                "title": "InboxBroadcast"
+            },
+            "InboxBroadcastReachRequest": {
+                "type": "object",
+                "description": "`POST /inbox/broadcasts/reach` \u2014 the composer's live count and sample preview (F9). Reads only; inbox.view.\nThe same audience fields as the save request. `saved_reply_id` (optional) fills the reply in for the\nfirst recipient as the phone preview; `broadcast_id` leaves that broadcast's own rows out of \"recently\n * broadcast\".",
+                "properties": {
+                    "audience": {
+                        "type": "object",
+                        "properties": {
+                            "channels": {
+                                "type": "array",
+                                "description": "Chat channels with Meta's 24-hour window \u2014 whatsapp, messenger (and instagram once connected). At least one.",
+                                "items": {
+                                    "type": "string",
+                                    "enum": [
+                                        "whatsapp",
+                                        "messenger",
+                                        "instagram"
+                                    ]
+                                },
+                                "minItems": 1,
+                                "uniqueItems": true
+                            },
+                            "inbound_within_hours": {
+                                "type": "integer",
+                                "description": "\"Messaged us in the last \u2026\" hours: 1, 2, 3, 6, 12, 18 or 23 (Meta's window minus a margin).",
+                                "minimum": 1,
+                                "maximum": 23
+                            },
+                            "interests": {
+                                "type": "array",
+                                "description": "Interest from follow-ups (F8): hot, warm, none. Empty = everyone.",
+                                "items": {
+                                    "type": "string",
+                                    "enum": [
+                                        "hot",
+                                        "warm",
+                                        "none"
+                                    ]
+                                },
+                                "uniqueItems": true
+                            },
+                            "bought_before": {
+                                "description": "any, yes (the linked customer has a delivered order) or no.",
+                                "$ref": "#/components/schemas/BroadcastBoughtBefore"
+                            },
+                            "skip_recent_hours": {
+                                "type": "integer",
+                                "description": "\"Skip anyone messaged by a broadcast in the last \u2026\" hours: 6, 12, 24, 48, 72 or 168.",
+                                "minimum": 6,
+                                "maximum": 168
+                            }
+                        },
+                        "required": [
+                            "channels",
+                            "inbound_within_hours",
+                            "interests",
+                            "bought_before",
+                            "skip_recent_hours"
+                        ]
+                    },
+                    "saved_reply_id": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ]
+                    },
+                    "broadcast_id": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ]
+                    }
+                },
+                "required": [
+                    "audience"
+                ],
+                "title": "InboxBroadcastReachRequest"
+            },
+            "InboxBroadcastTestChat": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "integer"
+                    },
+                    "contact_name": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "channel": {
+                        "type": "string"
+                    },
+                    "last_inbound_at": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "window_closes_at": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "When Meta's window closes."
+                    }
+                },
+                "required": [
+                    "id",
+                    "contact_name",
+                    "channel",
+                    "last_inbound_at",
+                    "window_closes_at"
+                ],
+                "title": "InboxBroadcastTestChat"
             },
             "InboxChannelCredentials": {
                 "type": "object",
@@ -58741,11 +60603,15 @@
                     },
                     "messenger": {
                         "$ref": "#/components/schemas/InboxChannelCredentials"
+                    },
+                    "instagram": {
+                        "$ref": "#/components/schemas/InstagramChannel"
                     }
                 },
                 "required": [
                     "whatsapp",
-                    "messenger"
+                    "messenger",
+                    "instagram"
                 ],
                 "title": "InboxChannelSettings"
             },
@@ -58756,7 +60622,8 @@
                         "type": "string",
                         "enum": [
                             "whatsapp",
-                            "messenger"
+                            "messenger",
+                            "instagram"
                         ]
                     },
                     "ok": {
@@ -58772,7 +60639,7 @@
                             "string",
                             "null"
                         ],
-                        "description": "WhatsApp: the verified business name. Messenger: the Page name."
+                        "description": "WhatsApp: the verified business name. Messenger: the Page name. Instagram: \"@username\"."
                     },
                     "display_number": {
                         "type": [
@@ -58793,7 +60660,7 @@
                             "string",
                             "null"
                         ],
-                        "description": "`not_configured`, `unreachable`, `meta_{graph error code}` (e.g. meta_190 = token invalid or expired) or `http_{status}`."
+                        "description": "`not_configured`, `unreachable`, Instagram's `no_instagram_account` / `account_changed`, `meta_{graph error code}` (e.g. meta_190 = token invalid or expired) or `http_{status}`."
                     },
                     "error_message": {
                         "type": [
@@ -58815,6 +60682,350 @@
                 ],
                 "title": "InboxChannelTestResult"
             },
+            "InboxComment": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "integer"
+                    },
+                    "post": {
+                        "type": "object",
+                        "properties": {
+                            "id": {
+                                "type": "integer"
+                            },
+                            "caption": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ]
+                            },
+                            "permalink": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ]
+                            },
+                            "product": {
+                                "type": [
+                                    "object",
+                                    "null"
+                                ],
+                                "properties": {
+                                    "id": {
+                                        "type": "integer"
+                                    },
+                                    "name": {
+                                        "type": "string"
+                                    }
+                                },
+                                "required": [
+                                    "id",
+                                    "name"
+                                ]
+                            },
+                            "product_source": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ],
+                                "enum": [
+                                    "caption",
+                                    "staff",
+                                    null
+                                ]
+                            }
+                        },
+                        "required": [
+                            "id",
+                            "caption",
+                            "permalink",
+                            "product",
+                            "product_source"
+                        ]
+                    },
+                    "is_reply": {
+                        "type": "boolean",
+                        "description": "A reply to another comment rather than to the post."
+                    },
+                    "commenter_name": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "message": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "commented_at": {
+                        "type": "string"
+                    },
+                    "kind": {
+                        "type": "string",
+                        "enum": [
+                            "question",
+                            "praise",
+                            "complaint",
+                            "junk",
+                            "other"
+                        ]
+                    },
+                    "status": {
+                        "type": "string",
+                        "enum": [
+                            "to_check",
+                            "answered",
+                            "needs_you",
+                            "hidden",
+                            "deleted",
+                            "done"
+                        ]
+                    },
+                    "outcome": {
+                        "type": "string",
+                        "enum": [
+                            "answered_free",
+                            "thanked",
+                            "answered_by_staff",
+                            "hidden_phone",
+                            "hidden_blocked",
+                            "hidden_complaint",
+                            "hidden_by_staff",
+                            "deleted_blocked",
+                            "deleted",
+                            "flagged_complaint",
+                            "needs_you",
+                            "done",
+                            "waiting",
+                            "checking"
+                        ]
+                    },
+                    "saved_reply": {
+                        "type": [
+                            "object",
+                            "null"
+                        ],
+                        "properties": {
+                            "id": {
+                                "type": "integer"
+                            },
+                            "shortcut": {
+                                "type": "string"
+                            }
+                        },
+                        "required": [
+                            "id",
+                            "shortcut"
+                        ]
+                    },
+                    "public_reply": {
+                        "type": [
+                            "object",
+                            "null"
+                        ],
+                        "description": "The public line under the comment; `by` null = the free rules.",
+                        "properties": {
+                            "text": {
+                                "type": "string"
+                            },
+                            "by": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ]
+                            },
+                            "sent": {
+                                "type": "boolean"
+                            }
+                        },
+                        "required": [
+                            "text",
+                            "by",
+                            "sent"
+                        ]
+                    },
+                    "private_replied": {
+                        "type": "boolean",
+                        "description": "The one private reply went to the person."
+                    },
+                    "is_hidden": {
+                        "type": "boolean"
+                    },
+                    "phone_masked": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "`017****5678` \u2014 never the full number (rule 20)."
+                    },
+                    "liked": {
+                        "type": "boolean"
+                    },
+                    "removed": {
+                        "type": "boolean"
+                    },
+                    "last_error": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "Facebook's refusal code, if the last call was refused."
+                    },
+                    "checked": {
+                        "type": [
+                            "object",
+                            "null"
+                        ],
+                        "properties": {
+                            "by": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ]
+                            },
+                            "at": {
+                                "type": "string"
+                            }
+                        },
+                        "required": [
+                            "by",
+                            "at"
+                        ]
+                    },
+                    "can_act": {
+                        "type": "boolean"
+                    }
+                },
+                "required": [
+                    "id",
+                    "post",
+                    "is_reply",
+                    "commenter_name",
+                    "message",
+                    "commented_at",
+                    "kind",
+                    "status",
+                    "outcome",
+                    "saved_reply",
+                    "public_reply",
+                    "private_replied",
+                    "is_hidden",
+                    "phone_masked",
+                    "liked",
+                    "removed",
+                    "last_error",
+                    "checked",
+                    "can_act"
+                ],
+                "title": "InboxComment"
+            },
+            "InboxCommentPost": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "integer"
+                    },
+                    "caption": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "permalink": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "product": {
+                        "type": [
+                            "object",
+                            "null"
+                        ],
+                        "properties": {
+                            "id": {
+                                "type": "integer"
+                            },
+                            "name": {
+                                "type": "string"
+                            }
+                        },
+                        "required": [
+                            "id",
+                            "name"
+                        ]
+                    },
+                    "product_source": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "enum": [
+                            "caption",
+                            "staff",
+                            null
+                        ]
+                    }
+                },
+                "required": [
+                    "id",
+                    "caption",
+                    "permalink",
+                    "product",
+                    "product_source"
+                ],
+                "title": "InboxCommentPost"
+            },
+            "InboxCommentRules": {
+                "type": "object",
+                "properties": {
+                    "thank_praise": {
+                        "type": "boolean"
+                    },
+                    "hide_phone": {
+                        "type": "boolean"
+                    },
+                    "blocked_words": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        }
+                    },
+                    "blocked_action": {
+                        "type": "string",
+                        "enum": [
+                            "hide",
+                            "delete"
+                        ]
+                    },
+                    "complaints": {
+                        "type": "string",
+                        "enum": [
+                            "hide",
+                            "flag"
+                        ]
+                    },
+                    "like_comments": {
+                        "type": "boolean"
+                    },
+                    "can_update": {
+                        "type": "boolean"
+                    }
+                },
+                "required": [
+                    "thank_praise",
+                    "hide_phone",
+                    "blocked_words",
+                    "blocked_action",
+                    "complaints",
+                    "like_comments",
+                    "can_update"
+                ],
+                "title": "InboxCommentRules"
+            },
             "InboxConversation": {
                 "type": "object",
                 "properties": {
@@ -58827,7 +61038,8 @@
                             "whatsapp",
                             "messenger",
                             "live_chat",
-                            "web_form"
+                            "web_form",
+                            "instagram"
                         ]
                     },
                     "status": {
@@ -59218,7 +61430,8 @@
                             "whatsapp",
                             "messenger",
                             "live_chat",
-                            "web_form"
+                            "web_form",
+                            "instagram"
                         ]
                     },
                     "status": {
@@ -59737,7 +61950,8 @@
                                     "whatsapp",
                                     "messenger",
                                     "live_chat",
-                                    "web_form"
+                                    "web_form",
+                                    "instagram"
                                 ]
                             }
                         },
@@ -59908,11 +62122,15 @@
                             },
                             "messenger": {
                                 "type": "boolean"
+                            },
+                            "instagram": {
+                                "type": "boolean"
                             }
                         },
                         "required": [
                             "whatsapp",
-                            "messenger"
+                            "messenger",
+                            "instagram"
                         ]
                     },
                     "can_update": {
@@ -60003,6 +62221,7 @@
                             "auto",
                             "welcome",
                             "follow_up",
+                            "broadcast",
                             "system"
                         ]
                     },
@@ -60106,6 +62325,29 @@
                             "step",
                             "temperature",
                             "shortcut"
+                        ]
+                    },
+                    "broadcast": {
+                        "type": [
+                            "object",
+                            "null"
+                        ],
+                        "description": "A broadcast message (author `broadcast`, F9): which broadcast (its staff-only name), and whether it was the test send.",
+                        "properties": {
+                            "id": {
+                                "type": "integer"
+                            },
+                            "name": {
+                                "type": "string"
+                            },
+                            "test": {
+                                "type": "boolean"
+                            }
+                        },
+                        "required": [
+                            "id",
+                            "name",
+                            "test"
                         ]
                     },
                     "reason": {
@@ -60261,6 +62503,7 @@
                     "auto",
                     "welcome",
                     "follow_up",
+                    "broadcast",
                     "reason",
                     "until",
                     "system_event",
@@ -60406,6 +62649,24 @@
                             "words"
                         ]
                     },
+                    "comment_enabled": {
+                        "type": "boolean",
+                        "description": "Answers matching Facebook comments by itself, free (F6)."
+                    },
+                    "comment_public_text": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "The line under the comment; blanks {customer_name}, {post_product}, {post_link}."
+                    },
+                    "comment_variants": {
+                        "type": "array",
+                        "description": "Other wordings, rotated.",
+                        "items": {
+                            "type": "string"
+                        }
+                    },
                     "use_count": {
                         "type": "integer"
                     },
@@ -60495,6 +62756,9 @@
                     "archived",
                     "auto_send",
                     "triggers",
+                    "comment_enabled",
+                    "comment_public_text",
+                    "comment_variants",
                     "use_count",
                     "last_used_at",
                     "updated_by",
@@ -60727,11 +62991,15 @@
                             },
                             "messenger": {
                                 "type": "boolean"
+                            },
+                            "instagram": {
+                                "type": "boolean"
                             }
                         },
                         "required": [
                             "whatsapp",
-                            "messenger"
+                            "messenger",
+                            "instagram"
                         ]
                     },
                     "can_update": {
@@ -60794,6 +63062,136 @@
                     "items"
                 ],
                 "title": "InspectReturnRequest"
+            },
+            "InstagramChannel": {
+                "type": "object",
+                "properties": {
+                    "state": {
+                        "type": "string",
+                        "description": "`needs_facebook`: no Page is connected yet.",
+                        "enum": [
+                            "connected",
+                            "not_connected",
+                            "needs_facebook"
+                        ]
+                    },
+                    "account_id": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "The Instagram professional account id (digits)."
+                    },
+                    "username": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "Without the \"@\"."
+                    },
+                    "connected_at": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "ISO 8601: when the account was read from the Page."
+                    },
+                    "enabled": {
+                        "type": "boolean",
+                        "description": "\"Also answer Instagram messages\" \u2014 the send driver is `instagram`."
+                    },
+                    "driver": {
+                        "type": "string",
+                        "enum": [
+                            "log",
+                            "instagram"
+                        ]
+                    },
+                    "webhook_url": {
+                        "type": "string",
+                        "description": "Meta's \"Callback URL\" for the Instagram webhook (the same app secret and verify token as Messenger)."
+                    },
+                    "webhook_ready": {
+                        "type": "boolean",
+                        "description": "The Meta app secret and verify token (Messenger's) are set."
+                    },
+                    "send_ready": {
+                        "type": "boolean",
+                        "description": "The Page, its token and the Instagram account are all saved."
+                    },
+                    "verified": {
+                        "type": "boolean",
+                        "description": "Always false today."
+                    },
+                    "last_check": {
+                        "type": [
+                            "object",
+                            "null"
+                        ],
+                        "description": "The last \"Test connection\" (POST /settings/inbox-channels/instagram/test), or null.",
+                        "properties": {
+                            "ok": {
+                                "type": "boolean"
+                            },
+                            "checked_at": {
+                                "type": "string"
+                            },
+                            "display_name": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ]
+                            },
+                            "display_number": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ]
+                            },
+                            "quality_rating": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ]
+                            },
+                            "error_code": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ]
+                            },
+                            "error_message": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ]
+                            }
+                        },
+                        "required": [
+                            "ok",
+                            "checked_at",
+                            "display_name",
+                            "display_number",
+                            "quality_rating",
+                            "error_code",
+                            "error_message"
+                        ]
+                    }
+                },
+                "required": [
+                    "state",
+                    "account_id",
+                    "username",
+                    "connected_at",
+                    "enabled",
+                    "driver",
+                    "webhook_url",
+                    "webhook_ready",
+                    "send_ready",
+                    "verified",
+                    "last_check"
+                ],
+                "title": "InstagramChannel"
             },
             "Integration": {
                 "type": "object",
@@ -76516,6 +78914,21 @@
                 ],
                 "title": "ReplaceMediaRequest"
             },
+            "ReplyToCommentRequest": {
+                "type": "object",
+                "description": "`POST /inbox/comments/{comment}/reply` \u2014 \"Reply publicly\" under a Facebook comment (F6), inbox.reply.\nQueued and sent after commit; the comment shows as answered once Facebook confirms.",
+                "properties": {
+                    "text": {
+                        "type": "string",
+                        "description": "The line that goes up under the comment, in public.",
+                        "maxLength": 1000
+                    }
+                },
+                "required": [
+                    "text"
+                ],
+                "title": "ReplyToCommentRequest"
+            },
             "ReplyToReviewRequest": {
                 "type": "object",
                 "description": "`PUT /reviews/{review}/reply` \u2014 the shop's public reply; null or \"\" removes it. Needs reviews.moderate.",
@@ -79834,6 +82247,102 @@
                 ],
                 "title": "SaveCustomerChildRequest"
             },
+            "SaveInboxBroadcastRequest": {
+                "type": "object",
+                "description": "`POST /inbox/broadcasts` and `PUT /inbox/broadcasts/{broadcast}` \u2014 a broadcast draft (F9). Needs\nmarketing.send_campaigns AND inbox.reply (InboxBroadcastPolicy): a broadcast is a campaign sent into\ncustomers' chats. The whole composer is sent. `name` is for staff only. `saved_reply_id` may be empty in a\ndraft; when set it must be shared and not archived. `offer_note` / `offer_valid_until` (Dhaka wall-clock\ntime) are a note for staff and the AI \u2014 stored only, no discount is created.",
+                "properties": {
+                    "name": {
+                        "type": "string",
+                        "description": "Staff only \u2014 never sent to a customer.",
+                        "maxLength": 120
+                    },
+                    "audience": {
+                        "type": "object",
+                        "properties": {
+                            "channels": {
+                                "type": "array",
+                                "description": "Chat channels with Meta's 24-hour window \u2014 whatsapp, messenger (and instagram once connected). At least one.",
+                                "items": {
+                                    "type": "string",
+                                    "enum": [
+                                        "whatsapp",
+                                        "messenger",
+                                        "instagram"
+                                    ]
+                                },
+                                "minItems": 1,
+                                "uniqueItems": true
+                            },
+                            "inbound_within_hours": {
+                                "type": "integer",
+                                "description": "\"Messaged us in the last \u2026\" hours: 1, 2, 3, 6, 12, 18 or 23 (Meta's window minus a margin).",
+                                "minimum": 1,
+                                "maximum": 23
+                            },
+                            "interests": {
+                                "type": "array",
+                                "description": "Interest from follow-ups (F8): hot, warm, none. Empty = everyone.",
+                                "items": {
+                                    "type": "string",
+                                    "enum": [
+                                        "hot",
+                                        "warm",
+                                        "none"
+                                    ]
+                                },
+                                "uniqueItems": true
+                            },
+                            "bought_before": {
+                                "description": "any, yes (the linked customer has a delivered order) or no.",
+                                "$ref": "#/components/schemas/BroadcastBoughtBefore"
+                            },
+                            "skip_recent_hours": {
+                                "type": "integer",
+                                "description": "\"Skip anyone messaged by a broadcast in the last \u2026\" hours: 6, 12, 24, 48, 72 or 168.",
+                                "minimum": 6,
+                                "maximum": 168
+                            }
+                        },
+                        "required": [
+                            "channels",
+                            "inbound_within_hours",
+                            "interests",
+                            "bought_before",
+                            "skip_recent_hours"
+                        ]
+                    },
+                    "saved_reply_id": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ],
+                        "description": "The shared saved reply that is sent (blanks filled per recipient on the server)."
+                    },
+                    "offer_note": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "What the AI and staff will honour, until when. A note only.",
+                        "maxLength": 500
+                    },
+                    "offer_valid_until": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "Dhaka wall-clock time, `Y-m-d H:i` or `Y-m-d\\TH:i`."
+                    }
+                },
+                "required": [
+                    "name",
+                    "audience",
+                    "saved_reply_id",
+                    "offer_note",
+                    "offer_valid_until"
+                ],
+                "title": "SaveInboxBroadcastRequest"
+            },
             "SaveKnowledgeEntryRequest": {
                 "type": "object",
                 "description": "`POST /settings/inbox-auto-reply/knowledge` and `PUT \u2026/knowledge/{entry}` \u2014 settings.manage_integrations.",
@@ -79906,7 +82415,7 @@
             },
             "SaveSavedReplyRequest": {
                 "type": "object",
-                "description": "`POST /inbox/saved-replies` and `PUT /inbox/saved-replies/{savedReply}`. A shared reply needs\ninbox.manage_saved_replies; a private one (`shared: false`) is the requester's own and needs\ninbox.reply. Turning a private reply into a shared one needs both rights (SavedReplyPolicy).\n\nA text body may name only the allowlisted blanks ({@see ReplyBlank}), written `{key}`; anything\nelse in braces is refused. At least one text message; at most {@see SavedReply::MAX_MESSAGES}\nmessages, of which at most {@see SavedReply::MAX_PRODUCTS} product cards.\n\nF2 \u2014 answering by itself: `auto_send` (shared replies only) and `triggers` \u2014 `exact` lines and\n`words` rules (\"delivery + charge\"). A line that is only greetings or punctuation, a rule with no\nusable word, or one another reply already answers is refused, so one customer message can never\npoint at two replies. Triggers are kept when `auto_send` is off.",
+                "description": "`POST /inbox/saved-replies` and `PUT /inbox/saved-replies/{savedReply}`. A shared reply needs\ninbox.manage_saved_replies; a private one (`shared: false`) is the requester's own and needs\ninbox.reply. Turning a private reply into a shared one needs both rights (SavedReplyPolicy).\n\nA text body may name only the allowlisted blanks ({@see ReplyBlank}), written `{key}`; anything\nelse in braces is refused. At least one text message; at most {@see SavedReply::MAX_MESSAGES}\nmessages, of which at most {@see SavedReply::MAX_PRODUCTS} product cards.\n\nF2 \u2014 answering by itself: `auto_send` (shared replies only) and `triggers` \u2014 `exact` lines and\n`words` rules (\"delivery + charge\"). A line that is only greetings or punctuation, a rule with no\nusable word, or one another reply already answers is refused, so one customer message can never\npoint at two replies. Triggers are kept when `auto_send` is off.\n\nF6 \u2014 answering Facebook comments, free: `comment_enabled` (shared replies only, needs triggers),\n`comment_public_text` (the line under the comment; blanks {customer_name}, {post_product}, {post_link}\nonly \u2014 no price, rule 1) and `comment_variants` (other wordings, rotated). Omitted fields keep the\nreply's current values.",
                 "properties": {
                     "name": {
                         "type": "string",
@@ -79996,6 +82505,30 @@
                                 "maxItems": 10
                             }
                         }
+                    },
+                    "comment_enabled": {
+                        "type": "boolean",
+                        "description": "F6: answer matching Facebook comments by itself, free (shared replies only)."
+                    },
+                    "comment_public_text": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "F6: the line that goes up under the comment. Blanks: {customer_name}, {post_product}, {post_link}.",
+                        "maxLength": 500
+                    },
+                    "comment_variants": {
+                        "type": "array",
+                        "description": "F6: other wordings of that line, rotated so Facebook never sees the same sentence again and again.",
+                        "items": {
+                            "type": [
+                                "string",
+                                "null"
+                            ],
+                            "maxLength": 500
+                        },
+                        "maxItems": 10
                     }
                 },
                 "required": [
@@ -80116,6 +82649,34 @@
                     }
                 },
                 "title": "SaveSeoMetaRequest"
+            },
+            "ScheduleInboxBroadcastRequest": {
+                "type": "object",
+                "description": "`POST /inbox/broadcasts/{broadcast}/schedule` \u2014 send at a Dhaka time (F9). Needs marketing.send_campaigns\nAND inbox.reply, and an Idempotency-Key. `scheduled_at` is Dhaka wall-clock time (`Y-m-d H:i` or the\ndatetime-local `Y-m-d\\TH:i`), stored UTC; it must be in the future and at most\n`inbox_broadcasts.schedule_max_days` days ahead.",
+                "properties": {
+                    "scheduled_at": {
+                        "type": "string",
+                        "description": "Dhaka wall-clock time."
+                    }
+                },
+                "required": [
+                    "scheduled_at"
+                ],
+                "title": "ScheduleInboxBroadcastRequest"
+            },
+            "SendInboxBroadcastTestRequest": {
+                "type": "object",
+                "description": "`POST /inbox/broadcasts/{broadcast}/test` \u2014 send the broadcast to ONE chat first (F9). Needs\nmarketing.send_campaigns AND inbox.reply. The chat must be on a broadcast channel with its window open\n(409 otherwise).",
+                "properties": {
+                    "conversation_id": {
+                        "type": "integer",
+                        "description": "The chat that receives the test \u2014 usually the shop's own."
+                    }
+                },
+                "required": [
+                    "conversation_id"
+                ],
+                "title": "SendInboxBroadcastTestRequest"
             },
             "SendInboxReplyRequest": {
                 "type": "object",
@@ -80684,6 +83245,22 @@
                     "marketing_consent"
                 ],
                 "title": "SetCartContactRequest"
+            },
+            "SetCommentPostProductRequest": {
+                "type": "object",
+                "description": "`PUT /inbox/comment-posts/{post}/product` \u2014 \"Fix product\" (F6), inbox.reply: the product this Facebook\npost shows, used by the comment answers' {post_product} / {post_link} and the private reply's product\ncard. `null` clears it. Staff's choice wins over the caption from then on.",
+                "properties": {
+                    "product_id": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ]
+                    }
+                },
+                "required": [
+                    "product_id"
+                ],
+                "title": "SetCommentPostProductRequest"
             },
             "SetConversationAiRequest": {
                 "type": "object",
@@ -82843,6 +85420,17 @@
                     "locale"
                 ],
                 "title": "StartLiveChatRequest"
+            },
+            "StartMessengerLoginRequest": {
+                "type": "object",
+                "description": "`POST /settings/inbox-channels/messenger/login` \u2014 start \"Continue with Facebook\"; needs\nsettings.manage_integrations. Optional body `{instagram: bool}` (F7): also ask Facebook for the\nInstagram messaging permissions.",
+                "properties": {
+                    "instagram": {
+                        "type": "boolean",
+                        "description": "Also ask for the Instagram permissions (`instagram_basic`, `instagram_manage_messages`). Default false."
+                    }
+                },
+                "title": "StartMessengerLoginRequest"
             },
             "StockAdjustmentReason": {
                 "type": "string",
@@ -91973,6 +94561,59 @@
                 },
                 "title": "UpdateCmsBlockRequest"
             },
+            "UpdateCommentRulesRequest": {
+                "type": "object",
+                "description": "`PUT /inbox/comments/settings` \u2014 Comment rules (F6), inbox.manage_saved_replies. The whole card is sent.\nBlocked words: at most 50, each at most 40 characters; matched case-insensitively; blank lines and\nrepeats are dropped.",
+                "properties": {
+                    "thank_praise": {
+                        "type": "boolean",
+                        "description": "A blessing or praise gets a short public thank-you, no private message."
+                    },
+                    "hide_phone": {
+                        "type": "boolean",
+                        "description": "A comment with a phone number is hidden and the number kept."
+                    },
+                    "blocked_words": {
+                        "type": "array",
+                        "description": "Words you never want under your posts.",
+                        "items": {
+                            "type": [
+                                "string",
+                                "null"
+                            ],
+                            "maxLength": 40
+                        },
+                        "maxItems": 50
+                    },
+                    "blocked_action": {
+                        "type": "string",
+                        "enum": [
+                            "hide",
+                            "delete"
+                        ]
+                    },
+                    "complaints": {
+                        "type": "string",
+                        "enum": [
+                            "hide",
+                            "flag"
+                        ]
+                    },
+                    "like_comments": {
+                        "type": "boolean",
+                        "description": "Like every normal comment (Facebook only)."
+                    }
+                },
+                "required": [
+                    "thank_praise",
+                    "hide_phone",
+                    "blocked_words",
+                    "blocked_action",
+                    "complaints",
+                    "like_comments"
+                ],
+                "title": "UpdateCommentRulesRequest"
+            },
             "UpdateConsentRequest": {
                 "type": "object",
                 "description": "`PUT /storefront/account/consents` \u2014 the signed-in customer opts in to (or out of) birthday\nreminders with offers \u2014 a message before each child's birthday, with a gift code when the shop\nruns one (P8 batch 3). Recorded with source `storefront`; a \"no\" withdraws, it never deletes.",
@@ -92402,6 +95043,10 @@
                             "live_chat": {
                                 "type": "boolean",
                                 "description": "Live chat (owner decision 2026-11-29, default on). Absent = keep the saved switch."
+                            },
+                            "instagram": {
+                                "type": "boolean",
+                                "description": "Instagram (F7, default off). Absent = keep the saved switch."
                             }
                         },
                         "required": [
@@ -92696,6 +95341,10 @@
                             },
                             "messenger": {
                                 "type": "boolean"
+                            },
+                            "instagram": {
+                                "type": "boolean",
+                                "description": "Instagram (F7, default off). Absent = keep the saved switch."
                             }
                         },
                         "required": [
@@ -92748,6 +95397,10 @@
                             },
                             "messenger": {
                                 "type": "boolean"
+                            },
+                            "instagram": {
+                                "type": "boolean",
+                                "description": "Instagram (F7, default off). Absent = keep the saved switch."
                             }
                         },
                         "required": [
@@ -92764,6 +95417,20 @@
                     "channels"
                 ],
                 "title": "UpdateInboxWelcomeRequest"
+            },
+            "UpdateInstagramChannelRequest": {
+                "type": "object",
+                "description": "`PUT /settings/inbox-channels/instagram` \u2014 \"Also answer Instagram messages\" (F7); needs\nsettings.manage_integrations.",
+                "properties": {
+                    "enabled": {
+                        "type": "boolean",
+                        "description": "On: replies, the welcome, free answers and the AI may go out on Instagram (driver `instagram`). Off: `log`."
+                    }
+                },
+                "required": [
+                    "enabled"
+                ],
+                "title": "UpdateInstagramChannelRequest"
             },
             "UpdateInvoiceSettingsRequest": {
                 "type": "object",

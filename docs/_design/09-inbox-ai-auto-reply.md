@@ -161,8 +161,23 @@ Admin file `PWZp5VzEgEEf5N2Y38lGIh`, page 07, section `08 · Inbox — AI auto-r
 **Channel shown for every customer** (owner request 2026-11-28): every conversation row and every thread header carries a `ChannelBadge` (`202:1374`, WhatsApp / Messenger). The reply-window chip no longer repeats the channel name. Each row's second chip shows the AI state: AI replied, AI paused, or Needs human.
 
 ## Open — verify before go-live
-- **Meta WhatsApp Business policy on AI chatbots:** I believe the policy updated in 2025–26 bars general-purpose AI assistants but allows business-task bots. Read the current WhatsApp Business Solution Terms before enabling it in production. **UNVERIFIED.**
-- **Whether Messenger requires a bot disclosure** for automated replies. **UNVERIFIED.**
+Checked in F0 (2026-11-29). Sources and quotes are in `docs/_research/meta-messaging-policy-2026.md`.
+
+- **WhatsApp AI providers: verified.**
+  - What the terms say: Meta Terms for WhatsApp Business Platform §4.7 (last modified 2026-09-23) bar AI providers only where AI is the "primary (rather than incidental or ancillary) functionality". Our shop bot is incidental, so it is **allowed**.
+  - **New obligation:** WhatsApp Platform data must not be used "to create, develop, train, or improve" any AI model, except fine-tuning a model for our exclusive use. Before go-live, confirm the AI provider does not train on our API traffic.
+  - The 2026-01-15 effective date is from press only.
+- **WhatsApp escalation: verified, and mandatory.** The policy requires "prompt, clear, and direct escalation paths" (e.g. in-chat human agent transfer). Handover and Take over satisfy it; say so in the reply copy.
+- **Bot disclosure.**
+  - Messenger, verified: "When required by applicable law, automated chat experiences must disclose…". Meta recommends disclosure as best practice.
+  - WhatsApp: no disclosure rule.
+  - Whether Bangladeshi law requires it: **UNVERIFIED**.
+  - Recommendation: a disclosure line, on by default.
+- **Messenger 30-second rule: verified, new.** "Automated bots must respond to user input within 30 seconds."
+  - Set the Page to *hybrid* (Page Settings › Advanced Messaging) at go-live.
+  - Keep debounce + generation + typing delay under about 25 s, or hand over.
+- **HUMAN_AGENT: verified.** It needs **App Review and Business Verification**, and is only for a human resolving an issue the 24 h window could not. Auto-reply never uses it — already true.
+- **WhatsApp cost: verified.** Every AI reply is a billable *service* message past 1,000 per number per month (since 2026-10-01).
 - Stage 2 (orders in chat) gets its own spec once stage 1 ships.
 
 ## Built (stage 1, 2026-11-28)

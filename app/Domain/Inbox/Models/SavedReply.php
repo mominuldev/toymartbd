@@ -25,6 +25,10 @@ use Illuminate\Support\Carbon;
  * @property string|null $folder
  * @property int|null $owner_user_id
  * @property bool $auto_send
+ * @property bool $comment_enabled
+ * @property string|null $comment_public_text
+ * @property list<string>|null $comment_variants
+ * @property int $comment_use_count
  * @property int $use_count
  * @property Carbon|null $last_used_at
  * @property Carbon|null $archived_at
@@ -48,14 +52,19 @@ final class SavedReply extends Model
 
     public const int MAX_BODY = 1000;
 
+    /** F6: the public line and its other wordings under a Facebook comment. */
+    public const int MAX_COMMENT_TEXT = 500;
+
+    public const int MAX_COMMENT_VARIANTS = 10;
+
     /** A shortcut: starts with a letter or digit; lower-case letters, digits and dashes after it. */
     public const string SHORTCUT_PATTERN = '/^[a-z0-9][a-z0-9-]{0,39}$/';
 
     /** @var list<string> */
-    protected $fillable = ['name', 'shortcut', 'folder', 'owner_user_id', 'auto_send', 'archived_at', 'created_by', 'updated_by'];
+    protected $fillable = ['name', 'shortcut', 'folder', 'owner_user_id', 'auto_send', 'comment_enabled', 'comment_public_text', 'comment_variants', 'archived_at', 'created_by', 'updated_by'];
 
     /** @var array<string, mixed> */
-    protected $attributes = ['use_count' => 0, 'auto_send' => false];
+    protected $attributes = ['use_count' => 0, 'auto_send' => false, 'comment_enabled' => false, 'comment_use_count' => 0];
 
     /** @return array<string, string> */
     protected function casts(): array
@@ -63,6 +72,9 @@ final class SavedReply extends Model
         return [
             'owner_user_id' => 'integer',
             'auto_send' => 'boolean',
+            'comment_enabled' => 'boolean',
+            'comment_variants' => 'array',
+            'comment_use_count' => 'integer',
             'use_count' => 'integer',
             'last_used_at' => 'datetime',
             'archived_at' => 'datetime',
@@ -103,6 +115,35 @@ final class SavedReply extends Model
     public function scopeAutoAnswering(Builder $query): Builder
     {
         return $query->where('auto_send', true)->whereNull('owner_user_id')->whereNull('archived_at');
+    }
+
+    /**
+     * F6: the replies that may answer a Facebook comment by themselves: shared, "Answer comments with
+     * this" on, not archived.
+     *
+     * @param  Builder<self>  $query
+     * @return Builder<self>
+     */
+    public function scopeCommentAnswering(Builder $query): Builder
+    {
+        return $query->where('comment_enabled', true)->whereNull('owner_user_id')->whereNull('archived_at');
+    }
+
+    /**
+     * F6: the public line and its other wordings, in order, blanks still `{key}`.
+     *
+     * @return list<string>
+     */
+    public function commentTexts(): array
+    {
+        $texts = [];
+        foreach ([$this->comment_public_text, ...($this->comment_variants ?? [])] as $text) {
+            if (is_string($text) && trim($text) !== '') {
+                $texts[] = $text;
+            }
+        }
+
+        return $texts;
     }
 
     /**

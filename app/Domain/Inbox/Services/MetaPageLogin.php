@@ -36,10 +36,28 @@ use Illuminate\Support\Facades\Http;
 final readonly class MetaPageLogin
 {
     /** What the Inbox needs from a Page (docs/permissions: pages_messaging needs the other two). */
-    public const array SCOPES = ['pages_show_list', 'pages_manage_metadata', 'pages_messaging'];
+    public const array SCOPES = ['pages_show_list', 'pages_manage_metadata', 'pages_messaging', ...self::COMMENT_SCOPES];
+
+    /**
+     * Facebook Page comments (F6): read the comments and their authors, reply in public, private-reply,
+     * hide/delete and like — docs/_research/meta-messaging-policy-2026.md §3. Each needs App Review
+     * (Advanced Access); UNVERIFIED whether `pages_read_user_content` alone carries the commenter.
+     */
+    public const array COMMENT_SCOPES = ['pages_read_engagement', 'pages_read_user_content', 'pages_manage_engagement'];
+
+    /**
+     * Added when the owner ticks "Also ask for Instagram permissions" (F7): the Messenger API for
+     * Instagram needs `instagram_basic` + `instagram_manage_messages` with `pages_manage_metadata`
+     * (developers.facebook.com/documentation/business-messaging/instagram-messaging/get-started);
+     * F0's "Set B" (docs/_research/meta-messaging-policy-2026.md) adds `pages_read_engagement`.
+     * With a Facebook Login for Business `config_id` the permissions come from that configuration
+     * instead: it must include these two (UNVERIFIED — the manual dialog may ignore `scope` then).
+     */
+    public const array INSTAGRAM_SCOPES = ['instagram_basic', 'instagram_manage_messages', 'pages_read_engagement'];
 
     /** Webhook fields the Messenger driver reads (MessengerDriver::parse). */
-    public const array FIELDS = ['messages', 'messaging_postbacks', 'message_deliveries', 'message_reads'];
+    /** Webhook fields the Page is subscribed to: messages, and `feed` for comments under posts (F6). */
+    public const array FIELDS = ['messages', 'messaging_postbacks', 'message_deliveries', 'message_reads', 'feed'];
 
     public function __construct(private InboxChannelSettings $settings) {}
 
@@ -60,7 +78,7 @@ final readonly class MetaPageLogin
         return rtrim((string) config('app.url'), '/').'/admin/integrations/messenger';
     }
 
-    public function dialogUrl(string $state): string
+    public function dialogUrl(string $state, bool $instagram = false): string
     {
         $appId = $this->appId() ?? throw new MetaConnectionFailed('Add the Meta app first: its App ID and App secret.', 'not_configured');
 
@@ -69,7 +87,7 @@ final readonly class MetaPageLogin
         if ($config !== null) {
             $query['config_id'] = $config;
         } else {
-            $query['scope'] = implode(',', self::SCOPES);
+            $query['scope'] = implode(',', array_values(array_unique($instagram ? [...self::SCOPES, ...self::INSTAGRAM_SCOPES] : self::SCOPES)));
         }
 
         return 'https://www.facebook.com/'.config('inbox.graph_version').'/dialog/oauth?'.http_build_query($query, '', '&', PHP_QUERY_RFC3986);
@@ -121,6 +139,33 @@ final readonly class MetaPageLogin
         }
 
         return $pages;
+    }
+
+    /**
+     * The Instagram professional account linked to the Page, or null when there is none (F7):
+     * `GET /{page-id}?fields=instagram_business_account{id,username}` with the Page token
+     * (docs/graph-api/reference/page — the `instagram_business_account` field; UNVERIFIED that
+     * the nested `{id,username}` expansion answers with the Page token alone).
+     *
+     * @return array{id: string, username: ?string}|null
+     */
+    public function instagramAccount(string $pageId, string $pageToken): ?array
+    {
+        $response = $this->call(fn (PendingRequest $http) => $http->withToken($pageToken)->get($this->url(rawurlencode($pageId)), ['fields' => 'instagram_business_account{id,username}']));
+        $this->ensureOk($response, 'Facebook did not say which Instagram account belongs to the Page.');
+
+        return self::instagramFrom($response->json('instagram_business_account'));
+    }
+
+    /** @return array{id: string, username: ?string}|null */
+    public static function instagramFrom(mixed $account): ?array
+    {
+        if (! is_array($account) || ! is_string($account['id'] ?? null) || preg_match('/^\d{1,32}$/', $account['id']) !== 1) {
+            return null;
+        }
+        $username = is_string($account['username'] ?? null) && preg_match('/^[A-Za-z0-9._]{1,30}$/', $account['username']) === 1 ? $account['username'] : null;
+
+        return ['id' => $account['id'], 'username' => $username];
     }
 
     public function subscribe(string $pageId, string $pageToken): void

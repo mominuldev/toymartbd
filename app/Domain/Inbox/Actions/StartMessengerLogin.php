@@ -18,18 +18,25 @@ final readonly class StartMessengerLogin
 {
     public const string STATE_KEY = 'inbox:fb-login:state:';
 
+    /** Set beside the state when the owner ticked "Also ask for Instagram permissions" (F7). */
+    public const string INSTAGRAM_KEY = 'inbox:fb-login:instagram:';
+
     public function __construct(private MetaPageLogin $login) {}
 
     /** @return array{url: string, redirect_uri: string} */
-    public function handle(int $userId): array
+    public function handle(int $userId, bool $instagram = false): array
     {
         if (! $this->login->configured()) {
             throw new MetaConnectionFailed('Add the Meta app first: its App ID and App secret.', 'not_configured');
         }
 
         $state = Str::random(48);
-        Cache::put(self::STATE_KEY.$state, $userId, now()->addMinutes((int) config('inbox.oauth_ttl_minutes', 10)));
+        $ttl = now()->addMinutes((int) config('inbox.oauth_ttl_minutes', 10));
+        Cache::put(self::STATE_KEY.$state, $userId, $ttl);
+        if ($instagram) {
+            Cache::put(self::INSTAGRAM_KEY.$state, true, $ttl);
+        }
 
-        return ['url' => $this->login->dialogUrl($state), 'redirect_uri' => MetaPageLogin::redirectUri()];
+        return ['url' => $this->login->dialogUrl($state, $instagram), 'redirect_uri' => MetaPageLogin::redirectUri()];
     }
 }

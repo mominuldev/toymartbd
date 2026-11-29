@@ -47,6 +47,12 @@ final class SavedReplyResource extends ApiResource
                 'exact' => $r->triggers->where('kind', SavedReplyTriggerKind::Exact)->pluck('raw')->values()->all(),
                 'words' => $r->triggers->where('kind', SavedReplyTriggerKind::Words)->pluck('raw')->values()->all(),
             ],
+            /** Answers matching Facebook comments by itself, free (F6). */
+            'comment_enabled' => $r->comment_enabled,
+            /** @var string|null The line under the comment; blanks {customer_name}, {post_product}, {post_link}. */
+            'comment_public_text' => $r->comment_public_text,
+            /** @var list<string> Other wordings, rotated. */
+            'comment_variants' => $r->comment_variants ?? [],
             'use_count' => $r->use_count,
             /** @var string|null */
             'last_used_at' => $r->last_used_at?->toIso8601String(),

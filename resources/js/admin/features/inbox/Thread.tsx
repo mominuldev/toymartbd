@@ -312,6 +312,8 @@ export function MessageItem({ message: m, channel }: { message: InboxMessage; ch
     const welcome = m.author === 'welcome' ? m.welcome : null;
     // A follow-up reminder (F8): judged hot or warm by rules, sent free inside the 24-hour window — grape-toned.
     const followUp = m.author === 'follow_up' ? m.follow_up : null;
+    // A broadcast to recent chatters (F9): the owner's message to everyone who wrote lately — brand-toned.
+    const broadcast = m.author === 'broadcast' ? m.broadcast : null;
     const followUpNth = followUp ? t(followUp.step >= 2 ? 'inboxFollowUps.nth.2' : 'inboxFollowUps.nth.1') : '';
 
     if (followUp && m.delivery_status === 'queued') {
@@ -382,7 +384,7 @@ export function MessageItem({ message: m, channel }: { message: InboxMessage; ch
     return (
         <li className={`flex flex-col gap-1 ${inbound ? 'items-start' : 'items-end'}`} data-kind={inbound ? 'in' : 'out'}>
             <div
-                className={`max-w-[85%] rounded-md px-4 py-3 ${inbound ? 'border border-line-default bg-surface' : auto ? 'border border-feedback-success bg-success-subtle' : followUp ? 'border border-grape bg-grape-subtle' : welcome ? 'border border-feedback-info bg-info-subtle' : ai ? 'border border-line-brand bg-brand-subtle' : 'bg-brand-subtle'} ${failed ? 'border border-line-danger' : ''}`}
+                className={`max-w-[85%] rounded-md px-4 py-3 ${inbound ? 'border border-line-default bg-surface' : auto ? 'border border-feedback-success bg-success-subtle' : followUp ? 'border border-grape bg-grape-subtle' : broadcast ? 'border border-line-brand bg-brand-subtle' : welcome ? 'border border-feedback-info bg-info-subtle' : ai ? 'border border-line-brand bg-brand-subtle' : 'bg-brand-subtle'} ${failed ? 'border border-line-danger' : ''}`}
             >
                 {m.kind === 'template' && <p className="mb-1 t-admin-overline text-fg-secondary">{t('inbox.msg.template', { name: m.template?.name ?? '' })}</p>}
                 <p lang={body.lang} className={`t-admin-body whitespace-pre-wrap break-words text-fg-primary ${m.body ? body.className : 'italic text-fg-secondary'}`}>
@@ -399,6 +401,10 @@ export function MessageItem({ message: m, channel }: { message: InboxMessage; ch
                     <>
                         {auto ? (
                             <span className="t-admin-caption-strong text-feedback-success">{t('savedReplies.thread.author', { shortcut: auto.shortcut })}</span>
+                        ) : broadcast ? (
+                            <span className="t-admin-caption-strong text-fg-brand" data-kind="broadcast">
+                                {t(broadcast.test ? 'inboxBroadcasts.thread.authorTest' : 'inboxBroadcasts.thread.author', { name: broadcast.name })}
+                            </span>
                         ) : followUp ? (
                             <span className="t-admin-caption-strong text-grape">
                                 {t('inboxFollowUps.thread.author', {
@@ -451,12 +457,21 @@ export function MessageItem({ message: m, channel }: { message: InboxMessage; ch
     );
 }
 
+/** "24-hour window open" in the channel's own words. */
+function windowOpenKey(channel: ConversationDetail['channel']): MessageKey {
+    if (channel === 'messenger') return 'inbox.window.openMessenger';
+    if (channel === 'instagram') return 'inboxInstagram.window.open';
+    return 'inbox.window.open';
+}
+
 /** Why nothing can be sent (reply state `closed`). Messenger: 24 h passed with the human-agent tag off, or 7 days passed. */
 function closedReason(detail: ConversationDetail): MessageKey {
     const closedAt = detail.reply.window_closes_at;
-    if (detail.channel !== 'messenger' || !closedAt) return 'inbox.window.never';
+    if ((detail.channel !== 'messenger' && detail.channel !== 'instagram') || !closedAt) return 'inbox.window.never';
     // The 24-hour window closed at `closedAt`; Meta's human-agent tag reaches 6 days further.
-    return Date.now() < new Date(closedAt).getTime() + 6 * 86_400_000 ? 'inbox.closed.messenger' : 'inbox.closed.tooOld';
+    const humanOff = Date.now() < new Date(closedAt).getTime() + 6 * 86_400_000;
+    if (detail.channel === 'instagram') return humanOff ? 'inboxInstagram.closed.humanOff' : 'inboxInstagram.closed.tooOld';
+    return humanOff ? 'inbox.closed.messenger' : 'inbox.closed.tooOld';
 }
 
 /**
@@ -580,9 +595,9 @@ export function Composer({ detail }: { detail: ConversationDetail }) {
     const webFormPhone = displayPhone(detail.contact);
     const notice =
         mode === 'reply' && state === 'human_agent' && closesAt
-            ? t('inbox.window.humanAgent', { time: dhakaDayTime(closesAt, locale) })
+            ? t(detail.channel === 'instagram' ? 'inboxInstagram.window.humanAgent' : 'inbox.window.humanAgent', { time: dhakaDayTime(closesAt, locale) })
             : detail.window.applies && state === 'open' && closesAt
-              ? t(detail.channel === 'messenger' ? 'inbox.window.openMessenger' : 'inbox.window.open', { time: dhakaDayTime(closesAt, locale) })
+              ? t(windowOpenKey(detail.channel), { time: dhakaDayTime(closesAt, locale) })
               : null;
 
     return (

@@ -15,7 +15,8 @@ type KpiCardProps = {
     label: string;
     value: ReactNode;
     hint: ReactNode;
-    icon: ComponentType<IconProps>;
+    /** The tinted 32px tile; left out on a plain stat card (Figma StatCard, footnote variant). */
+    icon?: ComponentType<IconProps>;
     tone?: KpiTone;
     /** A shortcut card (Low stock → the Low stock tab, Pending → the Pending tab): the whole card is the button. */
     onClick?: () => void;
@@ -41,9 +42,11 @@ export function KpiCard({ label, value, hint, icon: Icon, tone = 'neutral', onCl
         <>
             <span className="flex items-center justify-between gap-2">
                 <span className={`min-w-0 truncate t-admin-overline text-fg-secondary ${compact ? 'max-sm:min-h-8 max-sm:whitespace-normal' : ''}`}>{label}</span>
-                <span aria-hidden className={`grid size-8 shrink-0 place-items-center rounded-sm ${compact ? 'max-sm:hidden' : ''} ${kpiTiles[tone]}`}>
-                    <Icon size={16} weight="fill" />
-                </span>
+                {Icon && (
+                    <span aria-hidden className={`grid size-8 shrink-0 place-items-center rounded-sm ${compact ? 'max-sm:hidden' : ''} ${kpiTiles[tone]}`}>
+                        <Icon size={16} weight="fill" />
+                    </span>
+                )}
             </span>
             <span className="tabular text-fg-primary">{value}</span>
             <span className="flex min-w-0 items-center gap-2 t-admin-caption text-fg-secondary">

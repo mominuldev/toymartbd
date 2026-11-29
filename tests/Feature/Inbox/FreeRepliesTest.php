@@ -116,12 +116,29 @@ describe('matching text', function (): void {
             ->and(ReplyText::isFiller('ok?'))->toBeTrue();
     });
 
+    it('ignores an emoji with a variation selector, so "দাম কত ❤️" matches "দাম কত"', function (): void {
+        expect(ReplyText::key('দাম কত ❤️'))->toBe(ReplyText::key('দাম কত'))
+            ->and(ReplyText::key("price koto \u{2764}\u{FE0F}\u{FE0F}"))->toBe(ReplyText::key('price koto'))
+            ->and(ReplyText::isFiller('❤️'))->toBeTrue();
+    });
+
     it('matches a word rule only in a short message, Bangla suffixes included', function (): void {
         $rule = (array) ReplyText::ruleWords('ডেলিভারি + চার্জ');
 
         expect(ReplyText::matchesRule($rule, 'ঢাকার বাইরে ডেলিভারি চার্জটা কত?'))->toBeTrue()
             ->and(ReplyText::matchesRule($rule, 'ডেলিভারি কবে হবে?'))->toBeFalse()
             ->and(ReplyText::matchesRule($rule, 'আমি গতকাল একটা লেগো অর্ডার করেছি আর ডেলিভারি চার্জ নিয়ে আর ঠিকানা বদলাতে চাই'))->toBeFalse();
+    });
+});
+
+describe('the 30-second rule', function (): void {
+    it('cuts a typing pause so a reply goes out within 25 s of the customer message', function (): void {
+        $customerAt = now()->subSeconds(20);
+
+        expect(App\Domain\Inbox\Support\TypingDelay::within(12, $customerAt))->toBe(5)
+            ->and(App\Domain\Inbox\Support\TypingDelay::within(12, $customerAt, 4))->toBe(1)
+            ->and(App\Domain\Inbox\Support\TypingDelay::within(12, now()->subMinute()))->toBe(0)
+            ->and(App\Domain\Inbox\Support\TypingDelay::within(6, now()))->toBe(6);
     });
 });
 

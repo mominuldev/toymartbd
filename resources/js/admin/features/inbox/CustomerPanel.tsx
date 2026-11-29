@@ -39,7 +39,7 @@ export function CustomerPanel({ detail }: { detail: ConversationDetail }) {
 
             <section className="flex flex-col gap-3">
                 <h2 className="t-admin-overline text-fg-secondary">{t('inbox.customer')}</h2>
-                {customer ? <CustomerFacts customer={customer} /> : <p className="t-admin-caption text-fg-secondary">{t(detail.channel === 'messenger' ? 'inbox.customer.noneMessenger' : 'inbox.customer.none')}</p>}
+                {customer ? <CustomerFacts customer={customer} /> : <p className="t-admin-caption text-fg-secondary">{t(detail.channel === 'messenger' ? 'inbox.customer.noneMessenger' : detail.channel === 'instagram' ? 'inboxInstagram.customer.none' : 'inbox.customer.none')}</p>}
             </section>
 
             {customer && (

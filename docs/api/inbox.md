@@ -124,6 +124,16 @@ Answers staff send from any chat by typing `/` and a shortcut. **F2 — free aut
 | `PUT /inbox/follow-ups/settings` | inbox.manage_saved_replies | `UpdateInboxFollowUpSettingsRequest`: the whole card → `InboxFollowUpSettings`. **422:** a chosen reply that does not exist, is private or archived; `hot.first_reply_id` / `warm.reply_id` missing while follow-ups and that temperature are on. |
 | `GET /inbox/follow-ups/stats` | inbox.view | **F8.** Counts only: `{watching, planned, sent, replied, ordered, days: 14}` — sent, replied and ordered-after over the last 14 days. |
 | `GET /inbox/follow-ups` | inbox.view | **F8.** Cursor-paginated `InboxFollowUp` `{id, conversation {id, contact_name, channel}, temperature hot\|warm\|none, status, step, skip_reason, visit_started_at, inbound_at, judge_at, judged_at, next_due_at, last_sent_at, replied_at, ordered_at}`. `filter[status]` = `watching` \| `upcoming` \| `sent` (sent or replied) \| `skipped`; anything else is a 400. Reminders are judged and sent by `toymart:inbox:follow-ups` (every minute); their messages carry `author: follow_up` and `follow_up {step, temperature, shortcut}`. Rules: docs/_design/10-inbox-free-replies.md §11. Role matrix: `tests/Feature/Inbox/FollowUpsTest.php`. |
+| `GET /inbox/broadcasts` | inbox.view | **F9 — broadcasts to recent chatters.** Cursor-paginated `InboxBroadcast` `{id, name, status draft\|scheduled\|sending\|sent\|cancelled, audience {channels, inbound_within_hours, interests, bought_before, skip_recent_hours}, saved_reply {id, name, shortcut, usable}\|null, offer_note, offer_valid_until, tested_at, scheduled_at, started_at, finished_at, cancelled_at, stats {recipients, queued, sent, skipped, failed, replied, ordered, skipped_by_reason {…}}, can_send}`; `meta.can_send`. `filter[status]` = `drafts` (draft, scheduled, sending) \| `sent` (sent, cancelled); anything else 400. Rules: docs/_design/10-inbox-free-replies.md §14. Role matrix: `tests/Feature/Inbox/BroadcastsTest.php`. |
+| `POST /inbox/broadcasts` | marketing.send_campaigns + inbox.reply | `SaveInboxBroadcastRequest` `{name, audience, saved_reply_id\|null, offer_note\|null, offer_valid_until\|null (Dhaka "Y-m-d H:i")}` → 201 draft. **422:** hours not in 1/2/3/6/12/18/23, skip not in 6/12/24/48/72/168, a channel without Meta's window, a private / archived reply. |
+| `GET /inbox/broadcasts/{id}` | inbox.view | One `InboxBroadcast` with its stats. |
+| `PUT /inbox/broadcasts/{id}` | marketing.send_campaigns + inbox.reply | Same body. Drafts only (409). A different `saved_reply_id` clears `tested_at`. |
+| `POST /inbox/broadcasts/reach` | inbox.view | `{audience, saved_reply_id?, broadcast_id?}` → `{count, excluded {not_customer, opted_out, automation_off, recently_broadcast}, sample {conversation_id, contact_name, channel}\|null, preview {text, products, missing, ready}\|null}` — the reply filled in for the first recipient, with the opt-out line. Sends nothing. |
+| `GET /inbox/broadcasts/test-chats` | inbox.view | Up to 20 chats on a broadcast channel with the window open (`filter[search]` on the name): `{id, contact_name, channel, last_inbound_at, window_closes_at}`. No phone. |
+| `POST /inbox/broadcasts/{id}/test` | marketing.send_campaigns + inbox.reply | **Idempotency-Key.** `{conversation_id}` → the broadcast with `tested_at`. **409:** not a broadcast channel / window not open / not a draft or scheduled. **422:** reply unusable or not fillable for that chat. Message `author: broadcast`, `broadcast {id, name, test: true}`. |
+| `POST /inbox/broadcasts/{id}/send` | marketing.send_campaigns + inbox.reply | **Idempotency-Key.** Starts now → `sending` (or `sent` when nobody qualifies). **409:** no test yet, already started. |
+| `POST /inbox/broadcasts/{id}/schedule` | marketing.send_campaigns + inbox.reply | **Idempotency-Key.** `{scheduled_at}` Dhaka wall-clock (`Y-m-d H:i` or `Y-m-d\TH:i`), future, ≤ 30 days. **409:** no test yet. Started by `toymart:inbox:broadcasts` (every minute). |
+| `POST /inbox/broadcasts/{id}/cancel` | marketing.send_campaigns + inbox.reply | Scheduled or sending only (409). Unwritten recipients `skipped · cancelled`; queued messages withdrawn. |
 
 ## Live updates (Laravel Reverb, 2026-11-28)
 
@@ -321,3 +331,81 @@ Meta's manual login flow on Toy Mart's **own** Meta app, so the admin loads no F
 **Verified (Meta docs read 2026-11-20):** Standard Access works without App Review for people with a role on the app (`docs/graph-api/overview/access-levels`); `config_id` replaces `scope` in Facebook Login for Business, and the app must be a Business-type app (`docs/facebook-login/facebook-login-for-business`); long-lived user token ≈ 60 days, Page tokens from it have no expiry date (`docs/facebook-login/guides/access-tokens/get-long-lived`); `POST/DELETE /{page-id}/subscribed_apps` and its permissions (`docs/graph-api/reference/page/subscribed_apps`); error 190 and its subcodes (`docs/graph-api/guides/error-handling`); Graph v27.0.
 
 **Not confirmed:** (1) whether messages from customers who have **no role** on the app reach the webhook before App Review — the Messenger overview says no review is needed for your own Page, the webhooks page says Advanced Access (App Review) is needed for non-role users; settle it with a test message from such an account (the Facebook screen says so) and plan for App Review + Business Verification as the fallback. (2) Whether the app must be published (Live) for its own Page. (3) That the manual dialog honours `config_id` exactly as the JS SDK does — `scope` is the fallback when no configuration id is saved. (4) The Meta menu names in the WhatsApp guide are from the docs, not a live dashboard.
+
+## Instagram Direct (`instagram`, F7, 2026-11-29 — docs/_design/10-inbox-free-replies.md §13)
+
+A fifth channel, additive everywhere a channel is listed (`channel` enums, `filter[channel]=instagram`, `channels.instagram` on the auto-reply, welcome and follow-up settings — optional on PUT, absent = keep, default **off**). Reached through the connected Facebook Page (Messenger API for Instagram): the Page token, Meta app secret and verify token are Messenger's. **UNVERIFIED**: no Instagram account, Page or Meta app exists; `log` driver by default (`INBOX_INSTAGRAM_DRIVER`), `verified: false` always.
+
+| Endpoint | Permission | Notes |
+|---|---|---|
+| `GET /settings/inbox-channels` | settings.manage_integrations | Adds `instagram`: `{state: connected\|not_connected\|needs_facebook, account_id, username, connected_at, enabled, driver: log\|instagram, webhook_url, webhook_ready, send_ready, verified, last_check}`. |
+| `PUT /settings/inbox-channels/instagram` | settings.manage_integrations | `{enabled: bool}` → driver `instagram`/`log`; 409 `conflict` without a connected Page or a saved Instagram account; `throttle:10,1`; audited `credential_changed` scope `inbox_instagram` when it changes. Returns the channel settings. |
+| `POST /settings/inbox-channels/instagram/test` | settings.manage_integrations | `GET /{page-id}?fields=instagram_business_account{id,username}` with the Page token; `display_name` = `@username`; extra error codes `no_instagram_account`, `account_changed`. |
+| `POST /settings/inbox-channels/messenger/login` | settings.manage_integrations | Optional body `{instagram: bool}` adds `instagram_basic,instagram_manage_messages,pages_read_engagement` to `scope`; the connect step then saves the Page's Instagram account. Disconnecting Messenger removes it. |
+| `GET\|POST /api/v1/webhooks/inbox/instagram` | public, signed | Messenger's verify token / app secret. An `object: instagram` body posted to `/inbox/messenger` is also stored as Instagram (after the signature check). |
+
+Messages: proactive in-window sends (follow-ups, and any message with `meta.messaging_type = UPDATE`, e.g. F9 broadcasts) go with `messaging_type: UPDATE` on Messenger and Instagram; replies stay `RESPONSE` (F0).
+
+### Verified vs assumed — Instagram (Meta docs read 2026-11-29; F0 `docs/_research/meta-messaging-policy-2026.md`)
+
+| Point | Status | Source |
+|---|---|---|
+| Webhook `object: instagram`, `entry[].messaging[]`, `message {mid, text, attachments[], is_echo, is_deleted, is_unsupported}`, `read {mid}`; fields `messages`, `messaging_seen`, … | Verified (docs) | developers.facebook.com/documentation/business-messaging/instagram-messaging/webhooks |
+| Permissions `instagram_basic`, `instagram_manage_messages`, `pages_manage_metadata` (+ `pages_read_engagement`, `pages_show_list` per F0) | Verified (docs) | …/instagram-messaging/get-started; F0 Set B |
+| Send `POST /{page-id}/messages`, `{recipient: {id: IGSID}, message: {text}}`, answer `{recipient_id, message_id}`, text ≤ 1,000 bytes UTF-8 | Verified (docs) | …/instagram-messaging/features/send-message |
+| Sender actions `typing_on`, `typing_off`, `mark_seen`, one per request | Verified (docs; F0: since 2025-09-23) | …/instagram-messaging/features/sender-actions |
+| HUMAN_AGENT on Instagram, 7 days, needs App Review + Business Verification | Verified (feature reference; F0) | docs/features-reference/human-agent |
+| Signature header on Instagram webhooks = X-Hub-Signature-256 with the app secret | **Assumed** (not printed on the Instagram page; same app, same Graph webhooks) | — |
+| Timestamps in milliseconds | **Assumed** (13-digit examples) | — |
+| `GET /{page-id}?fields=instagram_business_account{id,username}` answers with the Page token alone | **Assumed** | docs/graph-api/reference/page |
+| `messaging_type` (`RESPONSE` / `UPDATE`) accepted on Instagram sends; the exact string `UPDATE` | **Assumed** (Instagram samples omit it; F0 medium confidence on the string) | — |
+| Page token as a Bearer header instead of `?access_token=` | **Assumed** (as Messenger) | — |
+| Instagram events reach our app through the Page subscription (`subscribed_apps`) plus the app's Instagram webhook subscription | **Assumed** — set up in the Meta app dashboard; not automated | — |
+| `config_id` (Login for Business) carries the Instagram permissions when set; `scope` ignored | **Assumed** | — |
+| Splitting text over 1,000 bytes into several messages is acceptable | Our decision | — |
+
+## Facebook comments (F6, 2026-11-29 — docs/_design/10-inbox-free-replies.md §13)
+
+Comments under the Page's posts, answered, thanked, hidden or flagged by free rules (no AI). **UNVERIFIED**: no Page or Meta app exists; tested only against hand-authored fixtures (`tests/Feature/Inbox/fixtures/facebook-comment-*.json`, `tests/Feature/Inbox/CommentsTest.php`).
+
+**Webhook:** the Page `feed` field on the Messenger webhook (`POST /api/v1/webhooks/inbox/messenger`). Same `X-Hub-Signature-256` check first (401, nothing written); then `entry[].changes[]` with `field: feed`, `value.item: comment` and `verb` `add` | `edited` (`edit`) | `remove` (`delete`) are recorded once per `comment_id`. Shape assumed:
+
+```json
+{"object":"page","entry":[{"id":"<page-id>","time":1764410400,"changes":[{"field":"feed","value":{
+  "from":{"id":"<psid>","name":"Nusrat Jahan"},"post":{"id":"<page>_<post>","permalink_url":"https://…"},
+  "message":"Delivery charge koto?","post_id":"<page>_<post>","comment_id":"<post>_<comment>",
+  "parent_id":"<page>_<post>","created_time":1764410400,"item":"comment","verb":"add"}}]}]}
+```
+
+| Endpoint (`/api/v1/admin`) | Permission | Name | Notes |
+|---|---|---|---|
+| `GET /inbox/comments?filter[tab]=to_check\|needs_you\|complaints\|removed\|all` | inbox.view | `inbox.comments.index` | Cursor-paginated (`cursor`), newest first; default tab `to_check`. `meta.counts` per tab, `meta.can_act`, `meta.can_manage_rules`. Any other parameter or tab → 400. Each row: `post {id, caption, permalink, product {id,name}\|null, product_source}`, `is_reply`, `commenter_name` (null = Meta sent none), `message`, `commented_at`, `kind`, `status`, `outcome` (the chip), `saved_reply {id, shortcut}`, `public_reply {text, by, sent}`, `private_replied`, `is_hidden`, `phone_masked` (`017****5678` — never the full number, rule 20), `liked`, `removed`, `last_error`, `checked {by, at}`, `can_act`. |
+| `POST /inbox/comments/{comment}/done` | inbox.reply | `inbox.comments.done` | Status `done` (a hidden or deleted one keeps its status); marks it looked at. |
+| `POST /inbox/comments/{comment}/reply` `{text ≤ 1000}` | inbox.reply | `inbox.comments.reply` | `throttle:60,1`. Queued after commit; `answered` once Facebook confirms. 422 on a removed comment. |
+| `POST /inbox/comments/{comment}/hide` · `/unhide` | inbox.reply | `inbox.comments.hide` · `.unhide` | Queued; status follows Facebook's answer. |
+| `DELETE /inbox/comments/{comment}` | inbox.reply | `inbox.comments.destroy` | Removed from Facebook (queued); our row stays as `deleted`. |
+| `PUT /inbox/comment-posts/{post}/product` `{product_id\|null}` | inbox.reply | `inbox.comment-posts.product` | "Fix product"; staff's choice wins over the caption. |
+| `GET /inbox/comments/settings` | inbox.view | `inbox.comments.settings.show` | `{thank_praise, hide_phone, blocked_words[], blocked_action: hide\|delete, complaints: hide\|flag, like_comments, can_update}`. |
+| `PUT /inbox/comments/settings` | inbox.manage_saved_replies | `inbox.comments.settings.update` | The whole card; ≤ 50 blocked words of ≤ 40 characters (blanks and repeats dropped). |
+
+Saved replies (`POST`/`PUT /inbox/saved-replies`) also take `comment_enabled`, `comment_public_text` (≤ 500; blanks `{customer_name}`, `{post_product}`, `{post_link}` only — no price, rule 1) and `comment_variants` (≤ 10). Shared only; enabling needs a public line and triggers; omitted = kept. The resource returns all three.
+
+**Graph calls** (`MessengerCommentsDriver`, queued after commit, Bearer Page token; `log` driver by default): `GET /{post-id}?fields=message,permalink_url`; `POST /{comment-id}/comments {message}`; `POST /{page-id}/messages {recipient: {comment_id}, message: {text}}`; `POST /{comment-id} {is_hidden}`; `DELETE /{comment-id}`; `POST /{comment-id}/likes`.
+
+### Verified vs assumed (F0, `docs/_research/meta-messaging-policy-2026.md` §3, read 2026-11-29)
+
+Verified in Meta's docs (high confidence per F0):
+- `feed` value keys (`from`, `post_id`, `comment_id`, `parent_id`, `created_time`, `message`, `item`, `verb`) and the verb enum; the webhook needs `pages_manage_metadata` + `pages_show_list` and `subscribed_apps?subscribed_fields=feed`.
+- Private reply: `POST /{page-id}/messages` with `recipient.comment_id`, `pages_messaging` + MESSAGING task; within 7 days of the comment; only one message to the commenter until they answer; 750 private replies per Page per hour.
+- Public reply `POST /{comment-id}/comments` and like `POST /{comment-id}/likes` need `pages_manage_engagement` (+ MODERATE / CREATE_CONTENT task); a comment already liked cannot be liked again.
+
+Medium confidence / assumed:
+- Hide/unhide `POST /{comment-id} {is_hidden}` and `DELETE /{comment-id}`: the reference does not name the permission; the permission reference implies `pages_manage_engagement` / `pages_read_user_content`.
+- "One private reply" per comment versus per person: UNVERIFIED — we refuse a second one to the same person within 7 days.
+- `created_time` in Unix seconds; `parent_id` equal to `post_id` for a top-level comment.
+- Whether `from` is left out without `pages_read_user_content` Advanced Access: UNVERIFIED — null is stored and shown as "Facebook user".
+- `pages_read_user_engagement` appears only on Meta's comments guide — possibly a documentation error.
+- Whether Meta penalises the same public sentence repeated: UNVERIFIED (F0 §3.5). We rotate wordings anyway; it costs nothing.
+- The Bearer header for the Page token (as `MessengerDriver`).
+
+**Not built yet:** the Facebook login (`MetaPageLogin`) still subscribes only Messenger fields and asks only `pages_show_list`, `pages_manage_metadata`, `pages_messaging` — `feed` and `pages_manage_engagement` / `pages_read_user_content` / `pages_read_engagement` must be added (and pass App Review) before a real comment can arrive or be answered.

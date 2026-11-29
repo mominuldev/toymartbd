@@ -50,9 +50,11 @@ final class UpdateInboxFollowUpSettingsRequest extends ApiFormRequest
             'warm.enabled' => ['required', 'boolean'],
             /** The shared saved reply 20 hours after their last message. Required while follow-ups and warm are on. */
             'warm.reply_id' => ['present', 'nullable', 'integer', Rule::requiredIf(static fn () => $needs('warm')), $reply],
-            'channels' => ['required', 'array:whatsapp,messenger'],
+            'channels' => ['required', 'array:whatsapp,messenger,instagram'],
             'channels.whatsapp' => ['required', 'boolean'],
             'channels.messenger' => ['required', 'boolean'],
+            /** Instagram (F7, default off). Absent = keep the saved switch. */
+            'channels.instagram' => ['sometimes', 'boolean'],
         ];
     }
 
@@ -84,6 +86,7 @@ final class UpdateInboxFollowUpSettingsRequest extends ApiFormRequest
             'channels' => [
                 'whatsapp' => $this->boolean('channels.whatsapp'),
                 'messenger' => $this->boolean('channels.messenger'),
+                'instagram' => $this->has('channels.instagram') ? $this->boolean('channels.instagram') : app(FollowUpSettings::class)->all()['channels']['instagram'],
             ],
         ];
     }

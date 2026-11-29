@@ -1,0 +1,32 @@
+{
+  "object": "page",
+  "entry": [
+    {
+      "id": "104729358812001",
+      "time": __TIME__,
+      "changes": [
+        {
+          "field": "feed",
+          "value": {
+            "from": { "id": "__FROM_ID__", "name": "Nusrat Jahan" },
+            "post": {
+              "status_type": "added_photos",
+              "is_published": true,
+              "updated_time": "2026-11-29T09:58:00+0000",
+              "permalink_url": "https://www.facebook.com/smartjuniorbd/posts/pfbid0Kq7Ttest",
+              "promotion_status": "inactive",
+              "id": "104729358812001_771203394556"
+            },
+            "message": "__MESSAGE__",
+            "post_id": "104729358812001_771203394556",
+            "comment_id": "771203394556___COMMENT__",
+            "created_time": __TIME__,
+            "item": "comment",
+            "parent_id": "104729358812001_771203394556",
+            "verb": "edited"
+          }
+        }
+      ]
+    }
+  ]
+}

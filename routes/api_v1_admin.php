@@ -558,6 +558,8 @@ Route::middleware(['auth:sanctum', EnsureActiveStaffSession::class, EnsureTwoFac
     require __DIR__.'/api_v1_admin_inbox_learning.php';
     require __DIR__.'/api_v1_admin_inbox_analytics.php';
     require __DIR__.'/api_v1_admin_inbox_views.php';
+    require __DIR__.'/api_v1_admin_inbox_comments.php';
+    require __DIR__.'/api_v1_admin_inbox_broadcasts.php';
 
     // Blog (Phase 7): posts, buying guides, categories, tags, authors — routes/api_v1_admin_blog.php.
     require __DIR__.'/api_v1_admin_blog.php';

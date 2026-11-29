@@ -1,13 +1,12 @@
 import { useId, type ReactNode } from 'react';
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
-import { ChatsCircleIcon, CoinsIcon, LightningIcon, TimerIcon } from '@phosphor-icons/react';
 import { useSearchParams } from 'react-router';
 import { useI18n } from '@/i18n/I18nProvider';
 import type { MessageKey } from '@/i18n/messages';
 import { ContentHeader } from '@/components/shell/ContentHeader';
 import { KpiCard } from '@/components/ui/KpiCard';
 import { QueryError } from '@/components/ui/QueryError';
-import { SegmentedControl } from '@/components/ui/SegmentedControl';
+import { TabButton, TabList } from '@/components/ui/Tabs';
 import { formatCount, takaText } from '@/lib/money';
 import { periods, useInboxAnalytics, type InboxAnalytics, type Period } from './api';
 import { useHandoverAlerts } from './HandoverAlerts';
@@ -23,11 +22,11 @@ export function durationText(seconds: number | null, t: T): string {
     return t('inboxAnalytics.hours', { n: formatCount(Math.round(seconds / 3600)) });
 }
 
-/** Chart colours: semantic tokens (rule 26) — free answers green like the "free" bubble, the AI brand, the team teal. */
+/** Chart colours (Figma 739:65589): semantic tokens (rule 26) — free green like the "free" bubble, the AI grape, the team brand. */
 const SERIES = [
     { key: 'free', label: 'inboxAnalytics.chart.free', fill: 'var(--color-feedback-success)', swatch: 'bg-feedback-success' },
-    { key: 'ai', label: 'inboxAnalytics.chart.ai', fill: 'var(--color-brand)', swatch: 'bg-brand' },
-    { key: 'team', label: 'inboxAnalytics.chart.team', fill: 'var(--color-teal)', swatch: 'bg-teal' },
+    { key: 'ai', label: 'inboxAnalytics.chart.ai', fill: 'var(--color-grape)', swatch: 'bg-grape' },
+    { key: 'team', label: 'inboxAnalytics.chart.team', fill: 'var(--color-brand)', swatch: 'bg-brand' },
 ] as const;
 
 /**
@@ -50,15 +49,13 @@ export function InboxAnalyticsPage() {
                 breadcrumb={[{ label: t('inboxAnalytics.crumb.inbox'), to: '/inbox' }, { label: t('inboxAnalytics.crumb.self') }]}
                 title={t('inboxAnalytics.title')}
                 subtitle={t('inboxAnalytics.subtitle')}
-                actions={
-                    <SegmentedControl
-                        label={t('inboxAnalytics.period')}
-                        options={periods.map((p) => ({ value: p, label: t(`inboxAnalytics.period.${p}` as MessageKey) }))}
-                        value={period}
-                        onChange={(next) => setParams(next === '7d' ? {} : { range: next }, { replace: true })}
-                    />
-                }
             />
+            {/* Figma 739:65589: the period as tabs under the header. */}
+            <TabList label={t('inboxAnalytics.period')} className="-mt-2">
+                {periods.map((p) => (
+                    <TabButton key={p} label={t(`inboxAnalytics.period.${p}` as MessageKey)} active={period === p} onClick={() => setParams(p === '7d' ? {} : { range: p }, { replace: true })} />
+                ))}
+            </TabList>
 
             {report.isError ? (
                 <QueryError error={report.error} onRetry={() => void report.refetch()} />
@@ -69,14 +66,14 @@ export function InboxAnalyticsPage() {
             ) : (
                 <>
                     <Kpis data={data} />
-                    <DailyChart data={data} />
-                    <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-2">
-                        <TopReplies data={data} />
+                    <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+                        <DailyChart data={data} />
                         <div className="flex min-w-0 flex-col gap-4">
                             <OrdersCard data={data} />
                             <AlertsCard />
                         </div>
                     </div>
+                    <TopReplies data={data} />
                 </>
             )}
             {!data && !report.isError && <AlertsCard />}
@@ -92,29 +89,21 @@ function Kpis({ data }: { data: InboxAnalytics }) {
     return (
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 xl:grid-cols-4">
             <KpiCard
-                icon={ChatsCircleIcon}
-                tone="brand"
                 label={t('inboxAnalytics.kpi.wrote')}
                 value={<span className="t-admin-num-lg">{formatCount(data.customers_who_wrote)}</span>}
                 hint={t('inboxAnalytics.kpi.wroteHint', { welcomes: formatCount(data.welcomes_sent), followUps: formatCount(data.follow_ups_sent) })}
             />
             <KpiCard
-                icon={LightningIcon}
-                tone="info"
                 label={t('inboxAnalytics.kpi.auto')}
                 value={<span className="t-admin-num-lg">{share ? t('inboxAnalytics.percent', { value: share.total }) : t('inboxAnalytics.dash')}</span>}
                 hint={share ? t('inboxAnalytics.kpi.autoHint', { free: share.free, ai: share.ai, unanswered: formatCount(data.answered.unanswered) }) : t('inboxAnalytics.kpi.autoNone')}
             />
             <KpiCard
-                icon={TimerIcon}
-                tone="neutral"
                 label={t('inboxAnalytics.kpi.first')}
-                value={<span className="t-admin-num-lg">{t('inboxAnalytics.kpi.firstValue', { auto: durationText(first.automatic_median, t), team: durationText(first.team_median, t) })}</span>}
-                hint={t('inboxAnalytics.kpi.firstHint')}
+                value={<span className="t-admin-num-lg">{durationText(first.automatic_median ?? first.team_median, t)}</span>}
+                hint={t('inboxAnalytics.kpi.firstValue', { auto: durationText(first.automatic_median, t), team: durationText(first.team_median, t) })}
             />
             <KpiCard
-                icon={CoinsIcon}
-                tone="warning"
                 label={t('inboxAnalytics.kpi.spend')}
                 value={<span className="t-admin-num-lg">{usd(data.ai_spend_usd)}</span>}
                 hint={data.saved_by_free_usd === null ? t('inboxAnalytics.kpi.spendHintNone') : t('inboxAnalytics.kpi.spendHint', { saved: usd(data.saved_by_free_usd) })}
@@ -153,17 +142,16 @@ function DailyChart({ data }: { data: InboxAnalytics }) {
     return (
         <Card
             title={t('inboxAnalytics.chart.title')}
-            actions={
-                <ul className="flex items-center gap-4 t-admin-caption text-fg-secondary" aria-hidden>
-                    {SERIES.map((s) => (
-                        <li key={s.key} className="flex items-center gap-1.5">
-                            <span className={`size-2.5 rounded-xs ${s.swatch}`} />
-                            {t(s.label)}
-                        </li>
-                    ))}
-                </ul>
-            }
+            caption={points.length > 0 ? t('inboxAnalytics.chart.caption', { from: points[0]?.label ?? '', to: points[points.length - 1]?.label ?? '' }) : undefined}
         >
+            <ul className="flex items-center gap-4 t-admin-caption text-fg-secondary" aria-hidden>
+                {SERIES.map((s) => (
+                    <li key={s.key} className="flex items-center gap-1.5">
+                        <span className={`size-2.5 rounded-xs ${s.swatch}`} />
+                        {t(s.label)}
+                    </li>
+                ))}
+            </ul>
             <div className="h-64" aria-hidden data-testid="inbox-analytics-chart">
                 <ResponsiveContainer width="100%" height="100%">
                     <BarChart accessibilityLayer={false} data={points} margin={{ top: 8, right: 8, bottom: 0, left: 0 }}>
@@ -273,7 +261,12 @@ function TopReplies({ data }: { data: InboxAnalytics }) {
 function OrdersCard({ data }: { data: InboxAnalytics }) {
     const { t } = useI18n();
     const orders = data.orders_from_chat;
-    return <Card title={t('inboxAnalytics.orders.title', { count: formatCount(orders.count), total: takaText(orders.total) })} caption={t('inboxAnalytics.orders.basis')} />;
+    return (
+        <Card title={t('inboxAnalytics.orders.heading')}>
+            <p className="t-admin-num-lg tabular text-fg-primary">{t('inboxAnalytics.orders.value', { count: formatCount(orders.count), total: takaText(orders.total) })}</p>
+            <p className="t-admin-caption text-fg-tertiary">{t('inboxAnalytics.orders.basis')}</p>
+        </Card>
+    );
 }
 
 function AlertsCard() {

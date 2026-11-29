@@ -6,6 +6,7 @@ namespace App\Domain\Inbox\Services;
 
 use App\Domain\Inbox\Contracts\InboxChannelDriver;
 use App\Domain\Inbox\Contracts\ReceivesWebhooks;
+use App\Domain\Inbox\Drivers\InstagramDriver;
 use App\Domain\Inbox\Drivers\LiveChatDriver;
 use App\Domain\Inbox\Drivers\LogChannelDriver;
 use App\Domain\Inbox\Drivers\MessengerDriver;
@@ -36,6 +37,7 @@ final readonly class InboxChannels
         return match ([$channel, $this->settings->driver($channel)]) {
             [InboxChannel::WhatsApp, 'cloud'] => new WhatsAppCloudDriver($this->settings),
             [InboxChannel::Messenger, 'messenger'] => new MessengerDriver($this->settings),
+            [InboxChannel::Instagram, 'instagram'] => new InstagramDriver($this->settings),
             default => new LogChannelDriver($channel),
         };
     }
@@ -45,6 +47,8 @@ final readonly class InboxChannels
         return match ($channel) {
             InboxChannel::WhatsApp => new WhatsAppCloudDriver($this->settings),
             InboxChannel::Messenger => new MessengerDriver($this->settings),
+            // Instagram's webhook is signed with the same Meta app secret as Messenger's (F7).
+            InboxChannel::Instagram => new InstagramDriver($this->settings),
             InboxChannel::LiveChat, InboxChannel::WebForm => null,
         };
     }
@@ -66,11 +70,13 @@ final readonly class InboxChannels
                 'verified' => $driver->isVerified(),
                 'webhook_ready' => match ($channel) {
                     InboxChannel::WhatsApp, InboxChannel::Messenger => $this->settings->isSet($channel, 'app_secret') && $this->settings->isSet($channel, 'verify_token'),
+                    InboxChannel::Instagram => $this->settings->isSet(InboxChannel::Messenger, 'app_secret') && $this->settings->isSet(InboxChannel::Messenger, 'verify_token'),
                     InboxChannel::LiveChat, InboxChannel::WebForm => false,
                 },
                 'send_ready' => match ($channel) {
                     InboxChannel::WhatsApp => $this->settings->isSet($channel, 'phone_number_id') && $this->settings->isSet($channel, 'access_token'),
                     InboxChannel::Messenger => $this->settings->isSet($channel, 'page_id') && $this->settings->isSet($channel, 'page_access_token'),
+                    InboxChannel::Instagram => $this->settings->isSet($channel, 'account_id') && $this->settings->isSet(InboxChannel::Messenger, 'page_id') && $this->settings->isSet(InboxChannel::Messenger, 'page_access_token'),
                     InboxChannel::LiveChat, InboxChannel::WebForm => false,
                 },
             ];

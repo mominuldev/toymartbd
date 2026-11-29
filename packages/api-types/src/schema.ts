@@ -6329,7 +6329,8 @@ export interface paths {
         /**
          * `POST /settings/inbox-channels/messenger/login` — "Continue with Facebook", step 1: the
          *     Facebook dialog URL (Facebook Login for Business on Toy Mart's own Meta app) with a one-time
-         *     state bound to this staff member. 409 `conflict` until the App ID and App secret are saved
+         *     state bound to this staff member. 409 `conflict` until the App ID and App secret are saved.
+         *     `{instagram: true}` also asks for the Instagram messaging permissions (F7)
          */
         post: operations["v1.admin.settings.inbox-channels.messenger.login"];
         delete?: never;
@@ -6375,6 +6376,28 @@ export interface paths {
          *     replies on. Audited. Returns the channel settings. Never marks the channel verified
          */
         post: operations["v1.admin.settings.inbox-channels.messenger.connect"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/settings/inbox-channels/instagram": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * `PUT /settings/inbox-channels/instagram` — "Also answer Instagram messages" (F7): `{enabled}`
+         *     switches Instagram sending between the `instagram` driver and `log`. Turning it on needs the
+         *     Facebook Page connected and its Instagram account saved (409 `conflict` otherwise). Audited
+         *     when it changes. Returns the channel settings. Never marks the channel verified
+         */
+        put: operations["v1.admin.settings.inbox-channels.instagram"];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -6799,6 +6822,295 @@ export interface paths {
         post: operations["v1.admin.inbox.conversations.not-customer.store"];
         /** `DELETE /inbox/conversations/{conversation}/not-customer` — "Mark as a customer" / Undo (F5). Idempotent; inbox.reply */
         delete: operations["v1.admin.inbox.conversations.not-customer.destroy"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/inbox/comments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * `GET /inbox/comments` — cursor-paginated, newest first. `filter[tab]`: `to_check` (default),
+         *     `needs_you`, `complaints`, `removed`, `all`. `meta.counts` has every tab's count. Any other
+         *     parameter is a 400 (rule 16)
+         */
+        get: operations["v1.admin.inbox.comments.index"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/inbox/comments/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** `GET /inbox/comments/settings` — the comment rules */
+        get: operations["v1.admin.inbox.comments.settings.show"];
+        /** `PUT /inbox/comments/settings` — the whole card */
+        put: operations["v1.admin.inbox.comments.settings.update"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/inbox/comments/{comment}/done": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** `POST /inbox/comments/{comment}/done` — a teammate looked at it */
+        post: operations["v1.admin.inbox.comments.done"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/inbox/comments/{comment}/reply": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** `POST /inbox/comments/{comment}/reply` — "Reply publicly"; queued, answered once Facebook confirms. 422 on a removed comment */
+        post: operations["v1.admin.inbox.comments.reply"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/inbox/comments/{comment}/hide": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** `POST /inbox/comments/{comment}/hide` — queued; hidden once Facebook confirms */
+        post: operations["v1.admin.inbox.comments.hide"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/inbox/comments/{comment}/unhide": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** `POST /inbox/comments/{comment}/unhide` */
+        post: operations["v1.admin.inbox.comments.unhide"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/inbox/comments/{comment}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** `DELETE /inbox/comments/{comment}` — removes it from Facebook (queued). Our row stays, as `deleted` */
+        delete: operations["v1.admin.inbox.comments.destroy"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/inbox/comment-posts/{post}/product": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** `PUT /inbox/comment-posts/{post}/product` — "Fix product" */
+        put: operations["v1.admin.inbox.comment-posts.product"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/inbox/broadcasts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * `GET /inbox/broadcasts` — cursor-paginated. `filter[status]`: `drafts` (draft, scheduled and sending;
+         *     newest first) or `sent` (sent and cancelled; latest first). Default `drafts`
+         */
+        get: operations["v1.admin.inbox.broadcasts.index"];
+        put?: never;
+        /** `POST /inbox/broadcasts` — a new draft */
+        post: operations["v1.admin.inbox.broadcasts.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/inbox/broadcasts/reach": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * `POST /inbox/broadcasts/reach` — the live count: "{n} people would receive this right now", the chats
+         *     the rules exclude by reason, and — with `saved_reply_id` — the reply filled in for the first recipient
+         *     (a blank sample when nobody would receive it). Sends nothing
+         */
+        post: operations["v1.admin.inbox.broadcasts.reach"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/inbox/broadcasts/test-chats": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * `GET /inbox/broadcasts/test-chats` — chats a test may go to: on a broadcast channel with the window
+         *     open, latest first (20). `filter[search]` matches the contact name
+         */
+        get: operations["v1.admin.inbox.broadcasts.test-chats"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/inbox/broadcasts/{broadcast}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** `GET /inbox/broadcasts/{broadcast}` — with its counts (skips by reason, replied, ordered) */
+        get: operations["v1.admin.inbox.broadcasts.show"];
+        /** `PUT /inbox/broadcasts/{broadcast}` — a draft only (409 otherwise). Changing the reply clears the test */
+        put: operations["v1.admin.inbox.broadcasts.update"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/inbox/broadcasts/{broadcast}/test": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** `POST /inbox/broadcasts/{broadcast}/test` — send to one chat first; unlocks Send now and Schedule. Idempotency-Key required */
+        post: operations["v1.admin.inbox.broadcasts.test"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/inbox/broadcasts/{broadcast}/send": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** `POST /inbox/broadcasts/{broadcast}/send` — send now. Idempotency-Key required; a test first (409 otherwise) */
+        post: operations["v1.admin.inbox.broadcasts.send"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/inbox/broadcasts/{broadcast}/schedule": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** `POST /inbox/broadcasts/{broadcast}/schedule` — at a Dhaka time. Idempotency-Key required; a test first (409 otherwise) */
+        post: operations["v1.admin.inbox.broadcasts.schedule"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/inbox/broadcasts/{broadcast}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** `POST /inbox/broadcasts/{broadcast}/cancel` — a scheduled or sending broadcast; the rest of the queue stops */
+        post: operations["v1.admin.inbox.broadcasts.cancel"];
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -10732,6 +11044,12 @@ export interface components {
             updated_at: string;
         };
         /**
+         * BroadcastBoughtBefore
+         * @description The "Bought before" audience switch (F9): `yes` = the chat's linked customer has a delivered order; `no` = it has none (a chat linked to no customer counts as no); `any` = either.
+         * @enum {string}
+         */
+        BroadcastBoughtBefore: "any" | "yes" | "no";
+        /**
          * BulkConfirmOrdersRequest
          * @description `POST /orders/bulk/confirm` — needs orders.confirm. Up to 100 ids (one board page is
          *     25). Unknown ids are not a validation error: they come back as `not_found` results,
@@ -12030,7 +12348,7 @@ export interface components {
             pinned: boolean | null;
             conversation_id: number | null;
             /** @enum {string|null} */
-            channel: "whatsapp" | "messenger" | "live_chat" | "web_form" | null;
+            channel: "whatsapp" | "messenger" | "live_chat" | "web_form" | "instagram" | null;
             /**
              * @description Who sent the conversation's latest message.
              * @enum {string|null}
@@ -13337,6 +13655,7 @@ export interface components {
                 whatsapp: boolean;
                 messenger: boolean;
                 live_chat: boolean;
+                instagram: boolean;
             };
             resume_hours: number;
             confidence: number;
@@ -13391,6 +13710,92 @@ export interface components {
             language: "bn" | "en";
             model: string;
             used: string[];
+        };
+        /** InboxBroadcast */
+        InboxBroadcast: {
+            id: number;
+            /** @description Staff only — never sent. */
+            name: string;
+            /** @enum {string} */
+            status: "draft" | "scheduled" | "sending" | "sent" | "cancelled";
+            audience: {
+                channels: ("whatsapp" | "messenger" | "instagram")[];
+                inbound_within_hours: number;
+                interests: ("hot" | "warm" | "none")[];
+                /** @enum {string} */
+                bought_before: "any" | "yes" | "no";
+                skip_recent_hours: number;
+            };
+            /** @description The saved reply; `usable` = still shared and not archived. */
+            saved_reply: {
+                id: number;
+                name: string;
+                shortcut: string;
+                usable: boolean;
+            } | null;
+            /** @description A note for staff and the AI — no discount is created. */
+            offer_note: string | null;
+            offer_valid_until: string | null;
+            /** @description When a test landed; Send now and Schedule need one. */
+            tested_at: string | null;
+            scheduled_at: string | null;
+            started_at: string | null;
+            finished_at: string | null;
+            cancelled_at: string | null;
+            /** @description `replied` = wrote back within 24 h; `ordered` = the linked customer ordered within 7 days. */
+            stats: {
+                recipients: number;
+                queued: number;
+                sent: number;
+                skipped: number;
+                failed: number;
+                replied: number;
+                ordered: number;
+                skipped_by_reason: {
+                    not_customer: number;
+                    opted_out: number;
+                    automation_off: number;
+                    recently_broadcast: number;
+                    window_closed: number;
+                    reply_not_ready: number;
+                    cancelled: number;
+                };
+            };
+            can_send: boolean;
+            created_at: string | null;
+            updated_at: string | null;
+        };
+        /**
+         * InboxBroadcastReachRequest
+         * @description `POST /inbox/broadcasts/reach` — the composer's live count and sample preview (F9). Reads only; inbox.view.
+         *     The same audience fields as the save request. `saved_reply_id` (optional) fills the reply in for the
+         *     first recipient as the phone preview; `broadcast_id` leaves that broadcast's own rows out of "recently
+         *      * broadcast".
+         */
+        InboxBroadcastReachRequest: {
+            audience: {
+                /** @description Chat channels with Meta's 24-hour window — whatsapp, messenger (and instagram once connected). At least one. */
+                channels: ("whatsapp" | "messenger" | "instagram")[];
+                /** @description "Messaged us in the last …" hours: 1, 2, 3, 6, 12, 18 or 23 (Meta's window minus a margin). */
+                inbound_within_hours: number;
+                /** @description Interest from follow-ups (F8): hot, warm, none. Empty = everyone. */
+                interests: ("hot" | "warm" | "none")[];
+                /** @description any, yes (the linked customer has a delivered order) or no. */
+                bought_before: components["schemas"]["BroadcastBoughtBefore"];
+                /** @description "Skip anyone messaged by a broadcast in the last …" hours: 6, 12, 24, 48, 72 or 168. */
+                skip_recent_hours: number;
+            };
+            saved_reply_id?: number | null;
+            broadcast_id?: number | null;
+        };
+        /** InboxBroadcastTestChat */
+        InboxBroadcastTestChat: {
+            id: number;
+            contact_name: string | null;
+            channel: string;
+            last_inbound_at: string | null;
+            /** @description When Meta's window closes. */
+            window_closes_at: string | null;
         };
         /** InboxChannelCredentials */
         InboxChannelCredentials: {
@@ -13505,31 +13910,106 @@ export interface components {
         InboxChannelSettings: {
             whatsapp: components["schemas"]["InboxChannelCredentials"];
             messenger: components["schemas"]["InboxChannelCredentials"];
+            instagram: components["schemas"]["InstagramChannel"];
         };
         /** InboxChannelTestResult */
         InboxChannelTestResult: {
             /** @enum {string} */
-            channel: "whatsapp" | "messenger";
+            channel: "whatsapp" | "messenger" | "instagram";
             /** @description Meta answered the read with these credentials. */
             ok: boolean;
             /** @description ISO 8601. */
             checked_at: string;
-            /** @description WhatsApp: the verified business name. Messenger: the Page name. */
+            /** @description WhatsApp: the verified business name. Messenger: the Page name. Instagram: "@username". */
             display_name: string | null;
             /** @description WhatsApp only: the number as Meta displays it. */
             display_number: string | null;
             /** @description WhatsApp only: GREEN | YELLOW | RED | NA (Meta's value, passed through). */
             quality_rating: string | null;
-            /** @description `not_configured`, `unreachable`, `meta_{graph error code}` (e.g. meta_190 = token invalid or expired) or `http_{status}`. */
+            /** @description `not_configured`, `unreachable`, Instagram's `no_instagram_account` / `account_changed`, `meta_{graph error code}` (e.g. meta_190 = token invalid or expired) or `http_{status}`. */
             error_code: string | null;
             /** @description Meta's own error text, token scrubbed, ≤ 300 characters. */
             error_message: string | null;
+        };
+        /** InboxComment */
+        InboxComment: {
+            id: number;
+            post: {
+                id: number;
+                caption: string | null;
+                permalink: string | null;
+                product: {
+                    id: number;
+                    name: string;
+                } | null;
+                /** @enum {string|null} */
+                product_source: "caption" | "staff" | null;
+            };
+            /** @description A reply to another comment rather than to the post. */
+            is_reply: boolean;
+            commenter_name: string | null;
+            message: string | null;
+            commented_at: string;
+            /** @enum {string} */
+            kind: "question" | "praise" | "complaint" | "junk" | "other";
+            /** @enum {string} */
+            status: "to_check" | "answered" | "needs_you" | "hidden" | "deleted" | "done";
+            /** @enum {string} */
+            outcome: "answered_free" | "thanked" | "answered_by_staff" | "hidden_phone" | "hidden_blocked" | "hidden_complaint" | "hidden_by_staff" | "deleted_blocked" | "deleted" | "flagged_complaint" | "needs_you" | "done" | "waiting" | "checking";
+            saved_reply: {
+                id: number;
+                shortcut: string;
+            } | null;
+            /** @description The public line under the comment; `by` null = the free rules. */
+            public_reply: {
+                text: string;
+                by: string | null;
+                sent: boolean;
+            } | null;
+            /** @description The one private reply went to the person. */
+            private_replied: boolean;
+            is_hidden: boolean;
+            /** @description `017****5678` — never the full number (rule 20). */
+            phone_masked: string | null;
+            liked: boolean;
+            removed: boolean;
+            /** @description Facebook's refusal code, if the last call was refused. */
+            last_error: string | null;
+            checked: {
+                by: string | null;
+                at: string;
+            } | null;
+            can_act: boolean;
+        };
+        /** InboxCommentPost */
+        InboxCommentPost: {
+            id: number;
+            caption: string | null;
+            permalink: string | null;
+            product: {
+                id: number;
+                name: string;
+            } | null;
+            /** @enum {string|null} */
+            product_source: "caption" | "staff" | null;
+        };
+        /** InboxCommentRules */
+        InboxCommentRules: {
+            thank_praise: boolean;
+            hide_phone: boolean;
+            blocked_words: string[];
+            /** @enum {string} */
+            blocked_action: "hide" | "delete";
+            /** @enum {string} */
+            complaints: "hide" | "flag";
+            like_comments: boolean;
+            can_update: boolean;
         };
         /** InboxConversation */
         InboxConversation: {
             id: number;
             /** @enum {string} */
-            channel: "whatsapp" | "messenger" | "live_chat" | "web_form";
+            channel: "whatsapp" | "messenger" | "live_chat" | "web_form" | "instagram";
             /** @enum {string} */
             status: "open" | "resolved";
             /** @description Full phone only with customers.view_pii. */
@@ -13611,7 +14091,7 @@ export interface components {
         InboxConversationDetail: {
             id: number;
             /** @enum {string} */
-            channel: "whatsapp" | "messenger" | "live_chat" | "web_form";
+            channel: "whatsapp" | "messenger" | "live_chat" | "web_form" | "instagram";
             /** @enum {string} */
             status: "open" | "resolved";
             /** @description Full phone only with customers.view_pii. */
@@ -13721,7 +14201,7 @@ export interface components {
                 id: number;
                 contact_name: string | null;
                 /** @enum {string} */
-                channel: "whatsapp" | "messenger" | "live_chat" | "web_form";
+                channel: "whatsapp" | "messenger" | "live_chat" | "web_form" | "instagram";
             };
             /** @enum {string} */
             temperature: "hot" | "warm" | "none";
@@ -13760,6 +14240,7 @@ export interface components {
             channels: {
                 whatsapp: boolean;
                 messenger: boolean;
+                instagram: boolean;
             };
             can_update: boolean;
         };
@@ -13781,7 +14262,7 @@ export interface components {
             kind: "text" | "template" | "note" | "system";
             body: string | null;
             /** @enum {string} */
-            author: "customer" | "staff" | "ai" | "auto" | "welcome" | "follow_up" | "system";
+            author: "customer" | "staff" | "ai" | "auto" | "welcome" | "follow_up" | "broadcast" | "system";
             ai: {
                 confidence: number | null;
                 holding: boolean;
@@ -13806,6 +14287,12 @@ export interface components {
                 /** @enum {string} */
                 temperature: "hot" | "warm";
                 shortcut: string;
+            } | null;
+            /** @description A broadcast message (author `broadcast`, F9): which broadcast (its staff-only name), and whether it was the test send. */
+            broadcast: {
+                id: number;
+                name: string;
+                test: boolean;
             } | null;
             /** @description Handover reason code (system line `ai_handed_over`). */
             reason: string | null;
@@ -13877,6 +14364,12 @@ export interface components {
                 exact: string[];
                 words: string[];
             };
+            /** @description Answers matching Facebook comments by itself, free (F6). */
+            comment_enabled: boolean;
+            /** @description The line under the comment; blanks {customer_name}, {post_product}, {post_link}. */
+            comment_public_text: string | null;
+            /** @description Other wordings, rotated. */
+            comment_variants: string[];
             use_count: number;
             last_used_at: string | null;
             updated_by: {
@@ -13961,6 +14454,7 @@ export interface components {
             channels: {
                 whatsapp: boolean;
                 messenger: boolean;
+                instagram: boolean;
             };
             can_update: boolean;
         };
@@ -13977,6 +14471,42 @@ export interface components {
                 damaged: number;
             }[];
             note?: string | null;
+        };
+        /** InstagramChannel */
+        InstagramChannel: {
+            /**
+             * @description `needs_facebook`: no Page is connected yet.
+             * @enum {string}
+             */
+            state: "connected" | "not_connected" | "needs_facebook";
+            /** @description The Instagram professional account id (digits). */
+            account_id: string | null;
+            /** @description Without the "@". */
+            username: string | null;
+            /** @description ISO 8601: when the account was read from the Page. */
+            connected_at: string | null;
+            /** @description "Also answer Instagram messages" — the send driver is `instagram`. */
+            enabled: boolean;
+            /** @enum {string} */
+            driver: "log" | "instagram";
+            /** @description Meta's "Callback URL" for the Instagram webhook (the same app secret and verify token as Messenger). */
+            webhook_url: string;
+            /** @description The Meta app secret and verify token (Messenger's) are set. */
+            webhook_ready: boolean;
+            /** @description The Page, its token and the Instagram account are all saved. */
+            send_ready: boolean;
+            /** @description Always false today. */
+            verified: boolean;
+            /** @description The last "Test connection" (POST /settings/inbox-channels/instagram/test), or null. */
+            last_check: {
+                ok: boolean;
+                checked_at: string;
+                display_name: string | null;
+                display_number: string | null;
+                quality_rating: string | null;
+                error_code: string | null;
+                error_message: string | null;
+            } | null;
         };
         /** Integration */
         Integration: {
@@ -18091,6 +18621,15 @@ export interface components {
             file: string;
         };
         /**
+         * ReplyToCommentRequest
+         * @description `POST /inbox/comments/{comment}/reply` — "Reply publicly" under a Facebook comment (F6), inbox.reply.
+         *     Queued and sent after commit; the comment shows as answered once Facebook confirms.
+         */
+        ReplyToCommentRequest: {
+            /** @description The line that goes up under the comment, in public. */
+            text: string;
+        };
+        /**
          * ReplyToReviewRequest
          * @description `PUT /reviews/{review}/reply` — the shop's public reply; null or "" removes it. Needs reviews.moderate.
          */
@@ -18958,6 +19497,36 @@ export interface components {
             birth_year: number | null;
         };
         /**
+         * SaveInboxBroadcastRequest
+         * @description `POST /inbox/broadcasts` and `PUT /inbox/broadcasts/{broadcast}` — a broadcast draft (F9). Needs
+         *     marketing.send_campaigns AND inbox.reply (InboxBroadcastPolicy): a broadcast is a campaign sent into
+         *     customers' chats. The whole composer is sent. `name` is for staff only. `saved_reply_id` may be empty in a
+         *     draft; when set it must be shared and not archived. `offer_note` / `offer_valid_until` (Dhaka wall-clock
+         *     time) are a note for staff and the AI — stored only, no discount is created.
+         */
+        SaveInboxBroadcastRequest: {
+            /** @description Staff only — never sent to a customer. */
+            name: string;
+            audience: {
+                /** @description Chat channels with Meta's 24-hour window — whatsapp, messenger (and instagram once connected). At least one. */
+                channels: ("whatsapp" | "messenger" | "instagram")[];
+                /** @description "Messaged us in the last …" hours: 1, 2, 3, 6, 12, 18 or 23 (Meta's window minus a margin). */
+                inbound_within_hours: number;
+                /** @description Interest from follow-ups (F8): hot, warm, none. Empty = everyone. */
+                interests: ("hot" | "warm" | "none")[];
+                /** @description any, yes (the linked customer has a delivered order) or no. */
+                bought_before: components["schemas"]["BroadcastBoughtBefore"];
+                /** @description "Skip anyone messaged by a broadcast in the last …" hours: 6, 12, 24, 48, 72 or 168. */
+                skip_recent_hours: number;
+            };
+            /** @description The shared saved reply that is sent (blanks filled per recipient on the server). */
+            saved_reply_id: number | null;
+            /** @description What the AI and staff will honour, until when. A note only. */
+            offer_note: string | null;
+            /** @description Dhaka wall-clock time, `Y-m-d H:i` or `Y-m-d\TH:i`. */
+            offer_valid_until: string | null;
+        };
+        /**
          * SaveKnowledgeEntryRequest
          * @description `POST /settings/inbox-auto-reply/knowledge` and `PUT …/knowledge/{entry}` — settings.manage_integrations.
          */
@@ -18997,6 +19566,11 @@ export interface components {
          *     `words` rules ("delivery + charge"). A line that is only greetings or punctuation, a rule with no
          *     usable word, or one another reply already answers is refused, so one customer message can never
          *     point at two replies. Triggers are kept when `auto_send` is off.
+         *
+         *     F6 — answering Facebook comments, free: `comment_enabled` (shared replies only, needs triggers),
+         *     `comment_public_text` (the line under the comment; blanks {customer_name}, {post_product}, {post_link}
+         *     only — no price, rule 1) and `comment_variants` (other wordings, rotated). Omitted fields keep the
+         *     reply's current values.
          */
         SaveSavedReplyRequest: {
             /** @description What the team calls it, e.g. "Delivery charge". */
@@ -19022,6 +19596,12 @@ export interface components {
                 /** @description Word rules, words joined with `+` ("delivery + charge"): a short message holding all of them. */
                 words?: (string | null)[];
             };
+            /** @description F6: answer matching Facebook comments by itself, free (shared replies only). */
+            comment_enabled?: boolean;
+            /** @description F6: the line that goes up under the comment. Blanks: {customer_name}, {post_product}, {post_link}. */
+            comment_public_text?: string | null;
+            /** @description F6: other wordings of that line, rotated so Facebook never sees the same sentence again and again. */
+            comment_variants?: (string | null)[];
         };
         /**
          * SaveSeoMetaRequest
@@ -19048,6 +19628,27 @@ export interface components {
             sitemap_exclude?: boolean;
             twitter_card?: components["schemas"]["TwitterCard"] | null;
             focus_keyword?: string | null;
+        };
+        /**
+         * ScheduleInboxBroadcastRequest
+         * @description `POST /inbox/broadcasts/{broadcast}/schedule` — send at a Dhaka time (F9). Needs marketing.send_campaigns
+         *     AND inbox.reply, and an Idempotency-Key. `scheduled_at` is Dhaka wall-clock time (`Y-m-d H:i` or the
+         *     datetime-local `Y-m-d\TH:i`), stored UTC; it must be in the future and at most
+         *     `inbox_broadcasts.schedule_max_days` days ahead.
+         */
+        ScheduleInboxBroadcastRequest: {
+            /** @description Dhaka wall-clock time. */
+            scheduled_at: string;
+        };
+        /**
+         * SendInboxBroadcastTestRequest
+         * @description `POST /inbox/broadcasts/{broadcast}/test` — send the broadcast to ONE chat first (F9). Needs
+         *     marketing.send_campaigns AND inbox.reply. The chat must be on a broadcast channel with its window open
+         *     (409 otherwise).
+         */
+        SendInboxBroadcastTestRequest: {
+            /** @description The chat that receives the test — usually the shop's own. */
+            conversation_id: number;
         };
         /**
          * SendInboxReplyRequest
@@ -19231,6 +19832,15 @@ export interface components {
             marketing_consent: boolean;
             /** @enum {string} */
             locale?: "en" | "bn";
+        };
+        /**
+         * SetCommentPostProductRequest
+         * @description `PUT /inbox/comment-posts/{post}/product` — "Fix product" (F6), inbox.reply: the product this Facebook
+         *     post shows, used by the comment answers' {post_product} / {post_link} and the private reply's product
+         *     card. `null` clears it. Staff's choice wins over the caption from then on.
+         */
+        SetCommentPostProductRequest: {
+            product_id: number | null;
         };
         /**
          * SetConversationAiRequest
@@ -19739,6 +20349,16 @@ export interface components {
             /** @description `document.referrer`; only a source label is kept. */
             referrer?: string | null;
             utm_source?: string | null;
+        };
+        /**
+         * StartMessengerLoginRequest
+         * @description `POST /settings/inbox-channels/messenger/login` — start "Continue with Facebook"; needs
+         *     settings.manage_integrations. Optional body `{instagram: bool}` (F7): also ask Facebook for the
+         *     Instagram messaging permissions.
+         */
+        StartMessengerLoginRequest: {
+            /** @description Also ask for the Instagram permissions (`instagram_basic`, `instagram_manage_messages`). Default false. */
+            instagram?: boolean;
         };
         /**
          * StockAdjustmentReason
@@ -22090,6 +22710,26 @@ export interface components {
             ends_at?: string | null;
         };
         /**
+         * UpdateCommentRulesRequest
+         * @description `PUT /inbox/comments/settings` — Comment rules (F6), inbox.manage_saved_replies. The whole card is sent.
+         *     Blocked words: at most 50, each at most 40 characters; matched case-insensitively; blank lines and
+         *     repeats are dropped.
+         */
+        UpdateCommentRulesRequest: {
+            /** @description A blessing or praise gets a short public thank-you, no private message. */
+            thank_praise: boolean;
+            /** @description A comment with a phone number is hidden and the number kept. */
+            hide_phone: boolean;
+            /** @description Words you never want under your posts. */
+            blocked_words: (string | null)[];
+            /** @enum {string} */
+            blocked_action: "hide" | "delete";
+            /** @enum {string} */
+            complaints: "hide" | "flag";
+            /** @description Like every normal comment (Facebook only). */
+            like_comments: boolean;
+        };
+        /**
          * UpdateConsentRequest
          * @description `PUT /storefront/account/consents` — the signed-in customer opts in to (or out of) birthday
          *     reminders with offers — a message before each child's birthday, with a gift code when the shop
@@ -22245,6 +22885,8 @@ export interface components {
                 messenger: boolean;
                 /** @description Live chat (owner decision 2026-11-29, default on). Absent = keep the saved switch. */
                 live_chat?: boolean;
+                /** @description Instagram (F7, default off). Absent = keep the saved switch. */
+                instagram?: boolean;
             };
             skills: {
                 orders: boolean;
@@ -22343,6 +22985,8 @@ export interface components {
             channels: {
                 whatsapp: boolean;
                 messenger: boolean;
+                /** @description Instagram (F7, default off). Absent = keep the saved switch. */
+                instagram?: boolean;
             };
         };
         /**
@@ -22363,7 +23007,18 @@ export interface components {
             channels: {
                 whatsapp: boolean;
                 messenger: boolean;
+                /** @description Instagram (F7, default off). Absent = keep the saved switch. */
+                instagram?: boolean;
             };
+        };
+        /**
+         * UpdateInstagramChannelRequest
+         * @description `PUT /settings/inbox-channels/instagram` — "Also answer Instagram messages" (F7); needs
+         *     settings.manage_integrations.
+         */
+        UpdateInstagramChannelRequest: {
+            /** @description On: replies, the welcome, free answers and the AI may go out on Instagram (driver `instagram`). Off: `log`. */
+            enabled: boolean;
         };
         /**
          * UpdateInvoiceSettingsRequest
@@ -39193,7 +39848,11 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["StartMessengerLoginRequest"];
+            };
+        };
         responses: {
             /** @description `MessengerLoginStart` */
             200: {
@@ -39333,6 +39992,42 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
+        };
+    };
+    "v1.admin.settings.inbox-channels.instagram": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateInstagramChannelRequest"];
+            };
+        };
+        responses: {
+            /** @description `InboxChannelSettings` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InboxChannelSettings"];
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            /** @description No Facebook Page, or the Page has no Instagram account saved (`conflict`) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            422: components["responses"]["ValidationException"];
         };
     };
     "v1.admin.settings.inbox-channels.disconnect": {
@@ -40381,6 +41076,877 @@ export interface operations {
                 };
             };
             404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "v1.admin.inbox.comments.index": {
+        parameters: {
+            query?: {
+                filter?: string;
+                /** @description to_check, needs_you, complaints, removed or all. */
+                "filter[tab]"?: "to_check" | "needs_you" | "complaints" | "removed" | "all";
+                /** @description Opaque cursor from `meta.next_cursor`. */
+                cursor?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Paginated set of `InboxComment` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["InboxComment"][];
+                        links: {
+                            first: string | null;
+                            last: string | null;
+                            prev: string | null;
+                            next: string | null;
+                        };
+                        meta: {
+                            /** @description Base path for paginator generated URLs. */
+                            path: string | null;
+                            /** @description Number of items shown per page. */
+                            per_page: number;
+                            /** @description The "cursor" that points to the next set of items. */
+                            next_cursor: string | null;
+                            /** @description The "cursor" that points to the previous set of items. */
+                            prev_cursor: string | null;
+                            counts: {
+                                [key: string]: number;
+                            };
+                            can_act: boolean;
+                            can_manage_rules: boolean;
+                        };
+                    };
+                };
+            };
+            /** @description Unlisted parameter or tab (`bad-request`) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            /** @description Missing inbox.view (`forbidden`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "v1.admin.inbox.comments.settings.show": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `InboxCommentRules` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InboxCommentRules"];
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            /** @description Missing inbox.view (`forbidden`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "v1.admin.inbox.comments.settings.update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateCommentRulesRequest"];
+            };
+        };
+        responses: {
+            /** @description `InboxCommentRules` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InboxCommentRules"];
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            /** @description Missing inbox.manage_saved_replies (`forbidden`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "v1.admin.inbox.comments.done": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The comment ID */
+                comment: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `InboxComment` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InboxComment"];
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            /** @description Missing inbox.reply (`forbidden`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "v1.admin.inbox.comments.reply": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The comment ID */
+                comment: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReplyToCommentRequest"];
+            };
+        };
+        responses: {
+            /** @description `InboxComment` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InboxComment"];
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            /** @description Missing inbox.reply (`forbidden`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "v1.admin.inbox.comments.hide": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The comment ID */
+                comment: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `InboxComment` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InboxComment"];
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            /** @description Missing inbox.reply (`forbidden`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "v1.admin.inbox.comments.unhide": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The comment ID */
+                comment: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `InboxComment` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InboxComment"];
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            /** @description Missing inbox.reply (`forbidden`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "v1.admin.inbox.comments.destroy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The comment ID */
+                comment: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `InboxComment` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InboxComment"];
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            /** @description Missing inbox.reply (`forbidden`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "v1.admin.inbox.comment-posts.product": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The post ID */
+                post: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetCommentPostProductRequest"];
+            };
+        };
+        responses: {
+            /** @description `InboxCommentPost` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InboxCommentPost"];
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            /** @description Missing inbox.reply (`forbidden`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "v1.admin.inbox.broadcasts.index": {
+        parameters: {
+            query?: {
+                /** @description drafts or sent. */
+                "filter[status]"?: "drafts" | "sent";
+                /** @description Opaque cursor from `meta.next_cursor`. */
+                cursor?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Paginated set of `InboxBroadcast` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["InboxBroadcast"][];
+                        links: {
+                            first: string | null;
+                            last: string | null;
+                            prev: string | null;
+                            next: string | null;
+                        };
+                        meta: {
+                            /** @description Base path for paginator generated URLs. */
+                            path: string | null;
+                            /** @description Number of items shown per page. */
+                            per_page: number;
+                            /** @description The "cursor" that points to the next set of items. */
+                            next_cursor: string | null;
+                            /** @description The "cursor" that points to the previous set of items. */
+                            prev_cursor: string | null;
+                            can_send: boolean;
+                        };
+                    };
+                };
+            };
+            /** @description Unlisted filter (`bad-request`) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            /** @description Missing inbox.view (`forbidden`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "v1.admin.inbox.broadcasts.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveInboxBroadcastRequest"];
+            };
+        };
+        responses: {
+            /** @description `InboxBroadcast` */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InboxBroadcast"];
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            /** @description Missing marketing.send_campaigns or inbox.reply (`forbidden`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "v1.admin.inbox.broadcasts.reach": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InboxBroadcastReachRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        count: number;
+                        excluded: {
+                            not_customer: number;
+                            opted_out: number;
+                            automation_off: number;
+                            recently_broadcast: number;
+                        };
+                        sample: {
+                            conversation_id: number;
+                            contact_name: string | null;
+                            channel: string;
+                        } | null;
+                        preview: {
+                            text: string;
+                            products: {
+                                product_id: number;
+                                name: string;
+                                available: boolean;
+                            }[];
+                            missing: string[];
+                            ready: boolean;
+                        } | null;
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            /** @description Missing inbox.view (`forbidden`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "v1.admin.inbox.broadcasts.test-chats": {
+        parameters: {
+            query?: {
+                /** @description Words in the contact name. */
+                "filter[search]"?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Array of `InboxBroadcastTestChat` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["InboxBroadcastTestChat"][];
+                    };
+                };
+            };
+            /** @description Unlisted parameter or filter (`bad-request`) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            /** @description Missing inbox.view (`forbidden`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "v1.admin.inbox.broadcasts.show": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The broadcast ID */
+                broadcast: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `InboxBroadcast` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InboxBroadcast"];
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            /** @description Missing inbox.view (`forbidden`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "v1.admin.inbox.broadcasts.update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The broadcast ID */
+                broadcast: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveInboxBroadcastRequest"];
+            };
+        };
+        responses: {
+            /** @description `InboxBroadcast` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InboxBroadcast"];
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            /** @description Missing marketing.send_campaigns or inbox.reply (`forbidden`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            404: components["responses"]["ModelNotFoundException"];
+            /** @description No longer a draft (`conflict`) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "v1.admin.inbox.broadcasts.test": {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Client-generated unique key (a UUID v4 is ideal), 8–255 printable ASCII characters. Retrying with the same key and body replays the stored 2xx response for 24h with `Idempotent-Replayed: true`; the same key with a different body is 422 `idempotency-key-reused`; while the first request runs, 409 `request-in-progress`. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                /** @description The broadcast ID */
+                broadcast: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SendInboxBroadcastTestRequest"];
+            };
+        };
+        responses: {
+            /** @description `InboxBroadcast` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InboxBroadcast"];
+                };
+            };
+            /** @description Idempotency-Key missing or invalid */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            /** @description Missing marketing.send_campaigns or inbox.reply (`forbidden`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            404: components["responses"]["ModelNotFoundException"];
+            /** @description The chat is not on a broadcast channel or its window is not open, or the broadcast is not a draft (`conflict`) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Key reused with a different body, or validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "v1.admin.inbox.broadcasts.send": {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Client-generated unique key (a UUID v4 is ideal), 8–255 printable ASCII characters. Retrying with the same key and body replays the stored 2xx response for 24h with `Idempotent-Replayed: true`; the same key with a different body is 422 `idempotency-key-reused`; while the first request runs, 409 `request-in-progress`. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                /** @description The broadcast ID */
+                broadcast: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `InboxBroadcast` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InboxBroadcast"];
+                };
+            };
+            /** @description Idempotency-Key missing or invalid */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            /** @description Missing marketing.send_campaigns or inbox.reply (`forbidden`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            404: components["responses"]["ModelNotFoundException"];
+            /** @description No test sent yet, or already started (`conflict`) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Key reused with a different body, or validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "v1.admin.inbox.broadcasts.schedule": {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Client-generated unique key (a UUID v4 is ideal), 8–255 printable ASCII characters. Retrying with the same key and body replays the stored 2xx response for 24h with `Idempotent-Replayed: true`; the same key with a different body is 422 `idempotency-key-reused`; while the first request runs, 409 `request-in-progress`. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                /** @description The broadcast ID */
+                broadcast: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ScheduleInboxBroadcastRequest"];
+            };
+        };
+        responses: {
+            /** @description `InboxBroadcast` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InboxBroadcast"];
+                };
+            };
+            /** @description Idempotency-Key missing or invalid */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            /** @description Missing marketing.send_campaigns or inbox.reply (`forbidden`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            404: components["responses"]["ModelNotFoundException"];
+            /** @description No test sent yet, or already started (`conflict`) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Key reused with a different body, or validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "v1.admin.inbox.broadcasts.cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The broadcast ID */
+                broadcast: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `InboxBroadcast` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InboxBroadcast"];
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            /** @description Missing marketing.send_campaigns or inbox.reply (`forbidden`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            404: components["responses"]["ModelNotFoundException"];
+            /** @description Not scheduled or sending (`conflict`) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
         };
     };
     "v1.admin.blog.posts.index": {

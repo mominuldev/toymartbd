@@ -27,6 +27,8 @@ A message that is "close but different" goes to the paid AI, which "also learns 
 
 **So the thing to copy is the rule layer, not "a free AI".** We can make it completely free, because our own AI layer is optional and capped.
 
+> **What "free" means here (corrected after F0, 2026-11-29):** no AI call and no AI cost. Messages are not free on every channel: since 2026-10-01 WhatsApp bills every non-template message beyond 1,000 per number per month — saved replies, welcomes, follow-ups and broadcasts included (docs/_research/meta-messaging-policy-2026.md). Messenger and Instagram have no per-message charge.
+
 ## 2. AiPraktor feature map (as seen 2026-11-29)
 
 | Area | What it has |
@@ -384,4 +386,215 @@ Automatic reminders to customers who asked and went quiet, sent free (a shared s
 **Not in F8:**
 - AiPraktor's time-limited discount on the last reminder. If built, it must be a real server coupon, never a promise in text (rule 1).
 - "Ordered after" only sees chats linked to a customer, so most Messenger chats never count.
-- The lexicons need native-speaker review and growth from real chats. Meta's policy on promotional content inside the window is still unverified (F0).
+- The lexicons need native-speaker review and growth from real chats. Meta's policy on promotional content inside the window is still settled by F0: allowed inside the window (§12).
+
+## 12. F0 findings — Meta policy (2026-11-29)
+
+Full sources, quotes and confidence levels are in `docs/_research/meta-messaging-policy-2026.md`. Everything here was read from Meta's primary docs on 2026-11-29 and is not yet confirmed by a live call: there is no Meta app, Page or WhatsApp Business Account.
+
+- **Promotion inside the 24 h window is allowed on Messenger and Instagram.** Meta: "Messages sent within the standard messaging window may contain promotional content." This settles the open point in §11.
+  - Proactive sends (F8 reminders, F9 broadcasts) are Meta's **Updates** type, `messaging_type: UPDATE`. The drivers send everything as `RESPONSE` today; follow-ups and broadcasts should switch.
+  - Tags may never carry promotion. CONFIRMED_EVENT_UPDATE, ACCOUNT_UPDATE and POST_PURCHASE_UPDATE were deprecated on 2026-03-27 and return error 100 from 2026-04-27. Only HUMAN_AGENT remains: 7 days, a human resolving an issue, **App Review + Business Verification required**.
+- **WhatsApp inside the window:** a free-form message is allowed, and no rule forbids promotion. Outside it, a discount is a **marketing** template only (a utility template with a promo is recategorised as marketing), with marketing opt-in. Error 131049 (per-user marketing limit) means wait 24 h.
+- **"Free" means no AI tokens, not no Meta charge.** On WhatsApp every non-template message — saved reply, welcome, follow-up or AI — is a billable *service* message past 1,000 per phone number per month (since 2026-10-01). F10 must not report Meta cost as zero.
+- **F9 broadcasts:**
+  - an audience of people whose last inbound message is < 23 h old, re-checked per recipient at send time;
+  - `UPDATE`;
+  - ≤ 20 msg/s per Page (Meta restricts a Page above 40/s);
+  - an opt-out line.
+- **F6 comments:**
+  - **Webhook.** The `feed` webhook (`item: comment`, `verb: add|edited|remove|hide|unhide…`) needs `pages_manage_metadata` + `pages_show_list` and `subscribed_apps?subscribed_fields=feed`.
+  - **Public reply.** `POST /{comment-id}/comments` (MODERATE task + `pages_manage_engagement`, which depends on `pages_read_user_content`).
+  - **Hide and delete.** Hide with `POST /{comment-id}` `is_hidden`; delete with `DELETE /{comment-id}`.
+  - **Like.** `POST /{comment-id}/likes` (`pages_manage_engagement`, CREATE_CONTENT task; not twice).
+  - **Private reply.** `POST /{page-id}/messages` with `recipient.comment_id`, only within **7 days** of the comment and **one message** to the commenter. The chat continues only if they answer. Limited to **750/hour** per Page: throttle the queue.
+- **F7 Instagram:**
+  - **DMs.** They ride the Page path (the IG account must be linked to the Page), with `instagram_basic`, `instagram_manage_messages`, `pages_manage_metadata`, `pages_read_engagement`, `pages_show_list`; 24 h window, Human Agent 7 days, typing and seen since 2025-09-23, text ≤ 1,000 bytes.
+  - **Comments.** Not delivered on the Messenger path. They need `instagram_manage_comments` (Facebook Login "Set A") and the `comments` field.
+  - **Endpoints.** Reply with `POST /{ig-comment-id}/replies`; hide with `POST /{ig-comment-id}`; delete with `DELETE /{ig-comment-id}`. A private reply is `POST /{ig-id}/messages` with `recipient.comment_id`: 7 days, one message, 750/hour.
+  - **Likes.** No endpoint to like an Instagram comment was found (UNVERIFIED; treat it as unsupported).
+- **App Review is on the critical path** for F6, F7 and HUMAN_AGENT. Standard Access only reaches people with a role on the app, so real customers need Advanced Access, which needs Business Verification.
+- **Still UNVERIFIED:**
+  - whether Bangladeshi law requires disclosing a bot (we recommend a disclosure line anyway);
+  - "one private reply per comment" versus "per person";
+  - whether `feed` omits `from` without Advanced Access;
+  - the exact `UPDATE` string;
+  - the Instagram hide parameter name;
+  - whether Meta penalises identical public replies.
+
+## 13. Built — F7 Instagram DMs as an inbox channel (2026-11-29)
+
+Instagram Direct is a fifth inbox channel, `instagram` (additive on every channel enum and list). It runs over Meta's **Messenger API for Instagram**: the connected Facebook Page, its Page token, and the same Meta app. **UNVERIFIED** — no Instagram account, Page or Meta app exists. Everything is built from Meta's published docs and tested only against hand-authored fixtures. F0 (§12, `docs/_research/meta-messaging-policy-2026.md`) confirms the facts below where marked.
+
+**Connection** (Integrations › Facebook Page):
+- **"Also ask for Instagram permissions" checkbox.** It sits beside Continue with Facebook / Reconnect and is ticked by default, with the copy "— untick if there is no Instagram account; asking later costs a second sign-in". When ticked, `POST /settings/inbox-channels/messenger/login {instagram: true}` adds `instagram_basic`, `instagram_manage_messages` and `pages_read_engagement` to `scope` (F0 "Set B"). With a Login for Business `config_id`, the configuration itself must include them (UNVERIFIED whether the manual dialog honours `scope` then).
+- **At connect.** `ConnectMessengerPage` reads `GET /{page-id}?fields=instagram_business_account{id,username}` with the Page token, before the transaction. It saves `inbox.instagram.{account_id, username, connected_at}`; these are plain values, since there is no Instagram secret.
+  - A failed lookup never fails the Page connection.
+  - A different Page or account clears the account and sets Instagram back to `log`.
+  - Disconnecting the Page removes the Instagram account too. Instagram has no disconnect of its own.
+- **Instagram card.** It shows "Connected as @{username}", "Not connected" or "Connect Facebook first".
+  - **"Also answer Instagram messages"** (`PUT /settings/inbox-channels/instagram {enabled}`) switches the send driver between `instagram` and `log`. The default is `log` (`inbox.instagram.driver`). Audited (scope `inbox_instagram`). It returns 409 without a Page or an account.
+  - **Test connection** (`POST /settings/inbox-channels/instagram/test`) re-reads the Page's linked account. Error codes: `no_instagram_account`, `account_changed`.
+  - The card also shows the webhook URL.
+  - `verified` is always false.
+
+**Webhook:**
+- **Routing.** Meta calls `/api/v1/webhooks/inbox/instagram`, with Messenger's verify token for the handshake and Messenger's app secret for X-Hub-Signature-256. An `object: instagram` body that reaches the Messenger URL is stored as Instagram. The check happens only after the signature (one branch in `ReceiveInboxWebhook`).
+- **Parsing.** `InstagramDriver::parse` reads `entry[].messaging[]`.
+  - Text goes into the normal `IngestInboundMessage` pipeline, so free answers (F2), the welcome (F3), the learning loop (F4), follow-ups (F8) and the AI all work unchanged.
+  - Attachments become an unsupported message typed by `attachments[0].type` (e.g. `image`); `is_unsupported` becomes `unsupported`.
+  - Echoes are ignored.
+  - `is_deleted` (the customer unsent it) is ignored: the original message stays in the thread.
+  - `read {mid}` marks everything we sent up to then as read.
+
+**Window:**
+- 24 hours.
+- **HUMAN_AGENT is used on Instagram as on Messenger.** Meta's Human Agent feature reference names "Instagram/Messenger", and F0 confirms it. It needs App Review plus Business Verification. It follows the **same** human-agent switch as Messenger (one app, one review). With the switch off, the conversation is closed after 24 hours.
+- `InboxChannel::supportsHumanAgentTag()` drives this in `ReplyWindow` and `SendInboxMessage`.
+
+**Sending** (`InstagramDriver`):
+- `POST /{page-id}/messages` with the Page token as a Bearer header, `{recipient: {id: IGSID}, messaging_type, message: {text}}`. Meta answers `{recipient_id, message_id}`.
+- Text over Meta's 1,000-byte limit goes as several messages, split on whitespace and never inside a Bangla character. If a later part fails, the reply counts as sent: retrying would duplicate the first part.
+- Typing uses `mark_seen` then `typing_on`, one sender action per request (F0: available on Instagram since 2025-09-23).
+- **F0 `UPDATE`.** `OutboundMessage` has an optional `messagingType`. `SendInboxMessage` sends `UPDATE` for follow-ups (`meta.author = follow_up`) and for any message with `meta.messaging_type = UPDATE` (F9 broadcasts). Both the Messenger and Instagram drivers honour it. Replies, the welcome and free answers stay `RESPONSE`.
+
+**Switches:** Instagram is added to `AutoReplySettings`, `WelcomeSettings` and `FollowUpSettings` `channels`, **off by default**. Each request takes an optional `channels.instagram`, and an absent key keeps the saved value (additive, rule 13). The admin toggles are labelled "Instagram".
+
+**Admin:**
+- **Inbox.** The channel chip uses Phosphor `InstagramLogo` on `bg-tile-pink` / `text-fg-ink-pink`. "Instagram" is in the channel filter. The thread shows Instagram window lines, and the customer panel says Instagram shares no phone number.
+- **Facebook Page screen.** It has the Instagram card and the checkbox (`channels/InstagramCard.tsx`).
+- **Copy** lives in `i18n/messages.inboxInstagram.ts` and `lang/{en,bn}/inbox_instagram.php`.
+
+**Tests:**
+- `tests/Feature/Inbox/InstagramTest.php` (35): the webhook, signature, echo, attachment, deleted, read, the window and HUMAN_AGENT, the send payload via `Http::fake`, `UPDATE`, splitting, typing, free answer and welcome on Instagram, the switches, connect, test, disconnect, the role matrix and the list filter.
+- Vitest `features/inbox/instagram.test.tsx` (5).
+- Fixtures: `instagram-text`, `instagram-echo-read`, `instagram-attachment`.
+
+**Not in F7:**
+- Instagram comments (F6 covers Facebook; Instagram comments need F0's "Set A" permissions and the `comments` field).
+- Story replies and mentions.
+- Click-to-ad 7-day windows.
+- The customer's name (it needs a separate profile call).
+- An `instagram` order source.
+- The Integrations hub has no separate Instagram row yet.
+
+## 14. Built — F6 Facebook Page comments (2026-11-29)
+
+Every comment under the Page's posts arrives in Inbox › Comments, and free rules (no AI, ever) answer, thank, hide or flag it. **UNVERIFIED end to end**: no Facebook Page or Meta app exists. Built from Meta's docs and F0's research (§12, `docs/_research/meta-messaging-policy-2026.md` §3), tested against hand-authored fixtures only (`tests/Feature/Inbox/fixtures/facebook-comment-{add,edited,remove}.json`).
+
+**Ingest:**
+- The Page `feed` field rides the Messenger app webhook (`/api/v1/webhooks/inbox/messenger`), so its `X-Hub-Signature-256` is verified first on the raw bytes (rule 19) — a bad or missing signature is a 401 and nothing is written.
+- `ProcessInboxWebhook` runs `Inbox\Support\FeedCommentParser` on every verified Messenger body (`entry[].changes[]`, `field = feed`, `item = comment`; verbs `add`, `edited`/`edit`, `remove`/`delete`) and `Inbox\Actions\IngestComment` for each change. `MessengerDriver` is untouched.
+- Tables: `inbox_posts` (migration `2026_12_23_100000`: `external_id` unique, caption ≤ 500, permalink, `product_id`, `product_source` caption|staff, `fetched_at`) and `inbox_comments` (`2026_12_23_100100`: `external_id` unique, post, parent, commenter id + name, message, `commented_at`, `kind`, `status`, `action`, `saved_reply_id`, public/private reply text + id + time, `is_hidden`, `phone_hidden`, `phone` E.164, `customer_id`, `liked_at`, `removed_at`, `last_error`, `checked_by/at`).
+- Idempotent per comment id: a re-delivered `add` writes and queues nothing. `edited` keeps the new text and re-runs the rules only if nothing was done yet (so a phone added in an edit is still hidden). `remove` marks it `deleted`.
+- A comment whose `from.id` is the entry's Page id (our own replies) is never stored. A missing `from` (F0: possibly left out without `pages_read_user_content` Advanced Access) is stored as null and shown as "Facebook user"; `{customer_name}` then cannot be filled, so no public answer goes.
+- `Inbox\Jobs\HandleInboxComment` (after commit) reads the post once from Graph (`CommentsDriver::post`), links the product from a `/products/{slug}` link, a variant SKU or a hyphenated slug in the caption (`Inbox\Support\CaptionProduct`, no image recognition), then runs the rules. Staff correct the product with "Fix product"; their choice wins.
+
+**Rules** (`Inbox\Actions\ApplyCommentRules`, under the comment's row lock; the first that applies wins):
+1. Blocked word (≤ 50, case-insensitive substring) → hide or delete (setting).
+2. Phone number (rule 30 regex via `App\Support\PhoneNumber`, Bangla digits and separators allowed; 010–012 refused) with "hide phone" on → hide, keep the number E.164, link `customer_id` to an **existing** customer with that phone. **Decision:** no customer or lead is created from a comment — anyone can type anyone's number. A matching saved reply still answers **privately**; nothing public goes under a hidden comment.
+3. Complaint/attack lexicon → hide for the team (default) or leave up and flag (Needs you). Never answered.
+4. A saved reply with "Answer comments with this" whose triggers match (`Inbox\Services\CommentReplyMatcher` — the F2 rules over `comment_enabled` replies; independent of `auto_send`) → the public line, rotated through `comment_public_text` + `comment_variants` by `comment_use_count`, plus ONE private reply: the reply's first text message (customer name and shop blanks; order blanks cannot fill → no private reply) and, when the post has a product on the store, its card (name + link, no price) in the same message. A public blank that cannot fill → nothing sent, Needs you.
+5. Only praise or a blessing, thank-you on → a fixed thank-you, rotated (`CommentLexicon::THANKS` / `BLESSING_THANKS`). No private reply.
+6. Anything else → Needs you (kind question if it has `?`, junk if only filler).
+"Like every normal comment" adds a like unless the comment was blocked, a complaint or held a phone.
+
+**Sending:** every Graph call is `Inbox\Jobs\RunCommentOperation` (comment id + operation only on the queue, after commit, rule 4) through `Inbox\Contracts\CommentsDriver` (rule 5): `MessengerCommentsDriver` (Messenger Page id + token) or `LogCommentsDriver` (default; logs operation + length only, rule 20). Status stays `to_check` until Facebook confirms; a Page that is not connected sends nothing and keeps `to_check`. A refusal → `last_error`, Needs you. Private replies: not after 7 days (`private_reply_window`), not a second one to the same person within 7 days (`private_reply_person` — F0: per-person vs per-comment is UNVERIFIED, we take the safe reading), at most 750 per hour (the job waits 10 minutes). Confirmed operations are never repeated.
+
+**Rules settings** (`Inbox\Services\CommentRulesSettings`, row `inbox.comments`): `thank_praise` (on), `hide_phone` (on), `blocked_words` (≤ 50 × ≤ 40 chars), `blocked_action` hide|delete, `complaints` hide|flag, `like_comments` (off). Read inbox.view, written inbox.manage_saved_replies, not audited (like saved replies).
+
+**Saved replies:** migration `2026_12_23_100200` adds `comment_enabled`, `comment_public_text` (≤ 500), `comment_variants` (json, ≤ 10), `comment_use_count`. Save takes them (shared only; enabling needs a public line and triggers; public blanks only `{customer_name}`, `{post_product}`, `{post_link}`); omitted = kept; a private reply never answers comments.
+
+**API:** `docs/api/inbox.md` › Facebook comments. **Permissions:** read inbox.view; act (Done, Reply publicly, Hide, Unhide, Delete, Fix product) inbox.reply; rules inbox.manage_saved_replies (`App\Policies\InboxCommentPolicy`).
+
+**Admin:** `/inbox/comments` (`features/inbox/comments/`), linked by a header icon in the Inbox list. Tabs To check · Needs you · Complaints · Removed · All with counts; each row shows the caption (2 lines) + product + "Fix product", the commenter ("Facebook user" when Meta sent no name), the comment (`lang-bn` when Bangla), the server's `outcome` chip, our public line, "Private reply sent", the masked phone, and the actions (Delete behind a confirm dialog). The Comment rules card sits beside the list. The saved-reply editor has an "Answer comments with this — free" section under Answer automatically (shared replies only).
+
+**Tests:** `tests/Feature/Inbox/CommentsTest.php` (22: parser, 401, Page's own, idempotency/edit/remove, answer + private with product, rotation, unfilled blank, praise, phone + masking, 011 refused, blocked hide/delete, complaint hide/flag, like, not connected, refusal + no repeat, 7-day and one-per-person, no AI, screen actions, Fix product, settings validation, saved-reply fields, role matrix). Vitest `features/inbox/comments/comments.test.tsx` (5).
+
+**Also found:** `ReplyText::words` keeps U+FE0F (an emoji variation selector is `\p{M}`), so "ok ❤️" leaves a stray word and can miss an exact line in F2. F6 strips it first (`CommentLexicon::clean`); F2 still has it.
+
+**Not in F6:** Instagram comments (F7), AiPraktor's "unsure → hide and ask", "block a person", prices in public replies (never — rule 1), the `hide`/`unhide` feed verbs (Facebook's own moderation is not mirrored), subscribing the Page to `feed` (`subscribed_apps?subscribed_fields=feed` — the Facebook login flow subscribes `messages` only today), and App Review for `pages_manage_engagement` / `pages_read_user_content`. The lexicons need native-speaker review.
+
+## 15. Built — F9 broadcasts to recent chatters (2026-11-29)
+
+One short message — a **shared saved reply**, filled in per recipient on the server (rule 1) — to everyone who wrote within the last few hours, sent free of LLM tokens inside Meta's 24-hour window. Not built on the retargeting engine as §5 sketched: retargeting sends SMS / WhatsApp templates outside the window; a broadcast is a free-form chat message inside it. Its UX (test first, schedule, frequency cap, reach preview) is copied.
+
+**Data:** `inbox_broadcasts` (`2026_12_23_300000`: name (staff only), status `draft|scheduled|sending|sent|cancelled`, `audience` JSON, `saved_reply_id`, `offer_note`, `offer_valid_until`, `tested_at/by`, `scheduled_at`, `started_at`, `finished_at`, `cancelled_at/by`), `inbox_broadcast_recipients` (`…300100`: unique `broadcast_id + conversation_id`, status `queued|sent|skipped|failed`, `skip_reason`, `message_ids`, `written_at`, `sent_at`, `replied_at`, `ordered_at`), index `inbox_conversations (channel, last_inbound_at)` (`…300200`), `inbox_conversations.broadcasts_opted_out_at` (`…300300`).
+
+**Audience** (`Inbox\Services\BroadcastAudience`, one resolver for the live count, the preview's sample recipient and the start):
+- channels: every sending channel with Meta's window — WhatsApp, Messenger, Instagram (F7) — less `config('inbox_broadcasts.blocked_channels')` (empty: F0 found promotional content allowed inside the window on all three);
+- "Messaged us in the last" 1/2/3/6/12/18/23 h — never more than 23; interest from F8 (latest judged visit; never judged = none; empty = everyone); bought before any / yes (a `delivered` or `completed` order of the linked customer) / no (unlinked counts as no); "skip anyone messaged by a broadcast in the last" 6/12/24/48/72/168 h;
+- always excluded and counted by reason: not a customer (F5), replied STOP (`opted_out`), automatic messages off / handed over / paused (`FreeReplyGate::stillAllowed`), recently broadcast. Live chat and the web form are never channels.
+
+**Flow:** save draft → **Send a test** to one chat the staff member picks (a broadcast channel with the window open; sent as `author: broadcast, test: true`; stamps `tested_at`; choosing a different reply clears it) → **Send now** or **Schedule…** (Dhaka wall-clock input, stored UTC, future, ≤ 30 days). Without a test both are 409. Send now, Schedule and the test need an `Idempotency-Key` (`idempotent` middleware, rule 17); a second start with a new key is 409 `already_started`.
+
+**Sending** (`StartBroadcast`): the audience is resolved at start (a scheduled one at its time, by `toymart:inbox:broadcasts`, every minute, `withoutOverlapping`, `onOneServer`); one recipient row per chat under the broadcast's row lock; then `SendBroadcastChunk` jobs of **`inbox_broadcasts.per_second` (default 20, env `INBOX_BROADCAST_PER_SECOND`) recipients, chunk n delayed n seconds** — F0's ≤ 20/s per Page. Each recipient is re-checked when its chunk runs (`SendBroadcastToRecipient`: still sending, not a customer, opted out, window open and under 23 h, automation on, reply still shared and fills in) and written under the recipient's and conversation's row locks, idempotent on `written_at`. Messages: `meta {author: broadcast, broadcast_id, broadcast_name, saved_reply_id, shortcut, test, messaging_type: UPDATE}` (+ `card`); no typing indicator; text first, product cards after `TypingDelay`. **Every broadcast text ends with the opt-out line** ("Reply STOP to stop these" / "বন্ধ করতে STOP লিখুন", in the customer's language).
+
+**SendInboxMessage** withdraws a broadcast message if the broadcast was cancelled, the customer is now not a customer or opted out, the window is not `open` or 23 h passed, or automation stopped (a test only on a closed window), and settles the recipient `sent` / `skipped` / `failed` (`RecordBroadcastDelivery`). Once sent it is the last message; Needs human stays as it is. Messenger / Instagram send it as `messaging_type: UPDATE` (F0).
+
+**Not counted in the hourly automatic-reply limit** (`FreeReplyGate::overHourlyLimit`): broadcasts are owner-initiated, one per chat per broadcast, limited by their own skip-recent rule; counting them would silence the free answers to the replies they invite.
+
+**Opt-out:** a customer message that normalises (`ReplyText::key`) to `stop` or `বন্ধ` stamps `broadcasts_opted_out_at` (`RecordBroadcastOptOut`, via the `RecordBroadcastOptOutOnReply` listener on `CustomerMessageReceived`). It stops broadcasts only — not replies, welcomes or follow-ups. There is no admin "opt back in" yet.
+
+**Cancel:** a scheduled or sending broadcast; unwritten recipients become `skipped · cancelled`, later chunks write nothing, queued messages are withdrawn. What left stays sent.
+
+**Stats** (`BroadcastStats`): recipients by status, skips by reason, replied within 24 h, ordered within 7 days (the linked customer's orders — undercounts Messenger), stamped by the runner.
+
+**Offer:** a staff / AI note with an optional valid-until, stored only. **No discount is created** and the AI does not read it yet.
+
+**Permissions:** read inbox.view; create, edit, test, send, schedule, cancel need **marketing.send_campaigns AND inbox.reply** (`InboxBroadcastPolicy`; owner and manager by default). Not audited.
+
+**Admin:** `/inbox/broadcasts` (megaphone link in the Inbox list header) and `/inbox/broadcasts/new|:id` (`features/inbox/broadcasts/`). Thread bubble: `border-line-brand bg-brand-subtle`, "📣 Broadcast · {name} · sent automatically". Under the WhatsApp checkbox: "WhatsApp charges per message beyond the free monthly allowance." (F0: every non-template message past 1,000 per number per month is billed).
+
+**API:** `docs/api/inbox.md` › Broadcasts. **Tests:** `tests/Feature/Inbox/BroadcastsTest.php` (31 incl. the role matrix per role); Vitest `features/inbox/broadcasts/broadcasts.test.tsx` (5).
+
+**Not in F9:** quick replies / buttons / carousel / discount card formats (text + product cards only); a real coupon behind the offer; the AI honouring the offer note; recipient list screen; re-queueing a sending broadcast whose chunk jobs were lost (the runner only finishes it); opting back in; WhatsApp error 131049 handling. `messaging_type: UPDATE` exact string and Instagram's acceptance of it are UNVERIFIED (F0 §Q6.2).
+
+## 16. Built — F5 inbox views, keyboard and "Not a customer" (2026-11-29)
+
+**Figma:** section `739:64882` — `739:65236` views and keyboard, `739:65410` shortcuts dialog, `739:65411` not a customer.
+
+**Views** (`filter[view]`, additive; `all` and `needs_human` still accepted, `needs_human` = `waiting`):
+- `waiting`: open + Needs human, not "not a customer", longest wait first (oldest `last_inbound_at`).
+- `unread`, `mine`, `open`.
+- `done`: resolved, newest first.
+- `meta.counts` returns every key.
+- The admin opens on Waiting; the API default stays `all` (customer details page).
+
+**Keyboard** (off while typing in a box or with a dialog open):
+- J/↓ and K/↑ move; Enter opens.
+- E marks done; U marks unread (`POST /inbox/conversations/{id}/unread`).
+- R replies; `/` searches; Esc goes back; `?` opens the shortcuts dialog.
+
+**Not a customer** (`conversations.not_customer_at`/`_by`, `POST|DELETE /inbox/conversations/{id}/not-customer`, inbox.reply, timeline lines):
+- Excluded from Waiting and the sidebar badge.
+- Skipped by the welcome (F3), follow-ups (F8) and broadcasts (F9).
+
+**Tests:** `InboxViewsTest.php` (13), `views.test.tsx` (9).
+
+## 17. Built — F10 inbox analytics and handover alerts (2026-11-29)
+
+**Figma:** `739:65589`.
+
+**Endpoint:** `GET /inbox/analytics` (reports.view; `range`, custom `filter[from]`/`filter[to]`, Dhaka dates, 400 otherwise). All figures computed on the server:
+- **Bursts:** answers are counted per customer burst, by the first answer: `auto` = free, `ai` (not the holding line) = AI, `sender_user_id` = team. Welcomes, follow-ups and broadcasts are not answers.
+- **Rates and times:** automatic share; median first reply (automatic vs team).
+- **Daily series:** zero-filled.
+- **Top saved replies:** free answers; staff `/` sends are not attributable yet.
+- **Orders from chat:** basis "customer wrote within 7 days before ordering", because orders don't record a chat source.
+- **Money is in USD:** `ai_spend_usd` and `saved_by_free_usd` come from `ai_requests.cost_usd`. There is no shop exchange rate, so no taka figure is invented. Showing ৳ needs an owner-set rate (open decision).
+
+**Handover alerts:**
+- Browser notifications, opt-in per device (localStorage).
+- Mounted once in the admin shell; they watch the Waiting view and fire when a chat newly needs a person.
+- Web Push (service worker/VAPID) is not built, so alerts fire only while an admin tab is open.
+
+**Tests:** `InboxAnalyticsTest.php` (24), `analytics.test.tsx` (8).
+
+## 18. Integration notes (2026-11-29)
+
+- **Always queued:** the answer job (`AutoReplyToConversation`) is queued for every customer message except web form. It records unanswered questions (F4) even with the AI off and no reply answering by itself, and it never asks the AI while auto-reply is off.
+- **30-second rule:** Messenger requires an automated reply within 30 s. Replies to a customer message (AI, holding line, free answer, welcome) have their typing pause cut to go out within `inbox.auto_reply.reply_within_seconds` (25) of the message (`TypingDelay::within`). Follow-ups and broadcasts are shop-initiated, so the budget does not apply.
+- **Message type:** business-initiated messages (follow-ups, broadcasts) carry `messaging_type = UPDATE` on Messenger and Instagram (`OutboundMessage::messagingType`). Whether Instagram accepts it is UNVERIFIED.
+- **Comments at login:** the Facebook login now also asks for `pages_read_engagement`, `pages_read_user_content` and `pages_manage_engagement` (comments), and subscribes the Page to `feed`. All of these need App Review.
+- **Emoji fix:** `ReplyText` strips emoji variation selectors, so "দাম কত ❤️" matches "দাম কত" (bug found by F6).
