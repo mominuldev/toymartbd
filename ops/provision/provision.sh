@@ -186,7 +186,8 @@ load_or_generate_secrets
 log "Base packages"
 apt-get update -q
 apt-get install "${APT_OPTS[@]}" ca-certificates curl gnupg software-properties-common unzip git \
-    acl logrotate cron ufw fail2ban python3-systemd unattended-upgrades openssl tar
+    acl logrotate cron ufw fail2ban python3-systemd unattended-upgrades openssl tar \
+    ffmpeg # inbox voice notes: WebM/Ogg/WAV recordings to M4A (INBOX_FFMPEG_PATH, owner 2026-11-29)
 timedatectl set-timezone UTC 2>/dev/null || true # storage is UTC; Dhaka is applied in code
 
 if ((SWAP_SIZE_MB > 0)) && ! swapon --show=NAME --noheadings | grep -q .; then

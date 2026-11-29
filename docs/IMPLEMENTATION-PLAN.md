@@ -355,6 +355,17 @@ Expanded to task level at each phase start. Each feature below carries its own t
 
 **Open:** conversion rate (no consent-free session denominator); ~~XLSX for the older CSV-only reports~~ (closed — P&L, series, profitability, valuation and couriers already offered XLSX through `ReportSheets`/`Spreadsheet`; the last CSV-only download, the activity log `GET /audit/export`, now takes `format=xlsx` + `locale`, streamed through the same formula guard, with the admin Export menu — 2026-11-29; the inventory stock list's bulk bar now offers Export Excel beside Export CSV); credit notes; invoice logo not drawn; Bangla amount in words; birthday consent capture (storefront done — account profile switch + My kids card, verified 2026-11-29; admin screen not checked); ~~Bangla review SMS is 3 segments (short links would help)~~ (built 2026-11-29, **off until the owner registers a domain and sets `NOTIFICATION_SHORT_LINK_BASE`**: the review SMS then drops from 3 segments to 2. Until then SMS carry full URLs, and the Bangla placed/confirmed/shipped SMS go from 2 to 3 because their old `tmbd.co` link was dead. Inbox tracking replies now send the full `/track?number=` link, and order emails and the invoice QR use `?number=` too — `docs/api/short-links.md`); manual resend of a failed scheduled report; ~~`OrderNumberGenerator` may share the first-of-year counter-row deadlock~~ (closed in P9 — `prepare()` creates the row before the transaction, `next()` locks first; OrderNumberRaceTest, the parallel case MySQL-only); ~~SSLCommerz gateway fee still not booked~~ (done 2026-11-29); no Figma frames for customer analytics, invoice list, schedules, automation schedule panel; dashboard Figma differences listed in the PR (KPI row 2, Export button, inbox items).
 
+### Owner decisions (2026-11-29)
+
+- **Supplier payment reversal:** the current permission stays. Anyone with `finance.record_supplier_payments` (owner, accountant) may reverse, including the person who recorded it.
+- **Reorder suggestions subtract stock already on open purchase orders.** Built in the same change as this entry.
+- **Staff may type a courier's return charge** when a parcel shipped outside the system comes back. Built in the same change.
+- **Failed-delivery reasons** stay as built: customer refused, unreachable, wrong address, cancelled at the door, damaged, other. Bangla copy still needs a native-speaker check.
+- **Guest wishlists** expire 60 days after the last save or remove.
+- **ffmpeg on the server:** yes. Set `INBOX_FFMPEG_PATH` (e.g. `/usr/bin/ffmpeg`) in production; `ops/provision/provision.sh` installs it on a VPS. On Hostinger, check that the plan provides it.
+- **SMS short domain:** yes. Which domain, and when it is registered, is still open; until then `NOTIFICATION_SHORT_LINK_BASE` stays unset and SMS carry full links.
+- Earlier the same day: customers' inbox files kept 90 days; Cloudflare R2 for them; the microphone allowed on the admin only.
+
 ### Progress — Phase 10: Inbox free replies, F1 saved replies (2026-11-29) — built
 
 AiPraktor's inbox, read with Playwright, is analysed against ours in `docs/_design/10-inbox-free-replies.md`. Its "free" bot is a rule layer before a paid AI, and the doc plans the same layer here as F0–F10 (≈ 31 dev-days). F1–F5 make a zero-token chatbot.
