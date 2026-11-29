@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Domain\Inventory\Services;
 
 use App\Domain\Catalog\Models\ProductVariant;
+use App\Domain\Inventory\Contracts\IncomingPurchases;
 use App\Domain\Inventory\Models\StockLocation;
 use Illuminate\Support\Facades\DB;
 
@@ -22,11 +23,24 @@ use Illuminate\Support\Facades\DB;
  *   spare           what a source can give without going short itself:
  *                   max(0, its available − its own reorder point).
  *   transfer qty    min(need, spare at that source).
- *   order quantity  units a purchase order would bring in: the reorder quantity, or the
- *                   need when that is larger; 0 when neither is set.
+ *   incoming        units on open purchase orders (ordered / partially received) to this
+ *                   location not yet received — read through IncomingPurchases, which
+ *                   Purchasing implements (Inventory never imports Purchasing, deptrac).
+ *   order quantity  units a NEW purchase order should bring in (owner decision 2026-11-29:
+ *                   never re-order stock that is already coming): 0 when incoming > 0 and
+ *                   incoming ≥ need (the open POs already cover it), else
+ *                   max(0, max(need, reorder quantity) − incoming) — the reorder batch, or the
+ *                   need when larger, less what is on order. 0 when nothing is set.
+ *
+ * Transfers deliberately ignore incoming: a PO unit is not on the shelf yet, so it cannot be
+ * picked for an order that is waiting now, and the supplier may deliver late or short. Need
+ * and the transfer suggestion stay on `available`; only the purchase-order quantity nets off
+ * what is already coming. Nothing here touches on_hand, reserved, available or the state.
  */
 final class Replenishment
 {
+    public function __construct(private readonly IncomingPurchases $incoming) {}
+
     public static function need(int $available, int $reorderPoint, int $reorderQuantity): int
     {
         if ($available > 0 && $available > $reorderPoint) {
@@ -43,9 +57,22 @@ final class Replenishment
         return max(0, $available - $reorderPoint);
     }
 
-    public static function orderQuantity(int $need, int $reorderQuantity): int
+    public static function orderQuantity(int $need, int $reorderQuantity, int $incoming = 0): int
     {
-        return max($need, $reorderQuantity);
+        if ($incoming > 0 && $incoming >= $need) {
+            return 0;
+        }
+
+        return max(0, max($need, $reorderQuantity) - max(0, $incoming));
+    }
+
+    /**
+     * True when a purchase order would be suggested but for the units already on order — the
+     * admin's "N already on order" in place of Create PO.
+     */
+    public static function coveredByIncoming(int $need, int $reorderQuantity, int $incoming): bool
+    {
+        return $incoming > 0 && self::orderQuantity($need, $reorderQuantity) > 0 && self::orderQuantity($need, $reorderQuantity, $incoming) === 0;
     }
 
     /**
@@ -80,15 +107,15 @@ final class Replenishment
     }
 
     /**
-     * The bulk bar's plan for several variants at one location: each variant's need and
-     * order quantity, and for every other active location what it could send. Sources are
+     * The bulk bar's plan for several variants at one location: each variant's need, units
+     * already on order there, the order quantity net of them, and for every other active location what it could send. Sources are
      * ordered by how many short variants they cover in full, then by units, then location
      * order; `suggested_source_id` is the first that covers every short variant.
      *
      * @param  list<int>  $variantIds
      * @return array{
      *     location_id: int,
-     *     lines: list<array{variant_id: int, sku: string, on_hand: int, reserved: int, available: int, reorder_point: int, reorder_quantity: int, state: string|null, need: int, order_quantity: int}>,
+     *     lines: list<array{variant_id: int, sku: string, on_hand: int, reserved: int, available: int, reorder_point: int, reorder_quantity: int, state: string|null, need: int, incoming: int, order_quantity: int, covered_by_incoming: bool}>,
      *     short: int,
      *     sources: list<array{location_id: int, code: string, name: string, name_bn: string|null, lines: list<array{variant_id: int, available: int, spare: int, quantity: int}>, units: int, covers: int, covers_all: bool}>,
      *     suggested_source_id: int|null
@@ -113,6 +140,8 @@ final class Replenishment
         /** @var array<int, string> $skus */
         $skus = ProductVariant::query()->whereIn('id', $variantIds)->pluck('sku', 'id')->all();
 
+        $incoming = $this->incoming->forVariants($variantIds, $locationId);
+
         $lines = [];
         $needs = [];
         foreach ($variantIds as $variantId) {
@@ -120,6 +149,7 @@ final class Replenishment
             $available = $level['on_hand'] - $level['reserved'];
             $need = self::need($available, $level['reorder_point'], $level['reorder_quantity']);
             $needs[$variantId] = $need;
+            $onOrder = $incoming[$variantId]['units'] ?? 0;
             $lines[] = [
                 'variant_id' => $variantId,
                 'sku' => (string) ($skus[$variantId] ?? ''),
@@ -130,7 +160,9 @@ final class Replenishment
                 'reorder_quantity' => $level['reorder_quantity'],
                 'state' => StockOverview::stateOf($level['on_hand'], $level['reserved'], $level['reorder_point'], $level['reorder_quantity']),
                 'need' => $need,
-                'order_quantity' => self::orderQuantity($need, $level['reorder_quantity']),
+                'incoming' => $onOrder,
+                'order_quantity' => self::orderQuantity($need, $level['reorder_quantity'], $onOrder),
+                'covered_by_incoming' => self::coveredByIncoming($need, $level['reorder_quantity'], $onOrder),
             ];
         }
         $short = count(array_filter($needs, static fn (int $n): bool => $n > 0));

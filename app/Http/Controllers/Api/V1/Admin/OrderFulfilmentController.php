@@ -59,12 +59,14 @@ final class OrderFulfilmentController extends ApiController
      * and came back to the shop, recorded by hand because the order shipped outside the system
      * or its courier never reported the return. Same path as a courier return: stock back as
      * `courier_return_in`, open COD cancelled, a courier shipment moved to returned with its
-     * return charge; never revenue. Needs orders.update + shipments.book and an Idempotency-Key.
+     * return charge; never revenue. An optional `return_charge` staff typed is booked as a
+     * `courier_return_charge` when there is no shipment, and refused (422) when a shipment's
+     * rate card already sets one. Needs orders.update + shipments.book and an Idempotency-Key.
      */
     #[OpenApiResponse(409, 'The order is not shipped (`conflict`)')]
     public function returnToOrigin(ReturnToOriginRequest $request, Order $order, RecordReturnToOrigin $return): OrderResource
     {
-        return $this->moved($return->handle($order, $request->reason(), $request->user()?->id, $request->note()));
+        return $this->moved($return->handle($order, $request->reason(), $request->user()?->id, $request->note(), $request->returnCharge()));
     }
 
     /**

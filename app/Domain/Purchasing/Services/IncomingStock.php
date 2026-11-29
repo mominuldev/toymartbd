@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domain\Purchasing\Services;
 
+use App\Domain\Inventory\Contracts\IncomingPurchases;
 use App\Domain\Purchasing\Enums\PurchaseStatus;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
@@ -19,8 +20,11 @@ use Illuminate\Support\Facades\DB;
  * Being read-only here, it can never touch on_hand, reserved, available or the stock-movement
  * invariant. A draft is not incoming (nothing was ordered); a cancelled or closed-short PO
  * brings nothing more; a received PO has nothing left.
+ *
+ * It implements Inventory's IncomingPurchases seam, so a replenishment order quantity
+ * subtracts what is already on order without Inventory depending on Purchasing (deptrac).
  */
-final class IncomingStock
+final class IncomingStock implements IncomingPurchases
 {
     /**
      * @param  list<int>  $variantIds

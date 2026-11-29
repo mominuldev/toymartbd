@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/Button';
 import { Field, inputClass, monoInputClass } from '@/components/ui/Field';
 import { useToast } from '@/components/ui/Toast';
 import { ApiError } from '@/lib/api';
+import { TAKA } from '@/lib/money';
 import type { Order } from './api';
 import { useFulfilOrder } from './fulfilmentApi';
 
@@ -227,13 +228,16 @@ function DeliverDialog({ open, order, onClose }: { open: boolean; order: Order; 
     );
 }
 
-type ReturnErrors = { reason?: string; note?: string };
+type ReturnErrors = { reason?: string; note?: string; return_charge?: string };
 const failedDeliveryReasons = failedDeliveryReasonSchema.options;
 
 /**
  * "Returned to shop": the parcel failed delivery and came back — shipped outside the system,
  * or the courier never sent the return. The server restocks, cancels an unpaid COD payment and,
  * for a courier booking, books the courier's return charge (rule 1); nothing is computed here.
+ * Where the server says the order takes one (`accepts_return_charge`: no courier rate card sets
+ * it), staff may type the courier's return charge off the courier's bill (owner decision
+ * 2026-11-29); it is sent as typed, a decimal string, and the server books it.
  */
 function ReturnDialog({ open, order, onClose }: { open: boolean; order: Order; onClose: () => void }) {
     const { t } = useI18n();
@@ -241,13 +245,16 @@ function ReturnDialog({ open, order, onClose }: { open: boolean; order: Order; o
     const fulfil = useFulfilOrder(order.id);
     const [reason, setReason] = useState('');
     const [note, setNote] = useState('');
+    const [charge, setCharge] = useState('');
     const [errors, setErrors] = useState<ReturnErrors>({});
     const [idempotencyKey, setIdempotencyKey] = useState(() => crypto.randomUUID());
+    const takesCharge = order.accepts_return_charge;
 
     useEffect(() => {
         if (open) {
             setReason('');
             setNote('');
+            setCharge('');
             setErrors({});
             setIdempotencyKey(crypto.randomUUID());
         }
@@ -255,10 +262,14 @@ function ReturnDialog({ open, order, onClose }: { open: boolean; order: Order; o
 
     const submit = (event: FormEvent) => {
         event.preventDefault();
-        const parsed = returnToOriginRequestSchema.safeParse({ reason, note: note.trim() || null });
+        const typedCharge = charge.trim();
+        const parsed = returnToOriginRequestSchema.safeParse({ reason, note: note.trim() || null, ...(takesCharge && typedCharge !== '' ? { return_charge: typedCharge } : {}) });
         if (!parsed.success) {
             const next: ReturnErrors = {};
-            for (const issue of parsed.error.issues) next[issue.path[0] as keyof ReturnErrors] ??= issue.path[0] === 'reason' ? t('orders.rto.reasonRequired') : issue.message;
+            for (const issue of parsed.error.issues) {
+                const field = issue.path[0] as keyof ReturnErrors;
+                next[field] ??= field === 'reason' ? t('orders.rto.reasonRequired') : field === 'return_charge' ? t('orders.rto.chargeInvalid') : issue.message;
+            }
             setErrors(next);
             return;
         }
@@ -269,7 +280,11 @@ function ReturnDialog({ open, order, onClose }: { open: boolean; order: Order; o
                     toast.notify(t('orders.rto.done', { number: order.number }));
                     onClose();
                 },
-                onError: (e) => toast.notify(problemText(e, t('error.title')), 'danger'),
+                onError: (e) => {
+                    const chargeError = e instanceof ApiError ? e.fieldError('return_charge') : undefined;
+                    if (chargeError) setErrors({ return_charge: chargeError });
+                    else toast.notify(problemText(e, t('error.title')), 'danger');
+                },
             },
         );
     };
@@ -305,6 +320,18 @@ function ReturnDialog({ open, order, onClose }: { open: boolean; order: Order; o
                     </select>
                 )}
             </Field>
+            {takesCharge && (
+                <Field label={t('orders.rto.charge')} hint={t('orders.rto.chargeHint')} error={errors.return_charge} optional>
+                    {({ id, describedBy, invalid }) => (
+                        <span className="relative flex">
+                            <span aria-hidden className="pointer-events-none absolute inset-y-0 start-3 flex items-center t-admin-currency-num text-fg-tertiary">
+                                {TAKA}
+                            </span>
+                            <input id={id} inputMode="decimal" autoComplete="off" aria-describedby={describedBy} aria-invalid={invalid || undefined} maxLength={7} className={`h-11 w-40 ps-8 tabular ${inputClass}`} value={charge} onChange={(e) => setCharge(e.target.value)} />
+                        </span>
+                    )}
+                </Field>
+            )}
             <Field label={t('orders.ship.note')} error={errors.note} optional>
                 {({ id, describedBy, invalid }) => (
                     <textarea id={id} aria-describedby={describedBy} aria-invalid={invalid || undefined} rows={2} maxLength={500} className={`py-2 ${inputClass}`} value={note} onChange={(e) => setNote(e.target.value)} />

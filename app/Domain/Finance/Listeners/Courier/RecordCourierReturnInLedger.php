@@ -20,6 +20,8 @@ use Illuminate\Support\Facades\DB;
  * day of the return:
  *
  *   courier_return_charge  out, recognised, cash      source `shipment`
+ *     (the same entry a staff-typed charge gets on an order shipped outside the system —
+ *     RecordManualReturnChargeInLedger, source `order_courier_return`, {@see chargeEntry()})
  *   and ONLY if the order's revenue had been recognised (it was delivered first):
  *   sale_revenue / shipping_revenue out, cogs / discount_given in — each the exact mirror
  *   of the recognised `order` entry, recognised, not cash, source `order_reversal`.
@@ -49,19 +51,9 @@ final class RecordCourierReturnInLedger implements ShouldQueue
         $on = LedgerEntry::dhakaDateOf(CarbonImmutable::parse($event->returnedAt));
         $entries = [];
 
-        $charge = Money::of($event->returnCharge);
-        if (! $charge->isZero() && ! $charge->isNegative()) {
-            $entries[] = new LedgerEntry(
-                type: LedgerEntryType::CourierReturnCharge,
-                direction: Direction::Out,
-                amount: $charge,
-                occurredOn: $on,
-                sourceType: 'shipment',
-                sourceId: $event->shipmentId,
-                isCashMovement: true,
-                isRecognisedRevenue: true,
-                description: "Courier return charge {$event->providerCode} {$event->shipmentNumber}",
-            );
+        $charge = self::chargeEntry(Money::of($event->returnCharge), $on, 'shipment', $event->shipmentId, "Courier return charge {$event->providerCode} {$event->shipmentNumber}");
+        if ($charge !== null) {
+            $entries[] = $charge;
         }
 
         $recognised = DB::table('financial_transactions')
@@ -86,5 +78,29 @@ final class RecordCourierReturnInLedger implements ShouldQueue
         }
 
         $this->ledger->record(...$entries);
+    }
+
+    /**
+     * The one `courier_return_charge` treatment (out, recognised, cash), shared with the
+     * staff-typed charge on a return to origin shipped outside the system
+     * (RecordManualReturnChargeInLedger) so the two can never drift. Null for zero.
+     */
+    public static function chargeEntry(Money $charge, CarbonImmutable $on, string $sourceType, int $sourceId, string $description): ?LedgerEntry
+    {
+        if ($charge->isZero() || $charge->isNegative()) {
+            return null;
+        }
+
+        return new LedgerEntry(
+            type: LedgerEntryType::CourierReturnCharge,
+            direction: Direction::Out,
+            amount: $charge,
+            occurredOn: $on,
+            sourceType: $sourceType,
+            sourceId: $sourceId,
+            isCashMovement: true,
+            isRecognisedRevenue: true,
+            description: $description,
+        );
     }
 }

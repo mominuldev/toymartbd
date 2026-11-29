@@ -40,6 +40,10 @@ export const fulfilmentEn = {
     'orders.rto.reasons.damaged': 'Damaged in transit',
     'orders.rto.reasons.other': 'Other',
     'orders.rto.submit': 'Record return',
+    'orders.rto.charge': 'Courier’s return charge',
+    'orders.rto.chargeHint': 'What the courier charged to bring the parcel back, from their bill. It is recorded as a courier cost. Leave empty if there was none.',
+    'orders.rto.chargeInvalid': 'Enter an amount in taka, such as 60 or 60.50.',
+    'orders.rto.chargeEntered': 'courier’s return charge {amount}',
     'orders.rto.done': '{number} recorded as returned to the shop.',
 } as const;
 
@@ -78,5 +82,9 @@ export const fulfilmentBn: Record<keyof typeof fulfilmentEn, string> = {
     'orders.rto.reasons.damaged': 'পথে ক্ষতিগ্রস্ত',
     'orders.rto.reasons.other': 'অন্যান্য',
     'orders.rto.submit': 'ফেরত লিখুন',
+    'orders.rto.charge': 'কুরিয়ারের রিটার্ন চার্জ',
+    'orders.rto.chargeHint': 'পার্সেল ফেরত আনতে কুরিয়ার যা নিয়েছে, তাদের বিল দেখে লিখুন। এটি কুরিয়ার খরচ হিসেবে লেখা হবে। কোনো চার্জ না থাকলে খালি রাখুন।',
+    'orders.rto.chargeInvalid': 'টাকার অঙ্ক লিখুন, যেমন 60 বা 60.50।',
+    'orders.rto.chargeEntered': 'কুরিয়ারের রিটার্ন চার্জ {amount}',
     'orders.rto.done': '{number} দোকানে ফেরত হিসেবে লেখা হয়েছে।',
 };

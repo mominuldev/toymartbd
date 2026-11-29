@@ -12,6 +12,7 @@ use App\Domain\Ordering\Models\Order;
 use App\Domain\Ordering\Services\OrderDispatcher;
 use App\Domain\Ordering\Services\OrderTransitions;
 use App\Domain\Payment\Services\PaymentTransitions;
+use App\Support\Money;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 
@@ -32,9 +33,11 @@ use Illuminate\Support\Facades\Log;
  *
  * Also the manual return to origin (RecordReturnToOrigin): staff record that a parcel came
  * back — with the shipment for a courier booking the courier never reported, or without one
- * for an order shipped outside the system (no shipment row, so no return charge either). The
- * timeline row then carries `manual`, the `failed_delivery_reason`, the staff member and the
- * note; `courier_return` stays true so Invoicing credits it exactly as a courier return.
+ * for an order shipped outside the system (no shipment row; a return charge only if typed). The
+ * timeline row then carries `manual`, the `failed_delivery_reason`, the staff member, the note
+ * and — when staff typed one — `entered_return_charge` (owner decision 2026-11-29; booked by
+ * Finance, never here); `courier_return` stays true so Invoicing credits it exactly as a
+ * courier return.
  */
 final readonly class RecordCourierReturn
 {
@@ -52,8 +55,9 @@ final readonly class RecordCourierReturn
         ?int $userId = null,
         ?FailedDeliveryReason $reason = null,
         ?string $note = null,
+        ?Money $enteredReturnCharge = null,
     ): ?Order {
-        return DB::transaction(function () use ($orderId, $shipmentId, $shipmentNumber, $userId, $reason, $note): ?Order {
+        return DB::transaction(function () use ($orderId, $shipmentId, $shipmentNumber, $userId, $reason, $note, $enteredReturnCharge): ?Order {
             /** @var Order $locked */
             $locked = Order::query()->with('items')->lockForUpdate()->findOrFail($orderId);
 
@@ -97,6 +101,8 @@ final readonly class RecordCourierReturn
                 'shipment_id' => $shipmentId,
                 'shipment_number' => $shipmentNumber,
                 'restocked' => $returned,
+                // The courier's return charge as staff typed it (who: the row's user_id).
+                'entered_return_charge' => $enteredReturnCharge?->toDecimal(),
             ], static fn (mixed $v): bool => $v !== null), description: $note);
         });
     }

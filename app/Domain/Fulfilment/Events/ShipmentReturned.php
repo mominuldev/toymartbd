@@ -33,5 +33,7 @@ final readonly class ShipmentReturned
         /** FailedDeliveryReason code, set only on a manual return. */
         public ?string $reason = null,
         public ?string $note = null,
+        /** Decimal string: the return charge staff typed on a manual return, or null (none typed). */
+        public ?string $enteredReturnCharge = null,
     ) {}
 }

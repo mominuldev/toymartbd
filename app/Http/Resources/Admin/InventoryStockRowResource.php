@@ -37,6 +37,7 @@ final class InventoryStockRowResource extends ApiResource
         /** @var array{units: int, next_expected: string|null}|null $incoming */
         $incoming = $variant->getAttribute('incoming_open');
         $need = Replenishment::need($onHand - $reserved, $reorderPoint, $reorderQuantity);
+        $onOrder = $incoming['units'] ?? 0;
 
         return [
             'variant_id' => $variant->id,
@@ -68,7 +69,7 @@ final class InventoryStockRowResource extends ApiResource
              *
              * @var int
              */
-            'incoming' => $incoming['units'] ?? 0,
+            'incoming' => $onOrder,
             /**
              * Earliest expected date (Dhaka, Y-m-d) among those open POs; null when none or unset.
              *
@@ -117,23 +118,32 @@ final class InventoryStockRowResource extends ApiResource
             /**
              * Units that bring a low or out row back above its reorder point (up to reorder
              * point + reorder quantity when one is set, else reorder point + 1); 0 when the
-             * row is not short.
+             * row is not short. On available only — incoming does not reduce it.
              *
              * @var int
              */
             'need' => $need,
             /**
-             * Units a purchase order would bring in: the reorder quantity, or the need when
-             * that is larger; 0 when neither is set.
+             * Units a NEW purchase order should bring in, net of what is already on order
+             * here: 0 when `incoming` > 0 and covers the need, else
+             * max(0, max(need, reorder quantity) − incoming); 0 when nothing is set.
              *
              * @var int
              */
-            'order_quantity' => Replenishment::orderQuantity($need, $reorderQuantity),
+            'order_quantity' => Replenishment::orderQuantity($need, $reorderQuantity, $onOrder),
+            /**
+             * True when a purchase order would be suggested but for the units already on open
+             * POs to this location — the admin shows "N already on order" instead of Create PO.
+             *
+             * @var bool
+             */
+            'covered_by_incoming' => Replenishment::coveredByIncoming($need, $reorderQuantity, $onOrder),
             /**
              * For a low or out-of-stock row: the other location with the most spare units
              * (its available minus its own reorder point, so a transfer never leaves the
              * source short), and `quantity` — the units to suggest, min(need, spare). Null
-             * when the row is not short or no other location has spare.
+             * when the row is not short or no other location has spare. Incoming stock is not
+             * subtracted: a PO unit is not on the shelf yet.
              *
              * @var array{location_id: int, code: string, available: int, quantity: int}|null
              */

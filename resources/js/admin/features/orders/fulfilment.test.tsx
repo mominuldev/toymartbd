@@ -85,6 +85,63 @@ describe('manual fulfilment on the order detail', () => {
         expect(await screen.findByText('TMB-26-00126 recorded as returned to the shop.')).toBeTruthy();
     });
 
+    it('takes the courier’s return charge only where the server accepts one, and sends it as typed', async () => {
+        const calls = ordersApi(fulfiller, (url, init) => {
+            if (url.endsWith('/orders/126') && init?.method !== 'POST') return { status: 200, body: { ...detail, status: 'shipped', accepts_return_charge: true, available_actions: ['deliver', 'return_to_origin', 'add_note'] } };
+            if (url.endsWith('/orders/126/return-to-origin') && init?.method === 'POST') return { status: 200, body: { ...detail, status: 'returned', available_actions: ['add_note'] } };
+            return undefined;
+        });
+        renderApp('/orders/126');
+        await screen.findByRole('heading', { level: 1 });
+
+        fireEvent.click(screen.getByRole('button', { name: 'Returned to shop' }));
+        const dialog = await screen.findByRole('dialog', { name: 'TMB-26-00126 came back to the shop' });
+        fireEvent.change(within(dialog).getByLabelText(/Why delivery failed/), { target: { value: 'customer_refused' } });
+        const charge = within(dialog).getByLabelText(/Courier’s return charge/);
+        fireEvent.change(charge, { target: { value: '60,50' } });
+        fireEvent.click(within(dialog).getByRole('button', { name: 'Record return' }));
+        expect(await within(dialog).findByText('Enter an amount in taka, such as 60 or 60.50.')).toBeTruthy();
+        expect(postedTo(calls, '/orders/126/return-to-origin')).toBeNull();
+
+        fireEvent.change(charge, { target: { value: ' 60.50 ' } });
+        fireEvent.click(within(dialog).getByRole('button', { name: 'Record return' }));
+        await waitFor(() => expect(postedTo(calls, '/orders/126/return-to-origin')).toEqual({ reason: 'customer_refused', note: null, return_charge: '60.50' }));
+    });
+
+    it('hides the return charge when a courier rate card sets it, and shows a refused charge on its field', async () => {
+        ordersApi(fulfiller, (url, init) => (url.endsWith('/orders/126') && init?.method !== 'POST' ? { status: 200, body: { ...detail, status: 'shipped', accepts_return_charge: false, available_actions: ['return_to_origin', 'add_note'] } } : undefined));
+        renderApp('/orders/126');
+        await screen.findByRole('heading', { level: 1 });
+        fireEvent.click(screen.getByRole('button', { name: 'Returned to shop' }));
+        const dialog = await screen.findByRole('dialog', { name: 'TMB-26-00126 came back to the shop' });
+        expect(within(dialog).queryByLabelText(/Courier’s return charge/)).toBeNull();
+        cleanup();
+
+        const refused = "This courier's rate card already sets the return charge (50.00). Leave the courier's return charge empty.";
+        ordersApi(fulfiller, (url, init) => {
+            if (url.endsWith('/orders/126') && init?.method !== 'POST') return { status: 200, body: { ...detail, status: 'shipped', accepts_return_charge: true, available_actions: ['return_to_origin', 'add_note'] } };
+            if (url.endsWith('/orders/126/return-to-origin') && init?.method === 'POST') return { status: 422, body: { type: 'https://toymartbd.com/problems/validation', title: 'Validation failed', status: 422, errors: [{ field: 'return_charge', message: refused }] } };
+            return undefined;
+        });
+        renderApp('/orders/126');
+        await screen.findByRole('heading', { level: 1 });
+        fireEvent.click(screen.getByRole('button', { name: 'Returned to shop' }));
+        const again = await screen.findByRole('dialog', { name: 'TMB-26-00126 came back to the shop' });
+        fireEvent.change(within(again).getByLabelText(/Why delivery failed/), { target: { value: 'other' } });
+        fireEvent.change(within(again).getByLabelText(/Courier’s return charge/), { target: { value: '60' } });
+        fireEvent.click(within(again).getByRole('button', { name: 'Record return' }));
+        expect(await within(again).findByText(refused)).toBeTruthy();
+    });
+
+    it('labels the return charge in Bangla', async () => {
+        ordersApi(fulfiller, (url, init) => (url.endsWith('/orders/126') && init?.method !== 'POST' ? { status: 200, body: { ...detail, status: 'shipped', accepts_return_charge: true, available_actions: ['return_to_origin', 'add_note'] } } : undefined));
+        renderApp('/orders/126', { locale: 'bn' });
+        await screen.findByRole('heading', { level: 1 });
+        fireEvent.click(screen.getByRole('button', { name: 'দোকানে ফেরত এসেছে' }));
+        const dialog = await screen.findByRole('dialog', { name: 'TMB-26-00126 দোকানে ফেরত এসেছে' });
+        expect(within(dialog).getByLabelText(/কুরিয়ারের রিটার্ন চার্জ/)).toBeTruthy();
+    });
+
     it('offers neither button when the server does not', async () => {
         ordersApi(operator);
         renderApp('/orders/126');

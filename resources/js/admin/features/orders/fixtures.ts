@@ -127,7 +127,7 @@ export const detail: Order = {
     ],
     payments: [],
     timeline: [
-        { id: 1, type: 'placed', field: null, from: null, to: 'pending', description: null, failed_delivery_reason: null, user_id: null, user_name: null, is_customer_visible: true, created_at: '2026-11-07T14:08:00Z' },
+        { id: 1, type: 'placed', field: null, from: null, to: 'pending', description: null, failed_delivery_reason: null, entered_return_charge: null, user_id: null, user_name: null, is_customer_visible: true, created_at: '2026-11-07T14:08:00Z' },
     ],
     risk: {
         score: 80,
@@ -146,6 +146,7 @@ export const detail: Order = {
     },
     notes: [{ id: 5, body: 'কল করেছি, ধরেননি', is_customer_visible: false, user_id: 7, user_name: 'Rina Akter', created_at: '2026-11-07T15:00:00Z' }],
     available_actions: ['confirm', 'hold', 'cancel', 'add_note'],
+    accepts_return_charge: false,
     editable: true,
     can_print_invoice: true,
     customer_note: null,

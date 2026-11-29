@@ -20,7 +20,7 @@ use Illuminate\Http\Request;
 final class FinanceLedgerEntryResource extends ApiResource
 {
     /** Sources whose id IS the order id — their rows carry `order_number`. */
-    public const array ORDER_SOURCES = ['order', 'order_reversal'];
+    public const array ORDER_SOURCES = ['order', 'order_reversal', 'order_courier_return'];
 
     /** @return array<string, mixed> */
     public function toArray(Request $request): array
@@ -40,7 +40,7 @@ final class FinanceLedgerEntryResource extends ApiResource
             'source_type' => $e->source_type,
             'source_id' => $e->source_id,
             /**
-             * The order's number when the source is the order itself (`order`, `order_reversal`), so the
+             * The order's number when the source is the order itself (`order`, `order_reversal`, `order_courier_return`), so the
              * screen can say "Order #TM-…" rather than an internal id; null for every other source.
              *
              * @var string|null

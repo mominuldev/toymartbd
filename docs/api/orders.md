@@ -69,7 +69,7 @@ fulfilled → returned · returned terminal.
 | cancel | `CancelOrder` | release reservation (Inventory `ReleaseStock`), cancel open payments |
 | shipped (manual, P5) | `MarkOrderShipped` / `BulkMarkOrdersShipped` — `POST /admin/orders/{order}/ship`, `/orders/bulk/ship` | consume reservation (Inventory `ConsumeReservedStock`: `sale_out`), `quantity_shipped`, fulfilment → fulfilled; courier name + tracking ref on the event `meta`; no ledger row |
 | delivered (manual, P5) | `MarkOrderDelivered` / `BulkMarkOrdersDelivered` — `POST /admin/orders/{order}/deliver`, `/orders/bulk/deliver` | pending COD payment → paid (`CollectCodPayment`), order payment_status re-derived; ledger via Finance's `OrderDelivered` listener (recognised, not cash) |
-| returned — failed delivery, back at the shop (manual) | `RecordReturnToOrigin` — `POST /admin/orders/{order}/return-to-origin` `{reason, note?}` | shipped only (a delivered order coming back is a customer return). With a courier shipment that holds the parcel: Fulfilment `MarkShipmentReturned` → `ApplyCourierStatus` (source `manual`) → shipment `returned` + provider return charge → `ShipmentReturned` → `RecordCourierReturn` + Finance `courier_return_charge`. Without one (shipped outside the system): `RecordCourierReturn` directly — `courier_return_in` at the cost snapshot, open COD cancelled, fulfilment + order `returned`, **no ledger row** (nothing recognised; no known charge). Timeline meta: `courier_return`, `manual`, `failed_delivery_reason`; the note is the description |
+| returned — failed delivery, back at the shop (manual) | `RecordReturnToOrigin` — `POST /admin/orders/{order}/return-to-origin` `{reason, note?, return_charge?}` | shipped only (a delivered order coming back is a customer return). With a courier shipment that holds the parcel: Fulfilment `MarkShipmentReturned` → `ApplyCourierStatus` (source `manual`) → shipment `returned` + provider return charge → `ShipmentReturned` → `RecordCourierReturn` + Finance `courier_return_charge`. Without one (shipped outside the system): `RecordCourierReturn` directly — `courier_return_in` at the cost snapshot, open COD cancelled, fulfilment + order `returned`; no ledger row unless staff typed the courier's `return_charge` (> 0) — then Finance books one `courier_return_charge` (out, recognised, cash, source `order_courier_return` = order id), exactly as a courier return's. Timeline meta: `courier_return`, `manual`, `failed_delivery_reason`, `entered_return_charge` (when typed); the note is the description |
 | shipped | courier booking (Phase 6, §4.2) | consume stock (`sale_out`), ledger |
 | delivered / returned | Fulfilment (Phase 6, §4.3–4.4) | COD collection, ledger, restock |
 
@@ -81,6 +81,27 @@ when allowed (`return_to_origin` only on a shipped order). Return to origin `rea
 `customer_refused`, `customer_unreachable`, `wrong_address`, `customer_cancelled`, `damaged`,
 `other` (422 otherwise); the note is ≤ 500 characters. Admin timeline rows carry
 `failed_delivery_reason` (null except on a hand-recorded return).
+
+**Courier's return charge (owner decision 2026-11-29).** `return_charge` is optional: a decimal
+string `^\d{1,4}(\.\d{1,2})?$`, 0–5000.00 (`RecordReturnToOrigin::RETURN_CHARGE_MAX`; 422 on
+`return_charge` otherwise — a JSON number, a comma, three decimals, a sign). The server decides
+what it means (rule 1):
+
+| Order has… | Typed charge | Result |
+|---|---|---|
+| no courier shipment holding the parcel (shipped outside the system) | > 0 | one `courier_return_charge` ledger row, source `order_courier_return` (the order id), booked after commit by Finance's `RecordManualReturnChargeInLedger` on `ManualReturnChargeEntered` |
+| same | 0 or absent | no ledger row |
+| a courier shipment whose rate card sets a return charge | any value, 0 included | **422** on `return_charge` ("the rate card already sets it"); nothing moves. Send it without the field and the rate card's charge is booked as before |
+| a courier shipment whose rate card return charge is 0 | any value | it becomes the shipment's `return_charge` (and `total_cost`) and is booked through `ShipmentReturned` like any courier return |
+
+A typed charge never overrides a rate-card charge: the rate card is what the courier bills
+against and what a settlement reconciles to, so a hand-typed figure would silently drift from
+it — fix the rate card instead. The timeline row's `meta.entered_return_charge` (and the
+`entered_return_charge` on the admin timeline) keeps what was typed; the row's `user_id` is who.
+The same `Idempotency-Key` replays the first answer; the ledger key (one charge per order or
+shipment) makes a replayed event book nothing more. The order detail's `accepts_return_charge`
+says whether the dialog should offer the field (return to origin allowed, and no rate card sets
+the charge).
 
 ## Cancel (P4-ORD-09)
 

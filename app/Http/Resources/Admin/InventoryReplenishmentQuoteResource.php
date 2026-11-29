@@ -31,11 +31,14 @@ final class InventoryReplenishmentQuoteResource extends ApiResource
             'location_id' => $this->resource['location_id'],
             /**
              * One line per selected variant, in the order sent. `need`: units that bring a
-             * low or out variant back above its reorder point (0 when not short).
-             * `order_quantity`: what a purchase order would bring in — the reorder quantity,
-             * or the need when larger; 0 when neither is set.
+             * low or out variant back above its reorder point (0 when not short; on available,
+             * never on incoming). `incoming`: units on open POs (ordered / partially received)
+             * to this location not yet received. `order_quantity`: what a NEW purchase order
+             * should bring in — 0 when incoming > 0 and covers the need, else
+             * max(0, max(need, reorder quantity) − incoming). `covered_by_incoming`: a PO
+             * would be suggested but for the units already on order ("N already on order").
              *
-             * @var list<array{variant_id: int, sku: string, on_hand: int, reserved: int, available: int, reorder_point: int, reorder_quantity: int, state: 'low'|'out'|'overstock'|null, need: int, order_quantity: int}>
+             * @var list<array{variant_id: int, sku: string, on_hand: int, reserved: int, available: int, reorder_point: int, reorder_quantity: int, state: 'low'|'out'|'overstock'|null, need: int, incoming: int, order_quantity: int, covered_by_incoming: bool}>
              */
             'lines' => $this->resource['lines'],
             /**
