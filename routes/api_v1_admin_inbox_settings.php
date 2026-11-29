@@ -36,6 +36,10 @@ Route::post('/settings/inbox-channels/messenger/login/finish', [InboxChannelSett
 Route::post('/settings/inbox-channels/messenger/connect', [InboxChannelSettingsController::class, 'connect'])
     ->middleware('throttle:10,1')
     ->name('settings.inbox-channels.messenger.connect');
+// Instagram (F7): "Also answer Instagram messages" — the account comes from the connected Page.
+Route::put('/settings/inbox-channels/instagram', [InboxChannelSettingsController::class, 'instagram'])
+    ->middleware('throttle:10,1')
+    ->name('settings.inbox-channels.instagram');
 // Disconnect a Page / number: clears the saved account and token, replies off.
 Route::post('/settings/inbox-channels/{channel}/disconnect', [InboxChannelSettingsController::class, 'disconnect'])
     ->where('channel', '[a-z_]{1,20}')

@@ -22,20 +22,20 @@ use App\Models\Setting;
  * Every reply must be a shared, non-archived saved reply. One archived since stays stored; the reminder
  * is then skipped as `reply_not_ready`.
  *
- * @phpstan-type FollowUpValues array{enabled: bool, hot: array{enabled: bool, first_reply_id: int|null, second_reply_id: int|null}, warm: array{enabled: bool, reply_id: int|null}, channels: array{whatsapp: bool, messenger: bool}}
+ * @phpstan-type FollowUpValues array{enabled: bool, hot: array{enabled: bool, first_reply_id: int|null, second_reply_id: int|null}, warm: array{enabled: bool, reply_id: int|null}, channels: array{whatsapp: bool, messenger: bool, instagram: bool}}
  */
 final class FollowUpSettings
 {
     public const string KEY = 'inbox.follow_ups';
 
     /** @var list<InboxChannel> */
-    public const array CHANNELS = [InboxChannel::WhatsApp, InboxChannel::Messenger];
+    public const array CHANNELS = [InboxChannel::WhatsApp, InboxChannel::Messenger, InboxChannel::Instagram];
 
     public const array DEFAULTS = [
         'enabled' => false,
         'hot' => ['enabled' => true, 'first_reply_id' => null, 'second_reply_id' => null],
         'warm' => ['enabled' => true, 'reply_id' => null],
-        'channels' => ['whatsapp' => true, 'messenger' => true],
+        'channels' => ['whatsapp' => true, 'messenger' => true, 'instagram' => false],
     ];
 
     /** @return FollowUpValues */
@@ -63,6 +63,8 @@ final class FollowUpSettings
             'channels' => [
                 'whatsapp' => $bool($channels['whatsapp'] ?? null, true),
                 'messenger' => $bool($channels['messenger'] ?? null, true),
+                // F7: off by default.
+                'instagram' => $bool($channels['instagram'] ?? null, false),
             ],
         ];
     }
@@ -80,6 +82,7 @@ final class FollowUpSettings
         return match ($channel) {
             InboxChannel::WhatsApp => $all['channels']['whatsapp'],
             InboxChannel::Messenger => $all['channels']['messenger'],
+            InboxChannel::Instagram => $all['channels']['instagram'],
             default => false,
         };
     }

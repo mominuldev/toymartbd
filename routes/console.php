@@ -216,3 +216,12 @@ Schedule::command('toymart:inbox:follow-ups')
     ->everyMinute()
     ->withoutOverlapping(10)
     ->onOneServer();
+
+// Inbox broadcasts to recent chatters (F9, docs/_design/10-inbox-free-replies.md §14): every minute, start the
+// scheduled broadcasts whose Dhaka time came (sending is chunked through queued jobs at
+// inbox_broadcasts.per_second), mark finished ones sent and stamp replied / ordered for the stats.
+// App\Console\Commands\Inbox\RunBroadcastsCommand.
+Schedule::command('toymart:inbox:broadcasts')
+    ->everyMinute()
+    ->withoutOverlapping(10)
+    ->onOneServer();

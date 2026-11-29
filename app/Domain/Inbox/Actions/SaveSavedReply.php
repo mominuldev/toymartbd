@@ -21,7 +21,7 @@ use Illuminate\Validation\ValidationException;
 final readonly class SaveSavedReply
 {
     /**
-     * @param  array{name: string, shortcut: string, folder: string|null, owner_user_id: int|null, auto_send: bool, messages: list<array{kind: SavedReplyMessageKind, body: string|null, product_id: int|null}>, triggers: list<array{kind: SavedReplyTriggerKind, raw: string, normalized: string}>}  $values
+     * @param  array{name: string, shortcut: string, folder: string|null, owner_user_id: int|null, auto_send: bool, messages: list<array{kind: SavedReplyMessageKind, body: string|null, product_id: int|null}>, triggers: list<array{kind: SavedReplyTriggerKind, raw: string, normalized: string}>, comment?: array{comment_enabled: bool, comment_public_text: string|null, comment_variants: list<string>}|null}  $values
      */
     public function handle(?SavedReply $reply, array $values, ?int $userId): SavedReply
     {
@@ -40,7 +40,16 @@ final readonly class SaveSavedReply
                 'owner_user_id' => $values['owner_user_id'],
                 'auto_send' => $values['auto_send'],
                 'updated_by' => $userId,
-            ])->save();
+            ]);
+            // F6: answering Facebook comments; omitted = kept. A private reply never answers comments.
+            $comment = $values['comment'] ?? null;
+            if ($comment !== null) {
+                $reply->fill($comment);
+            }
+            if ($values['owner_user_id'] !== null) {
+                $reply->comment_enabled = false;
+            }
+            $reply->save();
 
             SavedReplyMessage::query()->where('saved_reply_id', $reply->id)->delete();
             foreach ($values['messages'] as $position => $message) {

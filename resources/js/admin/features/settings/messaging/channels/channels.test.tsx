@@ -15,6 +15,20 @@ const owner: Me = { ...viewer, roles: ['super_admin'], permissions: ['dashboard.
 const agent: Me = { ...viewer, roles: ['support'], permissions: ['dashboard.view', 'inbox.view'] };
 
 const unset = { set: false, hint: null, source: null } as const;
+/** F7: no Page connected → Instagram needs Facebook first. */
+const igNone: InboxChannelSettings['instagram'] = {
+    state: 'needs_facebook',
+    account_id: null,
+    username: null,
+    connected_at: null,
+    enabled: false,
+    driver: 'log',
+    webhook_url: 'https://admin.toymart.test/api/v1/webhooks/inbox/instagram',
+    webhook_ready: false,
+    send_ready: false,
+    verified: false,
+    last_check: null,
+};
 const noActivity = { open: 0, waiting: 0, unread: 0, oldest_waiting_at: null, last_inbound_at: null, last_inbound_from: null, last_event_at: null };
 
 function channel(overrides: Partial<InboxChannelCredentials> & Pick<InboxChannelCredentials, 'channel'>): InboxChannelCredentials {
@@ -95,7 +109,7 @@ function bodies(calls: ReturnType<typeof mockApi>, suffix: string, method = 'PUT
 
 describe('inbox › channels › facebook page', () => {
     it('offers Continue with Facebook only once the Meta app is added, and links to the keys form', async () => {
-        api(owner, { whatsapp: channel({ channel: 'whatsapp' }), messenger: channel({ channel: 'messenger' }) });
+        api(owner, { instagram: igNone, whatsapp: channel({ channel: 'whatsapp' }), messenger: channel({ channel: 'messenger' }) });
         renderApp('/integrations/messenger');
 
         expect(await screen.findByRole('heading', { name: 'Connect your Facebook Page' })).toBeTruthy();
@@ -109,7 +123,7 @@ describe('inbox › channels › facebook page', () => {
     it('sends the owner to the Facebook dialog the server built', async () => {
         const assign = vi.fn();
         vi.spyOn(window, 'location', 'get').mockReturnValue({ ...window.location, assign } as Location);
-        api(owner, { whatsapp: channel({ channel: 'whatsapp' }), messenger: channel({ channel: 'messenger', login_ready: true, app_id: '1', app_id_source: 'settings' }) }, (url, init) =>
+        api(owner, { instagram: igNone, whatsapp: channel({ channel: 'whatsapp' }), messenger: channel({ channel: 'messenger', login_ready: true, app_id: '1', app_id_source: 'settings' }) }, (url, init) =>
             url.endsWith('/messenger/login') && init?.method === 'POST' ? { status: 200, body: { url: 'https://www.facebook.com/v27.0/dialog/oauth?client_id=1', redirect_uri: 'x' } } : undefined,
         );
         renderApp('/integrations/messenger');
@@ -120,13 +134,13 @@ describe('inbox › channels › facebook page', () => {
 
     it('finishes the login from the redirect and connects the only Page shared, never seeing its token', async () => {
         let connected = false;
-        const calls = api(owner, { whatsapp: channel({ channel: 'whatsapp' }), messenger: channel({ channel: 'messenger', login_ready: true }) }, (url, init) => {
+        const calls = api(owner, { instagram: igNone, whatsapp: channel({ channel: 'whatsapp' }), messenger: channel({ channel: 'messenger', login_ready: true }) }, (url, init) => {
             if (url.endsWith('/messenger/login/finish')) return { status: 200, body: { session: 'S'.repeat(48), pages: [{ id: '151784545352643', name: 'Smart Junior', can_message: true }] } };
             if (url.endsWith('/messenger/connect')) {
                 connected = true;
-                return { status: 200, body: { whatsapp: channel({ channel: 'whatsapp' }), messenger: connectedPage } };
+                return { status: 200, body: { instagram: igNone, whatsapp: channel({ channel: 'whatsapp' }), messenger: connectedPage } };
             }
-            if (url.endsWith('/settings/inbox-channels') && init?.method !== 'PUT' && connected) return { status: 200, body: { whatsapp: channel({ channel: 'whatsapp' }), messenger: connectedPage } };
+            if (url.endsWith('/settings/inbox-channels') && init?.method !== 'PUT' && connected) return { status: 200, body: { instagram: igNone, whatsapp: channel({ channel: 'whatsapp' }), messenger: connectedPage } };
             return undefined;
         });
         renderApp('/integrations/messenger?code=AQD-code&state=' + 'a'.repeat(48));
@@ -137,7 +151,7 @@ describe('inbox › channels › facebook page', () => {
     });
 
     it('asks which Page when several were shared, and says when a Page cannot be messaged', async () => {
-        api(owner, { whatsapp: channel({ channel: 'whatsapp' }), messenger: channel({ channel: 'messenger', login_ready: true }) }, (url) =>
+        api(owner, { instagram: igNone, whatsapp: channel({ channel: 'whatsapp' }), messenger: channel({ channel: 'messenger', login_ready: true }) }, (url) =>
             url.endsWith('/messenger/login/finish')
                 ? {
                       status: 200,
@@ -160,13 +174,13 @@ describe('inbox › channels › facebook page', () => {
     });
 
     it('explains a cancelled Facebook window', async () => {
-        api(owner, { whatsapp: channel({ channel: 'whatsapp' }), messenger: channel({ channel: 'messenger', login_ready: true }) });
+        api(owner, { instagram: igNone, whatsapp: channel({ channel: 'whatsapp' }), messenger: channel({ channel: 'messenger', login_ready: true }) });
         renderApp('/integrations/messenger?error=access_denied&error_reason=user_denied');
         expect(await screen.findByText('The Facebook window was closed before the Page was shared. Nothing changed.')).toBeTruthy();
     });
 
     it('shows the connected Page: status, counts, actions, late replies and the webhook', async () => {
-        api(owner, { whatsapp: channel({ channel: 'whatsapp' }), messenger: connectedPage });
+        api(owner, { instagram: igNone, whatsapp: channel({ channel: 'whatsapp' }), messenger: connectedPage });
         renderApp('/integrations/messenger');
 
         const card = within((await screen.findByRole('heading', { name: 'Smart Junior' })).closest('section')!);
@@ -184,7 +198,7 @@ describe('inbox › channels › facebook page', () => {
     });
 
     it('switching replies off keeps every saved id and secret (a body the schema accepts)', async () => {
-        const calls = api(owner, { whatsapp: channel({ channel: 'whatsapp' }), messenger: connectedPage });
+        const calls = api(owner, { instagram: igNone, whatsapp: channel({ channel: 'whatsapp' }), messenger: connectedPage });
         renderApp('/integrations/messenger');
 
         fireEvent.click(await screen.findByRole('switch', { name: 'Send replies through Messenger' }));
@@ -195,7 +209,7 @@ describe('inbox › channels › facebook page', () => {
     });
 
     it('shows Reconnect needed with the fix inside the warning', async () => {
-        api(owner, { whatsapp: channel({ channel: 'whatsapp' }), messenger: { ...connectedPage, connection: { state: 'reconnect', reason: 'meta_190', since: '2026-11-19T22:42:00+06:00' } } });
+        api(owner, { instagram: igNone, whatsapp: channel({ channel: 'whatsapp' }), messenger: { ...connectedPage, connection: { state: 'reconnect', reason: 'meta_190', since: '2026-11-19T22:42:00+06:00' } } });
         renderApp('/integrations/messenger');
 
         const alert = await screen.findByRole('alert');
@@ -205,8 +219,8 @@ describe('inbox › channels › facebook page', () => {
     });
 
     it('disconnects only after confirming', async () => {
-        const calls = api(owner, { whatsapp: channel({ channel: 'whatsapp' }), messenger: connectedPage }, (url) =>
-            url.endsWith('/messenger/disconnect') ? { status: 200, body: { whatsapp: channel({ channel: 'whatsapp' }), messenger: channel({ channel: 'messenger', login_ready: true }) } } : undefined,
+        const calls = api(owner, { instagram: igNone, whatsapp: channel({ channel: 'whatsapp' }), messenger: connectedPage }, (url) =>
+            url.endsWith('/messenger/disconnect') ? { status: 200, body: { instagram: igNone, whatsapp: channel({ channel: 'whatsapp' }), messenger: channel({ channel: 'messenger', login_ready: true }) } } : undefined,
         );
         renderApp('/integrations/messenger');
 
@@ -219,7 +233,7 @@ describe('inbox › channels › facebook page', () => {
     });
 
     it('is closed to staff without settings.manage_integrations, and the sidebar shows them no channel links', async () => {
-        api(agent, { whatsapp: channel({ channel: 'whatsapp' }), messenger: channel({ channel: 'messenger' }) });
+        api(agent, { instagram: igNone, whatsapp: channel({ channel: 'whatsapp' }), messenger: channel({ channel: 'messenger' }) });
         renderApp('/integrations/messenger');
         expect(await screen.findByText('You do not have access to this page.')).toBeTruthy();
         expect(screen.queryByRole('link', { name: 'Facebook Page' })).toBeNull();
@@ -227,7 +241,7 @@ describe('inbox › channels › facebook page', () => {
     });
 
     it('sits in the Integrations submenu, not under Inbox', async () => {
-        api(owner, { whatsapp: channel({ channel: 'whatsapp' }), messenger: channel({ channel: 'messenger' }) });
+        api(owner, { instagram: igNone, whatsapp: channel({ channel: 'whatsapp' }), messenger: channel({ channel: 'messenger' }) });
         renderApp('/integrations/messenger');
         const submenu = (await screen.findAllByRole('list', { name: 'Integrations' }))[0]!;
         expect(within(submenu).getByRole('link', { name: 'Facebook Page' }).getAttribute('aria-current')).toBe('page');
@@ -237,7 +251,7 @@ describe('inbox › channels › facebook page', () => {
     });
 
     it('redirects the old Inbox › Channels URL, keeping a Facebook login return', async () => {
-        api(owner, { whatsapp: channel({ channel: 'whatsapp' }), messenger: channel({ channel: 'messenger', login_ready: true }) });
+        api(owner, { instagram: igNone, whatsapp: channel({ channel: 'whatsapp' }), messenger: channel({ channel: 'messenger', login_ready: true }) });
         renderApp('/inbox/channels/messenger?error=access_denied&error_reason=user_denied');
         expect(await screen.findByText('The Facebook window was closed before the Page was shared. Nothing changed.')).toBeTruthy();
         expect(screen.getByRole('heading', { name: 'Facebook Page', level: 1 })).toBeTruthy();
@@ -247,7 +261,7 @@ describe('inbox › channels › facebook page', () => {
 describe('inbox › channels › whatsapp', () => {
     it('walks the guided setup: each step saves, the last one checks with Meta before replies switch on', async () => {
         let tested = false;
-        const calls = api(owner, { whatsapp: channel({ channel: 'whatsapp' }), messenger: channel({ channel: 'messenger' }) }, (url) => {
+        const calls = api(owner, { instagram: igNone, whatsapp: channel({ channel: 'whatsapp' }), messenger: channel({ channel: 'messenger' }) }, (url) => {
             if (url.endsWith('/whatsapp/test')) {
                 tested = true;
                 return { status: 200, body: { channel: 'whatsapp', ok: true, checked_at: new Date().toISOString(), display_name: 'Smart Junior', display_number: '+880 1711-000222', quality_rating: 'GREEN', error_code: null, error_message: null } };
@@ -298,7 +312,7 @@ describe('inbox › channels › whatsapp', () => {
         const calls = api(
             owner,
             {
-                whatsapp: channel({ channel: 'whatsapp', app_secret: secret('••••1111'), account_id: '106540352242922', account_id_source: 'settings', send_token: secret('••••2222'), verify_token: secret('••••3333'), send_ready: true }),
+                instagram: igNone, whatsapp: channel({ channel: 'whatsapp', app_secret: secret('••••1111'), account_id: '106540352242922', account_id_source: 'settings', send_token: secret('••••2222'), verify_token: secret('••••3333'), send_ready: true }),
                 messenger: channel({ channel: 'messenger' }),
             },
             (url) =>
@@ -317,7 +331,7 @@ describe('inbox › channels › whatsapp', () => {
 
     it('shows a connected number with its quality and templates link', async () => {
         api(owner, {
-            whatsapp: channel({
+            instagram: igNone, whatsapp: channel({
                 channel: 'whatsapp',
                 driver: 'cloud',
                 account_id: '106540352242922',

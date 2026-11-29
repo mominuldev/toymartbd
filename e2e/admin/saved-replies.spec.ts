@@ -117,7 +117,8 @@ test('F2: a shared reply answers a matching WhatsApp message by itself, free (Fi
     if (shots) await page.screenshot({ path: `${shots}/f2-list.png` });
 
     customerWrites('Apu, payment kivabe korbo?');
-    await page.goto('/admin/inbox');
+    // Answered automatically, so no longer Waiting (F5): look in Open.
+    await page.goto('/admin/inbox?view=open');
     await page.getByRole('region', { name: 'Conversations' }).getByRole('listitem').getByRole('link', { name: /Rafiq Hasan/ }).click();
     const thread = page.getByRole('region', { name: /^Messages with / });
     await expect(thread.getByText('Cash on delivery all over Bangladesh, or bKash before we ship.')).toBeVisible();
@@ -149,7 +150,8 @@ test('F3: a new customer gets the welcome first, then the free answer (Figma 736
 
     // A brand-new customer asks something /pay answers (F2 made it answer by itself).
     customerWrites('payment kivabe korbo', '8801700000777', 'Sumaiya Akter');
-    await page.goto('/admin/inbox');
+    // Answered automatically, so no longer Waiting (F5): look in Open.
+    await page.goto('/admin/inbox?view=open');
     await page.getByRole('region', { name: 'Conversations' }).getByRole('listitem').getByRole('link', { name: /Sumaiya Akter/ }).click();
     const thread = page.getByRole('region', { name: /^Messages with / });
     await expect(thread.getByText('👋 Welcome message /welcome · sent automatically · free')).toBeVisible();

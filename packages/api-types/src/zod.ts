@@ -19,6 +19,9 @@ export type BannerPlacement = z.infer<typeof bannerPlacementSchema>;
 export const blockTypeSchema = z.enum(["hero","category_tiles","age_tiles","product_rail","flash_sale","brand_strip","usp_band","promo_split","testimonials","blog_teaser","rich_text","faq","contact_info","image","story_hero","feature_tiles","numbered_cards","cta_band","contact_hero","contact_form","help_hero","chat_band","promo_banners","why_band","video_reel"]);
 export type BlockType = z.infer<typeof blockTypeSchema>;
 
+export const broadcastBoughtBeforeSchema = z.enum(["any","yes","no"]);
+export type BroadcastBoughtBefore = z.infer<typeof broadcastBoughtBeforeSchema>;
+
 export const cancellationReasonSchema = z.enum(["customer_request","customer_unreachable","fake_order","duplicate_order","out_of_stock","pricing_error","address_unserviceable","payment_failed","other"]);
 export type CancellationReason = z.infer<typeof cancellationReasonSchema>;
 
@@ -679,6 +682,20 @@ export const importSettlementRequestSchema = z.object({
 });
 export type ImportSettlementRequestInput = z.input<typeof importSettlementRequestSchema>;
 
+/** `POST /inbox/broadcasts/reach` — the composer's live count and sample preview (F9). Reads only; inbox.view. */
+export const inboxBroadcastReachRequestSchema = z.object({
+    "audience": z.object({
+    "channels": z.array(z.enum(["whatsapp","messenger","instagram"])).min(1),
+    "inbound_within_hours": z.number().int().min(1).max(23),
+    "interests": z.array(z.enum(["hot","warm","none"])),
+    "bought_before": broadcastBoughtBeforeSchema,
+    "skip_recent_hours": z.number().int().min(6).max(168),
+}),
+    "saved_reply_id": z.number().int().nullable().optional(),
+    "broadcast_id": z.number().int().nullable().optional(),
+});
+export type InboxBroadcastReachRequestInput = z.input<typeof inboxBroadcastReachRequestSchema>;
+
 /** `POST /returns/{orderReturn}/inspect` — needs returns.manage. One row per returned line: */
 export const inspectReturnRequestSchema = z.object({
     "items": z.array(z.object({
@@ -1041,6 +1058,12 @@ export const replaceMediaRequestSchema = z.object({
 });
 export type ReplaceMediaRequestInput = z.input<typeof replaceMediaRequestSchema>;
 
+/** `POST /inbox/comments/{comment}/reply` — "Reply publicly" under a Facebook comment (F6), inbox.reply. */
+export const replyToCommentRequestSchema = z.object({
+    "text": z.string().min(1).max(1000),
+});
+export type ReplyToCommentRequestInput = z.input<typeof replyToCommentRequestSchema>;
+
 /** `PUT /reviews/{review}/reply` — the shop's public reply; null or "" removes it. Needs reviews.moderate. */
 export const replyToReviewRequestSchema = z.object({
     "reply": z.string().min(1).max(2000).nullable(),
@@ -1212,6 +1235,22 @@ export const saveCustomerChildRequestSchema = z.object({
 });
 export type SaveCustomerChildRequestInput = z.input<typeof saveCustomerChildRequestSchema>;
 
+/** `POST /inbox/broadcasts` and `PUT /inbox/broadcasts/{broadcast}` — a broadcast draft (F9). Needs */
+export const saveInboxBroadcastRequestSchema = z.object({
+    "name": z.string().min(1).max(120),
+    "audience": z.object({
+    "channels": z.array(z.enum(["whatsapp","messenger","instagram"])).min(1),
+    "inbound_within_hours": z.number().int().min(1).max(23),
+    "interests": z.array(z.enum(["hot","warm","none"])),
+    "bought_before": broadcastBoughtBeforeSchema,
+    "skip_recent_hours": z.number().int().min(6).max(168),
+}),
+    "saved_reply_id": z.number().int().nullable(),
+    "offer_note": z.string().min(1).max(500).nullable(),
+    "offer_valid_until": z.string().min(1).nullable(),
+});
+export type SaveInboxBroadcastRequestInput = z.input<typeof saveInboxBroadcastRequestSchema>;
+
 /** `POST /settings/inbox-auto-reply/knowledge` and `PUT …/knowledge/{entry}` — settings.manage_integrations. */
 export const saveKnowledgeEntryRequestSchema = z.object({
     "title": z.string().min(1).max(160),
@@ -1247,6 +1286,9 @@ export const saveSavedReplyRequestSchema = z.object({
     "exact": z.array(z.string().max(200).nullable()).max(30).optional(),
     "words": z.array(z.string().max(200).nullable()).max(10).optional(),
 }).optional(),
+    "comment_enabled": z.boolean().optional(),
+    "comment_public_text": z.string().max(500).nullable().optional(),
+    "comment_variants": z.array(z.string().max(500).nullable()).max(10).optional(),
 });
 export type SaveSavedReplyRequestInput = z.input<typeof saveSavedReplyRequestSchema>;
 
@@ -1268,6 +1310,18 @@ export const saveSeoMetaRequestSchema = z.object({
     "focus_keyword": z.string().max(120).nullable().optional(),
 });
 export type SaveSeoMetaRequestInput = z.input<typeof saveSeoMetaRequestSchema>;
+
+/** `POST /inbox/broadcasts/{broadcast}/schedule` — send at a Dhaka time (F9). Needs marketing.send_campaigns */
+export const scheduleInboxBroadcastRequestSchema = z.object({
+    "scheduled_at": z.string().min(1),
+});
+export type ScheduleInboxBroadcastRequestInput = z.input<typeof scheduleInboxBroadcastRequestSchema>;
+
+/** `POST /inbox/broadcasts/{broadcast}/test` — send the broadcast to ONE chat first (F9). Needs */
+export const sendInboxBroadcastTestRequestSchema = z.object({
+    "conversation_id": z.number().int(),
+});
+export type SendInboxBroadcastTestRequestInput = z.input<typeof sendInboxBroadcastTestRequestSchema>;
 
 /** `POST /inbox/conversations/{conversation}/messages` — a reply to the customer, needs */
 export const sendInboxReplyRequestSchema = z.object({
@@ -1339,6 +1393,12 @@ export const setCartContactRequestSchema = z.object({
 });
 export type SetCartContactRequestInput = z.input<typeof setCartContactRequestSchema>;
 
+/** `PUT /inbox/comment-posts/{post}/product` — "Fix product" (F6), inbox.reply: the product this Facebook */
+export const setCommentPostProductRequestSchema = z.object({
+    "product_id": z.number().int().nullable(),
+});
+export type SetCommentPostProductRequestInput = z.input<typeof setCommentPostProductRequestSchema>;
+
 /** `POST /inbox/conversations/{conversation}/ai` — `{mode: auto|off}`; inbox.reply. */
 export const setConversationAiRequestSchema = z.object({
     "mode": aiModeSchema,
@@ -1399,6 +1459,12 @@ export const startLiveChatRequestSchema = z.object({
     "utm_source": z.string().max(100).nullable().optional(),
 });
 export type StartLiveChatRequestInput = z.input<typeof startLiveChatRequestSchema>;
+
+/** `POST /settings/inbox-channels/messenger/login` — start "Continue with Facebook"; needs */
+export const startMessengerLoginRequestSchema = z.object({
+    "instagram": z.boolean().optional(),
+});
+export type StartMessengerLoginRequestInput = z.input<typeof startMessengerLoginRequestSchema>;
 
 /** `POST /attributes`. `type` is `select` (default), `color` (values carry a swatch) */
 export const storeAttributeRequestSchema = z.object({
@@ -2076,6 +2142,17 @@ export const updateCmsBlockRequestSchema = z.object({
 });
 export type UpdateCmsBlockRequestInput = z.input<typeof updateCmsBlockRequestSchema>;
 
+/** `PUT /inbox/comments/settings` — Comment rules (F6), inbox.manage_saved_replies. The whole card is sent. */
+export const updateCommentRulesRequestSchema = z.object({
+    "thank_praise": z.boolean(),
+    "hide_phone": z.boolean(),
+    "blocked_words": z.array(z.string().max(40).nullable()).max(50),
+    "blocked_action": z.enum(["hide","delete"]),
+    "complaints": z.enum(["hide","flag"]),
+    "like_comments": z.boolean(),
+});
+export type UpdateCommentRulesRequestInput = z.input<typeof updateCommentRulesRequestSchema>;
+
 /** `PUT /storefront/account/consents` — the signed-in customer opts in to (or out of) birthday */
 export const updateConsentRequestSchema = z.object({
     "birthday": z.boolean(),
@@ -2176,6 +2253,7 @@ export const updateInboxAutoReplyRequestSchema = z.object({
     "whatsapp": z.boolean(),
     "messenger": z.boolean(),
     "live_chat": z.boolean().optional(),
+    "instagram": z.boolean().optional(),
 }),
     "skills": z.object({
     "orders": z.boolean(),
@@ -2236,6 +2314,7 @@ export const updateInboxFollowUpSettingsRequestSchema = z.object({
     "channels": z.object({
     "whatsapp": z.boolean(),
     "messenger": z.boolean(),
+    "instagram": z.boolean().optional(),
 }),
 });
 export type UpdateInboxFollowUpSettingsRequestInput = z.input<typeof updateInboxFollowUpSettingsRequestSchema>;
@@ -2249,9 +2328,16 @@ export const updateInboxWelcomeRequestSchema = z.object({
     "channels": z.object({
     "whatsapp": z.boolean(),
     "messenger": z.boolean(),
+    "instagram": z.boolean().optional(),
 }),
 });
 export type UpdateInboxWelcomeRequestInput = z.input<typeof updateInboxWelcomeRequestSchema>;
+
+/** `PUT /settings/inbox-channels/instagram` — "Also answer Instagram messages" (F7); needs */
+export const updateInstagramChannelRequestSchema = z.object({
+    "enabled": z.boolean(),
+});
+export type UpdateInstagramChannelRequestInput = z.input<typeof updateInstagramChannelRequestSchema>;
 
 /** `PUT /settings/invoice` — Admin → Settings → Invoice details; needs settings.update. The */
 export const updateInvoiceSettingsRequestSchema = z.object({

@@ -552,7 +552,7 @@ describe('settings', function (): void {
             ->assertJsonPath('enabled', false)
             ->assertJsonPath('hot', ['enabled' => true, 'first_reply_id' => null, 'second_reply_id' => null])
             ->assertJsonPath('warm', ['enabled' => true, 'reply_id' => null])
-            ->assertJsonPath('channels', ['whatsapp' => true, 'messenger' => true])
+            ->assertJsonPath('channels', ['whatsapp' => true, 'messenger' => true, 'instagram' => false])
             ->assertJsonPath('can_update', true);
 
         $this->putJson(FOLLOW_UPS.'/settings', fuPayload(['enabled' => true, 'hot' => ['first_reply_id' => $hot->id], 'warm' => ['reply_id' => $warm->id], 'channels' => ['messenger' => false]]))

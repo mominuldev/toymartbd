@@ -57,6 +57,9 @@ import { PosPage } from '@/features/pos/PosPage';
 import { InboxPage } from '@/features/inbox/InboxPage';
 import { SavedRepliesPage } from '@/features/inbox/savedReplies/SavedRepliesPage';
 import { FollowUpsPage } from '@/features/inbox/followUps/FollowUpsPage';
+import { BroadcastsPage } from '@/features/inbox/broadcasts/BroadcastsPage';
+import { BroadcastComposerPage } from '@/features/inbox/broadcasts/BroadcastComposerPage';
+import { CommentsPage } from '@/features/inbox/comments/CommentsPage';
 import { InboxAnalyticsPage } from '@/features/inbox/analytics/InboxAnalyticsPage';
 import { ShipmentsPage } from '@/features/shipments/ShipmentsPage';
 import { BookingQueuePage } from '@/features/shipments/BookingQueuePage';
@@ -302,6 +305,12 @@ export const routes: RouteObject[] = [
                     { path: 'inbox/saved-replies/archived', element: <SavedRepliesPage key="archived" archived /> },
                     // Follow-ups inside the 24-hour window (F8), before `:conversationId`.
                     { path: 'inbox/follow-ups', element: <FollowUpsPage /> },
+                    // Broadcasts to recent chatters (F9), before `:conversationId`.
+                    { path: 'inbox/broadcasts', element: <BroadcastsPage /> },
+                    { path: 'inbox/broadcasts/new', element: <BroadcastComposerPage key="new" /> },
+                    { path: 'inbox/broadcasts/:broadcastId', element: <BroadcastComposerPage /> },
+                    // Facebook Page comments (F6), before `:conversationId`.
+                    { path: 'inbox/comments', element: <CommentsPage /> },
                     // Inbox analytics + handover alerts (F10), before `:conversationId`.
                     { path: 'inbox/analytics', element: <InboxAnalyticsPage /> },
                     { path: 'inbox/:conversationId', element: <InboxPage /> },

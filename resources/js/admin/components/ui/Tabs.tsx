@@ -7,8 +7,8 @@ import { CountBadge } from './CountBadge';
  * bg/brand underline and a semibold text/primary label (Admin/button); inactive:
  * Admin/body in text/secondary.
  */
-export function tabClass(active: boolean): string {
-    return `-mb-px inline-flex h-10 shrink-0 items-center gap-1.5 border-b-2 px-3 whitespace-nowrap transition-colors duration-150 ease-standard ${
+export function tabClass(active: boolean, compact = false): string {
+    return `-mb-px inline-flex h-10 shrink-0 items-center gap-1.5 border-b-2 ${compact ? 'px-2' : 'px-3'} whitespace-nowrap transition-colors duration-150 ease-standard ${
         active ? 'border-brand t-admin-button text-fg-primary' : 'border-transparent t-admin-body text-fg-secondary hover:text-fg-primary'
     }`;
 }
@@ -32,10 +32,10 @@ export function TabLink({ to, end, label, count }: { to: string; end?: boolean; 
     );
 }
 
-/** A tab that filters in place (status tabs on a list). */
-export function TabButton({ active, label, count, onClick }: { active: boolean; label: string; count?: number; onClick: () => void }) {
+/** A tab that filters in place (status tabs on a list). `compact`: 8px side padding for a narrow column (Figma B · 47 F5 739:65236). */
+export function TabButton({ active, label, count, onClick, compact = false }: { active: boolean; label: string; count?: number; onClick: () => void; compact?: boolean }) {
     return (
-        <button type="button" aria-pressed={active} onClick={onClick} className={tabClass(active)}>
+        <button type="button" aria-pressed={active} onClick={onClick} className={tabClass(active, compact)}>
             {label}
             {count !== undefined && <CountBadge count={count} />}
         </button>

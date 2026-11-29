@@ -74,7 +74,7 @@ export function useTestInboxChannel() {
     const client = useQueryClient();
 
     return useMutation({
-        mutationFn: (channel: 'whatsapp' | 'messenger') => api<InboxChannelTestResult>(`/settings/inbox-channels/${channel}/test`, { method: 'POST' }),
+        mutationFn: (channel: 'whatsapp' | 'messenger' | 'instagram') => api<InboxChannelTestResult>(`/settings/inbox-channels/${channel}/test`, { method: 'POST' }),
         onSuccess: () => void client.invalidateQueries({ queryKey: inboxKey }),
     });
 }

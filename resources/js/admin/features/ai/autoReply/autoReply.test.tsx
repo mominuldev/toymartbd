@@ -14,7 +14,7 @@ const readOnly: Me = { ...viewer, roles: ['viewer'], permissions: ['dashboard.vi
 
 const settings: AutoReplySettings = {
     enabled: false,
-    channels: { whatsapp: true, messenger: true, live_chat: true },
+    channels: { whatsapp: true, messenger: true, live_chat: true, instagram: false },
     skills: { orders: true, delivery: true, products: true, returns: true },
     tone: 'friendly',
     language: 'customer',
@@ -88,7 +88,7 @@ describe('AI auto-reply settings (Figma B · 45)', () => {
         await waitFor(() => expect(puts(fetchMock)).toHaveLength(1));
         expect(JSON.parse(String(puts(fetchMock)[0]![1]!.body))).toEqual({
             enabled: true,
-            channels: { whatsapp: true, messenger: true, live_chat: true },
+            channels: { whatsapp: true, messenger: true, live_chat: true, instagram: false },
             skills: { orders: true, delivery: true, products: false, returns: true },
             tone: 'formal',
             language: 'customer',

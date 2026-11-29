@@ -1,5 +1,5 @@
 import type { ComponentType, ReactNode } from 'react';
-import { ChatCircleIcon, ChatsCircleIcon, CheckCircleIcon, EnvelopeSimpleIcon, HeadsetIcon, MessengerLogoIcon, PauseCircleIcon, RobotIcon, WhatsappLogoIcon, type IconProps } from '@phosphor-icons/react';
+import { ChatCircleIcon, ChatsCircleIcon, CheckCircleIcon, EnvelopeSimpleIcon, HeadsetIcon, InstagramLogoIcon, MessengerLogoIcon, PauseCircleIcon, RobotIcon, WhatsappLogoIcon, type IconProps } from '@phosphor-icons/react';
 import { useI18n } from '@/i18n/I18nProvider';
 import type { MessageKey } from '@/i18n/messages';
 import type { Channel, Conversation } from './api';
@@ -31,6 +31,7 @@ const channelLook: Record<Channel, { icon: ComponentType<IconProps>; tile: strin
     messenger: { icon: MessengerLogoIcon, tile: 'bg-tile-sky', tint: 'text-feedback-info' },
     live_chat: { icon: ChatCircleIcon, tile: 'bg-tile-lavender', tint: 'text-fg-brand' },
     web_form: { icon: EnvelopeSimpleIcon, tile: 'bg-tile-butter', tint: 'text-feedback-warning' },
+    instagram: { icon: InstagramLogoIcon, tile: 'bg-tile-pink', tint: 'text-fg-ink-pink' },
 };
 
 export const channelLabel = (channel: Channel): MessageKey => `inbox.channel.${channel}` as MessageKey;

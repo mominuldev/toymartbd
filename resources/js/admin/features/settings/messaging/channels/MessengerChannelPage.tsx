@@ -12,6 +12,7 @@ import { useToast } from '@/components/ui/Toast';
 import { useInboxChannelSettings, useSaveInboxChannelSettings, type InboxChannelSettings } from '../api';
 import { Switch } from '../Switch';
 import { keepAll, useConnectMessengerPage, useFinishMessengerLogin, useStartMessengerLogin, type MessengerLoginPages } from './api';
+import { InstagramCard, InstagramPermissionCheckbox } from './InstagramCard';
 import { ConnectedCard, GoodToKnow, keysLink, LastCheckLine, ManualKeysCard, SetupCard, WebhookCard, cardClass } from './parts';
 
 const PERMISSION = 'settings.manage_integrations';
@@ -92,7 +93,9 @@ function MessengerChannel({ settings }: { settings: InboxChannelSettings }) {
                 {notice}
                 <ConnectedCard channel="messenger" data={data} settings={settings} title={name} meta={meta} extraAction={reconnect('outline')} reconnectAction={reconnect('primary')} />
                 <LastCheckLine channel="messenger" data={data} />
+                <InstagramPermissionCheckbox checked={login.instagram} onChange={login.setInstagram} />
                 <LateReplies settings={settings} />
+                <InstagramCard settings={settings} />
                 <WebhookCard channel="messenger" data={data} />
             </>
         );
@@ -122,6 +125,8 @@ function MessengerChannel({ settings }: { settings: InboxChannelSettings }) {
                 footnote={data.login_ready ? t('channels.fb.time') : t('channels.fb.needsApp')}
                 steps={[1, 2, 3, 4].map((n) => ({ title: t(`channels.fb.step${n}.title` as 'channels.fb.step1.title'), body: t(`channels.fb.step${n}.body` as 'channels.fb.step1.body') }))}
             />
+            {data.login_ready && <InstagramPermissionCheckbox checked={login.instagram} onChange={login.setInstagram} />}
+            <InstagramCard settings={settings} />
             {data.oauth_redirect_uri && <p className="t-admin-caption break-all text-fg-tertiary">{t('channels.fb.redirectNote', { uri: data.oauth_redirect_uri })}</p>}
             <GoodToKnow tips={[1, 2, 3, 4, 5].map((n) => t(`channels.fb.tip${n}` as 'channels.fb.tip1'))} />
             <ManualKeysCard channel="messenger" />
@@ -140,6 +145,8 @@ function useFacebookLogin() {
     const start = useStartMessengerLogin();
     const finish = useFinishMessengerLogin();
     const [pages, setPages] = useState<MessengerLoginPages | null>(null);
+    // F7: ask for the Instagram permissions too (ticked by default; untick without an Instagram account).
+    const [instagram, setInstagram] = useState(true);
     const [message, setMessage] = useState<{ text: string; tone: 'danger' | 'neutral' } | null>(null);
     const handled = useRef(false);
 
@@ -177,11 +184,13 @@ function useFacebookLogin() {
         starting: start.isPending || start.isSuccess,
         start: () => {
             setMessage(null);
-            start.mutate(undefined, {
+            start.mutate({ instagram }, {
                 onSuccess: (result) => window.location.assign(result.url),
                 onError: (failure) => setMessage({ text: failure instanceof ApiError ? (failure.problem.detail ?? failure.problem.title) : t('error.title'), tone: 'danger' }),
             });
         },
+        instagram,
+        setInstagram,
         message: message?.text ?? null,
         messageTone: message?.tone ?? 'neutral',
     };

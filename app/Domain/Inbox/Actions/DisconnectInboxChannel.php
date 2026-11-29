@@ -21,6 +21,9 @@ use InvalidArgumentException;
  * (app secret, verify token) and the Meta App ID stay: they belong to the Meta app, not to the
  * Page or number. Values that come from env are not touched — the card then still shows them.
  *
+ * Disconnecting Messenger also removes the Page's Instagram account and turns Instagram replies
+ * back to `log` (F7) — the Instagram channel has no disconnect of its own.
+ *
  * Messenger first asks Meta to stop sending the Page's chats (`DELETE /{page-id}/subscribed_apps`
  * with the app token, best effort, before the transaction — rule 4). WhatsApp is not
  * deregistered: that would take the number off the Cloud API for everyone (Meta allows 10
@@ -33,7 +36,8 @@ final readonly class DisconnectInboxChannel
     /** @return array{unsubscribed: bool|null} null = not applicable (WhatsApp, or no saved Page) */
     public function handle(InboxChannel $channel, ?int $userId): array
     {
-        if (! $channel->receivesMetaWebhooks()) {
+        if ($channel !== InboxChannel::WhatsApp && $channel !== InboxChannel::Messenger) {
+            // Instagram rides on the Page: it goes when the Page goes, or its switch turns it off.
             throw new InvalidArgumentException('Only WhatsApp and Messenger can be disconnected.');
         }
 
@@ -56,6 +60,13 @@ final readonly class DisconnectInboxChannel
 
             $removed = Setting::query()->whereIn('key', array_map(static fn (string $name): string => InboxChannelSettings::key($channel, $name), $names))->delete();
             Setting::put(InboxChannelSettings::key($channel, 'driver'), 'log', SettingGroup::Notification, false, $userId);
+
+            // F7: Instagram is reached through the Page and its token — it goes with them.
+            if ($channel === InboxChannel::Messenger) {
+                $instagram = static fn (string $name): string => InboxChannelSettings::key(InboxChannel::Instagram, $name);
+                $removed += Setting::query()->whereIn('key', array_map($instagram, [...InboxChannelSettings::INSTAGRAM_ACCOUNT, InboxChannelSettings::LAST_CHECK]))->delete();
+                Setting::put($instagram('driver'), 'log', SettingGroup::Notification, false, $userId);
+            }
 
             if ($removed === 0 && ($before[InboxChannelSettings::key($channel, 'driver')] ?? 'log') === 'log') {
                 return; // Nothing was saved: nothing to audit.

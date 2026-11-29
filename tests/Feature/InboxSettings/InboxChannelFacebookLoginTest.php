@@ -90,7 +90,7 @@ it('builds the Facebook dialog URL with a one-time state, asking for the Page pe
         ->and($query['client_id'])->toBe(FBL_APP_ID)
         ->and($query['redirect_uri'])->toBe('https://admin.toymart.test/admin/integrations/messenger')
         ->and($query['response_type'])->toBe('code')
-        ->and($query['scope'])->toBe('pages_show_list,pages_manage_metadata,pages_messaging')
+        ->and($query['scope'])->toBe('pages_show_list,pages_manage_metadata,pages_messaging,pages_read_engagement,pages_read_user_content,pages_manage_engagement')
         ->and($query)->not->toHaveKey('config_id')
         ->and(strlen((string) $query['state']))->toBe(48)
         ->and($response->json('redirect_uri'))->toBe('https://admin.toymart.test/admin/integrations/messenger');
@@ -142,7 +142,7 @@ it('exchanges the code, lists the shared Pages without their tokens, and connect
     // Subscribed with the PAGE token and the fields the driver reads.
     Http::assertSent(fn (Request $r): bool => $r->method() === 'POST' && str_ends_with($r->url(), FBL_PAGE_ID.'/subscribed_apps')
         && $r->hasHeader('Authorization', 'Bearer '.FBL_PAGE_TOKEN)
-        && $r->data()['subscribed_fields'] === 'messages,messaging_postbacks,message_deliveries,message_reads');
+        && $r->data()['subscribed_fields'] === 'messages,messaging_postbacks,message_deliveries,message_reads,feed');
 
     // Token encrypted at rest; the audit row says "changed" and never carries it.
     $raw = (string) DB::table('settings')->where('key', 'inbox.messenger.page_access_token')->value('value');

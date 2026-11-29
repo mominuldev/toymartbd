@@ -80,7 +80,7 @@ describe('Integrations › Live chat (Figma B · 56)', () => {
 
         fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
         await waitFor(() => expect(puts(fetchMock)).toHaveLength(1));
-        expect(JSON.parse(String(puts(fetchMock)[0][1]?.body))).toEqual({
+        expect(JSON.parse(String(puts(fetchMock)[0]?.[1]?.body))).toEqual({
             enabled: true,
             greeting: { bn: settings.greeting.bn, en: 'Hi there!' },
             team_name: settings.team_name,

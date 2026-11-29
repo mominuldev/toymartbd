@@ -165,6 +165,12 @@ class AuthServiceProvider extends ServiceProvider
         \App\Domain\Inbox\Models\LiveChatSession::class => \App\Policies\ConversationPolicy::class,
         // A follow-up plan (F8) is read as part of the inbox (inbox.view); only the runner writes it.
         \App\Domain\Inbox\Models\InboxFollowUp::class => \App\Policies\ConversationPolicy::class,
+        // Broadcasts (F9): inbox.view reads; marketing.send_campaigns AND inbox.reply write and send. A recipient row is read with its broadcast.
+        \App\Domain\Inbox\Models\InboxBroadcast::class => \App\Policies\InboxBroadcastPolicy::class,
+        \App\Domain\Inbox\Models\InboxBroadcastRecipient::class => \App\Policies\InboxBroadcastPolicy::class,
+        // Facebook comments (F6): inbox.view reads, inbox.reply acts, inbox.manage_saved_replies writes the rules.
+        \App\Domain\Inbox\Models\InboxComment::class => \App\Policies\InboxCommentPolicy::class,
+        \App\Domain\Inbox\Models\InboxPost::class => \App\Policies\InboxCommentPolicy::class,
     ];
 
     /**

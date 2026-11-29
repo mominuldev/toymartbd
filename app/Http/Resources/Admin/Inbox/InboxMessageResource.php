@@ -20,7 +20,8 @@ use Illuminate\Http\Request;
  * reply, no label), `auto` (a saved reply answered by itself, free — F2; `auto` names it), `welcome`
  * (the welcome message, free, not an answer — F3; `welcome` names it), `follow_up` (a rule-based reminder
  * inside the 24-hour window, free, not an answer — F8; `follow_up` names the step, temperature and
- * saved reply) or `system`. `ai` carries the AI's confidence and whether it was the handover
+ * saved reply), `broadcast` (a broadcast to recent chatters, F9 — `broadcast` names it; `test` when it was
+ * the test send) or `system`. `ai` carries the AI's confidence and whether it was the handover
  * holding line; while an AI reply is `queued` the admin shows it as "typing…". `reason` (handover
  * system line) and `until` (pause system line) explain AI timeline lines.
  *
@@ -44,13 +45,14 @@ final class InboxMessageResource extends ApiResource
             'kind' => $m->kind->value,
             /** @var string|null */
             'body' => $m->body,
-            /** @var 'customer'|'staff'|'ai'|'auto'|'welcome'|'follow_up'|'system' */
+            /** @var 'customer'|'staff'|'ai'|'auto'|'welcome'|'follow_up'|'broadcast'|'system' */
             'author' => match (true) {
                 $m->direction->value === 'in' => 'customer',
                 ($meta['author'] ?? null) === 'ai' => 'ai',
                 ($meta['author'] ?? null) === 'auto' => 'auto',
                 ($meta['author'] ?? null) === 'welcome' => 'welcome',
                 ($meta['author'] ?? null) === 'follow_up' => 'follow_up',
+                ($meta['author'] ?? null) === 'broadcast' => 'broadcast',
                 $m->kind->value === 'system' => 'system',
                 default => 'staff',
             },
@@ -77,6 +79,12 @@ final class InboxMessageResource extends ApiResource
                 'step' => is_int($meta['step'] ?? null) ? $meta['step'] : 1,
                 'temperature' => ($meta['temperature'] ?? null) === 'hot' ? 'hot' : 'warm',
                 'shortcut' => is_string($meta['shortcut'] ?? null) ? $meta['shortcut'] : '',
+            ] : null,
+            /** @var array{id: int, name: string, test: bool}|null A broadcast message (author `broadcast`, F9): which broadcast (its staff-only name), and whether it was the test send. */
+            'broadcast' => ($meta['author'] ?? null) === 'broadcast' ? [
+                'id' => is_int($meta['broadcast_id'] ?? null) ? $meta['broadcast_id'] : 0,
+                'name' => is_string($meta['broadcast_name'] ?? null) ? $meta['broadcast_name'] : '',
+                'test' => ($meta['test'] ?? false) === true,
             ] : null,
             /** @var string|null Handover reason code (system line `ai_handed_over`). */
             'reason' => is_string($meta['reason'] ?? null) ? $meta['reason'] : null,

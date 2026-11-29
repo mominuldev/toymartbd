@@ -32,7 +32,7 @@ final class InboxWelcomeSettingsResource extends ApiResource
             'returning_reply_id' => $r['returning_reply_id'],
             /** @var int */
             'quiet_hours' => $r['quiet_hours'],
-            /** @var array{whatsapp: bool, messenger: bool} */
+            /** @var array{whatsapp: bool, messenger: bool, instagram: bool} */
             'channels' => $r['channels'],
             /** @var bool */
             'can_update' => $r['can_update'],

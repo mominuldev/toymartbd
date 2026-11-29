@@ -56,7 +56,7 @@ final class CustomerActivityEventResource extends ApiResource
             'pinned' => $e['pinned'],
             /** @var int|null */
             'conversation_id' => $e['conversation_id'],
-            /** @var 'whatsapp'|'messenger'|'live_chat'|'web_form'|null */
+            /** @var 'whatsapp'|'messenger'|'live_chat'|'web_form'|'instagram'|null */
             'channel' => $e['channel'],
             /** @var 'in'|'out'|null Who sent the conversation's latest message. */
             'direction' => $e['direction'],

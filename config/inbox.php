@@ -30,6 +30,10 @@ return [
         'typing_min_seconds' => 4,
         'typing_max_seconds' => 15,
         'typing_chars_per_second' => 14,
+        // Messenger requires an automated reply within 30 s of the customer's message
+        // (docs/_research/meta-messaging-policy-2026.md). Typing pauses are cut so a reply
+        // to a customer message goes out within this many seconds of it, on every channel.
+        'reply_within_seconds' => 25,
     ],
 
     // Outbound sends and webhook processing: queued, after commit (rule 4).
@@ -75,6 +79,22 @@ return [
         // code exchange. Admin → Integrations → Messaging overrides both.
         'app_id' => env('META_APP_ID'),
         'login_config_id' => env('META_LOGIN_CONFIG_ID'),
+    ],
+
+    // Instagram Direct (F7): reached through the connected Facebook Page — the Page token, the Meta
+    // app secret and the verify token are Messenger's (above); nothing Instagram-only is secret.
+    // NO Instagram account exists yet (2026-11-29): `log` by default, never verified. The account
+    // id and @username are read from the Page at "Continue with Facebook"
+    // (`GET /{page-id}?fields=instagram_business_account{id,username}`) and saved in `settings`.
+    // Admin → Integrations → Facebook Page › Instagram ("Also answer Instagram messages") switches
+    // the driver between `log` and `instagram`.
+    'instagram' => [
+        // log | instagram
+        'driver' => env('INBOX_INSTAGRAM_DRIVER', 'log'),
+        'account_id' => env('INSTAGRAM_ACCOUNT_ID'),
+        // Meta: "Message text must be UTF-8 and be 1,000 bytes or less" (instagram-messaging
+        // send-message). Longer replies go as several messages, split on whitespace.
+        'max_text_bytes' => 1000,
     ],
 
     // How long a Facebook login stays valid between leaving for Facebook and choosing the Page.

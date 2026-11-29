@@ -27,7 +27,7 @@ final class InboxFollowUpResource extends ApiResource
 
         return [
             'id' => $f->id,
-            /** @var array{id: int, contact_name: string|null, channel: 'whatsapp'|'messenger'|'live_chat'|'web_form'} */
+            /** @var array{id: int, contact_name: string|null, channel: 'whatsapp'|'messenger'|'live_chat'|'web_form'|'instagram'} */
             'conversation' => ['id' => $c->id, 'contact_name' => $c->contact_name, 'channel' => $c->channel->value],
             /** @var 'hot'|'warm'|'none' */
             'temperature' => $f->temperature->value,

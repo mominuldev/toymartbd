@@ -76,6 +76,7 @@ const msg = (m: Partial<InboxMessage> & Pick<InboxMessage, 'id'>): InboxMessage 
     auto: null,
     welcome: null,
     follow_up: null,
+    broadcast: null,
     reason: null,
     until: null,
     kind: 'text',

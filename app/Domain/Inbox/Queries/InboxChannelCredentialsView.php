@@ -23,6 +23,7 @@ use Illuminate\Support\Carbon;
  *
  * @phpstan-import-type Activity from InboxChannelActivity
  *
+ * @phpstan-type InstagramView array{state: 'connected'|'not_connected'|'needs_facebook', account_id: ?string, username: ?string, connected_at: ?string, enabled: bool, driver: string, webhook_url: string, webhook_ready: bool, send_ready: bool, verified: bool, last_check: ?LastCheck}
  * @phpstan-type ChannelView array{channel: string, driver: string, driver_source: string, account_id: ?string, account_id_source: ?string, business_account_id: ?string, business_account_id_source: ?string, human_agent: bool, human_agent_source: string, send_token: SecretState, app_secret: SecretState, verify_token: SecretState, webhook_url: string, webhook_ready: bool, send_ready: bool, verified: bool, last_check: ?LastCheck, connection: array{state: 'connected'|'reconnect'|'not_connected', reason: ?string, since: ?string}, activity: Activity, page_name: ?string, connected_at: ?string, connected_by: ?string, app_id: ?string, app_id_source: ?string, login_config_id: ?string, login_config_id_source: ?string, login_ready: bool, oauth_redirect_uri: ?string}
  */
 final readonly class InboxChannelCredentialsView
@@ -32,7 +33,7 @@ final readonly class InboxChannelCredentialsView
 
     public function __construct(private InboxChannelSettings $settings, private InboxChannels $channels, private InboxChannelActivity $activity, private MetaPageLogin $login) {}
 
-    /** @return array{whatsapp: ChannelView, messenger: ChannelView} */
+    /** @return array{whatsapp: ChannelView, messenger: ChannelView, instagram: InstagramView} */
     public function get(): array
     {
         $summary = [];
@@ -43,6 +44,35 @@ final readonly class InboxChannelCredentialsView
         return [
             'whatsapp' => $this->channel(InboxChannel::WhatsApp, $summary['whatsapp']),
             'messenger' => $this->channel(InboxChannel::Messenger, $summary['messenger']),
+            'instagram' => $this->instagram($summary['instagram']),
+        ];
+    }
+
+    /**
+     * Instagram (F7): reached through the Messenger Page, so "needs Facebook" until a Page is
+     * connected; "connected" once the Page's Instagram account is saved.
+     *
+     * @param  array{channel: string, driver: string, verified: bool, webhook_ready: bool, send_ready: bool}  $summary
+     * @return InstagramView
+     */
+    private function instagram(array $summary): array
+    {
+        $pageReady = $this->settings->isSet(InboxChannel::Messenger, 'page_id') && $this->settings->isSet(InboxChannel::Messenger, 'page_access_token');
+        $accountId = $this->settings->get(InboxChannel::Instagram, 'account_id');
+        $driver = $this->settings->driver(InboxChannel::Instagram);
+
+        return [
+            'state' => ! $pageReady ? 'needs_facebook' : ($accountId === null ? 'not_connected' : 'connected'),
+            'account_id' => $accountId,
+            'username' => $this->settings->get(InboxChannel::Instagram, 'username'),
+            'connected_at' => $this->settings->stored(InboxChannel::Instagram, 'connected_at'),
+            'enabled' => $driver === 'instagram',
+            'driver' => $driver,
+            'webhook_url' => rtrim((string) config('app.url'), '/').'/api/v1/webhooks/inbox/instagram',
+            'webhook_ready' => $summary['webhook_ready'],
+            'send_ready' => $summary['send_ready'],
+            'verified' => $summary['verified'],
+            'last_check' => self::lastCheck($this->settings->lastCheck(InboxChannel::Instagram)),
         ];
     }
 

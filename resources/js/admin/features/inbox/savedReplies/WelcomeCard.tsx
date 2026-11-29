@@ -13,7 +13,7 @@ import { Switch } from '@/features/ai/settings/AiSettingsPage';
 import { useSaveWelcome, useWelcome, type SavedReply, type WelcomeInput, type WelcomeSettings } from './api';
 
 type Unit = 'days' | 'hours';
-type Draft = { enabled: boolean; newId: number | null; returningId: number | null; amount: string; unit: Unit; whatsapp: boolean; messenger: boolean };
+type Draft = { enabled: boolean; newId: number | null; returningId: number | null; amount: string; unit: Unit; whatsapp: boolean; messenger: boolean; instagram: boolean };
 type Errors = Partial<Record<'new_reply_id' | 'returning_reply_id' | 'quiet_hours', string>>;
 
 /** The editable fields the client checks itself; anything else the server reports comes back as a toast. */
@@ -33,6 +33,7 @@ function draftOf(s: WelcomeSettings): Draft {
         unit: days ? 'days' : 'hours',
         whatsapp: s.channels.whatsapp,
         messenger: s.channels.messenger,
+        instagram: s.channels.instagram,
     };
 }
 
@@ -71,7 +72,7 @@ function WelcomeForm({ settings, replies }: { settings: WelcomeSettings; replies
             returning_reply_id: draft.returningId,
             // Unit conversion only: the server stores hours.
             quiet_hours: draft.unit === 'days' ? amount * 24 : amount,
-            channels: { whatsapp: draft.whatsapp, messenger: draft.messenger },
+            channels: { whatsapp: draft.whatsapp, messenger: draft.messenger, instagram: draft.instagram },
         };
         const next: Errors = {};
         const parsed = updateInboxWelcomeRequestSchema.safeParse(input);
@@ -186,6 +187,10 @@ function WelcomeForm({ settings, replies }: { settings: WelcomeSettings; replies
                     <label className="inline-flex items-center gap-2 t-admin-body text-fg-primary">
                         <input type="checkbox" checked={draft.messenger} disabled={readOnly} onChange={(e) => set({ messenger: e.target.checked })} className="size-4 shrink-0 accent-brand" />
                         {t('savedReplies.welcome.messenger')}
+                    </label>
+                    <label className="inline-flex items-center gap-2 t-admin-body text-fg-primary">
+                        <input type="checkbox" checked={draft.instagram} disabled={readOnly} onChange={(e) => set({ instagram: e.target.checked })} className="size-4 shrink-0 accent-brand" />
+                        {t('inboxInstagram.toggle')}
                     </label>
                 </div>
                 <p className="t-admin-caption text-fg-secondary">{t('savedReplies.welcome.channelsHint')}</p>

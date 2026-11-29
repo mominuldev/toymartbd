@@ -16,13 +16,26 @@ import { useProductOptions } from '../api';
 import { MAX_BODY, MAX_MESSAGES, MAX_PRODUCTS, splitBlanks, useBlanks, useSaveSavedReply, type Blank, type BlankGroup, type SavedReply } from './api';
 
 type DraftMessage = { key: number; kind: 'text' | 'product'; body: string; product: { id: number; name: string } | null };
-type Draft = { name: string; shortcut: string; folder: string; shared: boolean; messages: DraftMessage[]; autoSend: boolean; exact: string; words: string };
+type Draft = {
+    name: string;
+    shortcut: string;
+    folder: string;
+    shared: boolean;
+    messages: DraftMessage[];
+    autoSend: boolean;
+    exact: string;
+    words: string;
+    /** F6: answer Facebook comments with this reply. */
+    comment: boolean;
+    commentText: string;
+    commentVariants: string;
+};
 
 let nextKey = 1;
 const textMessage = (body = ''): DraftMessage => ({ key: nextKey++, kind: 'text', body, product: null });
 
 function draftOf(reply: SavedReply | null, shared: boolean): Draft {
-    if (!reply) return { name: '', shortcut: '', folder: '', shared, messages: [textMessage()], autoSend: false, exact: '', words: '' };
+    if (!reply) return { name: '', shortcut: '', folder: '', shared, messages: [textMessage()], autoSend: false, exact: '', words: '', comment: false, commentText: '', commentVariants: '' };
     return {
         name: reply.name,
         shortcut: reply.shortcut,
@@ -32,6 +45,9 @@ function draftOf(reply: SavedReply | null, shared: boolean): Draft {
         autoSend: reply.auto_send,
         exact: reply.triggers.exact.join('\n'),
         words: reply.triggers.words.join('\n'),
+        comment: reply.comment_enabled,
+        commentText: reply.comment_public_text ?? '',
+        commentVariants: reply.comment_variants.join('\n'),
     };
 }
 
@@ -77,6 +93,9 @@ export function SavedReplyEditor({ reply, canShare, canOwn, onClose }: { reply: 
             messages: draft.messages.map((m) => (m.kind === 'text' ? { kind: 'text' as const, body: m.body } : { kind: 'product' as const, product_id: m.product?.id ?? null })),
             auto_send: draft.shared && draft.autoSend,
             triggers: { exact: lines(draft.exact), words: lines(draft.words) },
+            comment_enabled: draft.shared && draft.comment,
+            comment_public_text: draft.commentText.trim() || null,
+            comment_variants: lines(draft.commentVariants),
         };
         const parsed = saveSavedReplyRequestSchema.safeParse(input);
         if (!parsed.success) {
@@ -231,6 +250,8 @@ export function SavedReplyEditor({ reply, canShare, canOwn, onClose }: { reply: 
                     </section>
 
                     <AutoCard draft={draft} errors={errors} onChange={set} />
+
+                    {draft.shared && <CommentCard draft={draft} errors={errors} onChange={set} />}
 
                     <Preview messages={draft.messages} />
                 </div>
@@ -499,5 +520,60 @@ function TriggerField({ label, hint, value, error, rows, onChange }: { label: st
                 {hint}
             </p>
         </div>
+    );
+}
+
+/**
+ * F6 "Answer comments with this — free", under the Answer automatically card: the switch, the public line
+ * under the comment (blanks {customer_name}, {post_product}, {post_link} only — the server fills them) and
+ * its other wordings, rotated. The lines and word rules above decide which comments it answers. Shared
+ * replies only.
+ */
+function CommentCard({ draft, errors, onChange }: { draft: Draft; errors: Record<string, string>; onChange: (next: Partial<Draft>) => void }) {
+    const { t } = useI18n();
+    const id = useId();
+    const blanks = { post_product: '{post_product}', post_link: '{post_link}', customer_name: '{customer_name}' };
+
+    return (
+        <section aria-labelledby={`${id}-title`} className="flex flex-col gap-3 rounded-sm border border-line-default bg-surface p-4">
+            <div className="flex items-center gap-3">
+                <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+                    <h3 id={`${id}-title`} className="t-admin-body-strong text-fg-primary">
+                        {t('inboxComments.editor.title')}
+                    </h3>
+                    <p className="t-admin-caption text-fg-secondary">{t('inboxComments.editor.body')}</p>
+                </div>
+                <Switch checked={draft.comment} label={t('inboxComments.editor.switch')} onChange={(value) => onChange({ comment: value })} />
+            </div>
+            {errors.comment_enabled && <p className="t-admin-caption text-feedback-danger">{errors.comment_enabled}</p>}
+            <div className="flex flex-col gap-1">
+                <label htmlFor={`${id}-public`} className="t-admin-body-strong text-fg-primary">
+                    {t('inboxComments.editor.public')}
+                </label>
+                <textarea
+                    id={`${id}-public`}
+                    rows={2}
+                    maxLength={500}
+                    value={draft.commentText}
+                    onChange={(e) => onChange({ commentText: e.target.value })}
+                    aria-invalid={errors.comment_public_text ? true : undefined}
+                    aria-describedby={`${id}-public-hint`}
+                    {...langProps(draft.commentText)}
+                    className={`w-full resize-y rounded-sm border border-line-default bg-surface px-3 py-2 t-admin-body text-fg-primary outline-none focus:border-line-focus aria-invalid:border-line-danger ${langProps(draft.commentText).className}`}
+                />
+                {errors.comment_public_text && <p className="t-admin-caption text-feedback-danger">{errors.comment_public_text}</p>}
+                <p id={`${id}-public-hint`} className="t-admin-caption text-fg-tertiary">
+                    {t('inboxComments.editor.publicHint', blanks)}
+                </p>
+            </div>
+            <TriggerField
+                label={t('inboxComments.editor.variants')}
+                hint={t('inboxComments.editor.variantsHint')}
+                value={draft.commentVariants}
+                error={firstError(errors, 'comment_variants')}
+                rows={3}
+                onChange={(commentVariants) => onChange({ commentVariants })}
+            />
+        </section>
     );
 }

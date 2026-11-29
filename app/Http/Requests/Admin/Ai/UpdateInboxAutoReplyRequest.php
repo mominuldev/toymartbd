@@ -22,9 +22,11 @@ final class UpdateInboxAutoReplyRequest extends ApiFormRequest
     {
         return [
             'enabled' => ['required', 'boolean'],
-            'channels' => ['required', 'array:whatsapp,messenger,live_chat'],
+            'channels' => ['required', 'array:whatsapp,messenger,live_chat,instagram'],
             'channels.whatsapp' => ['required', 'boolean'],
             'channels.messenger' => ['required', 'boolean'],
+            /** Instagram (F7, default off). Absent = keep the saved switch. */
+            'channels.instagram' => ['sometimes', 'boolean'],
             /** Live chat (owner decision 2026-11-29, default on). Absent = keep the saved switch. */
             'channels.live_chat' => ['sometimes', 'boolean'],
             'skills' => ['required', 'array:orders,delivery,products,returns'],
@@ -49,7 +51,7 @@ final class UpdateInboxAutoReplyRequest extends ApiFormRequest
         ];
     }
 
-    /** @return array{enabled: bool, channels: array{whatsapp: bool, messenger: bool, live_chat: bool}, skills: array{orders: bool, delivery: bool, products: bool, returns: bool}, tone: string, language: string, resume_hours: int, confidence: int, order_facts: bool, office_hours: array{open: string, close: string}|null, custom_instructions: string} */
+    /** @return array{enabled: bool, channels: array{whatsapp: bool, messenger: bool, live_chat: bool, instagram: bool}, skills: array{orders: bool, delivery: bool, products: bool, returns: bool}, tone: string, language: string, resume_hours: int, confidence: int, order_facts: bool, office_hours: array{open: string, close: string}|null, custom_instructions: string} */
     public function values(): array
     {
         return [
@@ -58,6 +60,7 @@ final class UpdateInboxAutoReplyRequest extends ApiFormRequest
                 'whatsapp' => $this->boolean('channels.whatsapp'),
                 'messenger' => $this->boolean('channels.messenger'),
                 'live_chat' => $this->has('channels.live_chat') ? $this->boolean('channels.live_chat') : app(AutoReplySettings::class)->all()['channels']['live_chat'],
+                'instagram' => $this->has('channels.instagram') ? $this->boolean('channels.instagram') : app(AutoReplySettings::class)->all()['channels']['instagram'],
             ],
             'skills' => [
                 'orders' => $this->boolean('skills.orders'),

@@ -27,6 +27,8 @@ final class InboxChannelSettings
         'whatsapp' => ['driver', 'phone_number_id', 'business_account_id', 'access_token', 'app_secret', 'verify_token'],
         'messenger' => ['driver', 'page_id', 'page_access_token', 'app_secret', 'verify_token', 'human_agent', 'app_id', 'login_config_id'],
         'live_chat' => ['driver'],
+        // Instagram (F7) uses the Messenger Page token, app secret and verify token: nothing secret here.
+        'instagram' => ['driver', 'account_id', 'username'],
     ];
 
     /** Stored with `is_encrypted`. */
@@ -36,10 +38,18 @@ final class InboxChannelSettings
     public const array DRIVERS = [
         'whatsapp' => ['log', 'cloud'],
         'messenger' => ['log', 'messenger'],
+        'instagram' => ['log', 'instagram'],
     ];
 
     /** The non-secret account id Meta gives each channel. */
-    public const array ACCOUNT_ID = ['whatsapp' => 'phone_number_id', 'messenger' => 'page_id'];
+    public const array ACCOUNT_ID = ['whatsapp' => 'phone_number_id', 'messenger' => 'page_id', 'instagram' => 'account_id'];
+
+    /**
+     * Instagram (F7), written by "Continue with Facebook" when Instagram permissions were asked
+     * for ({@see \App\Domain\Inbox\Actions\ConnectMessengerPage}): the Instagram professional
+     * account linked to the Page, its @username and when it was read. Plain values.
+     */
+    public const array INSTAGRAM_ACCOUNT = ['account_id', 'username', 'connected_at'];
 
     /**
      * Non-secret values beyond driver + account id: the WhatsApp Business Account id (template

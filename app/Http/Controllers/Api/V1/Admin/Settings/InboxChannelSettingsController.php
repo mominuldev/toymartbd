@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Api\V1\Admin\Settings;
 use App\Domain\Inbox\Actions\ConnectMessengerPage;
 use App\Domain\Inbox\Actions\DisconnectInboxChannel;
 use App\Domain\Inbox\Actions\FinishMessengerLogin;
+use App\Domain\Inbox\Actions\SetInstagramReplies;
 use App\Domain\Inbox\Actions\StartMessengerLogin;
 use App\Domain\Inbox\Actions\TestInboxChannelConnection;
 use App\Domain\Inbox\Actions\UpdateInboxChannelSettings;
@@ -19,6 +20,7 @@ use App\Http\Requests\Admin\Settings\FinishMessengerLoginRequest;
 use App\Http\Requests\Admin\Settings\StartMessengerLoginRequest;
 use App\Http\Requests\Admin\Settings\TestInboxChannelConnectionRequest;
 use App\Http\Requests\Admin\Settings\UpdateInboxChannelSettingsRequest;
+use App\Http\Requests\Admin\Settings\UpdateInstagramChannelRequest;
 use App\Http\Resources\Admin\InboxChannelSettingsResource;
 use App\Http\Resources\Admin\InboxChannelTestResultResource;
 use App\Http\Resources\Admin\MessengerLoginPagesResource;
@@ -73,12 +75,28 @@ final class InboxChannelSettingsController extends ApiController
      * `POST /settings/inbox-channels/messenger/login` — "Continue with Facebook", step 1: the
      * Facebook dialog URL (Facebook Login for Business on Toy Mart's own Meta app) with a one-time
      * state bound to this staff member. 409 `conflict` until the App ID and App secret are saved.
+     * `{instagram: true}` also asks for the Instagram messaging permissions (F7).
      */
     #[OpenApiResponse(409, 'The Meta app is not set up yet (`conflict`)')]
     #[OpenApiResponse(429, 'Too many attempts (`too-many-requests`)')]
     public function startLogin(StartMessengerLoginRequest $request, StartMessengerLogin $start): MessengerLoginStartResource
     {
-        return new MessengerLoginStartResource($this->meta(fn () => $start->handle($this->staffId($request))));
+        return new MessengerLoginStartResource($this->meta(fn () => $start->handle($this->staffId($request), $request->instagram())));
+    }
+
+    /**
+     * `PUT /settings/inbox-channels/instagram` — "Also answer Instagram messages" (F7): `{enabled}`
+     * switches Instagram sending between the `instagram` driver and `log`. Turning it on needs the
+     * Facebook Page connected and its Instagram account saved (409 `conflict` otherwise). Audited
+     * when it changes. Returns the channel settings. Never marks the channel verified.
+     */
+    #[OpenApiResponse(409, 'No Facebook Page, or the Page has no Instagram account saved (`conflict`)')]
+    public function instagram(UpdateInstagramChannelRequest $request, SetInstagramReplies $set, InboxChannelCredentialsView $view): InboxChannelSettingsResource
+    {
+        $userId = $request->user()?->getAuthIdentifier();
+        $this->meta(fn () => $set->handle($request->enabled(), is_int($userId) ? $userId : null));
+
+        return new InboxChannelSettingsResource($view->get());
     }
 
     /**

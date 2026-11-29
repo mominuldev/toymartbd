@@ -42,7 +42,7 @@ final class AutoReplySettings
     public const int MAX_INSTRUCTIONS = 2000;
 
     /** @var list<InboxChannel> */
-    public const array CHANNELS = [InboxChannel::WhatsApp, InboxChannel::Messenger, InboxChannel::LiveChat];
+    public const array CHANNELS = [InboxChannel::WhatsApp, InboxChannel::Messenger, InboxChannel::LiveChat, InboxChannel::Instagram];
 
     public const array SKILLS = ['orders', 'delivery', 'products', 'returns'];
 
@@ -52,7 +52,7 @@ final class AutoReplySettings
 
     public const array DEFAULTS = [
         'enabled' => false,
-        'channels' => ['whatsapp' => true, 'messenger' => true, 'live_chat' => true],
+        'channels' => ['whatsapp' => true, 'messenger' => true, 'live_chat' => true, 'instagram' => false],
         'skills' => ['orders' => true, 'delivery' => true, 'products' => true, 'returns' => true],
         'tone' => 'friendly',
         'language' => 'customer',
@@ -63,7 +63,7 @@ final class AutoReplySettings
         'custom_instructions' => '',
     ];
 
-    /** @return array{enabled: bool, channels: array{whatsapp: bool, messenger: bool, live_chat: bool}, skills: array{orders: bool, delivery: bool, products: bool, returns: bool}, tone: string, language: string, resume_hours: int, confidence: int, order_facts: bool, office_hours: array{open: string, close: string}|null, custom_instructions: string} */
+    /** @return array{enabled: bool, channels: array{whatsapp: bool, messenger: bool, live_chat: bool, instagram: bool}, skills: array{orders: bool, delivery: bool, products: bool, returns: bool}, tone: string, language: string, resume_hours: int, confidence: int, order_facts: bool, office_hours: array{open: string, close: string}|null, custom_instructions: string} */
     public function all(): array
     {
         $v = Setting::get(self::KEY);
@@ -77,6 +77,8 @@ final class AutoReplySettings
                 'whatsapp' => is_bool($channels['whatsapp'] ?? null) ? $channels['whatsapp'] : true,
                 'messenger' => is_bool($channels['messenger'] ?? null) ? $channels['messenger'] : true,
                 'live_chat' => is_bool($channels['live_chat'] ?? null) ? $channels['live_chat'] : true,
+                // F7: off until the owner switches it on (Instagram is UNVERIFIED).
+                'instagram' => ($channels['instagram'] ?? false) === true,
             ],
             'skills' => [
                 'orders' => is_bool($skills['orders'] ?? null) ? $skills['orders'] : true,
@@ -148,7 +150,7 @@ final class AutoReplySettings
         return $this->all()['resume_hours'];
     }
 
-    /** @param  array{enabled: bool, channels: array{whatsapp: bool, messenger: bool, live_chat: bool}, skills: array{orders: bool, delivery: bool, products: bool, returns: bool}, tone: string, language: string, resume_hours: int, confidence: int, order_facts: bool, office_hours: array{open: string, close: string}|null, custom_instructions: string}  $values */
+    /** @param  array{enabled: bool, channels: array{whatsapp: bool, messenger: bool, live_chat: bool, instagram: bool}, skills: array{orders: bool, delivery: bool, products: bool, returns: bool}, tone: string, language: string, resume_hours: int, confidence: int, order_facts: bool, office_hours: array{open: string, close: string}|null, custom_instructions: string}  $values */
     public function save(array $values, ?int $userId): void
     {
         Setting::put(self::KEY, $values, SettingGroup::Ai, false, $userId);

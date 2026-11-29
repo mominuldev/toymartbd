@@ -26,7 +26,7 @@ final class InboxAutoReplyResource extends ApiResource
         return [
             /** @var bool */
             'enabled' => $r['enabled'],
-            /** @var array{whatsapp: bool, messenger: bool, live_chat: bool} */
+            /** @var array{whatsapp: bool, messenger: bool, live_chat: bool, instagram: bool} */
             'channels' => $r['channels'],
             /** @var int */
             'resume_hours' => $r['resume_hours'],

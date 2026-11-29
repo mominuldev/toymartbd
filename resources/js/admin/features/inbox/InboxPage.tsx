@@ -51,7 +51,7 @@ export function InboxPage() {
 
     return (
         // Full-bleed: undo the Shell's main-area padding and fill the height under the 60px topbar.
-        <div className="-m-4 grid h-[calc(100dvh-3.75rem)] grid-cols-1 overflow-hidden bg-surface md:-mx-5 md:-mt-5 md:-mb-10 lg:grid-cols-[21.5rem_minmax(0,1fr)] xl:-mx-6 xl:-mt-6 xl:grid-cols-[21.5rem_minmax(0,1fr)_19.25rem]">
+        <div className="-m-4 grid h-[calc(100dvh-3.75rem)] grid-cols-1 overflow-hidden bg-surface md:-mx-5 md:-mt-5 md:-mb-10 lg:grid-cols-[23rem_minmax(0,1fr)] xl:-mx-6 xl:-mt-6 xl:grid-cols-[23rem_minmax(0,1fr)_19.25rem]">
             <div className={`min-h-0 ${selectedId ? 'hidden lg:flex' : 'flex'} flex-col`}>
                 <ConversationList filters={filters} onFilters={setFilters} selectedId={selectedId} />
             </div>

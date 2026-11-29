@@ -88,7 +88,11 @@ const messenger: InboxChannelCredentials = {
     ...channelExtras,
 };
 
-const saved: InboxChannelSettings = { whatsapp, messenger };
+const saved: InboxChannelSettings = {
+    whatsapp,
+    messenger,
+    instagram: { state: 'needs_facebook', account_id: null, username: null, connected_at: null, enabled: false, driver: 'log', webhook_url: 'https://x.test/api/v1/webhooks/inbox/instagram', webhook_ready: false, send_ready: false, verified: false, last_check: null },
+};
 
 function inboxApi(me: Me, put: { status: number; body?: unknown } = { status: 200, body: saved }, test?: { status: number; body?: unknown }, after?: InboxChannelSettings) {
     let tested = false;

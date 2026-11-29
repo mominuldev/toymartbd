@@ -12,6 +12,9 @@ use App\Domain\Inbox\Enums\InboxChannel;
  * `template` set: a WhatsApp template send (the body is only our rendered preview; the
  * provider renders its approved copy from the name, language and parameters). `tag` set: a
  * Messenger reply with that message tag (`HUMAN_AGENT`) instead of `messaging_type: RESPONSE`.
+ * `messagingType` (Messenger / Instagram only): `UPDATE` for a proactive in-window message — a
+ * follow-up (F8) or a broadcast (F9), per docs/_research/meta-messaging-policy-2026.md; null =
+ * `RESPONSE`. Ignored when a tag is set.
  */
 final readonly class OutboundMessage
 {
@@ -22,5 +25,6 @@ final readonly class OutboundMessage
         public string $body,
         public ?OutboundTemplate $template = null,
         public ?string $tag = null,
+        public ?string $messagingType = null,
     ) {}
 }

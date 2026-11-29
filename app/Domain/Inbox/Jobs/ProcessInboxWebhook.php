@@ -5,11 +5,14 @@ declare(strict_types=1);
 namespace App\Domain\Inbox\Jobs;
 
 use App\Domain\Inbox\Actions\ApplyDeliveryStatus;
+use App\Domain\Inbox\Actions\IngestComment;
 use App\Domain\Inbox\Actions\IngestInboundMessage;
 use App\Domain\Inbox\DTOs\InboundMessage;
 use App\Domain\Inbox\DTOs\StatusUpdate;
+use App\Domain\Inbox\Enums\InboxChannel;
 use App\Domain\Inbox\Models\InboxWebhookReceipt;
 use App\Domain\Inbox\Services\InboxChannels;
+use App\Domain\Inbox\Support\FeedCommentParser;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
@@ -52,7 +55,13 @@ final class ProcessInboxWebhook implements ShouldQueue
             };
         }
 
-        $receipt->events_count = count($events);
+        // F6: the Page's `feed` comment changes ride the same verified Messenger app webhook.
+        $comments = $receipt->channel === InboxChannel::Messenger ? FeedCommentParser::parse($receipt->payload) : [];
+        foreach ($comments as $change) {
+            app(IngestComment::class)->handle($change);
+        }
+
+        $receipt->events_count = count($events) + count($comments);
         $receipt->processed_at = now();
         $receipt->save();
     }

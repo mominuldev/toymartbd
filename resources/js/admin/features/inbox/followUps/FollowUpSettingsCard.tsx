@@ -145,6 +145,16 @@ function SettingsForm({ settings, replies }: { settings: FollowUpSettings; repli
                         />
                         {t('inboxFollowUps.settings.messenger')}
                     </label>
+                    <label className="inline-flex items-center gap-2 t-admin-body text-fg-primary">
+                        <input
+                            type="checkbox"
+                            checked={draft.channels.instagram ?? false}
+                            disabled={readOnly}
+                            onChange={(e) => setDraft((d) => ({ ...d, channels: { ...d.channels, instagram: e.target.checked } }))}
+                            className="size-4 shrink-0 accent-brand"
+                        />
+                        {t('inboxInstagram.toggle')}
+                    </label>
                 </div>
             </fieldset>
 

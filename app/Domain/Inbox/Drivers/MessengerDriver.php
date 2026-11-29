@@ -150,7 +150,8 @@ final readonly class MessengerDriver implements InboxChannelDriver, ReceivesWebh
                 ->post($url, [
                     'recipient' => ['id' => $message->recipient],
                     // HUMAN_AGENT (24 h – 7 days after the user's last message) goes as a message tag.
-                    ...($message->tag === null ? ['messaging_type' => 'RESPONSE'] : ['messaging_type' => 'MESSAGE_TAG', 'tag' => $message->tag]),
+                    // UPDATE for a proactive in-window message (follow-up, broadcast), RESPONSE otherwise.
+                    ...($message->tag === null ? ['messaging_type' => $message->messagingType === 'UPDATE' ? 'UPDATE' : 'RESPONSE'] : ['messaging_type' => 'MESSAGE_TAG', 'tag' => $message->tag]),
                     'message' => ['text' => $message->body],
                 ]);
         } catch (ConnectionException) {

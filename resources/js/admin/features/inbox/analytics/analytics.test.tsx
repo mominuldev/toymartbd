@@ -108,7 +108,10 @@ describe('inbox analytics', () => {
         expect(screen.getByText('automatic 9 s · team 14 min')).toBeTruthy();
         expect(screen.getByText('$3.42')).toBeTruthy();
         expect(screen.getByText('saved by free answers ≈ $5.93')).toBeTruthy();
-        expect(screen.getByText(/Orders from chat: 17 · ৳24,650/)).toBeTruthy();
+        // Figma 739:65589: a label, then the value.
+        expect(screen.getByRole('heading', { name: 'Orders from chat' })).toBeTruthy();
+        expect(screen.getByText('17 · ৳24,650')).toBeTruthy();
+        expect(screen.getByText('9 s')).toBeTruthy();
         expect(screen.getByText(/customers who wrote to us within the 7 days before/)).toBeTruthy();
     });
 

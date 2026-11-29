@@ -139,7 +139,7 @@ final readonly class SendWelcome
         $this->typing->show($conversation, $inbound->provider_message_id);
         $delay = 0;
         foreach ($created as $message) {
-            $delay += TypingDelay::seconds((string) $message->body);
+            $delay += TypingDelay::within(TypingDelay::seconds((string) $message->body), $inbound->created_at ?? now(), $delay);
             SendInboxMessage::dispatch($message->id)->delay(now()->addSeconds($delay));
         }
         SavedReply::query()->whereKey($reply->id)->increment('use_count', 1, ['last_used_at' => now()]);

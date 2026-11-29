@@ -21,7 +21,7 @@ return new class extends Migration
             $table->string('name', 80);
             $table->string('shortcut', 40)->unique()->comment('typed after / in the composer; lower-case letters, digits, dashes');
             $table->string('folder', 40)->nullable();
-            $table->foreignId('owner_user_id')->nullable()->constrained('users')->nullOnDelete()->comment('null = shared with the team');
+            $table->foreignId('owner_user_id')->nullable()->comment('null = shared with the team')->constrained('users')->nullOnDelete();
             $table->unsignedInteger('use_count')->default(0);
             $table->timestamp('last_used_at')->nullable();
             $table->timestamp('archived_at')->nullable();

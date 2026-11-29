@@ -18,6 +18,9 @@ use App\Domain\Inbox\Models\ConversationMessage;
  *  - staff have not switched automatic replies off in this chat (`ai_mode` off), taken it over
  *    (handover) or replied recently (the pause after a staff reply);
  *  - at most {@see AutoReplyGate::HOURLY_LIMIT} automatic replies — AI, free answers and follow-ups (F8) together — an hour.
+ *    Broadcasts (F9) are not counted: they are owner-initiated, one per chat per broadcast, and their own
+ *    "skip anyone messaged by a broadcast in the last …" rule limits them; counting them would let a
+ *    broadcast silence the free answers to the very replies it invites.
  */
 final readonly class FreeReplyGate
 {

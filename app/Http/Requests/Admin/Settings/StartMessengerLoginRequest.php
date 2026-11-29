@@ -9,7 +9,8 @@ use App\Models\Enums\Permission;
 
 /**
  * `POST /settings/inbox-channels/messenger/login` — start "Continue with Facebook"; needs
- * settings.manage_integrations. No body.
+ * settings.manage_integrations. Optional body `{instagram: bool}` (F7): also ask Facebook for the
+ * Instagram messaging permissions.
  */
 final class StartMessengerLoginRequest extends ApiFormRequest
 {
@@ -21,6 +22,14 @@ final class StartMessengerLoginRequest extends ApiFormRequest
     /** @return array<string, mixed> */
     public function rules(): array
     {
-        return [];
+        return [
+            /** Also ask for the Instagram permissions (`instagram_basic`, `instagram_manage_messages`). Default false. */
+            'instagram' => ['sometimes', 'boolean'],
+        ];
+    }
+
+    public function instagram(): bool
+    {
+        return $this->boolean('instagram');
     }
 }

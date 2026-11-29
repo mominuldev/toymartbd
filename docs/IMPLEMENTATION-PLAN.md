@@ -375,7 +375,9 @@ AiPraktor's inbox, read with Playwright, is analysed against ours in `docs/_desi
 - Figma B · 48 Auto / B · 49 detail.
 - Tests: Pest `FreeRepliesTest` (17), Vitest (+4), E2E.
 
-**Next:** F3 (welcome), F5 (views + keyboard), F4 (learning loop). F0 (verify Meta policy) runs alongside. F6/F7/F9 wait for the Meta app and App Review.
+**F3–F10 built (2026-11-29):** welcome, learning loop, views and keyboard, follow-ups, analytics (F3/F4/F5/F8/F10); F0 Meta policy findings (`docs/_research/meta-messaging-policy-2026.md`); Instagram DMs (F7), Facebook Page comments (F6) and broadcasts to recent chatters (F9). F6/F7/F9 are coded against fixtures — the Meta app and App Review (`pages_read_user_content`, `pages_manage_engagement`, Instagram messaging) are still needed before they work live. Details: `docs/_design/10-inbox-free-replies.md` §9–18.
+
+**Next:** F1b (media and voice notes in saved replies).
 
 ### Progress — Phase 10: Smart Junior inner pages, Figma first (2026-11-25) — coded
 
