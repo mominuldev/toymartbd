@@ -93864,7 +93864,7 @@
                 "type": "object",
                 "properties": {
                     "product_id": {
-                        "type": "string"
+                        "type": "integer"
                     },
                     "saved_at": {
                         "type": [
