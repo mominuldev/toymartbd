@@ -298,6 +298,15 @@ SSLCommerz must confirm the meaning. Also unverified: which refund the `refund_r
 the refund request itself answers `processing` ("already initiated"). If two refunds of one payment
 share a reference, the poller settles neither.
 
+**A refund request we cannot read is never `failed` (2026-11-29).** A timeout, a dropped connection, a
+non-2xx or unreadable answer, an undocumented `status`, or a driver that throws all leave the refund
+`processing` with no `refund_ref_id`. SSLCommerz may already have accepted it, and a `failed` refund can
+be paid again, which would refund the customer twice. Only `APIConnect` other than `DONE`, or `status`
+`failed`, is a failure that staff may retry. The log line `payment.sslcommerz.refund_outcome_unknown`
+carries our `refund_trans_id`, to find the refund in the SSLCommerz merchant panel. With no
+`refund_ref_id` the poller cannot settle it. Looking a refund up by `refund_trans_id` through the API is
+not in the published docs (**UNVERIFIED**), so it is not done.
+
 **Stuck refunds.** `GET /admin/finance/reports/refunds-owed` lists them with status `processing`,
 oldest approval first (the list stops at 50; the total and count include all). The log also has
 `refund.poll_unconfirmed_status` and `refund.poll_shared_reference`. Staff check the refund in the
