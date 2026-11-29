@@ -110,7 +110,7 @@ php artisan toymart:payments:gateway sslcommerz      # shows active / verified /
 
 Never pass `--verify` on staging. Rule 33a: a provider is verified only after a live merchant account has been tested end to end.
 
-> **Known gap — online payments in the ledger.** Not blocking a COD-only Gate 4. An SSLCommerz payment stores the fee the gateway kept (`payments.fee_amount`), but **nothing writes it to the ledger as `gateway_fee`**. An online order's net profit is therefore overstated by the fee. `toymart:finance:order-breakdown` flags such an order as `DIFFERS` on `gateway_fees` (see `PROFIT-RECONCILIATION.md`). Online cash receipts are not booked either: there is no `payment`-source ledger writer yet.
+> **Known gap — online payments in the ledger.** Not blocking a COD-only Gate 4. The gateway fee is booked once a paid order is delivered (2026-11-29). Online cash receipts and gateway settlements are not booked yet, and neither is the fee on a paid order cancelled before delivery (see `PROFIT-RECONCILIATION.md`).
 
 ### 3.6 Couriers
 

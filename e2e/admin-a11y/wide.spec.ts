@@ -47,6 +47,9 @@ const PARAM_IDS: Record<string, string> = {
     postId: '1',
     templateId: '1',
     conversationId: '1',
+    // No demo campaign or broadcast is seeded: these open the page's error state, which must fill the width too.
+    campaignId: '1',
+    broadcastId: '1',
     location: 'header', // store/navigation/:location
 };
 

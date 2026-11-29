@@ -4,8 +4,6 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\V1\Storefront\Account;
 
-use App\Domain\Catalog\Models\Product;
-use App\Domain\Catalog\Services\ProductListing;
 use App\Domain\Customer\Actions\AddToWishlist;
 use App\Domain\Customer\Actions\RemoveFromWishlist;
 use App\Domain\Customer\Models\WishlistItem;
@@ -31,7 +29,7 @@ final class WishlistController extends ApiController
     {
         $items = WishlistItem::query()->where('customer_id', $request->customer()->id)->orderByDesc('id')->get();
 
-        return WishlistItemResource::collection(self::withLiveProducts($items));
+        return WishlistItemResource::collection(WishlistItemResource::withLiveProducts($items));
     }
 
     /** `POST /account/wishlist` — save a toy; saving it again is a no-op (200). */
@@ -40,7 +38,7 @@ final class WishlistController extends ApiController
     public function store(WishlistRequest $request, AddToWishlist $add): JsonResponse
     {
         $item = $add->handle($request->customer(), $request->productId());
-        $resource = new WishlistItemResource(self::withLiveProducts(new Collection([$item]))->first());
+        $resource = new WishlistItemResource(WishlistItemResource::withLiveProducts(new Collection([$item]))->first());
 
         return $resource->response()->setStatusCode($item->wasRecentlyCreated ? 201 : 200);
     }
@@ -52,20 +50,5 @@ final class WishlistController extends ApiController
         $remove->handle($request->customer(), $product);
 
         return response()->noContent();
-    }
-
-    /**
-     * @param  Collection<int, WishlistItem>  $items
-     * @return Collection<int, WishlistItem>
-     */
-    private static function withLiveProducts(Collection $items): Collection
-    {
-        $products = Product::query()->published()->with(ProductListing::RELATIONS)
-            ->whereKey($items->pluck('product_id')->unique()->values()->all())
-            ->get()->keyBy('id');
-        // One stock query for the whole list, not one per card (Phase 9 P-10).
-        \App\Http\Resources\Storefront\StorefrontProductCardResource::primeStock($products);
-
-        return $items->each(static fn (WishlistItem $item) => $item->setRelation('product', $products->get($item->product_id)));
     }
 }

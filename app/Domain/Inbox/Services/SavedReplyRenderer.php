@@ -11,6 +11,7 @@ use App\Domain\Inbox\Enums\ReplyBlank;
 use App\Domain\Inbox\Enums\SavedReplyMessageKind;
 use App\Domain\Inbox\Models\Conversation;
 use App\Domain\Inbox\Models\SavedReply;
+use App\Domain\Inbox\Support\OrderTrackingLink;
 use App\Domain\Inbox\Support\ProductCard;
 use App\Domain\Ordering\Models\Order;
 
@@ -92,14 +93,13 @@ final class SavedReplyRenderer
             ->where('customer_id', $conversation->customer_id)
             ->orderByDesc('created_at')->orderByDesc('id')
             ->first(['id', 'number', 'status']);
-        $base = config('notifications.short_link_base', 'tmbd.co');
 
         return [
             ReplyBlank::CustomerName->value => $first,
             ...($this->shop[$locale] ??= $this->facts->values($locale)),
             ReplyBlank::OrderNumber->value => $order?->number,
             ReplyBlank::OrderStatus->value => $order === null ? null : __('ai_inbox.order.'.$order->status->value, [], $locale),
-            ReplyBlank::TrackingLink->value => $order === null ? null : (is_string($base) ? $base : 'tmbd.co').'/'.$order->number,
+            ReplyBlank::TrackingLink->value => $order === null ? null : OrderTrackingLink::url($order->number, $locale),
         ];
     }
 

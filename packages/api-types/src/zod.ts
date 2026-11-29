@@ -1251,6 +1251,12 @@ export const saveCustomerChildRequestSchema = z.object({
 });
 export type SaveCustomerChildRequestInput = z.input<typeof saveCustomerChildRequestSchema>;
 
+/** `POST /wishlist` `{ product_id }` — save a live (published) product to the guest wishlist. */
+export const saveGuestWishlistRequestSchema = z.object({
+    "product_id": z.number().int().min(1),
+});
+export type SaveGuestWishlistRequestInput = z.input<typeof saveGuestWishlistRequestSchema>;
+
 /** `POST /inbox/broadcasts` and `PUT /inbox/broadcasts/{broadcast}` — a broadcast draft (F9). Needs */
 export const saveInboxBroadcastRequestSchema = z.object({
     "name": z.string().min(1).max(120),
@@ -1340,6 +1346,13 @@ export const sendInboxBroadcastTestRequestSchema = z.object({
     "conversation_id": z.number().int(),
 });
 export type SendInboxBroadcastTestRequestInput = z.input<typeof sendInboxBroadcastTestRequestSchema>;
+
+/** `POST /inbox/conversations/{conversation}/files` — a one-off photo, video or voice note attached in the */
+export const sendInboxFileRequestSchema = z.object({
+    "inbox_media_file_id": z.number().int(),
+    "body": z.string().max(4096).nullable().optional(),
+});
+export type SendInboxFileRequestInput = z.input<typeof sendInboxFileRequestSchema>;
 
 /** `POST /inbox/conversations/{conversation}/messages` — a reply to the customer, needs */
 export const sendInboxReplyRequestSchema = z.object({
@@ -2889,9 +2902,9 @@ export const updateWhatsAppStatusRequestSchema = z.object({
 });
 export type UpdateWhatsAppStatusRequestInput = z.input<typeof updateWhatsAppStatusRequestSchema>;
 
-/** `POST /inbox/saved-replies/media-files` (multipart) — a voice note or video for saved replies (F1b). */
+/** `POST /inbox/saved-replies/media-files` (multipart) — a voice note or video for saved replies (F1b), */
 export const uploadInboxMediaFileRequestSchema = z.object({
-    "kind": z.enum(["audio","video"]),
+    "kind": z.enum(["image","audio","video"]),
     "file": z.instanceof(Blob),
     "duration_ms": z.number().int().min(0).max(3600000).nullable().optional(),
     "recorded": z.boolean().optional(),

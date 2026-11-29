@@ -61,7 +61,7 @@ it('lists templates with variables, counts and an allowlisted filter only', func
 
     $placed = collect($rows)->firstWhere('key', 'order.placed');
     expect(collect($rows)->pluck('channel')->unique()->all())->toBe(['sms'])
-        ->and($placed)->toMatchArray(['segments_en' => 1, 'segments_bn' => 2, 'encoding_bn' => 'ucs2', 'can_opt_out' => true])
+        ->and($placed)->toMatchArray(['segments_en' => 1, 'segments_bn' => 3, 'encoding_bn' => 'ucs2', 'can_opt_out' => true]) // full tracking URL: short links are off by default
         ->and($placed['variables'])->toContain('order_number');
 
     $this->getJson('/api/v1/admin/notifications/templates?filter[bogus]=1')->assertStatus(400);

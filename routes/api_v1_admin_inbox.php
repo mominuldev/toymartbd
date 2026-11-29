@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Http\Controllers\Api\V1\Admin\Inbox\InboxConversationController;
+use App\Http\Controllers\Api\V1\Admin\Inbox\InboxInboundMediaController;
 use App\Http\Controllers\Api\V1\Admin\Inbox\InboxMessageController;
 use App\Http\Controllers\Api\V1\Admin\Inbox\InboxTemplateController;
 use Illuminate\Support\Facades\Route;
@@ -28,6 +29,9 @@ Route::post('/inbox/conversations/{conversation}/resolve', [InboxConversationCon
 Route::post('/inbox/conversations/{conversation}/reopen', [InboxConversationController::class, 'reopen'])->whereNumber('conversation')->name('inbox.conversations.reopen');
 Route::get('/inbox/conversations/{conversation}/messages', [InboxMessageController::class, 'index'])->whereNumber('conversation')->name('inbox.messages.index');
 Route::post('/inbox/conversations/{conversation}/messages', [InboxMessageController::class, 'store'])->whereNumber('conversation')->name('inbox.messages.store');
+// F1c: a one-off file from the composer (inbox.reply), and a customer's file (inbox.view). Role matrix: InboundMediaTest, ComposerFileTest.
+Route::post('/inbox/conversations/{conversation}/files', [InboxMessageController::class, 'file'])->whereNumber('conversation')->name('inbox.files.store');
+Route::get('/inbox/inbound-media/{inboundMedia}', [InboxInboundMediaController::class, 'show'])->whereNumber('inboundMedia')->name('inbox.inbound-media.show');
 Route::post('/inbox/conversations/{conversation}/notes', [InboxMessageController::class, 'note'])->whereNumber('conversation')->name('inbox.notes.store');
 Route::post('/inbox/conversations/{conversation}/quick-replies', [InboxMessageController::class, 'quick'])->whereNumber('conversation')->name('inbox.quick-replies.store');
 Route::get('/inbox/conversations/{conversation}/templates', [InboxTemplateController::class, 'index'])->whereNumber('conversation')->name('inbox.templates.index');

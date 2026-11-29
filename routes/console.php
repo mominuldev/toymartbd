@@ -71,6 +71,14 @@ Schedule::command('toymart:payments:expire')
     ->withoutOverlapping(10)
     ->onOneServer();
 
+// Gateway refunds still `processing` (SSLCommerz settles in days) are re-queried through the
+// driver's refund-status capability and settled like a synchronous answer. Hourly, queued
+// on `critical`, least recently checked first.
+Schedule::command('toymart:payments:refunds')
+    ->hourly()
+    ->withoutOverlapping(30)
+    ->onOneServer();
+
 // Courier location mirror (P6, DATABASE-DESIGN §3.6): Pathao's city/zone/area tree, nightly
 // at 04:00 Dhaka, queued on `courier`. Only once Pathao credentials exist. Maps nothing —
 // mapping is a human decision (rule 32).
@@ -149,6 +157,13 @@ Schedule::command('model:prune', ['--model' => [App\Domain\Inbox\Models\InboxWeb
     ->withoutOverlapping(30)
     ->onOneServer();
 
+// SMS short links (docs/api/short-links.md): an expired link stops redirecting at once and its
+// row is deleted here (App\Domain\Notification\Models\ShortLink::prunable).
+Schedule::command('model:prune', ['--model' => [App\Domain\Notification\Models\ShortLink::class]])
+    ->dailyAt('03:55')
+    ->withoutOverlapping(30)
+    ->onOneServer();
+
 // P7 server-side tracking: retention of checkout IP / user agent / click ids
 // (docs/api/tracking.md §3.3) — blanked after tracking.context_retention_days (90).
 Schedule::command('toymart:tracking:prune-contexts')
@@ -192,6 +207,13 @@ Schedule::command('toymart:carts:prune')
     ->withoutOverlapping(10)
     ->onOneServer();
 
+// Guest wishlist cleanup hourly: lists 60 days past their last save or remove (an expired token
+// already resolves to nothing). App\Domain\Customer\Actions\PruneGuestWishlists.
+Schedule::command('toymart:wishlists:prune')
+    ->hourly()
+    ->withoutOverlapping(10)
+    ->onOneServer();
+
 // P10 business alerts (SYSTEM-ARCHITECTURE §11, docs/ops/observability.md): every five minutes,
 // idempotent and de-duplicated in `monitoring_alerts`; a no-op while MONITORING_ALERTS_ENABLED
 // is false. The synthetic add-to-cart check every 15 minutes, only once a token is configured.
@@ -215,6 +237,21 @@ Schedule::job(new App\Domain\Ai\Advisor\Jobs\WriteScheduledBrief)->weeklyOn(6, '
 Schedule::command('toymart:inbox:follow-ups')
     ->everyMinute()
     ->withoutOverlapping(10)
+    ->onOneServer();
+
+// Inbox files nobody uses (F1c, docs/_design/10-inbox-free-replies.md §20): daily, delete uploads that no saved
+// reply and no chat message names, after inbox.media.orphan_grace_hours. App\Console\Commands\Inbox\PruneInboxMediaCommand.
+Schedule::command('toymart:inbox:prune-media')
+    ->dailyAt('04:40')
+    ->timezone('Asia/Dhaka')
+    ->withoutOverlapping(60)
+    ->onOneServer();
+
+// Files customers sent: deleted inbox.media.inbound_retention_days (90) after we received them.
+Schedule::command('toymart:inbox:expire-inbound-media')
+    ->dailyAt('04:50')
+    ->timezone('Asia/Dhaka')
+    ->withoutOverlapping(60)
     ->onOneServer();
 
 // Inbox broadcasts to recent chatters (F9, docs/_design/10-inbox-free-replies.md §14): every minute, start the

@@ -19,5 +19,13 @@ final readonly class InboundMessage
         public ?string $phoneE164 = null,
         /** The provider's message type when it is not plain text (image, audio, …). */
         public ?string $unsupportedType = null,
+        /** @var list<InboundMediaRef> F1c: the photos, videos, voice notes and files it carried (at most 10). */
+        public array $media = [],
+        /**
+         * The words under a photo, video or document. Kept apart from `body` (stored in `meta.caption`) so no
+         * automatic reply answers "this one, how much?" without seeing the photo: an attachment without a
+         * body still goes to a person.
+         */
+        public ?string $caption = null,
     ) {}
 }

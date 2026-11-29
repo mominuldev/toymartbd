@@ -9,11 +9,13 @@ use App\Domain\Notification\CartRecovery\RecoveryConsent;
 use App\Domain\Notification\Enums\CartRecoverySkip;
 use App\Domain\Notification\Enums\CartRecoveryStatus;
 use App\Domain\Notification\Enums\NotificationStatus;
+use App\Domain\Notification\Enums\ShortLinkPurpose;
 use App\Domain\Notification\Exceptions\NotificationSendFailed;
 use App\Domain\Notification\Models\CartRecovery;
 use App\Domain\Notification\Models\NotificationLog;
 use App\Domain\Notification\Models\NotificationTemplate;
 use App\Domain\Notification\Services\SmsDrivers;
+use App\Domain\Notification\Services\SmsLinkShortener;
 use App\Domain\Notification\Support\SmsSegments;
 use App\Support\StorefrontUrl;
 use Illuminate\Bus\Queueable;
@@ -98,10 +100,11 @@ final class SendCartRecoveryMessage implements ShouldQueue
         $recovery->restore_expires_at = now()->addDays(max(1, (int) config('cart_recovery.restore_ttl_days', 7)));
         $recovery->save();
 
-        $body = $template->render($log->locale, $log->variables() + [
+        // When short links are on, the restore link's one dies with the token.
+        $body = app(SmsLinkShortener::class)->shorten($template->render($log->locale, $log->variables() + [
             'restore_url' => self::restoreUrl($log->locale, $token),
             'store_url' => (string) config('notifications.store_url', 'smartjunior.com.bd'),
-        ]);
+        ]), ShortLinkPurpose::CartRecovery, $log->id, $recovery->restore_expires_at);
         $result = $sms->driver()->send($check['phone']->e164(), $body, $log->template);
 
         $log->fill([

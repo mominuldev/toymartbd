@@ -22,8 +22,8 @@ use Throwable;
 
 /**
  * Photos, videos and voice notes in chat messages (F1b). A file message is an ordinary outbound `text`
- * message whose `meta.attachment` names the file — `{type: image, media_id}` or `{type: audio|video,
- * file_id}` — and whose `body` is the text fallback ({@see ChatMedia::fallbackBody()}). Only ids are
+ * message whose `meta.attachment` names the file — `{type: image, media_id}` (a library photo) or
+ * `{type: image|audio|video, file_id}` (an uploaded file; a one-off composer photo is a JPEG `image` file, F1c) — and whose `body` is the text fallback ({@see ChatMedia::fallbackBody()}). Only ids are
  * stored: the URL is resolved when the message is shown or sent, so nothing stale sits in the queue.
  *
  *  - `forMessage()`: what a saved-reply message would send in a chat, and whether it can go there.
@@ -91,7 +91,7 @@ final class ChatAttachments
 
             return $url === null ? null : ['type' => 'image', 'url' => $url, 'name' => $media->filename, 'mime' => 'image/webp', 'duration_ms' => null];
         }
-        if ($file instanceof InboxMediaFile && ($type === 'video' || $type === 'audio')) {
+        if ($file instanceof InboxMediaFile && ($type === 'image' || $type === 'video' || $type === 'audio')) {
             return ['type' => $type, 'url' => $file->url(), 'name' => $file->filename, 'mime' => $file->mime, 'duration_ms' => $file->duration_ms];
         }
 
@@ -107,7 +107,7 @@ final class ChatAttachments
 
             return $url === null ? null : new OutboundAttachment('image', $url, 'image/jpeg');
         }
-        if (! $file instanceof InboxMediaFile || ($type !== 'video' && $type !== 'audio') || ! ChatMedia::accepts($channel, $type, $file->mime) || ! $file->exists()) {
+        if (! $file instanceof InboxMediaFile || ($type !== 'image' && $type !== 'video' && $type !== 'audio') || ! ChatMedia::accepts($channel, $type, $file->mime) || ! $file->exists()) {
             return null;
         }
 
@@ -121,14 +121,15 @@ final class ChatAttachments
             return [null, null, null];
         }
         $type = $meta['type'];
-        if ($type === 'image') {
+        if ($type === 'image' && ! is_int($meta['file_id'] ?? null)) {
             $media = is_int($meta['media_id'] ?? null) ? Media::query()->find($meta['media_id']) : null;
 
             return [$type, $media instanceof Media && $media->isRaster() ? $media : null, null];
         }
         $file = is_int($meta['file_id'] ?? null) ? InboxMediaFile::query()->find($meta['file_id']) : null;
+        $ok = $file instanceof InboxMediaFile && $file->kind->value === $type;
 
-        return [$type, null, $file instanceof InboxMediaFile && $file->kind->value === $type ? $file : null];
+        return [$ok ? $type : null, null, $ok ? $file : null];
     }
 
     /** The public URL of the image's JPEG chat copy, made on first use; null when the master cannot be read. */

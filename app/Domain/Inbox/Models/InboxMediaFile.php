@@ -14,7 +14,7 @@ use Illuminate\Support\Facades\Storage;
 /**
  * A voice note or video for saved replies (F1b). The file is on the public media disk under an
  * unguessable name (`inbox/media/{ulid}.{ext}`) because Meta and WhatsApp fetch an attachment by URL.
- * Images are not here: they come from the media library.
+ * A saved reply's photos come from the media library; `image` rows are one-off composer photos (F1c).
  *
  * @property int $id
  * @property InboxMediaKind $kind

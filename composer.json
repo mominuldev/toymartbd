@@ -26,6 +26,7 @@
         "laravel/sanctum": "^4.3",
         "laravel/scout": "^11.9",
         "laravel/tinker": "^3.0",
+        "league/flysystem-aws-s3-v3": "^3.0",
         "meilisearch/meilisearch-php": "^1.17",
         "mpdf/mpdf": "^8.2",
         "openspout/openspout": "^4",

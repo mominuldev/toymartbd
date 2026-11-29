@@ -31,12 +31,12 @@ it('seeds every catalog template with both locales and stored counts', function 
     });
 });
 
-it('records the Bangla order-placed SMS as two segments where English is one', function (): void {
+it('records the Bangla order-placed SMS as three segments where English is one (full URL: short links are off by default)', function (): void {
     $sms = NotificationTemplate::for('order.placed', NotificationChannel::Sms);
 
     expect($sms->segments_en)->toBe(1)
-        ->and($sms->segments_bn)->toBe(2)
-        ->and($sms->chars_bn)->toBeGreaterThan(70);
+        ->and($sms->segments_bn)->toBe(3)
+        ->and($sms->chars_bn)->toBeGreaterThan(134);
 });
 
 it('keeps the OTP SMS at one segment in both languages', function (): void {

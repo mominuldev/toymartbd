@@ -29,7 +29,7 @@ Code: `app/Domain/Customer/Actions/` (`RequestLoginOtp`, `ConsumeOtp`, `VerifyLo
 | `PUT account/password` | `current_password` (required when a password exists), `password`, `password_confirmation` | 200 `StorefrontAccount`; every other session signed out | 401; 422 `current_password` / `password` | `account-password` 5/10 min per customer |
 | `GET account` | — | 200 `StorefrontAccount`, now with `has_password` | 401 | — |
 
-A **session** (`StorefrontAccountSession`) is `{token, expires_at, is_new_customer, customer, cart}`. The guest cart named by `X-Cart-Token` is merged into the customer's cart, exactly as for an SMS sign-in.
+A **session** (`StorefrontAccountSession`) is `{token, expires_at, is_new_customer, customer, cart, wishlist}`. The guest cart named by `X-Cart-Token` is merged into the customer's cart, exactly as for an SMS sign-in. All four session endpoints also accept `X-Wishlist-Token` and merge that guest wishlist; `wishlist` is `{merged, item_count}`, or `null` when the header was not sent (`docs/api/wishlist.md` §3).
 
 **Password rule:** at least 8 characters (`Password::min(8)`), at most 128, typed twice (`password_confirmation`).
 

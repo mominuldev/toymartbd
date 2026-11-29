@@ -48,7 +48,7 @@ use Throwable;
  * is a trigger only ({@see \App\Domain\Payment\Actions\HandleBkashCallback}).
  *
  * Fees: the query documents a `serviceFee` field but no rate is published; it is kept in the
- * payload and NOT booked (like SSLCommerz's fee — IMPLEMENTATION-PLAN "gateway fee not booked").
+ * payload and NOT booked: this driver reports no `fee`, so RecordGatewayFees has nothing to book.
  *
  * Request bodies carry the app secret and tokens, so neither request bodies nor transport
  * exception messages are logged or copied into a result — only the exception class (rule 20).

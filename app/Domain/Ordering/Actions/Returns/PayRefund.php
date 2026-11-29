@@ -93,7 +93,11 @@ final readonly class PayRefund
                 return [$this->complete($order, $locked, $this->cod->manualPayout($payment, $locked->amount, $via, $reference), $via, $userId), null];
             }
 
+            // A new attempt: drop the failed one's reference, so the poller cannot ask about
+            // the old attempt and settle this one with its answer (which could pay twice).
             $locked->status = RefundStatus::Processing;
+            $locked->gateway_reference = null;
+            $locked->gateway_checked_at = null;
             $locked->save();
 
             return [$locked, $payment];
@@ -111,9 +115,25 @@ final readonly class PayRefund
             $result = new RefundResult(RefundStatus::Failed, payload: ['error' => $e::class]);
         }
 
-        return DB::transaction(function () use ($claimedRefund, $result, $userId): Refund {
-            [$order, $locked] = $this->lock($claimedRefund);
-            if ($locked->status !== RefundStatus::Processing) {
+        return $this->settle($claimedRefund, $result, $userId);
+    }
+
+    /**
+     * Step 3, shared with the refund poller (PollRefundStatus): apply a driver's answer to a
+     * refund that is `processing`, under the order → refund locks. Completed → complete()
+     * (RefundPaid after commit); failed → failed (staff may pay again); processing → stays,
+     * keeping the provider's refund reference so the poller can query it. A refund no longer
+     * `processing` is returned unchanged, so a late or repeated answer is a no-op.
+     * No network I/O here (rule 4) — the caller asked the provider first.
+     *
+     * @param  string|null  $askedAbout  the reference a poll asked about: if the refund has since
+     *                                   been retried under another one, the answer is stale and ignored
+     */
+    public function settle(Refund $refund, RefundResult $result, ?int $userId = null, ?string $askedAbout = null): Refund
+    {
+        return DB::transaction(function () use ($refund, $result, $userId, $askedAbout): Refund {
+            [$order, $locked] = $this->lock($refund);
+            if ($locked->status !== RefundStatus::Processing || ($askedAbout !== null && $locked->gateway_reference !== $askedAbout)) {
                 return $locked;
             }
 
@@ -124,7 +144,12 @@ final readonly class PayRefund
                     $r->gateway_reference = $result->gatewayReference ?? $r->gateway_reference;
                     $r->save();
                 }),
-                default => $locked,
+                default => tap($locked, static function (Refund $r) use ($result): void {
+                    if ($result->gatewayReference !== null && $result->gatewayReference !== $r->gateway_reference) {
+                        $r->gateway_reference = $result->gatewayReference;
+                        $r->save();
+                    }
+                }),
             };
         });
     }

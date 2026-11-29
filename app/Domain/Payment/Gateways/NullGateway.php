@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domain\Payment\Gateways;
 
+use App\Domain\Payment\Contracts\ChecksRefundStatus;
 use App\Domain\Payment\Contracts\PaymentGateway;
 use App\Domain\Payment\DTOs\GatewayResult;
 use App\Domain\Payment\DTOs\PaymentContext;
@@ -24,9 +25,15 @@ use App\Support\Money;
  * of `payload` is invented, not any provider's; replace with the real driver's fixtures
  * once the provider is chosen.
  */
-final class NullGateway implements PaymentGateway
+final class NullGateway implements ChecksRefundStatus, PaymentGateway
 {
     public static ?RefundResult $nextRefund = null;
+
+    /** The refund-status answer (default: still processing). */
+    public static ?RefundResult $nextRefundStatus = null;
+
+    /** @var list<string> refund-status queries (gateway references), for assertions */
+    public static array $refundStatusCalls = [];
 
     /** @var list<array{payment_id: int, amount: string, reason: string}> refund calls, for assertions */
     public static array $refundCalls = [];
@@ -37,6 +44,8 @@ final class NullGateway implements PaymentGateway
     {
         self::$nextRefund = null;
         self::$refundCalls = [];
+        self::$nextRefundStatus = null;
+        self::$refundStatusCalls = [];
     }
 
     public function method(): PaymentMethod
@@ -63,5 +72,12 @@ final class NullGateway implements PaymentGateway
             'fixture' => 'refund.completed',
             'amount' => $amount->toDecimal(),
         ]);
+    }
+
+    public function queryRefund(Payment $payment, string $gatewayReference): RefundResult
+    {
+        self::$refundStatusCalls[] = $gatewayReference;
+
+        return self::$nextRefundStatus ?? new RefundResult(RefundStatus::Processing, $gatewayReference, ['driver' => 'null', 'fixture' => 'refund-status.processing']);
     }
 }

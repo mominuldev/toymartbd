@@ -65,6 +65,25 @@ return [
             'report' => false,
         ],
 
+        // Files customers send in the inbox (INBOX_INBOUND_DISK=inbox_r2): a PRIVATE Cloudflare R2 bucket,
+        // its own, with no public access and a key scoped to it (docs/ops/DEPLOYMENT.md). Staff
+        // read it through the admin API only. Needs league/flysystem-aws-s3-v3. Errors throw, so
+        // a failed save or delete is retried, never taken for success. Checksums only when the
+        // operation requires them: newer AWS SDKs add ones an S3-compatible store may refuse.
+        'inbox_r2' => [
+            'driver' => 's3',
+            'key' => env('INBOX_R2_ACCESS_KEY_ID'),
+            'secret' => env('INBOX_R2_SECRET_ACCESS_KEY'),
+            'region' => 'auto',
+            'bucket' => env('INBOX_R2_BUCKET'),
+            'endpoint' => env('INBOX_R2_ENDPOINT'),
+            'use_path_style_endpoint' => true,
+            'request_checksum_calculation' => 'when_required',
+            'response_checksum_validation' => 'when_required',
+            'throw' => true,
+            'report' => false,
+        ],
+
         // Encrypted backup archives (php artisan toymart:backup). Local default for
         // development; outside storage/app/private so a backup never contains itself.
         'backups' => [

@@ -10,7 +10,7 @@ use Dedoc\Scramble\Attributes\SchemaName;
 use Illuminate\Http\Request;
 
 /**
- * A voice note or video for saved replies (F1b). `url` is public (Meta and WhatsApp fetch it). `channels`
+ * A voice note or video for saved replies (F1b), or a one-off composer file (F1c: also `image`, a JPEG). `url` is public (Meta and WhatsApp fetch it). `channels`
  * says where its format can be sent; a recording kept as WebM, for one, cannot go to WhatsApp or Instagram.
  *
  * @property InboxMediaFile $resource
@@ -25,7 +25,7 @@ final class InboxMediaFileResource extends ApiResource
 
         return [
             'id' => $f->id,
-            /** @var 'audio'|'video' */
+            /** @var 'audio'|'video'|'image' */
             'kind' => $f->kind->value,
             'url' => $f->url(),
             'mime' => $f->mime,

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Api\V1\Storefront\Account;
 
 use App\Domain\Cart\Actions\MergeGuestCart;
+use App\Domain\Customer\Actions\MergeGuestWishlist;
 use App\Domain\Customer\Actions\RegisterCustomer;
 use App\Domain\Customer\Actions\RequestLoginOtp;
 use App\Domain\Customer\Actions\ResetCustomerPassword;
@@ -38,6 +39,8 @@ use Illuminate\Support\Facades\App;
  */
 final class AuthController extends ApiController
 {
+    public function __construct(private readonly MergeGuestWishlist $mergeWishlist) {}
+
     /**
      * `POST /auth/otp` — text a 6-digit code. Same answer whether or not the phone has an
      * account. SMS only, never WhatsApp (rule 32b).
@@ -57,15 +60,15 @@ final class AuthController extends ApiController
      * merge the guest cart named by `X-Cart-Token` into the customer's cart.
      */
     #[HeaderParameter('X-Cart-Token', 'The guest cart to merge into the customer\'s cart.', type: 'string')]
+    #[HeaderParameter('X-Wishlist-Token', 'The guest wishlist to merge into the customer\'s wishlist.', type: 'string')]
     #[OpenApiResponse(403, 'The token lacks the `storefront:read` ability, or the customer is blocked (`forbidden`)')]
     #[OpenApiResponse(422, 'Wrong, expired or used code — the same `code` error for each (`validation-error`)')]
     #[OpenApiResponse(429, 'Too many verification attempts for this phone')]
     public function verify(VerifyOtpRequest $request, VerifyLoginOtp $verify, MergeGuestCart $merge): JsonResponse
     {
         $session = $verify->handle($request->phone(), $request->code(), App::getLocale());
-        $cart = $merge->handle($request->cartToken(), $session->customer->id);
 
-        return (new AccountSessionResource($session, $cart))->response()->setStatusCode(200);
+        return $this->session($session, $request->cartToken(), $merge, $request->wishlistToken());
     }
 
     /**
@@ -73,12 +76,13 @@ final class AuthController extends ApiController
      * `X-Cart-Token`. One `password` error for an unknown phone, no password set, or a wrong one.
      */
     #[HeaderParameter('X-Cart-Token', 'The guest cart to merge into the customer\'s cart.', type: 'string')]
+    #[HeaderParameter('X-Wishlist-Token', 'The guest wishlist to merge into the customer\'s wishlist.', type: 'string')]
     #[OpenApiResponse(403, 'The token lacks the `storefront:read` ability, or the customer is blocked (`forbidden`)')]
     #[OpenApiResponse(422, 'Unknown phone, no password set, or a wrong password — the same `password` error for each (`validation-error`)')]
     #[OpenApiResponse(429, 'Too many password attempts for this phone or from this IP (`too-many-requests`)')]
     public function passwordSignIn(PasswordSignInRequest $request, SignInWithPassword $signIn, MergeGuestCart $merge): JsonResponse
     {
-        return $this->session($signIn->handle($request->phone(), $request->password()), $request->cartToken(), $merge);
+        return $this->session($signIn->handle($request->phone(), $request->password()), $request->cartToken(), $merge, $request->wishlistToken());
     }
 
     /**
@@ -103,6 +107,7 @@ final class AuthController extends ApiController
      * and merge the guest cart named by `X-Cart-Token`.
      */
     #[HeaderParameter('X-Cart-Token', 'The guest cart to merge into the customer\'s cart.', type: 'string')]
+    #[HeaderParameter('X-Wishlist-Token', 'The guest wishlist to merge into the customer\'s wishlist.', type: 'string')]
     #[OpenApiResponse(403, 'The token lacks the `storefront:read` ability, or the customer is blocked (`forbidden`)')]
     #[OpenApiResponse(409, 'The phone became registered since the code was sent (`phone-already-registered`)')]
     #[OpenApiResponse(422, 'Wrong, expired or used code, or an invalid name or password (`validation-error`)')]
@@ -111,7 +116,7 @@ final class AuthController extends ApiController
     {
         $session = $register->handle($request->phone(), $request->code(), $request->name(), $request->password(), App::getLocale());
 
-        return $this->session($session, $request->cartToken(), $merge);
+        return $this->session($session, $request->cartToken(), $merge, $request->wishlistToken());
     }
 
     /**
@@ -133,6 +138,7 @@ final class AuthController extends ApiController
      * out every other session, sign in and merge the guest cart named by `X-Cart-Token`.
      */
     #[HeaderParameter('X-Cart-Token', 'The guest cart to merge into the customer\'s cart.', type: 'string')]
+    #[HeaderParameter('X-Wishlist-Token', 'The guest wishlist to merge into the customer\'s wishlist.', type: 'string')]
     #[OpenApiResponse(403, 'The token lacks the `storefront:read` ability, or the customer is blocked (`forbidden`)')]
     #[OpenApiResponse(422, 'Wrong, expired or used code, or an invalid password (`validation-error`)')]
     #[OpenApiResponse(429, 'Too many verification attempts for this phone')]
@@ -140,7 +146,7 @@ final class AuthController extends ApiController
     {
         $session = $reset->handle($request->phone(), $request->code(), $request->password(), App::getLocale());
 
-        return $this->session($session, $request->cartToken(), $merge);
+        return $this->session($session, $request->cartToken(), $merge, $request->wishlistToken());
     }
 
     /** `POST /account/logout` — revoke the token this request carries. */
@@ -152,10 +158,15 @@ final class AuthController extends ApiController
         return response()->noContent();
     }
 
-    private function session(CustomerSession $session, ?string $cartToken, MergeGuestCart $merge): JsonResponse
+    /**
+     * Every sign-in merges the guest cart (`X-Cart-Token`) and, when one is sent, the guest
+     * wishlist (`X-Wishlist-Token`) into the customer's own — each idempotent, each its own Action.
+     */
+    private function session(CustomerSession $session, ?string $cartToken, MergeGuestCart $merge, ?string $wishlistToken): JsonResponse
     {
         $cart = $merge->handle($cartToken, $session->customer->id);
+        $wishlist = $wishlistToken === null ? null : $this->mergeWishlist->handle($wishlistToken, $session->customer->id);
 
-        return (new AccountSessionResource($session, $cart))->response()->setStatusCode(200);
+        return (new AccountSessionResource($session, $cart, $wishlist))->response()->setStatusCode(200);
     }
 }

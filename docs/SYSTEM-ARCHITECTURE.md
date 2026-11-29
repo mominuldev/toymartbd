@@ -208,7 +208,7 @@ Queues on Redis, supervised by Horizon. Separate queues so a slow courier API ne
 | `index` | 1 | Meilisearch sync | 3 tries |
 | `reports` | 1 | P&L rollups, exports, scheduled reports | 2 tries |
 
-**Scheduled tasks.** Courier status reconciliation (every 15 min, for providers whose webhooks are unreliable) · abandoned-cart detection (hourly) · low-stock digest (daily 09:00 Asia/Dhaka) · daily financial rollup (01:00) · sitemap regeneration (03:00) · stale cart cleanup + reservation release (every 10 min) · database backup (02:00).
+**Scheduled tasks.** Courier status reconciliation (every 15 min, for providers whose webhooks are unreliable) · abandoned-cart detection (hourly) · low-stock digest (daily 09:00 Asia/Dhaka) · daily financial rollup (01:00) · sitemap regeneration (03:00) · stale cart cleanup + reservation release (every 10 min) · expired guest wishlist cleanup (hourly) · database backup (02:00).
 
 **Circuit breaker.** Each external provider is wrapped in a breaker: 5 consecutive failures opens it for 5 minutes, during which jobs are re-queued with backoff and the admin sees a provider-down banner. Without this, a Pathao outage floods the queue and starves everything else.
 
@@ -315,6 +315,9 @@ Same shape: `PaymentGateway` with `initiate`, `verify`, `refund`, `verifyWebhook
 4. Respond 200 fast; do all work in a queued job.
 5. Store every raw inbound payload for 90 days for dispute resolution.
 6. IP allowlist where the provider publishes ranges, as defence in depth only — never as the primary control.
+
+### SMS short links (2026-11-29)
+Laravel creates and resolves them; the storefront has no route for them. They are off until the owner sets `NOTIFICATION_SHORT_LINK_BASE` to a dedicated domain pointing at the Laravel host, or to `{APP_URL host}/s`. Laravel matches domain routes before all others, so the bare-domain route is never registered on a host we already serve, and it matches only exact code or order-number shapes. See `docs/api/short-links.md`.
 
 ### AI providers (owner decision 2026-11-17)
 Four admin features use a large language model: the Growth advisor (weekly brief, suggested actions, Ask AI on Analytics), the product copy writer, inbox reply drafts and the restock-forecast note. The owner connects **Anthropic Claude, OpenAI and/or Google Gemini** and picks a provider and model per feature (Integrations › AI assistant).

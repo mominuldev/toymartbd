@@ -14,7 +14,7 @@ afterEach(() => {
 
 const manager: Me = { ...viewer, id: 2, name: 'Mominul Islam', roles: ['manager'], permissions: ['dashboard.view', 'inbox.view', 'inbox.reply', 'inbox.manage_saved_replies', 'catalog.view'] };
 
-const webmNote: InboxMediaFile = {
+const webmNote: InboxMediaFile & { kind: 'audio' } = {
     id: 31,
     kind: 'audio',
     url: 'https://cdn.example/inbox/media/01jvoice.webm',
