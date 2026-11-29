@@ -100,8 +100,14 @@ describe('Activity log (B · 39)', () => {
         fireEvent.change(screen.getByLabelText('Area'), { target: { value: 'refunds' } });
         await waitFor(() => expect(seen.at(-1)!.searchParams.get('filter[area]')).toBe('refunds'));
 
-        const exportLink = screen.getByRole('link', { name: /Export/ });
-        expect(exportLink.getAttribute('href')).toContain('filter%5Barea%5D=refunds');
+        const xlsx = new URL(screen.getByRole('link', { name: 'Excel (.xlsx)' }).getAttribute('href')!, 'http://admin.test');
+        expect(xlsx.pathname).toBe('/api/v1/admin/audit/export');
+        expect(xlsx.searchParams.get('filter[area]')).toBe('refunds');
+        expect(xlsx.searchParams.get('format')).toBe('xlsx');
+        expect(xlsx.searchParams.get('locale')).toBe('en');
+        const csv = new URL(screen.getByRole('link', { name: 'CSV' }).getAttribute('href')!, 'http://admin.test');
+        expect(csv.searchParams.get('format')).toBe('csv');
+        expect(csv.searchParams.get('filter[area]')).toBe('refunds');
     });
 
     it('loads older rows through the cursor', async () => {
@@ -119,7 +125,8 @@ describe('Activity log (B · 39)', () => {
 
         await screen.findByRole('heading', { name: /^Today · / });
         expect(screen.queryByLabelText('Person')).toBeNull();
-        expect(screen.queryByRole('link', { name: /Export/ })).toBeNull();
+        expect(screen.queryByText('Export')).toBeNull();
+        expect(screen.queryByRole('link', { name: 'Excel (.xlsx)' })).toBeNull();
         expect(screen.getByLabelText('Area')).toBeTruthy();
     });
 

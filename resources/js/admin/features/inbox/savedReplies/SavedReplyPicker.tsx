@@ -75,6 +75,8 @@ export function SavedReplyPicker({
                                     <span className="t-admin-caption text-fg-secondary">{t('savedReplies.picker.missing', { blanks: row.missing.map((b) => `{${b}}`).join(', ') })}</span>
                                 )}
                                 {blocked && <span className="t-admin-caption text-feedback-danger">{t('savedReplies.picker.unavailable', { name: blocked.name })}</span>}
+                                {row.attachments.length > 0 && <span className="t-admin-caption text-fg-secondary">{t('inboxMedia.picker.files', { count: row.attachments.length })}</span>}
+                                {row.attachments.some((a) => !a.available) && <span className="t-admin-caption text-feedback-danger">{t('inboxMedia.picker.unavailable')}</span>}
                             </span>
                         </li>
                     );

@@ -182,7 +182,7 @@ describe('print labels page', () => {
     });
 
     it('fills copies from stock on hand, capped, leaving 0 on hand out', async () => {
-        const stocked: Product = { ...withOneBarcode, variants: withOneBarcode.variants.map((v, i) => ({ ...v, barcode: `21000000000${i}`, stock: { on_hand: i * 600, reserved: 0, available: i * 600 } })) };
+        const stocked: Product = { ...withOneBarcode, variants: withOneBarcode.variants.map((v, i) => ({ ...v, barcode: `21000000000${i}`, stock: { on_hand: i * 600, reserved: 0, available: i * 600, incoming: 0 } })) };
         const calls = labelApi(owner, stocked);
         renderApp('/products/labels?ids=42');
 

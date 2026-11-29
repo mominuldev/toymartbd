@@ -48,6 +48,22 @@ final class SupplierPaymentResource extends ApiResource
              * @format date-time
              */
             'created_at' => ProductResource::utcIso($payment->created_at),
+            /**
+             * Set once the payment has been reversed: it then no longer counts as paid (supplier
+             * balance, PO paid/due), and a mirror cash-in ledger entry is dated `reversed_on`.
+             *
+             * @var array{id: int, amount: string, reversed_on: string, reason: string, reversed_by: array{id: int, name: string}|null, created_at: string}|null
+             */
+            'reversal' => $payment->reversal === null ? null : [
+                'id' => $payment->reversal->id,
+                'amount' => $payment->reversal->amount->toDecimal(),
+                'reversed_on' => $payment->reversal->reversed_on->toDateString(),
+                'reason' => $payment->reversal->reason,
+                'reversed_by' => $payment->reversal->relationLoaded('reverser') && $payment->reversal->reverser !== null
+                    ? ['id' => (int) $payment->reversal->reverser->getKey(), 'name' => $payment->reversal->reverser->name]
+                    : null,
+                'created_at' => ProductResource::utcIso($payment->reversal->created_at),
+            ],
         ];
     }
 }

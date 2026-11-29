@@ -190,7 +190,7 @@ describe('Saved reply editor · Answer comments with this (F6)', () => {
         last_used_at: null,
         updated_by: null,
         updated_at: null,
-        messages: [{ kind: 'text', body: 'ঢাকার ভিতরে 1-2 দিন।', product: null }],
+        messages: [{ kind: 'text', body: 'ঢাকার ভিতরে 1-2 দিন।', product: null, media: null, file: null }],
     };
 
     it('saves the switch, the public line and the other wordings', async () => {

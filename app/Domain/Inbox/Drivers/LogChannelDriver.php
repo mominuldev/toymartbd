@@ -43,6 +43,7 @@ final readonly class LogChannelDriver implements InboxChannelDriver, ShowsTyping
             'length' => mb_strlen($message->body),
             'template' => $message->template?->name,
             'tag' => $message->tag,
+            'attachment' => $message->attachment?->type,
         ]);
 
         return SendResult::accepted('log-'.Str::uuid()->toString());

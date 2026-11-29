@@ -157,6 +157,9 @@ describe('selection and the bulk bar (B · 48 689:55631)', () => {
         const link = within(bar).getByRole('link', { name: 'Export CSV' });
         expect(link.getAttribute('href')).toBe('/api/v1/admin/inventory/stock/export?filter%5Blocation_id%5D=1&filter%5Bstate%5D=low&filter%5Bsearch%5D=puzzle&format=csv');
         expect(link.hasAttribute('download')).toBe(true);
+        const xlsx = within(bar).getByRole('link', { name: 'Export Excel' });
+        expect(xlsx.getAttribute('href')).toBe('/api/v1/admin/inventory/stock/export?filter%5Blocation_id%5D=1&filter%5Bstate%5D=low&filter%5Bsearch%5D=puzzle&format=xlsx');
+        expect(xlsx.hasAttribute('download')).toBe(true);
     });
 
     it('opens a purchase order with each line’s server order quantity', async () => {

@@ -30,7 +30,7 @@ const reply = (r: Partial<SavedReply> & Pick<SavedReply, 'id' | 'name' | 'shortc
     last_used_at: null,
     updated_by: null,
     updated_at: '2026-11-29T04:12:00Z',
-    messages: [{ kind: 'text', body: 'x', product: null }],
+    messages: [{ kind: 'text', body: 'x', product: null, media: null, file: null }],
     ...r,
 });
 
@@ -152,8 +152,8 @@ const nusrat: Conversation = {
 const detail: ConversationDetail = { ...nusrat, customer: null } as ConversationDetail;
 
 const suggested: RenderedSavedReply[] = [
-    { id: 1, name: 'Delivery charge', shortcut: 'delivery', folder: null, shared: true, text: 'ঢাকার বাইরে ডেলিভারি চার্জ ৳130।', products: [], missing: [], ready: true },
-    { id: 5, name: 'ডেলিভারি সময়', shortcut: 'delivery-time', folder: null, shared: true, text: 'ঢাকার বাইরে 2–3 দিন।', products: [], missing: [], ready: true },
+    { id: 1, name: 'Delivery charge', shortcut: 'delivery', folder: null, shared: true, text: 'ঢাকার বাইরে ডেলিভারি চার্জ ৳130।', products: [], attachments: [], missing: [], ready: true },
+    { id: 5, name: 'ডেলিভারি সময়', shortcut: 'delivery-time', folder: null, shared: true, text: 'ঢাকার বাইরে 2–3 দিন।', products: [], attachments: [], missing: [], ready: true },
 ];
 
 function composerApi(teach: TeachOffer | null) {

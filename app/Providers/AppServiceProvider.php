@@ -84,6 +84,8 @@ class AppServiceProvider extends ServiceProvider
         $this->app->tag([\App\Domain\Invoicing\Services\InvoiceLogoMediaUsages::class], MediaUsageProvider::TAG);
         // P10: the dark logo, store icon and share image chosen in Settings → Site & branding.
         $this->app->tag([\App\Domain\Invoicing\Services\BrandingMediaUsages::class], MediaUsageProvider::TAG);
+        // P10 F1b: a photo in a saved reply cannot be deleted while a reply sends it.
+        $this->app->tag([\App\Domain\Inbox\Services\SavedReplyMediaUsages::class], MediaUsageProvider::TAG);
         $this->app->bind(MediaUsages::class, static fn ($app): MediaUsages => new MediaUsages($app->tagged(MediaUsageProvider::TAG)));
 
         // Payment drivers (rule 5): a new gateway is a driver class plus one line here.

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domain\Ordering\Actions;
 
+use App\Domain\Fulfilment\Enums\FailedDeliveryReason;
 use App\Domain\Inventory\Actions\RestockCourierReturn;
 use App\Domain\Ordering\Enums\FulfillmentStatus;
 use App\Domain\Ordering\Enums\OrderStatus;
@@ -28,6 +29,12 @@ use Illuminate\Support\Facades\Log;
  * refresh from the OrderStatusTransition listeners. An order already returned is a no-op
  * (a replayed event); an order in a state with no courier return (never shipped) is logged
  * and left for staff, never forced.
+ *
+ * Also the manual return to origin (RecordReturnToOrigin): staff record that a parcel came
+ * back — with the shipment for a courier booking the courier never reported, or without one
+ * for an order shipped outside the system (no shipment row, so no return charge either). The
+ * timeline row then carries `manual`, the `failed_delivery_reason`, the staff member and the
+ * note; `courier_return` stays true so Invoicing credits it exactly as a courier return.
  */
 final readonly class RecordCourierReturn
 {
@@ -38,9 +45,15 @@ final readonly class RecordCourierReturn
         private SyncOrderPaymentStatus $syncPayment,
     ) {}
 
-    public function handle(int $orderId, int $shipmentId, string $shipmentNumber, ?int $userId = null): ?Order
-    {
-        return DB::transaction(function () use ($orderId, $shipmentId, $shipmentNumber, $userId): ?Order {
+    public function handle(
+        int $orderId,
+        ?int $shipmentId,
+        ?string $shipmentNumber,
+        ?int $userId = null,
+        ?FailedDeliveryReason $reason = null,
+        ?string $note = null,
+    ): ?Order {
+        return DB::transaction(function () use ($orderId, $shipmentId, $shipmentNumber, $userId, $reason, $note): ?Order {
             /** @var Order $locked */
             $locked = Order::query()->with('items')->lockForUpdate()->findOrFail($orderId);
 
@@ -77,12 +90,14 @@ final readonly class RecordCourierReturn
                 $this->transitions->transitionFulfillment($locked, FulfillmentStatus::Returned, $userId);
             }
 
-            return $this->transitions->transition($locked, OrderStatus::Returned, $userId, meta: [
+            return $this->transitions->transition($locked, OrderStatus::Returned, $userId, meta: array_filter([
                 'courier_return' => true,
+                'manual' => $reason !== null ? true : null,
+                'failed_delivery_reason' => $reason?->value,
                 'shipment_id' => $shipmentId,
                 'shipment_number' => $shipmentNumber,
                 'restocked' => $returned,
-            ]);
+            ], static fn (mixed $v): bool => $v !== null), description: $note);
         });
     }
 }

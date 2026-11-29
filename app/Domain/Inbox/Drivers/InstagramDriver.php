@@ -139,6 +139,23 @@ final readonly class InstagramDriver implements InboxChannelDriver, ReceivesWebh
         $type = $message->tag === null
             ? ['messaging_type' => $message->messagingType === 'UPDATE' ? 'UPDATE' : 'RESPONSE']
             : ['messaging_type' => 'MESSAGE_TAG', 'tag' => $message->tag];
+        if ($message->attachment !== null) {
+            // F1b: one attachment from its public URL, the same `message.attachment` as Messenger. Instagram's
+            // send-message page shows the URL form for images only; audio (aac, m4a, wav, mp4) and video (mp4, ogg,
+            // avi, mov, webm), 25 MB, are listed but sending them by URL is UNVERIFIED. Images: png/jpeg only.
+            try {
+                $response = Http::withToken($token)
+                    ->acceptJson()
+                    ->timeout((int) config('inbox.timeout', 10))
+                    ->post($url, ['recipient' => ['id' => $message->recipient], ...$type, 'message' => ['attachment' => ['type' => $message->attachment->type, 'payload' => ['url' => $message->attachment->url]]]]);
+            } catch (ConnectionException) {
+                throw new RuntimeException('Instagram Send API unreachable.');
+            }
+            $result = $this->result($response, $message->messageId, false);
+
+            return $result instanceof SendResult ? $result : SendResult::accepted($result);
+        }
+
         $firstId = null;
         foreach (self::chunks($message->body, (int) config('inbox.instagram.max_text_bytes', 1000)) as $i => $chunk) {
             try {

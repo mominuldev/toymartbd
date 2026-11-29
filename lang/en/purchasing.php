@@ -34,6 +34,7 @@ return [
         'positive' => 'The payment must be more than zero.',
         'other_supplier' => 'This purchase order belongs to another supplier.',
         'not_payable' => 'A :status purchase order cannot take a payment.',
+        'already_reversed' => 'Payment #:id has already been reversed. A payment is reversed once only.',
     ],
 
     'supplier' => [

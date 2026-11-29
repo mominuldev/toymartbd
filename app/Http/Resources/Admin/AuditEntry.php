@@ -60,6 +60,7 @@ final readonly class AuditEntry
             AuditAction::ScheduledReportResent => 'report_resent',
             AuditAction::CapitalEntryRecorded => ($after['kind'] ?? null) === 'drawing' ? 'capital_drawing_recorded' : 'capital_contribution_recorded',
             AuditAction::CapitalEntryReversed => 'capital_entry_reversed',
+            AuditAction::SupplierPaymentReversed => 'supplier_payment_reversed',
             AuditAction::CapitalHolderSaved => ($after['created'] ?? false) === true ? 'capital_holder_added' : 'capital_holder_changed',
             AuditAction::AdSpendCreated => 'ad_spend_added',
             AuditAction::AdSpendUpdated => 'ad_spend_changed',

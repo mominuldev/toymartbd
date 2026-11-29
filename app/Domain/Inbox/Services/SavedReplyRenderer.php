@@ -27,14 +27,15 @@ use App\Domain\Ordering\Models\Order;
  *    for the phone digits (rule 22).
  *
  * A product message is available while the product is active on the online store — the rule the
- * product-card quick action enforces when it is sent.
+ * product-card quick action enforces when it is sent. A photo, video or voice note (F1b) is available
+ * while its file exists and the chat's channel takes its format ({@see ChatAttachments::forMessage()}).
  */
 final class SavedReplyRenderer
 {
     /** @var array<string, array<string, string|null>> the shop's blanks per locale, read once per renderer */
     private array $shop = [];
 
-    public function __construct(private readonly ReplyShopFacts $facts) {}
+    public function __construct(private readonly ReplyShopFacts $facts, private readonly ChatAttachments $attachments) {}
 
     public function render(SavedReply $reply, Conversation $conversation): RenderedSavedReply
     {
@@ -44,9 +45,15 @@ final class SavedReplyRenderer
         $texts = [];
         $products = [];
         $missing = [];
-        foreach ($reply->loadMissing('messages.product')->messages as $message) {
+        $files = [];
+        foreach ($reply->loadMissing(['messages.product', 'messages.media', 'messages.mediaFile'])->messages as $message) {
             if ($message->kind === SavedReplyMessageKind::Product) {
                 $products[] = self::product($message->product_id, $message->product, $locale);
+
+                continue;
+            }
+            if ($message->kind->isMedia()) {
+                $files[] = $this->attachments->forMessage($message, $conversation->channel);
 
                 continue;
             }
@@ -70,6 +77,7 @@ final class SavedReplyRenderer
             text: implode("\n\n", array_filter($texts, static fn (string $t): bool => trim($t) !== '')),
             products: $products,
             missing: array_values(array_unique($missing)),
+            attachments: $files,
         );
     }
 

@@ -251,6 +251,21 @@ describe('sending', function (): void {
 });
 
 describe('poll', function (): void {
+    it('shows a photo, video or voice note from a saved reply as an attachment, with a text fallback in the body (F1b)', function (): void {
+        Illuminate\Support\Facades\Storage::fake('public');
+        [$token, $c] = lcThread();
+        $file = App\Domain\Inbox\Models\InboxMediaFile::query()->create(['kind' => 'audio', 'path' => 'inbox/media/01jvoice.m4a', 'mime' => 'audio/mp4', 'filename' => 'voice-note.m4a', 'size_bytes' => 5, 'duration_ms' => 3000]);
+        lcShopLine($c, ['body' => '🎤 ভয়েস নোট: https://cdn.example/inbox/media/01jvoice.m4a', 'meta' => ['author' => 'auto', 'attachment' => ['type' => 'audio', 'file_id' => $file->id]]]);
+
+        $rows = lc('GET', '/messages?after=0', [], $token)->assertOk()->json('data');
+        $shop = collect($rows)->firstWhere('from', 'shop');
+
+        expect($shop['attachment'])->toMatchArray(['type' => 'audio', 'mime' => 'audio/mp4', 'duration_ms' => 3000])
+            ->and($shop['attachment']['url'])->toContain('inbox/media/01jvoice.m4a')
+            ->and($shop['body'])->toContain('https://')
+            ->and($rows[0]['attachment'])->toBeNull();
+    });
+
     it('shows only real messages, with the shop name the visitor may see — never notes, system lines, queued or failed lines, or an AI label', function (): void {
         [$token, $c] = lcThread();
         $staff = User::factory()->create(['name' => 'Rahim Uddin Chowdhury']);
@@ -267,7 +282,7 @@ describe('poll', function (): void {
             ->and($rows[0]['from'])->toBe('visitor')->and($rows[0]['sender_name'])->toBeNull()
             ->and($rows[1]['sender_name'])->toBe('স্মার্ট জুনিয়র টিম')
             ->and($rows[2]['sender_name'])->toBe('Rahim · স্মার্ট জুনিয়র টিম')
-            ->and(array_keys($rows[1]))->toBe(['id', 'from', 'sender_name', 'body', 'card', 'at']);
+            ->and(array_keys($rows[1]))->toBe(['id', 'from', 'sender_name', 'body', 'card', 'attachment', 'at']);
         $raw = $res->getContent();
         expect($raw)->not->toContain('Internal')->not->toContain('confidence')->not->toContain('"ai"')->not->toContain('Chowdhury')->not->toContain('asked_for_person')->not->toContain('failed one');
 

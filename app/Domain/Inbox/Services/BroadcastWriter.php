@@ -14,6 +14,7 @@ use App\Domain\Inbox\Models\Conversation;
 use App\Domain\Inbox\Models\ConversationMessage;
 use App\Domain\Inbox\Models\InboxBroadcast;
 use App\Domain\Inbox\Models\SavedReply;
+use App\Domain\Inbox\Support\ChatMedia;
 use App\Domain\Inbox\Support\ProductCard;
 use App\Domain\Inbox\Support\TypingDelay;
 
@@ -48,6 +49,9 @@ final class BroadcastWriter
         $out = [];
         $text = self::textWithOptOut($rendered->text, $conversation->locale());
         $out[] = $this->message($conversation, $text, $meta);
+        foreach ($rendered->attachments as $a) {
+            $out[] = $this->message($conversation, ChatMedia::fallbackBody($a['type'], (string) $a['url'], $conversation->locale()), $meta + ['attachment' => ChatAttachments::meta($a)]);
+        }
         foreach ($rendered->products as $p) {
             $product = Product::query()->find($p['product_id']);
             if ($product instanceof Product) {

@@ -48,7 +48,7 @@ final readonly class AddSavedReplyTrigger
                 ]);
             }
 
-            return $locked->load(['messages.product', 'triggers', 'updater']);
+            return $locked->load(['messages.product', 'messages.media', 'messages.mediaFile', 'triggers', 'updater']);
         });
     }
 }

@@ -127,7 +127,7 @@ export const detail: Order = {
     ],
     payments: [],
     timeline: [
-        { id: 1, type: 'placed', field: null, from: null, to: 'pending', description: null, user_id: null, user_name: null, is_customer_visible: true, created_at: '2026-11-07T14:08:00Z' },
+        { id: 1, type: 'placed', field: null, from: null, to: 'pending', description: null, failed_delivery_reason: null, user_id: null, user_name: null, is_customer_visible: true, created_at: '2026-11-07T14:08:00Z' },
     ],
     risk: {
         score: 80,

@@ -7,7 +7,9 @@ namespace App\Http\Controllers\Api\V1\Admin\Inbox;
 use App\Domain\Inbox\Actions\ArchiveSavedReply;
 use App\Domain\Inbox\Actions\RestoreSavedReply;
 use App\Domain\Inbox\Actions\SaveSavedReply;
+use App\Domain\Inbox\Actions\UploadInboxMediaFile;
 use App\Domain\Inbox\Contracts\ReplyShopFacts;
+use App\Domain\Inbox\Enums\InboxMediaKind;
 use App\Domain\Inbox\Enums\ReplyBlank;
 use App\Domain\Inbox\Models\SavedReply;
 use App\Domain\Inbox\Queries\SavedReplyList;
@@ -16,7 +18,9 @@ use App\Domain\Inbox\Support\ReplyText;
 use App\Http\Controllers\Api\V1\ApiController;
 use App\Http\Requests\Admin\Inbox\MatchSavedReplyRequest;
 use App\Http\Requests\Admin\Inbox\SaveSavedReplyRequest;
+use App\Http\Requests\Admin\Inbox\UploadInboxMediaFileRequest;
 use App\Http\Requests\Admin\Reports\ReportQuery;
+use App\Http\Resources\Admin\Inbox\InboxMediaFileResource;
 use App\Http\Resources\Admin\Inbox\SavedReplyMatchResource;
 use App\Http\Resources\Admin\Inbox\SavedReplyResource;
 use App\Models\User;
@@ -122,5 +126,30 @@ final class InboxSavedReplyController extends ApiController
         $id = $request->user()?->getAuthIdentifier();
 
         return is_int($id) ? $id : null;
+    }
+
+    /**
+     * `POST /inbox/saved-replies/media-files` (multipart: `kind`, `file`, `duration_ms`, `recorded`) — a voice
+     * note or video for a saved reply (F1b), uploaded or recorded in the browser. Its id goes into an
+     * `audio` / `video` message of the save. Photos come from the media library instead.
+     */
+    #[OpenApiResponse(403, 'May not write saved replies (`forbidden`)')]
+    #[OpenApiResponse(422, 'Not an accepted audio/video type, or over 16 MB (`validation-error`)')]
+    public function uploadMedia(UploadInboxMediaFileRequest $request, UploadInboxMediaFile $upload): JsonResponse
+    {
+        $file = $request->upload();
+        $userId = $request->user()?->getAuthIdentifier();
+        $duration = $request->input('duration_ms');
+
+        $stored = $upload->handle(
+            (string) $file->getRealPath(),
+            $file->getClientOriginalName(),
+            InboxMediaKind::from($request->string('kind')->toString()),
+            is_numeric($duration) ? (int) $duration : null,
+            $request->boolean('recorded'),
+            is_int($userId) ? $userId : null,
+        );
+
+        return (new InboxMediaFileResource($stored))->response()->setStatusCode(201);
     }
 }

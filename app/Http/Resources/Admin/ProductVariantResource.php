@@ -10,6 +10,7 @@ use App\Domain\Catalog\Models\ProductVariant;
 use App\Domain\Catalog\Services\Margins;
 use App\Domain\Inventory\Models\StockLevel;
 use App\Domain\Inventory\Services\StockAvailability;
+use App\Domain\Purchasing\Services\IncomingStock;
 use App\Http\Resources\ApiResource;
 use Dedoc\Scramble\Attributes\SchemaName;
 use Illuminate\Http\Request;
@@ -67,9 +68,10 @@ final class ProductVariantResource extends ApiResource
             /**
              * Current stock at all locations; only with inventory.view. Read-only here:
              * opening stock is set on create (`opening_stock`), later changes are
-             * stock adjustments (Phase 5).
+             * stock adjustments (Phase 5). `incoming` = units on open purchase orders not yet
+             * received (all locations) — display only, never part of `available`.
              *
-             * @var array{on_hand: int, reserved: int, available: int}
+             * @var array{on_hand: int, reserved: int, available: int, incoming: int}
              */
             'stock' => $this->when(self::canViewStock($request), fn (): array => self::stockFor($request, $variant)),
             'is_default' => $variant->is_default,
@@ -96,21 +98,26 @@ final class ProductVariantResource extends ApiResource
     }
 
     /**
-     * One query per product per request: the first variant loads every sibling's level.
+     * Two queries per product per request: the first variant loads every sibling's level
+     * and open-PO quantity.
      *
-     * @return array{on_hand: int, reserved: int, available: int}
+     * @return array{on_hand: int, reserved: int, available: int, incoming: int}
      */
     private static function stockFor(Request $request, ProductVariant $variant): array
     {
         $key = 'admin.stock.product.'.$variant->product_id;
         if (! $request->attributes->has($key)) {
-            $request->attributes->set($key, app(StockAvailability::class)->levelsForProduct($variant->product_id));
+            $request->attributes->set($key, [
+                'levels' => app(StockAvailability::class)->levelsForProduct($variant->product_id),
+                'incoming' => app(IncomingStock::class)->forProduct($variant->product_id),
+            ]);
         }
 
-        /** @var array<int, array{on_hand: int, reserved: int, available: int}> $levels */
-        $levels = $request->attributes->get($key);
+        /** @var array{levels: array<int, array{on_hand: int, reserved: int, available: int}>, incoming: array<int, array{units: int, next_expected: string|null}>} $cached */
+        $cached = $request->attributes->get($key);
+        $level = $cached['levels'][$variant->id] ?? ['on_hand' => 0, 'reserved' => 0, 'available' => 0];
 
-        return $levels[$variant->id] ?? ['on_hand' => 0, 'reserved' => 0, 'available' => 0];
+        return [...$level, 'incoming' => $cached['incoming'][$variant->id]['units'] ?? 0];
     }
 
     /** @return array{percent: string, profit: string, net_price: string}|null */

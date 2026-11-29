@@ -72,6 +72,15 @@ final class OrderPolicy extends Policy
         return $this->fulfilMany($user);
     }
 
+    /**
+     * Record a failed delivery / return to origin by hand (restocks, cancels COD, may book the
+     * courier's return charge): the same pair as manual fulfilment.
+     */
+    public function returnToOrigin(User $user, Order $order): bool
+    {
+        return $this->fulfilMany($user);
+    }
+
     /** Bulk mark shipped / delivered from the board: the same permissions as one order. */
     public function fulfilMany(User $user): bool
     {

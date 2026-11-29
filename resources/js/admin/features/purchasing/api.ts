@@ -3,6 +3,7 @@ import type { Schema } from '@toymart/api-types';
 import type {
     QuotePurchaseRequestInput,
     ReceivePurchaseRequestInput,
+    ReverseSupplierPaymentRequestInput,
     StorePurchaseRequestInput,
     StoreSupplierPaymentRequestInput,
     StoreSupplierRequestInput,
@@ -248,6 +249,15 @@ export function useSaveSupplier(id: number | null) {
 export function useArchiveSupplier(id: number) {
     const invalidate = useInvalidate();
     return useMutation({ mutationFn: () => api<void>(`/suppliers/${id}`, { method: 'DELETE' }), onSuccess: invalidate });
+}
+
+export function useReverseSupplierPayment(supplierId: number) {
+    const invalidate = useInvalidate();
+    return useMutation({
+        mutationFn: ({ paymentId, input, idempotencyKey }: { paymentId: number; input: ReverseSupplierPaymentRequestInput; idempotencyKey: string }) =>
+            api<SupplierPayment>(`/suppliers/${supplierId}/payments/${paymentId}/reverse`, { method: 'POST', body: JSON.stringify(input), headers: { 'Idempotency-Key': idempotencyKey } }),
+        onSuccess: invalidate,
+    });
 }
 
 export function useRecordPayment(supplierId: number) {

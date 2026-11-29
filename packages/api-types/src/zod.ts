@@ -52,6 +52,9 @@ export type ExpensePaymentMethod = z.infer<typeof expensePaymentMethodSchema>;
 export const expenseRecurrenceSchema = z.enum(["monthly","quarterly","yearly"]);
 export type ExpenseRecurrence = z.infer<typeof expenseRecurrenceSchema>;
 
+export const failedDeliveryReasonSchema = z.enum(["customer_refused","customer_unreachable","wrong_address","customer_cancelled","damaged","other"]);
+export type FailedDeliveryReason = z.infer<typeof failedDeliveryReasonSchema>;
+
 export const genderSchema = z.enum(["boys","girls","unisex"]);
 export type Gender = z.infer<typeof genderSchema>;
 
@@ -1182,11 +1185,24 @@ export const retargetingTestRequestSchema = z.object({
 });
 export type RetargetingTestRequestInput = z.input<typeof retargetingTestRequestSchema>;
 
+/** `POST /orders/{order}/return-to-origin` — staff record that a shipped parcel failed */
+export const returnToOriginRequestSchema = z.object({
+    "reason": failedDeliveryReasonSchema,
+    "note": z.string().max(500).nullable().optional(),
+});
+export type ReturnToOriginRequestInput = z.input<typeof returnToOriginRequestSchema>;
+
 /** `POST /finance/capital/entries/{entry}/reverse` — `reason` (required, 3–500 characters; kept */
 export const reverseCapitalEntryRequestSchema = z.object({
     "reason": z.string().min(3).max(500),
 });
 export type ReverseCapitalEntryRequestInput = z.input<typeof reverseCapitalEntryRequestSchema>;
+
+/** `POST /suppliers/{supplier}/payments/{payment}/reverse` — `reason` (required, 3–500 */
+export const reverseSupplierPaymentRequestSchema = z.object({
+    "reason": z.string().min(3).max(500),
+});
+export type ReverseSupplierPaymentRequestInput = z.input<typeof reverseSupplierPaymentRequestSchema>;
 
 /** `POST /content/home/versions/{version}/revert` — `publish` (default true) puts the old */
 export const revertCmsLayoutRequestSchema = z.object({
@@ -1277,9 +1293,11 @@ export const saveSavedReplyRequestSchema = z.object({
     "folder": z.string().min(1).max(40).nullable(),
     "shared": z.boolean(),
     "messages": z.array(z.object({
-    "kind": z.enum(["text","product"]),
+    "kind": z.enum(["text","product","image","video","audio"]),
     "body": z.string().max(1000).nullable().optional(),
     "product_id": z.number().int().nullable().optional(),
+    "media_id": z.number().int().nullable().optional(),
+    "inbox_media_file_id": z.number().int().nullable().optional(),
 })).min(1).max(5),
     "auto_send": z.boolean().optional(),
     "triggers": z.object({
@@ -2870,6 +2888,15 @@ export const updateWhatsAppStatusRequestSchema = z.object({
     "status": z.enum(["draft","submitted","approved","rejected","paused","disabled"]),
 });
 export type UpdateWhatsAppStatusRequestInput = z.input<typeof updateWhatsAppStatusRequestSchema>;
+
+/** `POST /inbox/saved-replies/media-files` (multipart) — a voice note or video for saved replies (F1b). */
+export const uploadInboxMediaFileRequestSchema = z.object({
+    "kind": z.enum(["audio","video"]),
+    "file": z.instanceof(Blob),
+    "duration_ms": z.number().int().min(0).max(3600000).nullable().optional(),
+    "recorded": z.boolean().optional(),
+});
+export type UploadInboxMediaFileRequestInput = z.input<typeof uploadInboxMediaFileRequestSchema>;
 
 /** `POST /risk/orders/{order}/verify` — optional `note`. Verifying confirms the order */
 export const verifyHeldOrderRequestSchema = z.object({

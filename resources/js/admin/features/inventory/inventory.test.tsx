@@ -92,6 +92,21 @@ describe('inventory overview', () => {
         expect(cost.textContent).toBe('৳2,937.74');
     });
 
+    it('shows units on open purchase orders as Incoming, apart from available', async () => {
+        inventoryApi(inventoryStaff, (url) =>
+            url.includes('/inventory/stock')
+                ? { status: 200, body: { data: [{ ...puzzle, incoming: 24, incoming_expected: '2026-12-05' }, { ...puzzle, variant_id: 13, sku: 'TMB-WAP-TUB' }], links: { next: null }, meta: { next_cursor: null } } }
+                : undefined,
+        );
+        renderApp('/inventory');
+        const table = await screen.findByRole('table');
+
+        expect(within(table).getByRole('columnheader', { name: 'Incoming' })).toBeTruthy();
+        const cell = within(table).getByTitle('On open purchase orders to this location, not yet received. Not available to sell.');
+        expect(cell.textContent).toContain('24');
+        expect(cell.textContent).toContain('by 05 Dec');
+    });
+
     it('filters by tab on the server, with the tab in the URL', async () => {
         const calls = inventoryApi(inventoryStaff);
         const { router } = renderApp('/inventory');

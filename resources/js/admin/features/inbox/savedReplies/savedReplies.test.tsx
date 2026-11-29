@@ -33,19 +33,19 @@ const reply = (r: Partial<SavedReply> & Pick<SavedReply, 'id' | 'name' | 'shortc
 });
 
 const replies: SavedReply[] = [
-    reply({ id: 1, name: 'Delivery charge', shortcut: 'delivery', folder: 'Delivery', auto_send: true, triggers: { exact: ['delivery charge koto'], words: ['delivery + charge'] }, messages: [{ kind: 'text', body: 'ঢাকার ভিতরে ডেলিভারি চার্জ {delivery_inside_dhaka}।', product: null }] }),
-    reply({ id: 2, name: 'How to pay', shortcut: 'pay', folder: 'Payment', messages: [{ kind: 'text', body: 'Cash on delivery, or bKash.', product: null }] }),
+    reply({ id: 1, name: 'Delivery charge', shortcut: 'delivery', folder: 'Delivery', auto_send: true, triggers: { exact: ['delivery charge koto'], words: ['delivery + charge'] }, messages: [{ kind: 'text', body: 'ঢাকার ভিতরে ডেলিভারি চার্জ {delivery_inside_dhaka}।', product: null, media: null, file: null }] }),
+    reply({ id: 2, name: 'How to pay', shortcut: 'pay', folder: 'Payment', messages: [{ kind: 'text', body: 'Cash on delivery, or bKash.', product: null, media: null, file: null }] }),
     reply({
         id: 3,
         name: 'LEGO Classic',
         shortcut: 'lego',
         folder: 'Products',
         messages: [
-            { kind: 'text', body: 'Here it is:', product: null },
-            { kind: 'product', body: null, product: { id: 5, name: 'LEGO Classic 11005' } },
+            { kind: 'text', body: 'Here it is:', product: null, media: null, file: null },
+            { kind: 'product', body: null, product: { id: 5, name: 'LEGO Classic 11005' }, media: null, file: null },
         ],
     }),
-    reply({ id: 4, name: 'Thank you', shortcut: 'thanks', shared: false, mine: true, messages: [{ kind: 'text', body: 'ধন্যবাদ {customer_name}!', product: null }] }),
+    reply({ id: 4, name: 'Thank you', shortcut: 'thanks', shared: false, mine: true, messages: [{ kind: 'text', body: 'ধন্যবাদ {customer_name}!', product: null, media: null, file: null }] }),
 ];
 
 const blanks: Blank[] = [
@@ -176,7 +176,7 @@ const nusrat: Conversation = {
 const detail: ConversationDetail = { ...nusrat, customer: null } as ConversationDetail;
 
 const rendered: RenderedSavedReply[] = [
-    { id: 1, name: 'Delivery charge', shortcut: 'delivery', folder: 'Delivery', shared: true, text: 'ঢাকার ভিতরে ডেলিভারি চার্জ ৳70।', products: [], missing: [], ready: true },
+    { id: 1, name: 'Delivery charge', shortcut: 'delivery', folder: 'Delivery', shared: true, text: 'ঢাকার ভিতরে ডেলিভারি চার্জ ৳70।', products: [], attachments: [], missing: [], ready: true },
     {
         id: 7,
         name: 'Delivery of my order',
@@ -185,6 +185,7 @@ const rendered: RenderedSavedReply[] = [
         shared: true,
         text: 'আপনার অর্ডার {order_number} পথে আছে।',
         products: [{ id: 5, name: 'LEGO Classic 11005', available: true }],
+        attachments: [],
         missing: ['order_number'],
         ready: false,
     },

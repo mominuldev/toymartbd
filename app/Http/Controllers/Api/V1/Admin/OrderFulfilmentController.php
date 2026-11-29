@@ -8,11 +8,13 @@ use App\Domain\Ordering\Actions\BulkMarkOrdersDelivered;
 use App\Domain\Ordering\Actions\BulkMarkOrdersShipped;
 use App\Domain\Ordering\Actions\MarkOrderDelivered;
 use App\Domain\Ordering\Actions\MarkOrderShipped;
+use App\Domain\Ordering\Actions\RecordReturnToOrigin;
 use App\Domain\Ordering\DTOs\BulkOrderOutcome;
 use App\Domain\Ordering\Models\Order;
 use App\Http\Controllers\Api\V1\ApiController;
 use App\Http\Requests\Admin\Order\BulkFulfilOrdersRequest;
 use App\Http\Requests\Admin\Order\DeliverOrderRequest;
+use App\Http\Requests\Admin\Order\ReturnToOriginRequest;
 use App\Http\Requests\Admin\Order\ShipOrderRequest;
 use App\Http\Resources\Admin\OrderBulkResultResource;
 use App\Http\Resources\Admin\OrderResource;
@@ -50,6 +52,19 @@ final class OrderFulfilmentController extends ApiController
     public function deliver(DeliverOrderRequest $request, Order $order, MarkOrderDelivered $deliver): OrderResource
     {
         return $this->moved($deliver->handle($order, $request->user()?->id, $request->note()));
+    }
+
+    /**
+     * `POST /orders/{order}/return-to-origin` — shipped → returned: the parcel failed delivery
+     * and came back to the shop, recorded by hand because the order shipped outside the system
+     * or its courier never reported the return. Same path as a courier return: stock back as
+     * `courier_return_in`, open COD cancelled, a courier shipment moved to returned with its
+     * return charge; never revenue. Needs orders.update + shipments.book and an Idempotency-Key.
+     */
+    #[OpenApiResponse(409, 'The order is not shipped (`conflict`)')]
+    public function returnToOrigin(ReturnToOriginRequest $request, Order $order, RecordReturnToOrigin $return): OrderResource
+    {
+        return $this->moved($return->handle($order, $request->reason(), $request->user()?->id, $request->note()));
     }
 
     /**

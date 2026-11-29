@@ -9,15 +9,18 @@ import { ContentHeader } from '@/components/shell/ContentHeader';
 import { dataTable } from '@/components/ui/DataTable';
 import { QueryError } from '@/components/ui/QueryError';
 import { StatusChip } from '@/components/ui/StatusChip';
-import { usePurchases, useSupplier, useSupplierPayments, type Supplier } from './api';
-import { CellLabel, PurchaseStatusChip, Taka, Th, formatDay, supplierTerms } from './parts';
+import { usePurchases, useSupplier, useSupplierPayments, type Supplier, type SupplierPayment } from './api';
+import { CellLabel, PurchaseStatusChip, TAKA, Taka, Th, formatDay, formatMoney, supplierTerms } from './parts';
 import { PaymentDialog } from './PaymentDialog';
+import { ReversePaymentDialog } from './ReversePaymentDialog';
 
 /**
  * Supplier detail with payables (I-03, N-10; "supplier detail" is listed as not drawn in
  * 06-admin-feature-checklist §6 — built from StatCard 189:360 and DataTable 192:532):
  * contact and terms, the server's payable figures (opening + received − paid = balance,
  * finance.view only), the supplier's purchase orders, and its payments with Record payment.
+ * A mistaken payment is reversed from its row (finance.record_supplier_payments) — a reversed
+ * payment stays listed, struck through, with who reversed it, when and why.
  */
 export function SupplierDetailPage() {
     const params = useParams();
@@ -34,6 +37,8 @@ function SupplierDetail({ supplier }: { supplier: Supplier }) {
     const { t, locale } = useI18n();
     const { data: me } = useMe();
     const [paying, setPaying] = useState(false);
+    const [reversing, setReversing] = useState<SupplierPayment | null>(null);
+    const canPay = can(me, 'finance.record_supplier_payments');
     const financeView = can(me, 'finance.view');
     const purchases = usePurchases({ status: '', supplier: String(supplier.id), search: '' });
     const payments = useSupplierPayments(supplier.id, financeView);
@@ -63,7 +68,7 @@ function SupplierDetail({ supplier }: { supplier: Supplier }) {
                                 {t('common.edit')}
                             </Link>
                         )}
-                        {can(me, 'finance.record_supplier_payments') && <Button onClick={() => setPaying(true)}>{t('po.recordPayment')}</Button>}
+                        {canPay && <Button onClick={() => setPaying(true)}>{t('po.recordPayment')}</Button>}
                     </>
                 }
             />
@@ -166,14 +171,29 @@ function SupplierDetail({ supplier }: { supplier: Supplier }) {
                                     {paymentRows.map((p) => (
                                         <li key={p.id} className="flex items-start gap-3 border-t border-line-default py-2 first:border-t-0">
                                             <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-                                                <span className="t-admin-body-strong text-fg-primary">{formatDay(p.paid_at, locale, true)}</span>
+                                                <span className="flex flex-wrap items-center gap-2 t-admin-body-strong text-fg-primary">
+                                                    {formatDay(p.paid_at, locale, true)}
+                                                    {p.reversal && <StatusChip tone="neutral" label={t('payment.reversed')} />}
+                                                </span>
                                                 <span className="t-admin-caption text-fg-tertiary">
                                                     {[t(`payment.method.${p.method}` as MessageKey), p.reference, p.purchase_number].filter(Boolean).join(' · ')}
                                                 </span>
+                                                {p.reversal && (
+                                                    <span className="t-admin-caption text-fg-secondary">
+                                                        {t('payment.reversedMeta', { date: formatDay(p.reversal.reversed_on, locale, true), name: p.reversal.reversed_by?.name ?? '—', reason: p.reversal.reason })}
+                                                    </span>
+                                                )}
                                             </div>
-                                            <span className="t-admin-num tabular whitespace-nowrap">
-                                                <Taka amount={p.amount} />
-                                            </span>
+                                            <div className="flex flex-col items-end gap-1">
+                                                <span className={`t-admin-num tabular whitespace-nowrap ${p.reversal ? 'text-fg-tertiary line-through' : ''}`}>
+                                                    <Taka amount={p.amount} />
+                                                </span>
+                                                {canPay && !p.reversal && (
+                                                    <Button variant="ghost" size="sm" aria-label={t('payment.reverseLabel', { amount: `${TAKA}${formatMoney(p.amount)}`, date: formatDay(p.paid_at, locale, true) })} onClick={() => setReversing(p)}>
+                                                        {t('payment.reverse')}
+                                                    </Button>
+                                                )}
+                                            </div>
                                         </li>
                                     ))}
                                 </ul>
@@ -187,6 +207,8 @@ function SupplierDetail({ supplier }: { supplier: Supplier }) {
                     )}
                 </div>
             </div>
+
+            <ReversePaymentDialog payment={reversing} supplier={supplier} onClose={() => setReversing(null)} />
 
             <PaymentDialog
                 open={paying}

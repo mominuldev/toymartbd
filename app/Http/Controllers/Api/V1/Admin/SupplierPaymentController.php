@@ -5,9 +5,11 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Api\V1\Admin;
 
 use App\Domain\Purchasing\Actions\RecordSupplierPayment;
+use App\Domain\Purchasing\Actions\ReverseSupplierPayment;
 use App\Domain\Purchasing\Models\Supplier;
 use App\Domain\Purchasing\Models\SupplierPayment;
 use App\Http\Controllers\Api\V1\ApiController;
+use App\Http\Requests\Admin\Purchasing\ReverseSupplierPaymentRequest;
 use App\Http\Requests\Admin\Purchasing\StoreSupplierPaymentRequest;
 use App\Http\Resources\Admin\SupplierPaymentResource;
 use Dedoc\Scramble\Attributes\QueryParameter;
@@ -18,7 +20,8 @@ use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 
 /**
  * Supplier payments (PRD N-10). Immutable once recorded; each writes one
- * `supplier_payment` ledger entry (cash out, not revenue) through Finance.
+ * `supplier_payment` ledger entry (cash out, not revenue) through Finance. A mistaken one is
+ * reversed — a new reversal row and a mirror ledger entry — never edited or deleted.
  */
 final class SupplierPaymentController extends ApiController
 {
@@ -36,7 +39,7 @@ final class SupplierPaymentController extends ApiController
         }
 
         $payments = SupplierPayment::query()
-            ->with('purchase:id,number')
+            ->with(['purchase:id,number', 'reversal.reverser:id,name'])
             ->where('supplier_id', $supplier->id)
             ->orderByDesc('paid_at')
             ->orderByDesc('id')
@@ -55,6 +58,23 @@ final class SupplierPaymentController extends ApiController
     {
         $payment = $record->handle($supplier, $request->toData(), $request->user()?->id);
 
-        return (new SupplierPaymentResource($payment->load('purchase:id,number')))->response()->setStatusCode(201);
+        return (new SupplierPaymentResource($payment->load(['purchase:id,number', 'reversal'])))->response()->setStatusCode(201);
+    }
+
+    /**
+     * `POST /suppliers/{supplier}/payments/{payment}/reverse` — undo a mistaken payment with a
+     * required reason: a reversal dated today (Dhaka) and the mirror `supplier_payment` ledger
+     * entry (cash back in, not revenue). The PO's paid/due amounts and the supplier balance
+     * follow. Needs finance.record_supplier_payments and an `Idempotency-Key`. Returns the payment
+     * with its `reversal`.
+     */
+    #[OpenApiResponse(403, 'Missing finance.record_supplier_payments (`forbidden`)')]
+    #[OpenApiResponse(404, 'The payment does not belong to this supplier (`not-found`)')]
+    #[OpenApiResponse(409, 'The payment has already been reversed (`conflict`)')]
+    public function reverse(ReverseSupplierPaymentRequest $request, Supplier $supplier, SupplierPayment $payment, ReverseSupplierPayment $reverse): JsonResponse
+    {
+        $reverse->handle($supplier, $payment, $request->reason(), $request->user()?->id);
+
+        return (new SupplierPaymentResource($payment->fresh()?->load(['purchase:id,number', 'reversal.reverser:id,name']) ?? $payment))->response()->setStatusCode(201);
     }
 }

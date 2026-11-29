@@ -46,7 +46,7 @@ it('records opening stock for a simple product and shows it read-only', function
     $variantId = $response->json('variants.0.id');
     $movement = StockMovement::query()->sole();
 
-    expect($response->json('variants.0.stock'))->toBe(['on_hand' => 12, 'reserved' => 0, 'available' => 12])
+    expect($response->json('variants.0.stock'))->toBe(['on_hand' => 12, 'reserved' => 0, 'available' => 12, 'incoming' => 0])
         ->and($movement->variant_id)->toBe($variantId)
         ->and($movement->type)->toBe(StockMovementType::OpeningBalance)
         ->and($movement->quantity)->toBe(12)

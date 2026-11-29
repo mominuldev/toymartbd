@@ -75,7 +75,7 @@ Our state is from the working tree of `phase-10/inbox-ai-auto-reply` on 2026-11-
 | Follow-ups inside 24 h | ✓ | ✗ (retargeting exists, but SMS / WA template / email only) | **Build** (F8) |
 | Broadcast to recent chatters | ✓ | ✗ | **Build** (F9) on the retargeting engine |
 | Product card / carousel messages | ✓ | ✗ (text link only) | With F1 / F9 |
-| Voice-note replies | ✓ | ✗ | Optional (F1b) |
+| Voice-note replies | ✓ | ✓ photos, videos, voice notes (upload or record) | **Built** (F1b, §19) |
 | Knowledge base | ✓ documents | ✓ entries (title, keywords, body) | Document upload: later |
 | Agent instructions publish/rollback, learn from 👎 | ✓ | Custom instructions only | Later |
 | Inbox analytics | ✓ | 7-day auto-reply stats | **Extend** (F10) |
@@ -158,7 +158,7 @@ The shop blanks reach the Inbox domain through a contract (`Inbox\Contracts\Repl
 | Table | Columns |
 |---|---|
 | `saved_replies` (**F1, built**) | `name`, `shortcut` (unique), `folder`, `owner_user_id` (null = shared), `use_count`, `last_used_at`, `archived_at`, `created_by`, `updated_by`. Later: `auto_send` (F2), `comment_enabled`, `comment_public_text` (F6) |
-| `saved_reply_messages` (**F1, built**) | `saved_reply_id`, `position`, `kind` (`text` / `product`), `body`, `product_id`. Later: image / video / audio with `media_id` (F1b) |
+| `saved_reply_messages` (**F1, built**) | `saved_reply_id`, `position`, `kind` (`text` / `product`), `body`, `product_id`. **F1b, built:** `image` (`media_id`, media library) / `video` / `audio` (`inbox_media_file_id`, table `inbox_media_files`) — §19 |
 | `saved_reply_triggers` | `saved_reply_id`, `kind` (`exact` / `words`), `raw`, `normalized` (indexed; unique for `exact`) |
 | `saved_reply_comment_variants` | public-reply rotations |
 | `conversation_messages` (add columns) | `auto_source` (`welcome` / `rule` / `ai`), `saved_reply_id`, `match_kind` |
@@ -238,7 +238,7 @@ Estimates are dev-days for one developer, including tests. Each feature gets a F
 - Composer: `/word` opens `SavedReplyPicker.tsx` (↑ ↓ Enter Esc, combobox semantics); a "Saved replies" button in the composer and a ⚡ link in the Inbox header.
 - Tests: `savedReplies.test.tsx` (6), E2E `e2e/admin/saved-replies.spec.ts`.
 
-**Not in F1:** media and voice notes (F1b), auto-send triggers (F2), welcome (F3).
+**Not in F1:** media and voice notes (F1b — built, §19), auto-send triggers (F2), welcome (F3).
 
 ## 8. Built — F2 free automatic answers (2026-11-29)
 
@@ -598,3 +598,35 @@ One short message — a **shared saved reply**, filled in per recipient on the s
 - **Message type:** business-initiated messages (follow-ups, broadcasts) carry `messaging_type = UPDATE` on Messenger and Instagram (`OutboundMessage::messagingType`). Whether Instagram accepts it is UNVERIFIED.
 - **Comments at login:** the Facebook login now also asks for `pages_read_engagement`, `pages_read_user_content` and `pages_manage_engagement` (comments), and subscribes the Page to `feed`. All of these need App Review.
 - **Emoji fix:** `ReplyText` strips emoji variation selectors, so "দাম কত ❤️" matches "দাম কত" (bug found by F6).
+
+## 19. Built — F1b photos, videos and voice notes in saved replies (2026-11-29)
+
+**Figma:** no frame. Built from existing components (the editor's message cards, `MediaPickerModal`, `Button`); no Figma write was made (parallel work on the file). A Figma pass on the editor's three new message cards and the thread bubble is still owed.
+
+**What a saved reply can hold now:** up to 5 messages — text, product cards (≤ 3) and files (≤ 3, `SavedReply::MAX_MEDIA`): a **photo** (`image`), a **video** or a **voice note** (`audio`). A reply may be only a voice note: the "at least one message" rule is now text **or** file.
+
+**Where the files live — reusing the media library where it can:**
+- **Photos are media-library images** (`saved_reply_messages.media_id`, migration `2026_12_24_100100`). Picked with the library's `MediaPickerModal` (raster only; an SVG or PDF is refused — 422 — since a chat needs pixels). `Inbox\Services\SavedReplyMediaUsages` registers the usage (`saved_reply`), so the library shows it and refuses to delete a photo a reply still sends. Picking needs the library's view right (catalog.view or content.view); uploading into it, media.manage.
+- **Voice notes and videos are not in the library**, which holds only images and PDFs (docs/api/media-library.md decision 4: no video). Rather than widen the library's kinds (a Catalog change touching its listing, picker, usage and replace rules), they are `inbox_media_files` rows (migration `2026_12_24_100000`: `kind` audio|video, `path`, `mime`, `filename`, `size_bytes`, `duration_ms`, `recorded`, `uploaded_by`), stored on **the same public media disk** (`MediaUrls::disk()`, CDN host honoured) as `inbox/media/{ulid}.{ext}`. Public because Meta and WhatsApp fetch an attachment by URL; the name is unguessable. When the library gains audio/video kinds these rows can move into it.
+- Upload: `POST /inbox/saved-replies/media-files` (multipart, `Inbox\Actions\UploadInboxMediaFile`). The type is sniffed from the bytes (finfo), never the extension; ≤ 16 MB (WhatsApp's audio/video cap, the smallest). Anyone who may write a saved reply may upload (inbox.manage_saved_replies or inbox.reply); role matrix in `SavedReplyMediaTest`.
+- **Recording in the browser** (`savedReplies/VoiceRecorder.tsx`): MediaRecorder, mono with echo cancelling, ≤ 5 min, played back before "Use this recording" uploads it. It records the first format the browser supports of M4A (AAC) → Ogg Opus → WebM Opus.
+- **Format conversion:** WhatsApp refuses WebM audio and Instagram refuses Ogg and WebM. With `INBOX_FFMPEG_PATH` set (`config/inbox.php` `media.ffmpeg`), a WebM/Ogg/WAV upload is converted to mono AAC in M4A, which every channel takes. **Unset by default** (production has no confirmed ffmpeg): the file is kept as recorded, the editor says which channels cannot take it ("Cannot be sent on: WhatsApp, Instagram. Use M4A…"), and those chats treat the reply as not ready. **Owner/ops decision open:** install ffmpeg on the queue/web servers and set the path — recommended, since Chrome records WebM.
+
+**Sending** (rule 4 and rule 5 kept):
+- Each file is its own outbound `text` message after the text and before the product cards, with `meta.attachment = {type: image, media_id}` or `{type: audio|video, file_id}` — ids only; the URL is resolved when shown or sent. The `body` is a text fallback in the customer's language ("🎤 ভয়েস নোট: {url}").
+- `SendInboxMessage` resolves it (`Inbox\Services\ChatAttachments::outbound`) and passes `OutboundMessage::$attachment`; a file that is gone or a format the channel cannot take fails as `attachment_unavailable` with no provider call. A photo goes as a **JPEG copy** of the library master (`inbox/images/{media id}-{version}.jpg`, ≤ 1600 px, q82, made once per Replace, in the queued job) — Instagram takes PNG/JPEG only and the library keeps WebP.
+- Drivers: Messenger `message.attachment {type, payload {url, is_reusable: true}}`; Instagram `message.attachment {type, payload {url}}` (never split); WhatsApp `{type: image|audio|video, <type>: {link}}`; Log logs the type only.
+- **Which channel takes what** (`Inbox\Support\ChatMedia`, from Meta's pages read 2026-11-29): WhatsApp Cloud API — audio AAC, AMR, MP3, M4A, Ogg (Opus, mono only), video MP4/3GPP, 16 MB, images JPEG/PNG/WebP 5 MB; Instagram — audio aac, m4a, wav, mp4; video mp4, ogg, avi, mov, webm; 25 MB; images png, jpeg; Messenger — the Send API names image/audio/video/file attachments by URL ("Sending audio, video, or a file from a URL will use the same format") but lists no formats; 25 MB per the saving-assets page. We store video as MP4 only, the one format all three take.
+
+**Decision — free automatic answers (F2) may carry files.** The files are fixed content the owner chose, carry no price (rule 1) and cost no AI. The same "never half a reply" rule applies: a reply whose file this chat's channel cannot take (an Ogg voice note on Instagram, a WebM one on WhatsApp) is *not ready* there (`RenderedSavedReply::ready()`), so the free answer is skipped and the AI or a person answers. The same holds for the welcome (F3), follow-ups (F8) and broadcasts (F9), which write the files in the same order. The staff `/` send refuses it with 409 before anything is queued. A Facebook comment's private reply (F6) still sends only the reply's first text message — files are not sent privately to commenters (one private message per comment, F0).
+
+**Live chat:** the storefront widget's poll (`LiveChatMessage`) gains `attachment {type, url, mime, duration_ms}` (additive, rule 13). Until the storefront repo renders it, the fallback `body` carries the link, so a visitor still gets a working "🎤 Voice note: https://…". `npm run sync:storefront` was **not** run here (another agent is editing the storefront repo): run it and commit the copied api-types there, then render `attachment` in the widget (`<img>`, `<video controls>`, `<audio controls>`).
+
+**Admin:** the editor has "Add photo", "Add video", "Add voice note" (`savedReplies/MediaMessage.tsx`); each card shows the file, a player, size and length, and the channels its format cannot reach; the preview shows the photo or a player. The `/` picker notes "+ n photo, video or voice note" and flags a file this channel cannot send; the composer strip shows them. Thread bubbles render `attachment` (photo, video or audio player) instead of the fallback text. Copy: `i18n/messages.inboxMedia.ts`, `lang/{en,bn}/inbox.php` › `media` (NEEDS NATIVE-SPEAKER REVIEW).
+
+**Tests:** `tests/Feature/Inbox/SavedReplyMediaTest.php` (13: upload by content, recording name, WebM kept vs converted with ffmpeg (skipped where ffmpeg is absent), refusals, role matrix, saving image/audio/voice-only, SVG/PDF/wrong-kind/too-many refusals, library usage, WhatsApp send with the JPEG copy and audio link, Messenger payload, refusal on an unsupported channel, `attachment_unavailable`, free answer with a voice note and its skip, the admin thread resource); `LiveChatTest` (+1, the widget's `attachment`). Vitest `savedReplies/media.test.tsx` (3).
+
+**UNVERIFIED (no Page, Instagram account or WhatsApp number exists):** every attachment send end to end; Instagram audio and video sent by URL (its page shows the URL form for images only); Messenger's accepted audio/video formats; whether Meta accepts a Bearer-header token here (as for text); WhatsApp's mono-only Ogg rule against a browser's Ogg recording; `is_reusable` (sent on Messenger only, attachment ids not stored).
+
+**Not in F1b:** product carousels; cleaning up uploaded files no reply uses (a prune of `inbox_media_files` older than a day with no `saved_reply_messages` row is the obvious next step); staff attaching a one-off file in the composer without a saved reply; inbound customer photos and voice notes (still "unsupported" in the thread); Meta's Attachment Upload API (re-using an `attachment_id` instead of a URL); transcoding video.
+

@@ -22,6 +22,7 @@ use App\Domain\Inbox\Models\ConversationMessage;
 use App\Domain\Inbox\Models\InboxBroadcast;
 use App\Domain\Inbox\Services\AutoReplyGate;
 use App\Domain\Inbox\Services\BroadcastAudience;
+use App\Domain\Inbox\Services\ChatAttachments;
 use App\Domain\Inbox\Services\FollowUpJudge;
 use App\Domain\Inbox\Services\FreeReplyGate;
 use App\Domain\Inbox\Services\InboxChannels;
@@ -72,6 +73,10 @@ use Throwable;
  * or automatic messages stopped in the chat ({@see BroadcastAudience::sendBlocker()}); a test message only
  * if the window is no longer `open`. The recipient row is settled sent / skipped / failed
  * ({@see RecordBroadcastDelivery}). Once sent it becomes the last message but leaves Needs human as it is.
+ *
+ * A message with `meta.attachment` (a photo, video or voice note from a saved reply, F1b) is sent as that
+ * file ({@see ChatAttachments::outbound()}); when the file is gone or the channel cannot take its format it
+ * fails as `attachment_unavailable` and nothing reaches the provider.
  */
 final class SendInboxMessage implements ShouldQueue
 {
@@ -95,7 +100,7 @@ final class SendInboxMessage implements ShouldQueue
         $this->backoff = is_array($backoff) ? array_values(array_map(intval(...), $backoff)) : [30, 120];
     }
 
-    public function handle(InboxChannels $channels, ReplyWindow $window, WhatsAppTemplateLibrary $library, AutoReplyGate $gate, QueueAiReply $queue, FreeReplyGate $freeGate, WithdrawFollowUp $withdrawFollowUp, RecordBroadcastDelivery $broadcasts, BroadcastAudience $audience): void
+    public function handle(InboxChannels $channels, ReplyWindow $window, WhatsAppTemplateLibrary $library, AutoReplyGate $gate, QueueAiReply $queue, FreeReplyGate $freeGate, WithdrawFollowUp $withdrawFollowUp, RecordBroadcastDelivery $broadcasts, BroadcastAudience $audience, ChatAttachments $attachments): void
     {
         $message = ConversationMessage::query()->with('conversation')->find($this->messageId);
         if ($message === null
@@ -168,6 +173,16 @@ final class SendInboxMessage implements ShouldQueue
             $tag = $conversation->channel->supportsHumanAgentTag() ? $state->messengerTag() : null;
         }
 
+        $attachment = null;
+        if ($message->kind === MessageKind::Text && isset($message->meta['attachment'])) {
+            $attachment = $attachments->outbound($message->meta['attachment'], $conversation->channel);
+            if ($attachment === null) {
+                $this->fail($message, 'attachment_unavailable', 'The photo, video or voice note is gone, or this channel cannot send its format.');
+
+                return;
+            }
+        }
+
         $message->attempts++;
         if ($message->kind === MessageKind::Text) {
             $meta = $message->meta ?? [];
@@ -189,6 +204,7 @@ final class SendInboxMessage implements ShouldQueue
             // Proactive in-window sends go as UPDATE (F0 policy): follow-ups, and any message the
             // writer marked `meta.messaging_type = UPDATE` (broadcasts). Replies stay RESPONSE.
             (($message->meta['messaging_type'] ?? null) === 'UPDATE' || ($message->meta['author'] ?? null) === 'follow_up') ? 'UPDATE' : null,
+            $attachment,
         ));
 
         if ($result->accepted) {

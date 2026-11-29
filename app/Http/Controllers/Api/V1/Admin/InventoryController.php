@@ -13,6 +13,7 @@ use App\Domain\Inventory\Models\StockMovement;
 use App\Domain\Inventory\Services\Replenishment;
 use App\Domain\Inventory\Services\StockLedgerReport;
 use App\Domain\Inventory\Services\StockOverview;
+use App\Domain\Purchasing\Services\IncomingStock;
 use App\Http\Controllers\Api\V1\ApiController;
 use App\Http\Requests\Admin\Inventory\InventoryFilters;
 use App\Http\Requests\Admin\Inventory\QuoteReplenishmentRequest;
@@ -78,7 +79,7 @@ final class InventoryController extends ApiController
     #[QueryParameter('filter[variant_id]', 'Only this variant.', type: 'int')]
     #[QueryParameter('cursor', 'Opaque cursor from `meta.next_cursor` / `meta.prev_cursor`.', type: 'string')]
     #[OpenApiResponse(400, 'Unlisted filter, a `sort`, or an invalid filter value (`bad-request`)')]
-    public function stock(Request $request, StockOverview $overview): AnonymousResourceCollection
+    public function stock(Request $request, StockOverview $overview, IncomingStock $incomingStock): AnonymousResourceCollection
     {
         $this->authorize('viewAny', StockLevel::class);
         $filters = InventoryFilters::from($request, ['location_id', 'state', 'search', 'product_id', 'variant_id']);
@@ -92,6 +93,9 @@ final class InventoryController extends ApiController
         $variantIds = $page->getCollection()->map(static fn (ProductVariant $v): int => $v->id)->values()->all();
         $elsewhere = $overview->elsewhere($variantIds, $locationId);
         $page->getCollection()->each(static fn (ProductVariant $v) => $v->setAttribute('elsewhere', $elsewhere[$v->id] ?? []));
+        // Units on open POs to this location — display only, never part of available (IncomingStock).
+        $incoming = $incomingStock->forVariants($variantIds, $locationId);
+        $page->getCollection()->each(static fn (ProductVariant $v) => $v->setAttribute('incoming_open', $incoming[$v->id] ?? null));
 
         return InventoryStockRowResource::collection($page);
     }

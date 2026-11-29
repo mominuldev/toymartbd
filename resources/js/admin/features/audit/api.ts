@@ -58,7 +58,10 @@ export function useAuditLog(filters: AuditFilters, enabled: boolean) {
     });
 }
 
-/** A plain download link: the server builds the CSV for these filters, the cookie session authorises it. */
-export function auditExportUrl(filters: AuditFilters): string {
-    return `/api/v1/admin/audit/export?${auditQuery(filters).toString()}`;
+/** A plain download link: the server builds the CSV or XLSX for these filters, the cookie session authorises it. */
+export function auditExportUrl(filters: AuditFilters, format: 'csv' | 'xlsx' = 'csv', locale: 'en' | 'bn' = 'en'): string {
+    const params = auditQuery(filters);
+    params.set('format', format);
+    params.set('locale', locale);
+    return `/api/v1/admin/audit/export?${params.toString()}`;
 }

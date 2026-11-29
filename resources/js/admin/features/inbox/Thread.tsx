@@ -31,6 +31,7 @@ import { NotCustomerStrip, ThreadMoreMenu } from './ThreadHeaderExtras';
 import { usePickerReplies, useSendSavedReply, type RenderedSavedReply } from './savedReplies/api';
 import { SavedReplyPicker, SLASH } from './savedReplies/SavedReplyPicker';
 import { SuggestedReplies, TeachBanner } from './savedReplies/Learning';
+import { AttachmentView } from './savedReplies/MediaMessage';
 import type { TeachOffer } from './savedReplies/api';
 import { AiDraftButton, AiDraftCard } from '@/features/ai/inbox/AiDraftCard';
 import { useAiDraft } from '@/features/ai/inbox/api';
@@ -387,9 +388,14 @@ export function MessageItem({ message: m, channel }: { message: InboxMessage; ch
                 className={`max-w-[85%] rounded-md px-4 py-3 ${inbound ? 'border border-line-default bg-surface' : auto ? 'border border-feedback-success bg-success-subtle' : followUp ? 'border border-grape bg-grape-subtle' : broadcast ? 'border border-line-brand bg-brand-subtle' : welcome ? 'border border-feedback-info bg-info-subtle' : ai ? 'border border-line-brand bg-brand-subtle' : 'bg-brand-subtle'} ${failed ? 'border border-line-danger' : ''}`}
             >
                 {m.kind === 'template' && <p className="mb-1 t-admin-overline text-fg-secondary">{t('inbox.msg.template', { name: m.template?.name ?? '' })}</p>}
-                <p lang={body.lang} className={`t-admin-body whitespace-pre-wrap break-words text-fg-primary ${m.body ? body.className : 'italic text-fg-secondary'}`}>
-                    {content}
-                </p>
+                {/* F1b: a photo, video or voice note from a saved reply; the body is only its text fallback. */}
+                {m.attachment ? (
+                    <AttachmentView type={m.attachment.type} url={m.attachment.url} name={m.attachment.name} />
+                ) : (
+                    <p lang={body.lang} className={`t-admin-body whitespace-pre-wrap break-words text-fg-primary ${m.body ? body.className : 'italic text-fg-secondary'}`}>
+                        {content}
+                    </p>
+                )}
             </div>
             <p className="flex items-center gap-1 t-admin-caption text-fg-secondary">
                 {inbound ? (
@@ -509,7 +515,8 @@ export function Composer({ detail }: { detail: ConversationDetail }) {
     const picker = usePickerReplies(detail.id, query, pickerOpen);
     const pickerRows = pickerOpen ? (picker.data ?? []) : [];
     const unfilled = picked ? picked.missing.filter((b) => text.includes(`{${b}}`)) : [];
-    const productsOnly = picked !== null && picked.products.length > 0;
+    // A picked reply that sends product cards or files (F1b) may go with an empty text box.
+    const productsOnly = picked !== null && (picked.products.length > 0 || picked.attachments.length > 0);
     // F4: suggested replies while the box is empty, and the offer to teach a reply after sending it.
     const [teach, setTeach] = useState<TeachOffer | null>(null);
     const suggest = mode === 'reply' && !replyBlocked && text === '' && picked === null;
@@ -686,6 +693,13 @@ export function Composer({ detail }: { detail: ConversationDetail }) {
                             </p>
                             {picked.products.length > 0 && (
                                 <p className="t-admin-caption text-fg-secondary">{t('savedReplies.picker.alsoSends', { names: picked.products.map((p) => p.name).join(', ') })}</p>
+                            )}
+                            {picked.attachments.length > 0 && (
+                                <div className="flex flex-wrap items-center gap-2">
+                                    {picked.attachments.map((a, i) => (
+                                        <AttachmentView key={i} type={a.type} url={a.url} name={a.name} />
+                                    ))}
+                                </div>
                             )}
                             {unfilled.length > 0 && (
                                 <p className="t-admin-caption text-fg-primary">{t('savedReplies.picker.missing', { blanks: unfilled.map((b) => `{${b}}`).join(', ') })}</p>

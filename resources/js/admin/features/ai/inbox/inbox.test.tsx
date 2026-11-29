@@ -60,6 +60,7 @@ const message: InboxMessage = {
     template: null,
     tag: null,
     sender: null,
+    attachment: null,
     delivery_status: null,
     failure_code: null,
     failure_reason: null,

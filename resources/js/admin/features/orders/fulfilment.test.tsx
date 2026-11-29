@@ -61,6 +61,30 @@ describe('manual fulfilment on the order detail', () => {
         expect(headerOf(calls, '/orders/126/deliver')).not.toBeNull();
     });
 
+    it('records a failed delivery back at the shop with a required reason and a note', async () => {
+        const calls = ordersApi(fulfiller, (url, init) => {
+            if (url.endsWith('/orders/126') && init?.method !== 'POST') return { status: 200, body: { ...detail, status: 'shipped', available_actions: ['deliver', 'return_to_origin', 'add_note'] } };
+            if (url.endsWith('/orders/126/return-to-origin') && init?.method === 'POST') return { status: 200, body: { ...detail, status: 'returned', available_actions: ['add_note'] } };
+            return undefined;
+        });
+        renderApp('/orders/126');
+        await screen.findByRole('heading', { level: 1 });
+
+        fireEvent.click(screen.getByRole('button', { name: 'Returned to shop' }));
+        const dialog = await screen.findByRole('dialog', { name: 'TMB-26-00126 came back to the shop' });
+        fireEvent.click(within(dialog).getByRole('button', { name: 'Record return' }));
+        expect(await within(dialog).findByText('Choose why delivery failed.')).toBeTruthy();
+        expect(postedTo(calls, '/orders/126/return-to-origin')).toBeNull();
+
+        fireEvent.change(within(dialog).getByLabelText(/Why delivery failed/), { target: { value: 'customer_refused' } });
+        fireEvent.change(within(dialog).getByLabelText(/Note/), { target: { value: ' Refused at the door ' } });
+        fireEvent.click(within(dialog).getByRole('button', { name: 'Record return' }));
+
+        await waitFor(() => expect(postedTo(calls, '/orders/126/return-to-origin')).toEqual({ reason: 'customer_refused', note: 'Refused at the door' }));
+        expect(headerOf(calls, '/orders/126/return-to-origin')).toMatch(/^[0-9a-f-]{36}$/);
+        expect(await screen.findByText('TMB-26-00126 recorded as returned to the shop.')).toBeTruthy();
+    });
+
     it('offers neither button when the server does not', async () => {
         ordersApi(operator);
         renderApp('/orders/126');

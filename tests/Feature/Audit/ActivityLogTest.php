@@ -12,7 +12,9 @@ use App\Models\User;
 use Database\Seeders\RolesAndPermissionsSeeder;
 use Illuminate\Support\Facades\DB;
 use Spatie\Permission\Models\Role as RoleModel;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 use Tests\Support\RoleMatrix;
+use Tests\Support\Xlsx;
 
 /*
  * Activity log (Figma B · 39): GET /audit and GET /audit/export over the insert-only
@@ -232,6 +234,38 @@ it('exports the filtered rows as CSV with the masked IP', function (): void {
         ->not->toContain('tracking_settings');
 
     $this->get(AUDIT_URL.'/export?filter[nope]=1', ['Accept' => 'application/json'])->assertStatus(400);
+});
+
+it('exports the same rows as streamed XLSX: numeric ids, text everywhere else, formulas guarded', function (): void {
+    $owner = auditOwner();
+    $owner->forceFill(['name' => '=HYPERLINK("http://x")'])->save();
+    $first = costChange($owner);
+    $second = costChange($owner);
+    audit(['action' => AuditAction::CredentialChanged, 'before' => ['scope' => 'tracking'], 'after' => ['scope' => 'tracking', 'ga4_id' => 'G-1']]);
+
+    $response = $this->get(AUDIT_URL.'/export?filter[area]=catalog&format=xlsx', ['Accept' => 'application/json']);
+    expect($response->baseResponse)->toBeInstanceOf(StreamedResponse::class);
+    expect($response->headers->get('Content-Disposition'))->toEndWith('.xlsx"');
+    $sheet = Xlsx::single($response);
+
+    expect($sheet['name'])->toBe('Activity log')
+        ->and($sheet['header'])->toBe(['id', 'time_dhaka', 'person', 'action', 'kind', 'area', 'subject_type', 'subject', 'changes', 'ip', 'device'])
+        ->and(array_column($sheet['rows'], 'id'))->toBe([$second->id, $first->id])
+        ->and($sheet['rows'][0]['person'])->toBe('\'=HYPERLINK("http://x")')
+        ->and($sheet['rows'][0]['action'])->toBe('cost_changed')
+        ->and($sheet['rows'][0]['changes'])->toBe('cost_price: 1050.00 → 1120.00')
+        ->and($sheet['rows'][0]['ip'])->toBe('103.108.xx.xx')
+        ->and($sheet['rows'][0]['device'])->toBe('Chrome · macOS');
+
+    $this->get(AUDIT_URL.'/export?format=pdf', ['Accept' => 'application/json'])->assertStatus(400)->assertJsonPath('status', 400);
+    $this->get(AUDIT_URL.'/export?format[]=xlsx', ['Accept' => 'application/json'])->assertStatus(400);
+});
+
+it('names the XLSX worksheet in the requested locale', function (): void {
+    auditOwner();
+
+    expect(Xlsx::single($this->get(AUDIT_URL.'/export?format=xlsx&locale=bn', ['Accept' => 'application/json']))['name'])->toBe('কার্যকলাপ লগ');
+    $this->get(AUDIT_URL.'/export?format=xlsx&locale=fr', ['Accept' => 'application/json'])->assertStatus(400);
 });
 
 it('guards GET /audit with audit.view', function (Role $role, bool $allowed): void {

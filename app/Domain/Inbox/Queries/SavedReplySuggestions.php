@@ -41,7 +41,7 @@ final readonly class SavedReplySuggestions
         $asked = array_keys($asked);
 
         $scored = [];
-        foreach (SavedReply::query()->visibleTo($user)->whereNull('archived_at')->with(['messages.product', 'triggers'])->get() as $reply) {
+        foreach (SavedReply::query()->visibleTo($user)->whereNull('archived_at')->with(['messages.product', 'messages.media', 'messages.mediaFile', 'triggers'])->get() as $reply) {
             $own = self::replyWords($reply);
             $score = 0;
             foreach ($asked as $w) {

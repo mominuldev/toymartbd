@@ -71,6 +71,7 @@ const detail = (c: Conversation, extra: Partial<ConversationDetail> = {}): Conve
 
 const msg = (m: Partial<InboxMessage> & Pick<InboxMessage, 'id'>): InboxMessage => ({
     direction: 'in',
+    attachment: null,
     author: 'customer',
     ai: null,
     auto: null,

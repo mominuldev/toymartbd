@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Resources\Admin\Inbox;
 
 use App\Domain\Inbox\Models\ConversationMessage;
+use App\Domain\Inbox\Services\ChatAttachments;
 use App\Http\Resources\ApiResource;
 use Dedoc\Scramble\Attributes\SchemaName;
 use Illuminate\Http\Request;
@@ -23,7 +24,8 @@ use Illuminate\Http\Request;
  * saved reply), `broadcast` (a broadcast to recent chatters, F9 — `broadcast` names it; `test` when it was
  * the test send) or `system`. `ai` carries the AI's confidence and whether it was the handover
  * holding line; while an AI reply is `queued` the admin shows it as "typing…". `reason` (handover
- * system line) and `until` (pause system line) explain AI timeline lines.
+ * system line) and `until` (pause system line) explain AI timeline lines. `attachment` (F1b) is a photo,
+ * video or voice note from a saved reply; `body` then holds its text fallback.
  *
  * @property ConversationMessage $resource
  */
@@ -98,6 +100,8 @@ final class InboxMessageResource extends ApiResource
             'actor' => is_string($meta['by'] ?? null) ? $meta['by'] : null,
             /** @var string|null */
             'unsupported_type' => is_string($meta['type'] ?? null) ? $meta['type'] : null,
+            /** @var array{type: 'image'|'video'|'audio', url: string, name: string, mime: string, duration_ms: int|null}|null A photo, video or voice note from a saved reply (F1b). */
+            'attachment' => isset($meta['attachment']) ? app(ChatAttachments::class)->describe($meta['attachment']) : null,
             /** @var array{name: string, language: string}|null Meta's template name and language code (kind `template`). */
             'template' => is_string($meta['template'] ?? null) && is_string($meta['language'] ?? null) ? ['name' => $meta['template'], 'language' => $meta['language']] : null,
             /** @var 'HUMAN_AGENT'|null The Messenger message tag the reply went (or goes) with. */

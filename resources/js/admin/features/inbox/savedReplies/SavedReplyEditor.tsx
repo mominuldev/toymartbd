@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
-import { PackageIcon, PlusIcon, TrashIcon, XIcon } from '@phosphor-icons/react';
+import { FilmStripIcon, ImageIcon, MicrophoneIcon, PackageIcon, PlusIcon, TrashIcon, XIcon } from '@phosphor-icons/react';
 import { saveSavedReplyRequestSchema } from '@toymart/api-types/zod';
 import { useI18n } from '@/i18n/I18nProvider';
 import type { MessageKey } from '@/i18n/messages';
@@ -13,9 +13,12 @@ import { ApiError } from '@/lib/api';
 import { Switch } from '@/features/ai/settings/AiSettingsPage';
 import { langProps } from '../parts';
 import { useProductOptions } from '../api';
-import { MAX_BODY, MAX_MESSAGES, MAX_PRODUCTS, splitBlanks, useBlanks, useSaveSavedReply, type Blank, type BlankGroup, type SavedReply } from './api';
+import { MAX_BODY, MAX_MEDIA, MAX_MESSAGES, MAX_PRODUCTS, splitBlanks, useBlanks, useSaveSavedReply, type Blank, type BlankGroup, type SavedReply } from './api';
+import { AttachmentView, FileMessage, PhotoMessage, type PickedFile, type PickedPhoto } from './MediaMessage';
 
-type DraftMessage = { key: number; kind: 'text' | 'product'; body: string; product: { id: number; name: string } | null };
+type MessageKind = SavedReply['messages'][number]['kind'];
+/** One message being edited. F1b: `photo` for an image message, `file` for a video or voice note. */
+type DraftMessage = { key: number; kind: MessageKind; body: string; product: { id: number; name: string } | null; photo: PickedPhoto | null; file: PickedFile | null };
 type Draft = {
     name: string;
     shortcut: string;
@@ -32,7 +35,23 @@ type Draft = {
 };
 
 let nextKey = 1;
-const textMessage = (body = ''): DraftMessage => ({ key: nextKey++, kind: 'text', body, product: null });
+const emptyMessage = (kind: MessageKind, body = ''): DraftMessage => ({ key: nextKey++, kind, body, product: null, photo: null, file: null });
+const textMessage = (body = ''): DraftMessage => emptyMessage('text', body);
+const isMedia = (kind: MessageKind): boolean => kind === 'image' || kind === 'video' || kind === 'audio';
+
+/** The body the server receives for one message (rule 27: checked with the generated schema). */
+function inputOf(m: DraftMessage) {
+    switch (m.kind) {
+        case 'text':
+            return { kind: 'text' as const, body: m.body };
+        case 'product':
+            return { kind: 'product' as const, product_id: m.product?.id ?? null };
+        case 'image':
+            return { kind: 'image' as const, media_id: m.photo?.id ?? null };
+        default:
+            return { kind: m.kind, inbox_media_file_id: m.file?.id ?? null };
+    }
+}
 
 function draftOf(reply: SavedReply | null, shared: boolean): Draft {
     if (!reply) return { name: '', shortcut: '', folder: '', shared, messages: [textMessage()], autoSend: false, exact: '', words: '', comment: false, commentText: '', commentVariants: '' };
@@ -41,7 +60,14 @@ function draftOf(reply: SavedReply | null, shared: boolean): Draft {
         shortcut: reply.shortcut,
         folder: reply.folder ?? '',
         shared: reply.shared,
-        messages: reply.messages.map((m) => ({ key: nextKey++, kind: m.kind, body: m.body ?? '', product: m.product })),
+        messages: reply.messages.map((m) => ({
+            key: nextKey++,
+            kind: m.kind,
+            body: m.body ?? '',
+            product: m.product,
+            photo: m.media ? { id: m.media.id, url: m.media.url, filename: m.media.filename } : null,
+            file: m.file,
+        })),
         autoSend: reply.auto_send,
         exact: reply.triggers.exact.join('\n'),
         words: reply.triggers.words.join('\n'),
@@ -83,6 +109,8 @@ export function SavedReplyEditor({ reply, canShare, canOwn, onClose }: { reply: 
     const set = (next: Partial<Draft>) => setDraft((d) => ({ ...d, ...next }));
     const setMessage = (key: number, next: Partial<DraftMessage>) => setDraft((d) => ({ ...d, messages: d.messages.map((m) => (m.key === key ? { ...m, ...next } : m)) }));
     const products = draft.messages.filter((m) => m.kind === 'product').length;
+    const files = draft.messages.filter((m) => isMedia(m.kind)).length;
+    const remove = (key: number) => set({ messages: draft.messages.filter((x) => x.key !== key) });
 
     const submit = () => {
         const input = {
@@ -90,7 +118,7 @@ export function SavedReplyEditor({ reply, canShare, canOwn, onClose }: { reply: 
             shortcut: draft.shortcut.trim().replace(/^\//, '').toLowerCase(),
             folder: draft.folder.trim() || null,
             shared: draft.shared,
-            messages: draft.messages.map((m) => (m.kind === 'text' ? { kind: 'text' as const, body: m.body } : { kind: 'product' as const, product_id: m.product?.id ?? null })),
+            messages: draft.messages.map(inputOf),
             auto_send: draft.shared && draft.autoSend,
             triggers: { exact: lines(draft.exact), words: lines(draft.words) },
             comment_enabled: draft.shared && draft.comment,
@@ -218,7 +246,19 @@ export function SavedReplyEditor({ reply, canShare, canOwn, onClose }: { reply: 
                                     error={errors[`messages.${i}.body`]}
                                     removable={draft.messages.length > 1}
                                     onChange={(body) => setMessage(m.key, { body })}
-                                    onRemove={() => set({ messages: draft.messages.filter((x) => x.key !== m.key) })}
+                                    onRemove={() => remove(m.key)}
+                                />
+                            ) : m.kind === 'image' ? (
+                                <PhotoMessage key={m.key} n={i + 1} photo={m.photo} error={errors[`messages.${i}.media_id`]} onPick={(photo) => setMessage(m.key, { photo })} onRemove={() => remove(m.key)} />
+                            ) : m.kind === 'video' || m.kind === 'audio' ? (
+                                <FileMessage
+                                    key={m.key}
+                                    n={i + 1}
+                                    kind={m.kind}
+                                    file={m.file}
+                                    error={errors[`messages.${i}.inbox_media_file_id`]}
+                                    onChange={(file) => setMessage(m.key, { file })}
+                                    onRemove={() => remove(m.key)}
                                 />
                             ) : (
                                 <ProductMessage
@@ -227,7 +267,7 @@ export function SavedReplyEditor({ reply, canShare, canOwn, onClose }: { reply: 
                                     product={m.product}
                                     error={errors[`messages.${i}.product_id`]}
                                     onPick={(product) => setMessage(m.key, { product })}
-                                    onRemove={() => set({ messages: draft.messages.filter((x) => x.key !== m.key) })}
+                                    onRemove={() => remove(m.key)}
                                 />
                             ),
                         )}
@@ -241,11 +281,30 @@ export function SavedReplyEditor({ reply, canShare, canOwn, onClose }: { reply: 
                                 size="sm"
                                 variant="ghost"
                                 disabled={draft.messages.length >= MAX_MESSAGES || products >= MAX_PRODUCTS}
-                                onClick={() => set({ messages: [...draft.messages, { key: nextKey++, kind: 'product', body: '', product: null }] })}
+                                onClick={() => set({ messages: [...draft.messages, emptyMessage('product')] })}
                             >
                                 <PlusIcon size={16} aria-hidden />
                                 {t('savedReplies.addProduct')}
                             </Button>
+                            {(
+                                [
+                                    ['image', ImageIcon, 'inboxMedia.add.image'],
+                                    ['video', FilmStripIcon, 'inboxMedia.add.video'],
+                                    ['audio', MicrophoneIcon, 'inboxMedia.add.audio'],
+                                ] as const
+                            ).map(([kind, Icon, label]) => (
+                                <Button
+                                    key={kind}
+                                    type="button"
+                                    size="sm"
+                                    variant="ghost"
+                                    disabled={draft.messages.length >= MAX_MESSAGES || files >= MAX_MEDIA}
+                                    onClick={() => set({ messages: [...draft.messages, emptyMessage(kind)] })}
+                                >
+                                    <Icon size={16} aria-hidden />
+                                    {t(label)}
+                                </Button>
+                            ))}
                         </div>
                     </section>
 
@@ -436,7 +495,7 @@ function ProductMessage({ n, product, error, onPick, onRemove }: { n: number; pr
 /** The messages as the customer will read them, blanks shown by name — the server fills them. */
 function Preview({ messages }: { messages: DraftMessage[] }) {
     const { t } = useI18n();
-    const shown = messages.filter((m) => (m.kind === 'text' ? m.body.trim() !== '' : m.product !== null));
+    const shown = messages.filter((m) => (m.kind === 'text' ? m.body.trim() !== '' : m.kind === 'product' ? m.product !== null : m.kind === 'image' ? m.photo !== null : m.file !== null));
 
     return (
         <section className="flex flex-col gap-2 rounded-sm bg-subtle p-4" aria-label={t('savedReplies.preview.title')}>
@@ -454,6 +513,10 @@ function Preview({ messages }: { messages: DraftMessage[] }) {
                             ),
                         )}
                     </p>
+                ) : m.kind === 'image' || m.kind === 'video' || m.kind === 'audio' ? (
+                    <div key={m.key} className="max-w-[85%] self-end rounded-md border border-line-default bg-surface p-2">
+                        <AttachmentView type={m.kind} url={m.kind === 'image' ? (m.photo?.url ?? null) : (m.file?.url ?? null)} name={m.kind === 'image' ? (m.photo?.filename ?? '') : (m.file?.filename ?? '')} />
+                    </div>
                 ) : (
                     <p key={m.key} className="flex max-w-[85%] items-center gap-2 self-end rounded-md border border-line-default bg-surface px-3 py-2 t-admin-body text-fg-primary">
                         <PackageIcon size={16} aria-hidden className="text-fg-brand" />

@@ -6,14 +6,17 @@ namespace App\Providers;
 
 use App\Domain\Finance\Listeners\Purchasing\BookThirdPartyLandedCosts;
 use App\Domain\Finance\Listeners\Purchasing\RecordSupplierPaymentInLedger;
+use App\Domain\Finance\Listeners\Purchasing\RecordSupplierPaymentReversalInLedger;
 use App\Domain\Purchasing\Events\LandedCostsPaidToThirdParty;
 use App\Domain\Purchasing\Events\SupplierPaymentRecorded;
+use App\Domain\Purchasing\Events\SupplierPaymentReversed;
 use App\Domain\Purchasing\Models\Purchase;
 use App\Domain\Purchasing\Models\PurchaseItem;
 use App\Domain\Purchasing\Models\PurchaseReceipt;
 use App\Domain\Purchasing\Models\PurchaseReceiptItem;
 use App\Domain\Purchasing\Models\Supplier;
 use App\Domain\Purchasing\Models\SupplierPayment;
+use App\Domain\Purchasing\Models\SupplierPaymentReversal;
 use App\Policies\PurchasePolicy;
 use App\Policies\SupplierPaymentPolicy;
 use App\Policies\SupplierPolicy;
@@ -39,8 +42,11 @@ final class PurchasingServiceProvider extends ServiceProvider
         Gate::policy(PurchaseReceipt::class, PurchasePolicy::class);
         Gate::policy(PurchaseReceiptItem::class, PurchasePolicy::class);
         Gate::policy(SupplierPayment::class, SupplierPaymentPolicy::class);
+        // A reversal is part of the payment it undoes and is only reached through it.
+        Gate::policy(SupplierPaymentReversal::class, SupplierPaymentPolicy::class);
 
         Event::listen(SupplierPaymentRecorded::class, RecordSupplierPaymentInLedger::class);
+        Event::listen(SupplierPaymentReversed::class, RecordSupplierPaymentReversalInLedger::class);
         Event::listen(LandedCostsPaidToThirdParty::class, BookThirdPartyLandedCosts::class);
     }
 }

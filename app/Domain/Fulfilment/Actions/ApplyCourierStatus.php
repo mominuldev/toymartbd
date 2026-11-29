@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Domain\Fulfilment\Actions;
 
 use App\Domain\Fulfilment\DTOs\CourierStatusResult;
+use App\Domain\Fulfilment\DTOs\ManualReturn;
 use App\Domain\Fulfilment\Enums\ShipmentStatus;
 use App\Domain\Fulfilment\Events\ShipmentDelivered;
 use App\Domain\Fulfilment\Events\ShipmentPartiallyDelivered;
@@ -39,6 +40,10 @@ use Throwable;
  *        `courier_return_charge`, reversing revenue only if it had been recognised;
  *      - partially_delivered → ShipmentPartiallyDelivered: flagged on the order for staff;
  *      - out_for_delivery → `delivery_attempts` + 1.
+ *
+ * Staff recording a return the courier never reported (MarkShipmentReturned) come through
+ * here too, with source `manual` and a ManualReturn — so a hand-recorded return writes
+ * exactly the same shipment, stock and ledger rows as a courier-reported one.
  */
 final readonly class ApplyCourierStatus
 {
@@ -47,9 +52,9 @@ final readonly class ApplyCourierStatus
         private ShipmentBookingRecorder $recorder,
     ) {}
 
-    public function handle(Shipment $shipment, CourierStatusResult $result, string $source = 'poll'): Shipment
+    public function handle(Shipment $shipment, CourierStatusResult $result, string $source = 'poll', ?ManualReturn $manual = null): Shipment
     {
-        return DB::transaction(function () use ($shipment, $result, $source): Shipment {
+        return DB::transaction(function () use ($shipment, $result, $source, $manual): Shipment {
             /** @var Shipment $locked */
             $locked = Shipment::query()->with('provider')->lockForUpdate()->findOrFail($shipment->id);
             $to = $result->status;
@@ -110,6 +115,7 @@ final readonly class ApplyCourierStatus
                 ShipmentStatus::Returned => ShipmentReturned::dispatch(
                     $locked->id, $locked->order_id, $locked->number, $locked->provider->code,
                     ($locked->return_charge ?? Money::zero())->toDecimal(), $at,
+                    $manual?->userId, $manual?->reason->value, $manual?->note,
                 ),
                 ShipmentStatus::PartiallyDelivered => ShipmentPartiallyDelivered::dispatch(
                     $locked->id, $locked->order_id, $locked->number, $locked->provider->code,

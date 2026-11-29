@@ -15,11 +15,13 @@ use App\Domain\Inbox\Models\Conversation;
 use App\Domain\Inbox\Models\ConversationMessage;
 use App\Domain\Inbox\Models\InboxFollowUp;
 use App\Domain\Inbox\Models\SavedReply;
+use App\Domain\Inbox\Services\ChatAttachments;
 use App\Domain\Inbox\Services\FollowUpJudge;
 use App\Domain\Inbox\Services\FollowUpSettings;
 use App\Domain\Inbox\Services\FreeReplyGate;
 use App\Domain\Inbox\Services\SavedReplyRenderer;
 use App\Domain\Inbox\Services\TypingIndicator;
+use App\Domain\Inbox\Support\ChatMedia;
 use App\Domain\Inbox\Support\ProductCard;
 use App\Domain\Inbox\Support\TypingDelay;
 use Illuminate\Support\Facades\DB;
@@ -110,6 +112,9 @@ final readonly class SendFollowUp
             $out = [];
             if (trim($rendered->text) !== '') {
                 $out[] = $this->write($locked, $rendered->text, $meta);
+            }
+            foreach ($rendered->attachments as $a) {
+                $out[] = $this->write($locked, ChatMedia::fallbackBody($a['type'], (string) $a['url'], $locked->locale()), $meta + ['attachment' => ChatAttachments::meta($a)]);
             }
             foreach ($rendered->products as $p) {
                 $product = Product::query()->find($p['product_id']);

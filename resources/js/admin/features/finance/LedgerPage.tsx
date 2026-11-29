@@ -26,7 +26,7 @@ type Kind = (typeof kinds)[number];
 const agingBuckets = ['0_7', '8_15', '16_30', '31_plus'] as const;
 const knownSources = ['order', 'order_reversal', 'expense', 'expense_payment', 'expense_void', 'manual_cod_receipt', 'stock_adjustment', 'supplier_payment', 'purchase', 'order_return', 'refund', 'refund_payout'];
 const orderSources = ['order', 'order_reversal'];
-const moreSources = ['shipment', 'courier_settlement_item', 'capital_entry', 'capital_reversal', 'payment'];
+const moreSources = ['shipment', 'courier_settlement_item', 'capital_entry', 'capital_reversal', 'payment', 'supplier_payment_reversal'];
 
 function sourceLabel(entry: LedgerEntry, t: (key: MessageKey, vars?: Record<string, string | number>) => string): string {
     if (entry.order_number && orderSources.includes(entry.source_type)) {

@@ -39,14 +39,18 @@ final readonly class SendReply
 {
     public function __construct(private ReplyWindow $window, private AutoReplyGate $gate, private AutoReplySettings $autoReply) {}
 
-    public function handle(Conversation $conversation, User $by, string $body): ConversationMessage
+    /**
+     * @param  array<string, mixed>  $meta  extra `meta` written with the message — `attachment` for a photo, video or voice
+     *                                      note from a saved reply (F1b), so the send job sees it from the start
+     */
+    public function handle(Conversation $conversation, User $by, string $body, array $meta = []): ConversationMessage
     {
         $state = $this->window->for($conversation)->state;
         if (! $state->allowsFreeForm()) {
             throw OutsideServiceWindow::make($state);
         }
 
-        $message = DB::transaction(function () use ($conversation, $by, $body): ConversationMessage {
+        $message = DB::transaction(function () use ($conversation, $by, $body, $meta): ConversationMessage {
             /** @var Conversation $locked */
             $locked = Conversation::query()->lockForUpdate()->findOrFail($conversation->id);
             $state = $this->window->for($locked)->state;
@@ -54,6 +58,7 @@ final readonly class SendReply
                 throw OutsideServiceWindow::make($state);
             }
             $tag = $state->messengerTag();
+            $meta = $tag === null ? $meta : [...$meta, 'tag' => $tag];
 
             $message = ConversationMessage::query()->create([
                 'conversation_id' => $locked->id,
@@ -61,7 +66,7 @@ final readonly class SendReply
                 'direction' => MessageDirection::Out,
                 'kind' => MessageKind::Text,
                 'body' => $body,
-                'meta' => $tag === null ? null : ['tag' => $tag],
+                'meta' => $meta === [] ? null : $meta,
                 'sender_user_id' => $by->id,
                 'delivery_status' => DeliveryStatus::Queued,
             ]);

@@ -30,6 +30,8 @@ export const puzzle: StockRow = {
     on_hand: 8,
     reserved: 2,
     available: 6,
+    incoming: 0,
+    incoming_expected: null,
     reorder_point: 12,
     reorder_quantity: 12,
     state: 'low',

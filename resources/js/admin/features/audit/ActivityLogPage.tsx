@@ -1,15 +1,16 @@
 import { useId, useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import type { Schema } from '@toymart/api-types';
-import { DownloadSimpleIcon, GearSixIcon, ShieldIcon } from '@phosphor-icons/react';
+import { GearSixIcon, ShieldIcon } from '@phosphor-icons/react';
 import { useI18n } from '@/i18n/I18nProvider';
 import type { MessageKey } from '@/i18n/messages';
 import { can, useMe } from '@/features/auth/api';
 import { api } from '@/lib/api';
 import { Avatar } from '@/components/shell/Avatar';
 import { ContentHeader } from '@/components/shell/ContentHeader';
-import { Button, buttonClass } from '@/components/ui/Button';
+import { Button } from '@/components/ui/Button';
 import { EmptyState } from '@/components/ui/EmptyState';
+import { ExportMenu } from '@/components/ui/ExportMenu';
 import { Input } from '@/components/ui/Input';
 import { QueryError } from '@/components/ui/QueryError';
 import { Select } from '@/components/ui/Select';
@@ -106,10 +107,7 @@ export function ActivityLogPage() {
                             ))}
                         </Select>
                         {can(me, 'reports.export') && (
-                            <a href={auditExportUrl(filters)} download className={buttonClass('outline')} title={t('audit.exportHint')}>
-                                <DownloadSimpleIcon size={16} aria-hidden />
-                                {t('audit.export')}
-                            </a>
+                            <ExportMenu href={(format, lang) => auditExportUrl(filters, format, lang)} />
                         )}
                     </>
                 }
