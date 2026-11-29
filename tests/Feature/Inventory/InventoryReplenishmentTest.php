@@ -196,12 +196,12 @@ it('exports the stock list with the list\'s filters, cost only with catalog.view
     $response->assertOk()->assertHeader('Content-Type', 'text/csv; charset=UTF-8');
     $rows = rplCsv($response->baseResponse->getFile()->getContent());
 
-    expect($rows[0])->toBe(['sku', 'product_name', 'product_name_bn', 'variant_name', 'location_code', 'on_hand', 'reserved', 'available', 'reorder_point', 'reorder_quantity', 'state', 'need', 'order_quantity', 'transfer_from', 'transfer_quantity', 'unit_cost', 'value', 'available_ctg', 'available_syl'])
+    expect($rows[0])->toBe(['sku', 'product_name', 'product_name_bn', 'variant_name', 'location_code', 'on_hand', 'reserved', 'available', 'reorder_point', 'reorder_quantity', 'state', 'incoming', 'need', 'order_quantity', 'transfer_from', 'transfer_quantity', 'unit_cost', 'value', 'available_ctg', 'available_syl'])
         ->and($rows)->toHaveCount(3)
         ->and(array_column(array_slice($rows, 1), 1))->toBe(['Wooden Alphabet Puzzle', 'Fashion Doll Deluxe Set'])
         ->and($rows[2][2])->toBe('ফ্যাশন পুতুল')
-        ->and(array_slice($rows[2], 4, 11))->toBe(['main', '2', '0', '2', '6', '0', 'low', '5', '5', 'ctg', '5'])
-        ->and(array_slice($rows[2], 15))->toBe(['1480.0000', '2960.00', '10', '4']);
+        ->and(array_slice($rows[2], 4, 12))->toBe(['main', '2', '0', '2', '6', '0', 'low', '0', '5', '5', 'ctg', '5'])
+        ->and(array_slice($rows[2], 16))->toBe(['1480.0000', '2960.00', '10', '4']);
 
     // A role without catalog.view_cost gets no cost columns.
     Kit::actAs(Kit::user(Role::Viewer, actAs: false));

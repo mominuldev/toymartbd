@@ -99,7 +99,11 @@ final readonly class ApplyCourierStatus
                 $attributes['total_cost'] = ($locked->charge ?? Money::zero())->plus($fee);
             }
             if ($to === ShipmentStatus::Returned) {
+                // The rate card's charge; a staff-typed one (manual return) only where the rate card has none.
                 $returnCharge = $locked->provider->return_charge;
+                if ($manual?->returnCharge !== null && $returnCharge->isZero()) {
+                    $returnCharge = $manual->returnCharge;
+                }
                 $attributes['return_charge'] = $returnCharge;
                 $attributes['total_cost'] = ($locked->charge ?? Money::zero())->plus($locked->cod_fee ?? Money::zero())->plus($returnCharge);
             }
@@ -116,6 +120,7 @@ final readonly class ApplyCourierStatus
                     $locked->id, $locked->order_id, $locked->number, $locked->provider->code,
                     ($locked->return_charge ?? Money::zero())->toDecimal(), $at,
                     $manual?->userId, $manual?->reason->value, $manual?->note,
+                    $manual?->returnCharge !== null && $locked->provider->return_charge->isZero() ? $manual->returnCharge->toDecimal() : null,
                 ),
                 ShipmentStatus::PartiallyDelivered => ShipmentPartiallyDelivered::dispatch(
                     $locked->id, $locked->order_id, $locked->number, $locked->provider->code,

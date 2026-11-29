@@ -27,10 +27,17 @@ final class OrderLedgerSources
     /** Reversals of the order's own entries (courier return, §4.4) — a distinct key from `order`. */
     public const string ORDER_REVERSAL = 'order_reversal';
 
+    /**
+     * A courier return charge staff typed on a return to origin for an order shipped outside
+     * the system — no shipment row to carry it (owner decision 2026-11-29, §4.4).
+     */
+    public const string ORDER_COURIER_RETURN = 'order_courier_return';
+
     /** @var array<string, array{0: string, 1: string}|null> */
     public const array MAP = [
         self::ORDER => null,
         self::ORDER_REVERSAL => null,
+        self::ORDER_COURIER_RETURN => null,
         'shipment' => ['shipments', 'order_id'],
         'refund' => ['refunds', 'order_id'],
         // Returns & refunds (§4.7): COGS reversal / write-off per return, and the cash payout

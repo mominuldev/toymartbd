@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Resources\Admin;
 
 use App\Domain\Ordering\Actions\EditOrder;
+use App\Domain\Ordering\Actions\RecordReturnToOrigin;
 use App\Domain\Ordering\Enums\OrderStatus;
 use App\Domain\Ordering\Models\Order;
 use App\Domain\Ordering\Models\OrderEvent;
@@ -43,6 +44,7 @@ final class OrderResource extends ApiResource
         $phone = static fn (?string $e164): ?string => $e164 === null ? null : ($pii ? $e164 : (PhoneNumber::tryParse($e164)?->masked() ?? '***'));
         $notes = OrderNote::query()->where('order_id', $order->id)->orderBy('id')->get();
         $names = self::actorNames([...$order->events->pluck('user_id')->all(), ...$notes->pluck('user_id')->all()]);
+        $actions = self::availableActions($order, $user instanceof User ? $user : null);
 
         return [
             'id' => $order->id,
@@ -177,6 +179,12 @@ final class OrderResource extends ApiResource
                  * @var 'customer_refused'|'customer_unreachable'|'wrong_address'|'customer_cancelled'|'damaged'|'other'|null
                  */
                 'failed_delivery_reason' => is_string($e->meta['failed_delivery_reason'] ?? null) ? $e->meta['failed_delivery_reason'] : null,
+                /**
+                 * The courier's return charge staff typed on that return (decimal string), or null.
+                 *
+                 * @var string|null
+                 */
+                'entered_return_charge' => is_string($e->meta['entered_return_charge'] ?? null) ? $e->meta['entered_return_charge'] : null,
                 /** @var int|null */
                 'user_id' => $e->user_id,
                 /** @var string|null */
@@ -222,7 +230,14 @@ final class OrderResource extends ApiResource
              *
              * @var list<'confirm'|'hold'|'release'|'processing'|'ready_to_ship'|'ship'|'deliver'|'return_to_origin'|'cancel'|'add_note'>
              */
-            'available_actions' => self::availableActions($order, $user instanceof User ? $user : null),
+            'available_actions' => $actions,
+            /**
+             * Whether a return to origin may carry a staff-typed courier return charge: the
+             * order can be returned to origin by this user and has no courier shipment whose
+             * rate card already sets the charge (owner decision 2026-11-29).
+             */
+            'accepts_return_charge' => in_array('return_to_origin', $actions, true)
+                && RecordReturnToOrigin::acceptsReturnCharge($order->id),
             /** Whether this user may edit the order now (P4-ORD-07: pre-packing status and orders.update). */
             'editable' => $user instanceof User && EditOrder::isEditable($order) && $user->can('update', $order),
             /** Whether this user may print the invoice / packing slip (orders.view + customers.view_pii). */

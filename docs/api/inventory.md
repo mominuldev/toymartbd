@@ -43,9 +43,10 @@ Each stock row carries `incoming` — units on open purchase orders (`ordered` o
 Admin product variants carry the same figure across all locations as `stock.incoming`.
 
 It is computed on read from `purchase_items` (`App\Domain\Purchasing\Services\IncomingStock`),
-not stored (DATABASE-DESIGN §3.2). It is **display only**: never part of `on_hand`,
-`available`, the stock state, replenishment `need`, or anything a customer can buy. Drafts,
-cancelled and closed-short POs contribute nothing.
+not stored (DATABASE-DESIGN §3.2). It is never part of `on_hand`, `available`, the stock
+state, replenishment `need`, a transfer suggestion, or anything a customer can buy. Drafts,
+cancelled and closed-short POs contribute nothing. Its one use beyond display is the
+purchase-order suggestion: `order_quantity` is net of it (below, owner decision 2026-11-29).
 
 ## Other branches and transfers
 
@@ -60,7 +61,25 @@ Inventory premium redesign, Figma section `687:55210`), all on `available = on_h
 | `need` | Units that bring a `low` or `out` row back above its reorder point: up to `reorder_point + reorder_quantity` when a reorder quantity is set, else up to `reorder_point + 1`. 0 when the row is not short. |
 | spare (at a source) | `max(0, available − that location's own reorder_point)` — a suggestion never leaves the source short. |
 | `transfer_from` | For a short row, the other location with the most spare (location order on a tie): `{location_id, code, available, quantity}` with `quantity = min(need, spare)`; `null` when the row is not short or nobody has spare. |
-| `order_quantity` | Units a purchase order would bring in: `max(need, reorder_quantity)`; 0 when neither is set. |
+| `order_quantity` | Units a **new** purchase order should bring in, net of `incoming` at this location (owner decision 2026-11-29): 0 when `incoming > 0` and `incoming ≥ need`; otherwise `max(0, max(need, reorder_quantity) − incoming)`. With nothing on order it is `max(need, reorder_quantity)` as before; 0 when nothing is set. |
+| `covered_by_incoming` | `true` when a purchase order would be suggested but for the units already on order — the admin shows "N already on order" instead of Create PO (the row menu keeps Create purchase order for a deliberate extra order, unprefilled, with that hint). |
+
+Examples (reorder point 12, reorder quantity 10, available 6 → need 16): nothing on order → 16;
+10 on order → 6; 16 or more on order → 0 and `covered_by_incoming`.
+
+**Why transfers ignore incoming.** A unit on a PO is not on the shelf: it cannot be packed for
+an order waiting now, and suppliers deliver late or short. `need`, `transfer_from` and the
+quote's source lines therefore stay on `available`, so a covered row still gets its transfer
+suggestion when a branch has spare. Only the purchase order — which would otherwise duplicate
+stock already coming — nets it off. A healthy row with something on order also suggests 0
+(no reorder batch on top of an open PO).
+
+The AI restock forecast (`/ai/restock`) already subtracted open PO units, store-wide
+(`suggested_order = … − in_stock − open PO units`); it is unchanged.
+
+Inventory reads incoming through its own `Inventory\Contracts\IncomingPurchases`, which
+Purchasing's `IncomingStock` implements (bound in `AppServiceProvider`) — Inventory may not
+import Purchasing (deptrac).
 
 These are suggestions, never reservations: `TransferStock` re-checks availability at the
 source against the locked rows (rule 9), so a stale suggestion is a 422 there.
@@ -71,7 +90,9 @@ Body `{location_id?: int, variant_ids: int[1..100]}` (`location_id` defaults to 
 location; ids distinct). Response `InventoryReplenishmentQuote`:
 
 - `lines[]` — per variant, in the order sent: `variant_id, sku, on_hand, reserved, available,
-  reorder_point, reorder_quantity, state, need, order_quantity`.
+  reorder_point, reorder_quantity, state, need, incoming, order_quantity,
+  covered_by_incoming` (`incoming` and `covered_by_incoming` added 2026-11-29; `order_quantity`
+  is net of incoming, as on the stock row).
 - `short` — how many selected variants have `need > 0`.
 - `sources[]` — every other active location, best first (most short variants covered in
   full, then most units, then location order): `location_id, code, name, name_bn, units,
@@ -85,7 +106,8 @@ location; ids distinct). Response `InventoryReplenishmentQuote`:
   `POST /inventory/transfers` (`from_location_id` = the source, `to_location_id` = the quote's
   `location_id`; up to 100 lines, `Idempotency-Key`, `inventory.transfer`).
 - *Create a purchase order for the selection*: `POST /purchases` with each line's
-  `order_quantity` (draft PO, up to 200 lines, `purchasing.create`); the supplier and unit
+  `order_quantity` > 0 — lines open POs already cover are left out, and the bar says how many
+  (draft PO, up to 200 lines, `purchasing.create`); the supplier and unit
   costs come from the PO form, with `POST /purchases/quote` adding `last_unit_cost` per
   supplier.
 
@@ -94,10 +116,10 @@ location; ids distinct). Response `InventoryReplenishmentQuote`:
 The stock list's filters and allowlist (`location_id`, `state`, `search`, `product_id`,
 `variant_id`; anything else, or a `sort`, is a 400) plus `format=csv` (default) or `xlsx`.
 Columns: `sku, product_name, product_name_bn, variant_name, location_code, on_hand,
-reserved, available, reorder_point, reorder_quantity, state, need, order_quantity,
+reserved, available, reorder_point, reorder_quantity, state, incoming, need, order_quantity,
 transfer_from, transfer_quantity`, then `unit_cost, value` with `catalog.view_cost`, then
 `available_<code>` for each other active location. CSV is UTF-8 with a BOM (Bangla opens in
-Excel); text cells are guarded against formula injection (`Spreadsheet`). File name
+Excel); `order_quantity` is net of `incoming` as on the list; text cells are guarded against formula injection (`Spreadsheet`). File name
 `stock-<location code>-<Dhaka date>.<format>`. Needs `inventory.view` (`StockPolicy::export`),
 the same as the list — no new permission.
 

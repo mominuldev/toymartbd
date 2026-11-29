@@ -47,8 +47,9 @@ function transferSource(quote: ReplenishmentQuote | undefined) {
  * rule 1): the transfer posts the chosen source's lines exactly as quoted through the existing
  * `POST /inventory/transfers` (one Idempotency-Key per attempt; `TransferStock` re-checks the
  * source under its row locks, so a stale plan is a 422, never a short shelf). The purchase
- * order opens the PO form with each line's `order_quantity`; supplier and unit costs are chosen
- * there.
+ * order opens the PO form with each line's `order_quantity` — already net of units on open POs
+ * to this location, so a line those cover is left out and the bar says so; supplier and unit
+ * costs are chosen there.
  */
 export function BulkBar({ rows, locationId, locations, multi, canTransfer, canCreatePo, selectAll, exportHref, onClear, onTransferred }: BulkBarProps) {
     const { t, locale } = useI18n();
@@ -72,6 +73,9 @@ export function BulkBar({ rows, locationId, locations, multi, canTransfer, canCr
     const sourceName = source ? (locale === 'bn' ? (source.name_bn ?? source.name) : source.name) : '';
     const transferLines = source ? source.lines.filter((l) => l.quantity > 0).map((l) => ({ variant_id: l.variant_id, quantity: l.quantity })) : [];
     const poLines = (current?.lines ?? []).filter((l) => l.order_quantity > 0);
+    // Lines the server nets to 0 because open POs already cover them (owner decision 2026-11-29).
+    const onOrder = (current?.lines ?? []).filter((l) => l.need > 0 && l.covered_by_incoming).length;
+    const onOrderNote = !current || onOrder === 0 ? null : onOrder === current.short && poLines.length === 0 ? t('inventory.bulk.allOnOrder') : t('inventory.bulk.onOrder', { count: formatUnits(onOrder) });
 
     let context: string | null = null;
     if (quote.isFetching && !current) context = multi ? t('inventory.bulk.checking') : null;
@@ -137,9 +141,9 @@ export function BulkBar({ rows, locationId, locations, multi, canTransfer, canCr
                     </button>
                 )}
             </div>
-            {context && (
+            {(context || onOrderNote) && (
                 <p className="min-w-0 t-admin-caption text-fg-secondary max-lg:basis-full max-lg:order-last" aria-live="polite">
-                    {context}
+                    {[context, onOrderNote].filter(Boolean).join(' · ')}
                 </p>
             )}
             <span aria-hidden className="hidden flex-1 lg:block" />

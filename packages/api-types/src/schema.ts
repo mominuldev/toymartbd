@@ -2551,7 +2551,9 @@ export interface paths {
          *     and came back to the shop, recorded by hand because the order shipped outside the system
          *     or its courier never reported the return. Same path as a courier return: stock back as
          *     `courier_return_in`, open COD cancelled, a courier shipment moved to returned with its
-         *     return charge; never revenue. Needs orders.update + shipments.book and an Idempotency-Key
+         *     return charge; never revenue. An optional `return_charge` staff typed is booked as a
+         *     `courier_return_charge` when there is no shipment, and refused (422) when a shipment's
+         *     rate card already sets one. Needs orders.update + shipments.book and an Idempotency-Key
          */
         post: operations["v1.admin.orders.return-to-origin"];
         delete?: never;
@@ -13321,7 +13323,7 @@ export interface components {
             source_type: string;
             source_id: number;
             /**
-             * @description The order's number when the source is the order itself (`order`, `order_reversal`), so the
+             * @description The order's number when the source is the order itself (`order`, `order_reversal`, `order_courier_return`), so the
              *     screen can say "Order #TM-…" rather than an internal id; null for every other source.
              */
             order_number: string | null;
@@ -14917,9 +14919,12 @@ export interface components {
             location_id: number;
             /**
              * @description One line per selected variant, in the order sent. `need`: units that bring a
-             *     low or out variant back above its reorder point (0 when not short).
-             *     `order_quantity`: what a purchase order would bring in — the reorder quantity,
-             *     or the need when larger; 0 when neither is set.
+             *     low or out variant back above its reorder point (0 when not short; on available,
+             *     never on incoming). `incoming`: units on open POs (ordered / partially received)
+             *     to this location not yet received. `order_quantity`: what a NEW purchase order
+             *     should bring in — 0 when incoming > 0 and covers the need, else
+             *     max(0, max(need, reorder quantity) − incoming). `covered_by_incoming`: a PO
+             *     would be suggested but for the units already on order ("N already on order").
              */
             lines: {
                 variant_id: number;
@@ -14932,7 +14937,9 @@ export interface components {
                 /** @enum {string|null} */
                 state: "low" | "out" | "overstock" | null;
                 need: number;
+                incoming: number;
                 order_quantity: number;
+                covered_by_incoming: boolean;
             }[];
             /** @description How many of the selected variants are short (need > 0). */
             short: number;
@@ -15011,19 +15018,26 @@ export interface components {
             /**
              * @description Units that bring a low or out row back above its reorder point (up to reorder
              *     point + reorder quantity when one is set, else reorder point + 1); 0 when the
-             *     row is not short.
+             *     row is not short. On available only — incoming does not reduce it.
              */
             need: number;
             /**
-             * @description Units a purchase order would bring in: the reorder quantity, or the need when
-             *     that is larger; 0 when neither is set.
+             * @description Units a NEW purchase order should bring in, net of what is already on order
+             *     here: 0 when `incoming` > 0 and covers the need, else
+             *     max(0, max(need, reorder quantity) − incoming); 0 when nothing is set.
              */
             order_quantity: number;
+            /**
+             * @description True when a purchase order would be suggested but for the units already on open
+             *     POs to this location — the admin shows "N already on order" instead of Create PO.
+             */
+            covered_by_incoming: boolean;
             /**
              * @description For a low or out-of-stock row: the other location with the most spare units
              *     (its available minus its own reorder point, so a transfer never leaves the
              *     source short), and `quantity` — the units to suggest, min(need, spare). Null
-             *     when the row is not short or no other location has spare.
+             *     when the row is not short or no other location has spare. Incoming stock is not
+             *     subtracted: a PO unit is not on the shelf yet.
              */
             transfer_from: {
                 location_id: number;
@@ -16399,6 +16413,8 @@ export interface components {
                  * @enum {string|null}
                  */
                 failed_delivery_reason: "customer_refused" | "customer_unreachable" | "wrong_address" | "customer_cancelled" | "damaged" | "other" | null;
+                /** @description The courier's return charge staff typed on that return (decimal string), or null. */
+                entered_return_charge: string | null;
                 user_id: number | null;
                 user_name: string | null;
                 is_customer_visible: boolean;
@@ -16434,6 +16450,12 @@ export interface components {
              *     decided here so the client never re-derives a transition rule.
              */
             available_actions: ("confirm" | "hold" | "release" | "processing" | "ready_to_ship" | "ship" | "deliver" | "return_to_origin" | "cancel" | "add_note")[];
+            /**
+             * @description Whether a return to origin may carry a staff-typed courier return charge: the
+             *     order can be returned to origin by this user and has no courier shipment whose
+             *     rate card already sets the charge (owner decision 2026-11-29).
+             */
+            accepts_return_charge: boolean;
             /** @description Whether this user may edit the order now (P4-ORD-07: pre-packing status and orders.update). */
             editable: boolean;
             /** @description Whether this user may print the invoice / packing slip (orders.view + customers.view_pii). */
@@ -19290,12 +19312,23 @@ export interface components {
          * @description `POST /orders/{order}/return-to-origin` — staff record that a shipped parcel failed
          *     delivery and came back to the shop. Moves stock (restock) and money (COD cancelled, a
          *     courier's return charge), so it needs orders.update + shipments.book, like manual fulfilment.
+         *
+         *     `return_charge` (owner decision 2026-11-29) is what the courier charged for bringing the
+         *     parcel back, as staff read it off the courier's bill. Booked as `courier_return_charge` on an
+         *     order shipped outside the system; refused (422) when a courier shipment's rate card already
+         *     sets the charge. The server decides everything else (rule 1).
          */
         ReturnToOriginRequest: {
             /** @description Why delivery failed — a fixed code; each screen shows its own language's label. */
             reason: components["schemas"]["FailedDeliveryReason"];
             /** @description Shown on the order's activity timeline next to the change. */
             note?: string | null;
+            /**
+             * @description The courier's return charge in taka as a decimal string (e.g. "60.00"), 0–5000.
+             *     Only where the order has no courier shipment whose rate card sets one
+             *     (`accepts_return_charge` on the order); 0 or absent books nothing.
+             */
+            return_charge?: string | null;
         };
         /**
          * ReverseCapitalEntryRequest

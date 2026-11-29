@@ -196,6 +196,73 @@ describe('selection and the bulk bar (B · 48 689:55631)', () => {
     });
 });
 
+describe('stock already on order (owner decision 2026-11-29)', () => {
+    // The tricycle is out, but 10 units on open POs to this location cover its need: the server nets the order to 0.
+    const coveredTrike = { ...tricycle, incoming: 10, incoming_expected: '2026-12-05', order_quantity: 0, covered_by_incoming: true };
+    const onOrderRows = (url: string) => {
+        if (url.includes('/inventory/summary')) return { status: 200, body: branchSummary };
+        if (url.includes('/inventory/stock?') || url.endsWith('/inventory/stock')) return page([branchRows[0]!, branchRows[1]!, coveredTrike]);
+        return undefined;
+    };
+
+    it('shows “N already on order” in place of Create PO, and says why in the row menu', async () => {
+        inventoryApi(owner, onOrderRows);
+        renderApp('/inventory');
+        const table = await screen.findByRole('table');
+
+        const trike = rowOf(table, 'Kids Tricycle with Push Handle');
+        expect(within(trike).queryByRole('link', { name: 'Create PO' })).toBeNull();
+        expect(within(trike).getByText('10 already on order').getAttribute('title')).toMatch(/already cover the shortfall/);
+
+        fireEvent.click(screen.getByRole('button', { name: 'Actions for Kids Tricycle with Push Handle' }));
+        const menu = await screen.findByRole('menu');
+        const po = within(menu).getAllByRole('menuitem').find((el) => itemLabel(el) === 'Create purchase order')!;
+        expect(document.getElementById(po.getAttribute('aria-describedby')!)?.textContent).toBe('10 already on order — covers the shortfall');
+    });
+
+    it('leaves a covered line out of the bulk purchase order and says so', async () => {
+        const netted = {
+            ...quote,
+            lines: [
+                { ...quote.lines[0]!, incoming: 6, order_quantity: 12 },
+                { ...quote.lines[1]!, incoming: 10, order_quantity: 0, covered_by_incoming: true },
+            ],
+        };
+        inventoryApi(owner, (url, init) => (url.endsWith('/replenishment/quote') && init?.method === 'POST' ? { status: 200, body: netted } : onOrderRows(url)));
+        const { router } = renderApp('/inventory');
+        const table = await screen.findByRole('table');
+
+        fireEvent.click(within(table).getByRole('checkbox', { name: 'Select Wooden Alphabet Puzzle' }));
+        fireEvent.click(within(table).getByRole('checkbox', { name: 'Select Kids Tricycle with Push Handle' }));
+        const bar = await screen.findByRole('region', { name: 'Selected variants' });
+        expect(await within(bar).findByText(/1 already covered by open purchase orders/)).toBeTruthy();
+        const create = within(bar).getByRole('button', { name: 'Create purchase order' }) as HTMLButtonElement;
+        await waitFor(() => expect(create.disabled).toBe(false));
+        fireEvent.click(create);
+
+        await waitFor(() => expect(router.state.location.pathname).toBe('/purchasing/new'));
+        const state = router.state.location.state as { restock: { lines: { row: { variant_id: number }; quantity: number }[] } };
+        // The server's net quantities, as sent: the puzzle less its 6 on order, no tricycle line.
+        expect(state.restock.lines.map((l) => [l.row.variant_id, l.quantity])).toEqual([[11, 12]]);
+    });
+
+    it('disables the bulk purchase order when open POs cover every short variant', async () => {
+        const allCovered = {
+            ...quote,
+            lines: quote.lines.map((l) => ({ ...l, incoming: l.need, order_quantity: 0, covered_by_incoming: true })),
+        };
+        inventoryApi(owner, (url, init) => (url.endsWith('/replenishment/quote') && init?.method === 'POST' ? { status: 200, body: allCovered } : onOrderRows(url)));
+        renderApp('/inventory');
+        const table = await screen.findByRole('table');
+
+        fireEvent.click(within(table).getByRole('checkbox', { name: 'Select Wooden Alphabet Puzzle' }));
+        fireEvent.click(within(table).getByRole('checkbox', { name: 'Select Kids Tricycle with Push Handle' }));
+        const bar = await screen.findByRole('region', { name: 'Selected variants' });
+        expect(await within(bar).findByText(/Open purchase orders already cover every short variant/)).toBeTruthy();
+        expect((within(bar).getByRole('button', { name: 'Create purchase order' }) as HTMLButtonElement).disabled).toBe(true);
+    });
+});
+
 describe('footer and empty tab', () => {
     it('shows “Showing N of M” from the summary’s tab count, and loads more', async () => {
         const calls = inventoryApi(inventoryStaff, (url) => {

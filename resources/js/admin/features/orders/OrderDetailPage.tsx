@@ -314,7 +314,10 @@ function ActivityCard({ order }: { order: Order }) {
                     to: label(e.field, e.to),
                 });
             // A hand-recorded failed delivery names its reason ahead of the staff note.
-            const reason = e.failed_delivery_reason ? t(`orders.rto.reasons.${e.failed_delivery_reason}` as MessageKey) : null;
+            const reasonText = e.failed_delivery_reason ? t(`orders.rto.reasons.${e.failed_delivery_reason}` as MessageKey) : null;
+            // …and the courier's return charge staff typed, when there was one.
+            const typedCharge = e.entered_return_charge && !isZeroAmount(e.entered_return_charge) ? t('orders.rto.chargeEntered', { amount: takaText(e.entered_return_charge, 'auto') }) : null;
+            const reason = reasonText && typedCharge ? `${reasonText} · ${typedCharge}` : (reasonText ?? typedCharge);
             const detail = reason && e.description ? `${reason} — ${e.description}` : (reason ?? e.description);
             return { key: `e${e.id}`, at: e.created_at, actor, sentence, detail, customerVisible: e.is_customer_visible, note: e.type === 'note' };
         });

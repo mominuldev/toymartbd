@@ -1189,6 +1189,7 @@ export type RetargetingTestRequestInput = z.input<typeof retargetingTestRequestS
 export const returnToOriginRequestSchema = z.object({
     "reason": failedDeliveryReasonSchema,
     "note": z.string().max(500).nullable().optional(),
+    "return_charge": z.string().regex(new RegExp("^\\d{1,4}(\\.\\d{1,2})?$")).nullable().optional(),
 });
 export type ReturnToOriginRequestInput = z.input<typeof returnToOriginRequestSchema>;
 

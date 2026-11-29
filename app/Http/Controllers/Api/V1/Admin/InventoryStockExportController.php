@@ -10,6 +10,7 @@ use App\Domain\Inventory\Models\StockLocation;
 use App\Domain\Inventory\Services\Replenishment;
 use App\Domain\Inventory\Services\StockOverview;
 use App\Domain\Inventory\Services\StockValuation;
+use App\Domain\Purchasing\Services\IncomingStock;
 use App\Domain\Reporting\Exports\Sheet;
 use App\Domain\Reporting\Exports\Spreadsheet;
 use App\Http\Controllers\Api\V1\ApiController;
@@ -44,7 +45,7 @@ final class InventoryStockExportController extends ApiController
     #[QueryParameter('format', 'File format.', type: "'csv'|'xlsx'", default: 'csv')]
     #[OpenApiResponse(400, 'Unknown format, or an unlisted filter, a `sort`, or an invalid filter value (`bad-request`)')]
     #[OpenApiResponse(403, 'Missing inventory.view (`forbidden`)')]
-    public function __invoke(Request $request, StockOverview $overview): BinaryFileResponse|StreamedResponse
+    public function __invoke(Request $request, StockOverview $overview, IncomingStock $incomingStock): BinaryFileResponse|StreamedResponse
     {
         $this->authorize('export', StockLevel::class);
         $filters = InventoryFilters::from($request, ['location_id', 'state', 'search', 'product_id', 'variant_id']);
@@ -58,7 +59,7 @@ final class InventoryStockExportController extends ApiController
         $withCost = InventoryVariantPart::canViewCost($request);
         $others = StockLocation::query()->where('is_active', true)->whereKeyNot($locationId)->orderByDesc('is_default')->orderBy('id')->pluck('code')->all();
 
-        $header = ['sku', 'product_name', 'product_name_bn', 'variant_name', 'location_code', 'on_hand', 'reserved', 'available', 'reorder_point', 'reorder_quantity', 'state', 'need', 'order_quantity', 'transfer_from', 'transfer_quantity'];
+        $header = ['sku', 'product_name', 'product_name_bn', 'variant_name', 'location_code', 'on_hand', 'reserved', 'available', 'reorder_point', 'reorder_quantity', 'state', 'incoming', 'need', 'order_quantity', 'transfer_from', 'transfer_quantity'];
         if ($withCost) {
             array_push($header, 'unit_cost', 'value');
         }
@@ -69,13 +70,15 @@ final class InventoryStockExportController extends ApiController
         $query = $overview->listQuery($locationId, $filters->state(), $filters->search(), $filters->id('product_id'), $filters->id('variant_id'))
             ->with(InventoryVariantPart::RELATIONS);
 
-        $rows = (static function () use ($query, $overview, $locationId, $location, $withCost): Generator {
+        $rows = (static function () use ($query, $overview, $incomingStock, $locationId, $location, $withCost): Generator {
             foreach ($query->lazy(self::CHUNK)->chunk(self::CHUNK) as $chunk) {
                 /** @var Collection<int, ProductVariant> $variants */
                 $variants = collect($chunk->all());
-                $elsewhere = $overview->elsewhere($variants->map(static fn (ProductVariant $v): int => $v->id)->values()->all(), $locationId);
+                $ids = $variants->map(static fn (ProductVariant $v): int => $v->id)->values()->all();
+                $elsewhere = $overview->elsewhere($ids, $locationId);
+                $incoming = $incomingStock->forVariants($ids, $locationId);
                 foreach ($variants as $variant) {
-                    yield self::row($variant, $location->code, $elsewhere[$variant->id] ?? [], $withCost);
+                    yield self::row($variant, $location->code, $elsewhere[$variant->id] ?? [], $incoming[$variant->id]['units'] ?? 0, $withCost);
                 }
             }
         })();
@@ -91,7 +94,7 @@ final class InventoryStockExportController extends ApiController
      * @param  list<array{location_id: int, code: string, on_hand: int, available: int, reorder_point: int}>  $elsewhere
      * @return list<string|int|null>
      */
-    private static function row(ProductVariant $variant, string $locationCode, array $elsewhere, bool $withCost): array
+    private static function row(ProductVariant $variant, string $locationCode, array $elsewhere, int $incoming, bool $withCost): array
     {
         $onHand = (int) $variant->getAttribute('on_hand');
         $reserved = (int) $variant->getAttribute('reserved');
@@ -112,8 +115,9 @@ final class InventoryStockExportController extends ApiController
             $reorderPoint,
             $reorderQuantity,
             StockOverview::stateOf($onHand, $reserved, $reorderPoint, $reorderQuantity) ?? '',
+            $incoming,
             $need,
-            Replenishment::orderQuantity($need, $reorderQuantity),
+            Replenishment::orderQuantity($need, $reorderQuantity, $incoming),
             $source['code'] ?? '',
             $source['quantity'] ?? '',
         ];

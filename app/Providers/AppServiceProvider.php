@@ -68,6 +68,8 @@ class AppServiceProvider extends ServiceProvider
         $this->app->bind(\App\Domain\Notification\Contracts\CustomerSegmentScope::class, \App\Domain\Reporting\Queries\Customers\CustomerSegmentScopeQuery::class);
         // The nightly stock reconciliation checks reserved against open orders (§7 invariant 5).
         $this->app->bind(\App\Domain\Inventory\Contracts\OpenOrderReservations::class, \App\Domain\Ordering\Queries\EloquentOpenOrderReservations::class);
+        // A replenishment order quantity subtracts units already on open POs (owner decision 2026-11-29).
+        $this->app->bind(\App\Domain\Inventory\Contracts\IncomingPurchases::class, \App\Domain\Purchasing\Services\IncomingStock::class);
         // Saved replies fill their shop blanks (store name, hotline, rate card) through this seam (F1).
         $this->app->bind(\App\Domain\Inbox\Contracts\ReplyShopFacts::class, \App\Http\Inbox\SettingsReplyShopFacts::class);
         // Facebook Page comments (F6): the Messenger channel's Page token when its driver is `messenger`, else the log driver (rule 5).

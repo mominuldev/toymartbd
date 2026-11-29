@@ -40,6 +40,7 @@ export const puzzle: StockRow = {
     elsewhere: [],
     need: 18,
     order_quantity: 18,
+    covered_by_incoming: false,
     transfer_from: null,
 };
 
@@ -142,8 +143,8 @@ export const tricycle: StockRow = {
 export const quote: ReplenishmentQuote = {
     location_id: 1,
     lines: [
-        { variant_id: 11, sku: 'TMB-WAP-BN', on_hand: 8, reserved: 2, available: 6, reorder_point: 12, reorder_quantity: 12, state: 'low', need: 18, order_quantity: 18 },
-        { variant_id: 14, sku: 'TMB-TRC-PH', on_hand: 1, reserved: 1, available: 0, reorder_point: 4, reorder_quantity: 6, state: 'out', need: 10, order_quantity: 10 },
+        { variant_id: 11, sku: 'TMB-WAP-BN', on_hand: 8, reserved: 2, available: 6, reorder_point: 12, reorder_quantity: 12, state: 'low', need: 18, incoming: 0, order_quantity: 18, covered_by_incoming: false },
+        { variant_id: 14, sku: 'TMB-TRC-PH', on_hand: 1, reserved: 1, available: 0, reorder_point: 4, reorder_quantity: 6, state: 'out', need: 10, incoming: 0, order_quantity: 10, covered_by_incoming: false },
     ],
     short: 2,
     sources: [

@@ -261,12 +261,24 @@ export function InventoryPage() {
             );
         }
         if (canAdjust) items.push({ key: 'adjust', label: t('inventory.action.adjust'), hint: t('inventory.menu.adjustHint'), icon: <SlidersHorizontalIcon size={16} />, onSelect: () => setAdjust({ reason: 'damage', row }) });
-        if (canCreatePo && isShort(row)) items.push({ key: 'po', label: t('inventory.menu.po'), hint: t('inventory.menu.poHint'), icon: <PlusCircleIcon size={16} />, to: poLink(row).to });
+        // Open POs already covering the shortfall: the server suggests 0 (covered_by_incoming), so the hint says why;
+        // the item stays for a deliberate extra order, with nothing prefilled.
+        if (canCreatePo && isShort(row))
+            items.push({
+                key: 'po',
+                label: t('inventory.menu.po'),
+                hint: row.covered_by_incoming ? t('inventory.menu.poCoveredHint', { count: formatUnits(row.incoming) }) : t('inventory.menu.poHint'),
+                icon: <PlusCircleIcon size={16} />,
+                to: poLink(row).to,
+            });
         items.push({ key: 'ledger', label: t('inventory.action.ledger'), hint: t('inventory.menu.ledgerHint'), icon: <RowsIcon size={16} />, to: ledgerPath(row), dividerBefore: items.length > 0 });
         return items;
     };
 
-    /** The inline fix before the ⋯ (healthy rows get none): Transfer when the server names a source, else Create PO. */
+    /**
+     * The inline fix before the ⋯ (healthy rows get none): Transfer when the server names a source, else Create PO —
+     * or "N already on order" when open purchase orders already cover the shortfall.
+     */
     const inlineAction = (row: StockRow): ReactNode => {
         const from = row.transfer_from;
         if (multi && canTransfer && from) {
@@ -276,6 +288,14 @@ export function InventoryPage() {
                     <ArrowsLeftRightIcon size={16} aria-hidden />
                     {t('inventory.action.transfer')}
                 </Button>
+            );
+        }
+        if (canCreatePo && isShort(row) && row.covered_by_incoming) {
+            // Owner decision 2026-11-29: never re-order stock that is already coming — say why instead of Create PO.
+            return (
+                <span className="t-admin-caption whitespace-nowrap text-fg-secondary" title={t('inventory.onOrderHint')}>
+                    {t('inventory.onOrder', { count: formatUnits(row.incoming) })}
+                </span>
             );
         }
         if (canCreatePo && isShort(row)) {
