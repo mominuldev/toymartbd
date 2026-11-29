@@ -19,6 +19,7 @@ const TOLERANCE = 8;
  * Paths are as registered (with `:params`), without the /admin prefix.
  */
 const ALLOWLIST: Record<string, string> = {
+    '/inbox/broadcasts/:broadcastId': 'no demo broadcast, so only its small error card shows; the same composer is measured at /inbox/broadcasts/new',
     // Two-factor enrolment/challenge: outside the Shell, a centred sign-in card (Figma sign-in frame B · 00).
     '/account/two-factor': 'centred sign-in card, outside the shell',
     // POS register: the demo data has no open drawer, so the register shows its single centred
@@ -47,9 +48,8 @@ const PARAM_IDS: Record<string, string> = {
     postId: '1',
     templateId: '1',
     conversationId: '1',
-    // No demo campaign or broadcast is seeded: these open the page's error state, which must fill the width too.
-    campaignId: '1',
-    broadcastId: '1',
+    campaignId: '1', // no demo campaign is seeded
+    broadcastId: '1', // skipped in ALLOWLIST, but every param needs an id
     location: 'header', // store/navigation/:location
 };
 
@@ -66,7 +66,7 @@ type Route = { pattern: string; url: string };
 /**
  * Every concrete screen routes.tsx registers, by its line layout: `{ path: 'x', element: … }` and
  * `{ index: true, … }` lines are screens; a bare `path: 'x',` line opens a parent whose children
- * are indented deeper. Redirects (`<Navigate`), splats (`*`) and the generated ComingSoon
+ * are indented deeper. Redirects (`<Navigate`, `<KeepQueryRedirect`), splats (`*`) and the generated ComingSoon
  * sections are skipped.
  */
 function registeredRoutes(): Route[] {
@@ -90,7 +90,7 @@ function registeredRoutes(): Route[] {
             continue;
         }
         if (/children\s*:/.test(line)) throw new Error(`wide.spec: cannot read a one-line route with children: ${line.trim()}`);
-        if (/<Navigate\b/.test(line)) continue;
+        if (/<(Navigate|KeepQueryRedirect)\b/.test(line)) continue;
         const path = index ? prefix : join(prefix, object![1]!);
         if (path.includes('*') || path === '/login') continue;
         patterns.add(path);
