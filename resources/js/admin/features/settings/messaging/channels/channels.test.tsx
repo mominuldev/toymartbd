@@ -108,19 +108,26 @@ function bodies(calls: ReturnType<typeof mockApi>, suffix: string, method = 'PUT
 }
 
 describe('inbox › channels › facebook page', () => {
-    it('offers Continue with Facebook only once the Meta app is added, and links to the keys form', async () => {
-        api(owner, { instagram: igNone, whatsapp: channel({ channel: 'whatsapp' }), messenger: channel({ channel: 'messenger' }) });
-        renderApp('/integrations/messenger');
+    it.each([
+        ['en', 'Set up Facebook Login'],
+        ['bn', 'ফেসবুক লগইন সেট আপ করুন'],
+    ] as const)('offers separate Facebook Login setup in %s when app credentials are missing', async (locale, label) => {
+        const calls = api(owner, { instagram: igNone, whatsapp: channel({ channel: 'whatsapp' }), messenger: channel({ channel: 'messenger' }) });
+        const { router } = renderApp('/integrations/messenger', { locale });
+        const action = await screen.findByRole('link', { name: label });
+        if (locale === 'en') {
+            expect(screen.getByText('Good to know before you start')).toBeTruthy();
+            expect(screen.getByRole('link', { name: 'Enter keys manually' })).toBeTruthy();
+        }
+        expect(screen.getByText(/https:\/\/admin.toymartbd.com\/admin\/integrations\/messenger/)).toBeTruthy();
+        fireEvent.click(action);
 
-        expect(await screen.findByRole('heading', { name: 'Connect your Facebook Page' })).toBeTruthy();
-        expect((screen.getByRole('button', { name: 'Continue with Facebook' }) as HTMLButtonElement).disabled).toBe(true);
-        expect(screen.getByRole('link', { name: 'Add the Meta app' }).getAttribute('href')).toBe('/integrations/messaging/messenger#inbox-channel-settings');
-        expect(screen.getByText(/Valid OAuth Redirect URIs: https:\/\/admin.toymartbd.com\/admin\/integrations\/messenger/)).toBeTruthy();
-        expect(screen.getByText('Good to know before you start')).toBeTruthy();
-        expect(screen.getByRole('link', { name: 'Enter keys manually' })).toBeTruthy();
+        expect(router.state.location.pathname).toBe('/integrations/messaging/messenger');
+        expect(router.state.location.search).toBe('?setup=facebook');
+        expect(bodies(calls, '/messenger/login', 'POST')).toEqual([]);
     });
 
-    it('sends the owner to the Facebook dialog the server built', async () => {
+    it('sends the owner directly to Facebook and keeps the manual keys link', async () => {
         const assign = vi.fn();
         vi.spyOn(window, 'location', 'get').mockReturnValue({ ...window.location, assign } as Location);
         api(owner, { instagram: igNone, whatsapp: channel({ channel: 'whatsapp' }), messenger: channel({ channel: 'messenger', login_ready: true, app_id: '1', app_id_source: 'settings' }) }, (url, init) =>
@@ -128,14 +135,20 @@ describe('inbox › channels › facebook page', () => {
         );
         renderApp('/integrations/messenger');
 
-        fireEvent.click(await screen.findByRole('button', { name: 'Continue with Facebook' }));
+        const button = await screen.findByRole('button', { name: 'Continue with Facebook' });
+        expect(screen.getByRole('link', { name: 'Enter keys manually' }).getAttribute('href')).toBe('/integrations/messaging/messenger#inbox-channel-settings');
+        fireEvent.click(button);
         await waitFor(() => expect(assign).toHaveBeenCalledWith('https://www.facebook.com/v27.0/dialog/oauth?client_id=1'));
     });
 
-    it('finishes the login from the redirect and connects the only Page shared, never seeing its token', async () => {
+    it.each([false, true])('automatically connects the only eligible Page (other ineligible Page: %s)', async (includeIneligible) => {
         let connected = false;
         const calls = api(owner, { instagram: igNone, whatsapp: channel({ channel: 'whatsapp' }), messenger: channel({ channel: 'messenger', login_ready: true }) }, (url, init) => {
-            if (url.endsWith('/messenger/login/finish')) return { status: 200, body: { session: 'S'.repeat(48), pages: [{ id: '151784545352643', name: 'Smart Junior', can_message: true }] } };
+            if (url.endsWith('/messenger/login/finish')) {
+                const pages = [{ id: '151784545352643', name: 'Smart Junior', can_message: true }];
+                if (includeIneligible) pages.push({ id: '2', name: 'Babur Gallery', can_message: false });
+                return { status: 200, body: { session: 'S'.repeat(48), pages } };
+            }
             if (url.endsWith('/messenger/connect')) {
                 connected = true;
                 return { status: 200, body: { instagram: igNone, whatsapp: channel({ channel: 'whatsapp' }), messenger: connectedPage } };
@@ -150,7 +163,7 @@ describe('inbox › channels › facebook page', () => {
         expect(await screen.findByRole('heading', { name: 'Smart Junior' })).toBeTruthy();
     });
 
-    it('asks which Page when several were shared, and says when a Page cannot be messaged', async () => {
+    it('asks which Page when several can message, and marks ineligible Pages', async () => {
         api(owner, { instagram: igNone, whatsapp: channel({ channel: 'whatsapp' }), messenger: channel({ channel: 'messenger', login_ready: true }) }, (url) =>
             url.endsWith('/messenger/login/finish')
                 ? {
@@ -160,6 +173,7 @@ describe('inbox › channels › facebook page', () => {
                           pages: [
                               { id: '1', name: 'Smart Junior', can_message: true },
                               { id: '2', name: 'Babur Gallery', can_message: false },
+                              { id: '3', name: 'Another shop', can_message: true },
                           ],
                       },
                   }
@@ -169,7 +183,7 @@ describe('inbox › channels › facebook page', () => {
 
         expect(await screen.findByRole('heading', { name: 'Choose the Page to connect' })).toBeTruthy();
         const buttons = screen.getAllByRole('button', { name: 'Connect this Page' }) as HTMLButtonElement[];
-        expect(buttons.map((b) => b.disabled)).toEqual([false, true]);
+        expect(buttons.map((b) => b.disabled)).toEqual([false, true, false]);
         expect(screen.getByText('This account cannot manage the Page’s messages')).toBeTruthy();
     });
 

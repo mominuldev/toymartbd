@@ -327,6 +327,10 @@ Owner request: connect channels the way SSFlows does (Figma section `623:50926`,
 
 Meta's manual login flow on Toy Mart's **own** Meta app, so the admin loads no Facebook script and its CSP is unchanged. `App\Domain\Inbox\Services\MetaPageLogin`.
 
+To enable **Continue with Facebook** at deployment, set `META_APP_ID` and `MESSENGER_APP_SECRET` on the server. Set `META_LOGIN_CONFIG_ID` if the app uses Facebook Login for Business, and register `{APP_URL}/admin/integrations/messenger` as a valid OAuth redirect URI in the Meta app. For incoming messages, configure the app's Messenger webhook with the callback URL shown in the keys form and the matching verify token (`MESSENGER_VERIFY_TOKEN` on the server). An admin can also supply these app settings under **Set up Facebook Login**.
+
+**Continue with Facebook** opens Facebook to sign in and authorise Page access. The Inbox connects the Page automatically when only one shared Page allows messaging and asks staff to choose when several do. **Enter keys manually** opens the Messenger credential form for staff who already have a Page ID and Page access token.
+
 | Method & path | Permission | Notes |
 |---|---|---|
 | `POST /settings/inbox-channels/messenger/login` | settings.manage_integrations | No body; `throttle:10,1`. **409** until the App ID (`inbox.messenger.app_id`, env `META_APP_ID`) and the Messenger app secret are set. Returns `{url, redirect_uri}`: `https://www.facebook.com/{v}/dialog/oauth?client_id&redirect_uri&state&response_type=code` plus `config_id` (Facebook Login for Business configuration, `inbox.messenger.login_config_id`, env `META_LOGIN_CONFIG_ID`) or, without one, `scope=pages_show_list,pages_manage_metadata,pages_messaging`. `state` is 48 random characters cached for 10 minutes against the staff member. `redirect_uri` = `{APP_URL}/admin/integrations/messenger` — add it to the app's *Valid OAuth Redirect URIs*. |

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useForm, type FieldPath, type UseFormReturn } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
+import { useLocation, useNavigate } from 'react-router';
 import { CheckCircleIcon, CheckIcon, CopyIcon, PlugsConnectedIcon, WarningCircleIcon, XCircleIcon } from '@phosphor-icons/react';
 import { updateInboxChannelSettingsRequestSchema } from '@toymart/api-types/zod';
 import { ApiError } from '@/lib/api';
@@ -163,7 +164,10 @@ export function InboxChannelsSection({ channel }: { channel: Channel }) {
 function InboxChannelsForm({ settings, channel: shown }: { settings: InboxChannelSettings; channel: Channel }) {
     const { t } = useI18n();
     const { notify } = useToast();
+    const { hash, search } = useLocation();
+    const navigate = useNavigate();
     const save = useSaveInboxChannelSettings();
+    const facebookSetup = shown === 'messenger' && new URLSearchParams(search).get('setup') === 'facebook';
 
     const form = useForm<FormValues>({
         defaultValues: toForm(settings),
@@ -183,12 +187,20 @@ function InboxChannelsForm({ settings, channel: shown }: { settings: InboxChanne
 
     // "Enter keys manually" / "Keys & webhook" on Inbox › Channels link straight here.
     useEffect(() => {
-        if (window.location.hash === `#${FORM_ID}`) document.getElementById(FORM_ID)?.scrollIntoView({ block: 'start' });
-    }, []);
+        if (hash === `#${FORM_ID}`) document.getElementById(FORM_ID)?.scrollIntoView?.({ block: 'start' });
+    }, [hash, search]);
 
     const submit = handleSubmit((values) =>
         save.mutate(toInput(values), {
-            onSuccess: () => notify(t('messaging.inbox.saved')),
+            onSuccess: (saved) => {
+                if (facebookSetup && !saved.messenger.login_ready) {
+                    notify(t('channels.fb.needsApp'), 'danger');
+                    return;
+                }
+
+                notify(t('messaging.inbox.saved'));
+                if (facebookSetup) void navigate('/integrations/messenger', { replace: true });
+            },
             onError: (error) => {
                 if (error instanceof ApiError && error.status === 422) {
                     for (const field of Object.keys(values) as (keyof FormValues)[]) {
@@ -208,7 +220,7 @@ function InboxChannelsForm({ settings, channel: shown }: { settings: InboxChanne
                 <h2 id={`${FORM_ID}-title`} className="t-admin-section text-fg-primary">
                     {t('messaging.inbox.title')}
                 </h2>
-                <p className="t-admin-caption text-fg-tertiary">{t('messaging.inbox.description')}</p>
+                <p className="t-admin-caption text-fg-tertiary">{t(facebookSetup ? 'channels.fb.needsApp' : 'messaging.inbox.description')}</p>
             </div>
             {/* Only this tab's channel; the other's values ride along unchanged (blank secrets mean "keep"). */}
             <fieldset disabled={save.isPending} className="min-w-0">
@@ -216,7 +228,7 @@ function InboxChannelsForm({ settings, channel: shown }: { settings: InboxChanne
             </fieldset>
             <div className="flex justify-end">
                 <Button type="submit" disabled={save.isPending} aria-busy={save.isPending || undefined}>
-                    {save.isPending ? t('messaging.saving') : t('messaging.inbox.save')}
+                    {save.isPending ? t('messaging.saving') : t(facebookSetup ? 'channels.fb.saveApp' : 'messaging.inbox.save')}
                 </Button>
             </div>
         </form>

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
-import { FacebookLogoIcon, PlusIcon } from '@phosphor-icons/react';
+import { FacebookLogoIcon } from '@phosphor-icons/react';
 import { ApiError } from '@/lib/api';
 import { formatDhakaDate } from '@/lib/format';
 import { useI18n } from '@/i18n/I18nProvider';
@@ -13,7 +13,7 @@ import { useInboxChannelSettings, useSaveInboxChannelSettings, type InboxChannel
 import { Switch } from '../Switch';
 import { keepAll, useConnectMessengerPage, useFinishMessengerLogin, useStartMessengerLogin, type MessengerLoginPages } from './api';
 import { InstagramCard, InstagramPermissionCheckbox } from './InstagramCard';
-import { ConnectedCard, GoodToKnow, keysLink, LastCheckLine, ManualKeysCard, SetupCard, WebhookCard, cardClass } from './parts';
+import { ConnectedCard, GoodToKnow, LastCheckLine, ManualKeysCard, SetupCard, WebhookCard, cardClass, facebookSetupLink } from './parts';
 
 const PERMISSION = 'settings.manage_integrations';
 
@@ -82,11 +82,16 @@ function MessengerChannel({ settings }: { settings: InboxChannelSettings }) {
         ]
             .filter(Boolean)
             .join('  ·  ');
-        const reconnect = (variant: 'primary' | 'outline') => (
-            <Button variant={variant} className="gap-2" disabled={!data.login_ready || login.starting} aria-busy={login.starting || undefined} onClick={login.start}>
+        const reconnect = (variant: 'primary' | 'outline') => data.login_ready ? (
+            <Button variant={variant} disabled={login.starting} aria-busy={login.starting || undefined} onClick={login.start}>
                 <FacebookLogoIcon size={16} aria-hidden />
                 {t('channels.action.reconnect')}
             </Button>
+        ) : (
+            <Link to={facebookSetupLink} className={buttonClass(variant)}>
+                <FacebookLogoIcon size={16} aria-hidden />
+                {t('channels.fb.addApp')}
+            </Link>
         );
         return (
             <>
@@ -108,20 +113,17 @@ function MessengerChannel({ settings }: { settings: InboxChannelSettings }) {
                 channel="messenger"
                 title={t('channels.fb.connectTitle')}
                 body={t('channels.fb.connectBody')}
-                actions={
-                    <>
-                        <Button size="lg" className="gap-2" disabled={!data.login_ready || login.starting} aria-busy={login.starting || undefined} onClick={login.start}>
-                            <FacebookLogoIcon size={20} aria-hidden />
-                            {login.starting ? t('channels.fb.opening') : t('channels.fb.continue')}
-                        </Button>
-                        {!data.login_ready && (
-                            <Link to={keysLink('messenger')} className={`${buttonClass('outline', 'lg')} gap-2`}>
-                                <PlusIcon size={20} aria-hidden />
-                                {t('channels.fb.addApp')}
-                            </Link>
-                        )}
-                    </>
-                }
+                actions={data.login_ready ? (
+                    <Button size="lg" disabled={login.starting} aria-busy={login.starting || undefined} onClick={login.start}>
+                        <FacebookLogoIcon size={20} aria-hidden />
+                        {login.starting ? t('channels.fb.opening') : t('channels.fb.continue')}
+                    </Button>
+                ) : (
+                    <Link to={facebookSetupLink} className={buttonClass('primary', 'lg')}>
+                        <FacebookLogoIcon size={20} aria-hidden />
+                        {t('channels.fb.addApp')}
+                    </Link>
+                )}
                 footnote={data.login_ready ? t('channels.fb.time') : t('channels.fb.needsApp')}
                 steps={[1, 2, 3, 4].map((n) => ({ title: t(`channels.fb.step${n}.title` as 'channels.fb.step1.title'), body: t(`channels.fb.step${n}.body` as 'channels.fb.step1.body') }))}
             />
@@ -196,7 +198,7 @@ function useFacebookLogin() {
     };
 }
 
-/** After Facebook: one Page that can message → connected at once; otherwise choose. */
+/** Connect the only Page that can message, or let staff choose among several. */
 function PageChooser({ pages, onDone }: { pages: MessengerLoginPages; onDone: (message?: string) => void }) {
     const { t } = useI18n();
     const { notify } = useToast();
@@ -221,10 +223,10 @@ function PageChooser({ pages, onDone }: { pages: MessengerLoginPages; onDone: (m
 
     useEffect(() => {
         const only = usable[0];
-        if (auto.current || pages.pages.length !== 1 || !only) return;
+        if (auto.current || usable.length !== 1 || !only) return;
         auto.current = true;
         choose(only.id, only.name);
-        // Runs once for the single shared Page.
+        // Runs once for the only eligible Page.
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
 

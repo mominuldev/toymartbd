@@ -124,6 +124,32 @@ async function card(name: string): Promise<HTMLElement> {
 }
 
 describe('integrations → messaging → inbox channels', () => {
+    it('returns to Facebook Page setup after saving the Meta app credentials', async () => {
+        const appId = '555666777';
+        const calls = inboxApi(owner, {
+            status: 200,
+            body: { ...saved, messenger: { ...messenger, app_id: appId, app_id_source: 'settings', login_ready: true } },
+        });
+        const { router } = renderApp('/integrations/messaging/messenger?setup=facebook#inbox-channel-settings');
+
+        fireEvent.change(await screen.findByLabelText('Meta App ID'), { target: { value: appId } });
+        fireEvent.change(screen.getByLabelText(/^App secret/), { target: { value: 'fb-app-secret' } });
+        fireEvent.click(screen.getByRole('button', { name: 'Save Meta app and return' }));
+
+        await waitFor(() => expect(router.state.location.pathname).toBe('/integrations/messenger'));
+        expect(putBody(calls)).toMatchObject({ messenger_app_id: appId, messenger_app_secret: 'fb-app-secret' });
+    });
+
+    it('stays in Facebook setup when the saved credentials are incomplete', async () => {
+        inboxApi(owner);
+        const { router } = renderApp('/integrations/messaging/messenger?setup=facebook#inbox-channel-settings');
+
+        fireEvent.click(await screen.findByRole('button', { name: 'Save Meta app and return' }));
+
+        expect(await screen.findByText(/Before signing in, save the App ID and App secret/, { selector: '[data-toast-card] p' })).toBeTruthy();
+        expect(router.state.location.pathname).toBe('/integrations/messaging/messenger');
+    });
+
     it('shows each channel on its own tab, with ids, secrets only as hints, the webhook URL and the readiness line', async () => {
         inboxApi(owner);
         renderApp('/integrations/messaging/whatsapp');

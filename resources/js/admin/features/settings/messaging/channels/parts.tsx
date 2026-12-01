@@ -32,6 +32,7 @@ import whatsappLogo from './logos/whatsapp.svg';
 /** The keys form (Integrations › Messaging › Inbox channels) — "Enter keys manually" and "Keys & webhook". */
 /** The channel's own keys form: its tab on Integrations › Messaging. */
 export const keysLink = (channel: Channel) => `/integrations/messaging/${channel}#inbox-channel-settings`;
+export const facebookSetupLink = '/integrations/messaging/messenger?setup=facebook#inbox-channel-settings';
 
 export const cardClass = 'rounded-md border border-line-default bg-surface shadow-e1';
 

@@ -16,22 +16,22 @@ async function signIn(page: Page, path: string) {
     await page.getByRole('button', { name: 'Sign in' }).click();
 }
 
-test('Facebook Page: not connected, Continue with Facebook waits for the Meta app', async ({ browser }) => {
+test('Facebook Page: offers login setup and manual keys when the Meta app is missing', async ({ browser }) => {
     const page = await (await browser.newContext({ viewport: { width: 1440, height: 1000 } })).newPage();
     await signIn(page, '/admin/integrations/messenger');
 
     await expect(page.getByRole('heading', { name: 'Facebook Page', level: 1 })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Connect your Facebook Page' })).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Continue with Facebook' })).toBeDisabled();
-    await expect(page.getByRole('link', { name: 'Add the Meta app' })).toBeVisible();
     const submenu = page.getByRole('list', { name: 'Integrations' }).first();
     await expect(submenu.getByRole('link', { name: 'Facebook Page' })).toHaveAttribute('aria-current', 'page');
     await expect(submenu.getByRole('link', { name: 'All integrations' })).not.toHaveAttribute('aria-current', 'page');
     if (shots) await page.screenshot({ path: `${shots}/channel-messenger.png`, fullPage: true });
 
-    await page.getByRole('link', { name: 'Add the Meta app' }).click();
-    await expect(page).toHaveURL(/\/admin\/integrations\/messaging\/messenger#inbox-channel-settings$/);
+    await expect(page.getByRole('link', { name: 'Enter keys manually' })).toBeVisible();
+    await page.getByRole('link', { name: 'Set up Facebook Login' }).click();
+    await expect(page).toHaveURL(/\/admin\/integrations\/messaging\/messenger\?setup=facebook#inbox-channel-settings$/);
     await expect(page.getByLabel('Meta App ID')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Save Meta app and return' })).toBeVisible();
 });
 
 test('WhatsApp: the guided setup saves each step and stops at Meta’s check', async ({ browser }) => {
