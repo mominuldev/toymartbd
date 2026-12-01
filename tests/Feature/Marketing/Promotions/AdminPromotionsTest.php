@@ -9,6 +9,7 @@ use App\Models\Enums\Permission;
 use App\Models\Enums\Role;
 use App\Models\User;
 use Database\Seeders\RolesAndPermissionsSeeder;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Bus;
 use Tests\Feature\Cart\CartTestKit;
 use Tests\Feature\Marketing\Promotions\PromoKit;
@@ -44,6 +45,7 @@ function actingAsPromoAdmin(): void
 }
 
 it('creates a promotion, reading a time without an offset as Dhaka time', function (): void {
+    $this->travelTo(Carbon::parse('2026-11-30 12:00', 'Asia/Dhaka'));
     actingAsPromoAdmin();
 
     $r = $this->postJson('/api/v1/admin/promotions', promoBody())->assertCreated();
