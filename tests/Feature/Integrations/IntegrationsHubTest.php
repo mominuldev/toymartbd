@@ -88,9 +88,11 @@ it('lists every service by category, with not-built services as not_available', 
     expect($keys)->toBe(['steadfast', 'redx', 'cod', 'sslcommerz', 'paystation', 'bkash', 'nagad', 'sms', 'whatsapp', 'messenger', 'live_chat', 'meta_capi', 'ga4', 'gtm', 'search_console', 'ai_assistant', 'ai_auto_reply']);
     expect(collect($response->json('data'))->pluck('category')->unique()->values()->all())->toBe(['couriers', 'payments', 'messaging', 'marketing', 'ai']);
 
-    foreach (['redx', 'nagad', 'search_console'] as $key) {
+    foreach (['redx', 'nagad'] as $key) {
         expect(hubItem($response, $key))->toMatchArray(['status' => 'not_available', 'notes' => ['no_driver'], 'settings_path' => null, 'enabled' => null]);
     }
+    // Search Console: a client exists; no service account yet, switched off, managed on SEO.
+    expect(hubItem($response, 'search_console'))->toMatchArray(['status' => 'not_connected', 'notes' => ['no_credentials'], 'settings_path' => '/seo', 'enabled' => false]);
     // Live chat (docs/api/live-chat.md): built, switched off until the owner turns it on.
     expect(hubItem($response, 'live_chat'))->toMatchArray(['status' => 'not_connected', 'notes' => ['switched_off'], 'enabled' => false]);
     // bKash Tokenized Checkout (P10): a driver exists; no keys, switched off, managed on Integrations › Payments.

@@ -362,11 +362,74 @@ describe('Sitemap & robots.txt', () => {
             if (url.endsWith('/auth/me')) return { status: 200, body: seoViewer };
             if (url.endsWith('/seo/sitemap')) return { status: 200, body: status };
             if (url.endsWith('/seo/robots')) return { status: 200, body: robots };
+            if (url.includes('/seo/search-console/settings'))
+                return {
+                    status: 200,
+                    body: {
+                        enabled: false,
+                        property_url: null,
+                        verification_code: null,
+                        has_credentials: false,
+                        client_email_hint: null,
+                        demo_mode: false,
+                        is_connected: false,
+                    },
+                };
             return { status: 404 };
         });
         renderApp('/seo');
         expect(await screen.findByText('sitemap-products.xml')).toBeTruthy();
         expect(screen.getByText('186 URLs × 2 languages')).toBeTruthy();
-        expect(screen.getByText('Search Console not connected')).toBeTruthy();
+        expect(await screen.findByText('Search Console not connected')).toBeTruthy();
+    });
+
+    it('displays Search Console metrics when in demo mode or connected', async () => {
+        mockApi((url) => {
+            if (url.endsWith('/auth/me')) return { status: 200, body: editor };
+            if (url.endsWith('/seo/sitemap')) return { status: 200, body: status };
+            if (url.endsWith('/seo/robots')) return { status: 200, body: robots };
+            if (url.includes('/seo/search-console/settings'))
+                return {
+                    status: 200,
+                    body: {
+                        enabled: true,
+                        property_url: 'sc-domain:smartjuniorbd.com',
+                        verification_code: 'test-code',
+                        has_credentials: false,
+                        client_email_hint: null,
+                        demo_mode: true,
+                        is_connected: true,
+                    },
+                };
+            if (url.includes('/seo/search-console/performance'))
+                return {
+                    status: 200,
+                    body: {
+                        summary: {
+                            clicks: 1420,
+                            impressions: 28500,
+                            ctr: 0.0498,
+                            position: 8.2,
+                            clicks_change: 12.5,
+                            impressions_change: 8.3,
+                        },
+                        timeline: [],
+                        top_queries: [
+                            { query: 'educational toys bangladesh', clicks: 310, impressions: 4200, ctr: 0.0738, position: 3.4 },
+                        ],
+                        top_pages: [
+                            { page: 'https://smartjuniorbd.com/products/lego-classic', clicks: 240, impressions: 3100, ctr: 0.0774, position: 2.1 },
+                        ],
+                        period: { start_date: '2026-11-01', end_date: '2026-11-28', days: 28 },
+                        is_demo: true,
+                        fetched_at: '2026-11-29T12:00:00Z',
+                    },
+                };
+            return { status: 404 };
+        });
+        renderApp('/seo');
+        expect(await screen.findByText('Google Search Console')).toBeTruthy();
+        expect(screen.getAllByText('Demo mode')[0]).toBeTruthy();
+        expect(screen.getByText('educational toys bangladesh')).toBeTruthy();
     });
 });

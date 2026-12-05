@@ -168,6 +168,13 @@ Route::middleware(['auth:sanctum', EnsureActiveStaffSession::class, EnsureTwoFac
         Route::post('/sitemap/regenerate', [App\Http\Controllers\Api\V1\Admin\Seo\SitemapController::class, 'regenerate'])->name('sitemap.regenerate');
         Route::get('/robots', [App\Http\Controllers\Api\V1\Admin\Seo\SitemapController::class, 'robots'])->name('robots.show');
         Route::put('/robots', [App\Http\Controllers\Api\V1\Admin\Seo\SitemapController::class, 'updateRobots'])->name('robots.update');
+
+        // Google Search Console (PRD S-06, S-04).
+        Route::get('/search-console/settings', [App\Http\Controllers\Api\V1\Admin\Seo\SearchConsoleController::class, 'settings'])->name('search-console.settings');
+        Route::put('/search-console/settings', [App\Http\Controllers\Api\V1\Admin\Seo\SearchConsoleController::class, 'update'])->name('search-console.update');
+        Route::post('/search-console/test', [App\Http\Controllers\Api\V1\Admin\Seo\SearchConsoleController::class, 'test'])->name('search-console.test');
+        Route::get('/search-console/performance', [App\Http\Controllers\Api\V1\Admin\Seo\SearchConsoleController::class, 'performance'])->name('search-console.performance');
+        Route::post('/search-console/submit-sitemap', [App\Http\Controllers\Api\V1\Admin\Seo\SearchConsoleController::class, 'submitSitemap'])->name('search-console.submit-sitemap');
     });
     Route::get('/products/{product}/compliance/certificate', [ProductComplianceController::class, 'show'])->name('products.compliance.certificate.show');
     Route::post('/products/{product}/compliance/certificate', [ProductComplianceController::class, 'store'])->name('products.compliance.certificate.store');

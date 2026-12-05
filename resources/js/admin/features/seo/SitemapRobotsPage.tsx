@@ -13,6 +13,7 @@ import { monoInputClass } from '@/components/ui/Field';
 import { QueryError } from '@/components/ui/QueryError';
 import { useToast } from '@/components/ui/Toast';
 import { fieldErrors, useRegenerateSitemap, useRobots, useSaveRobots, useSitemapStatus, type SitemapStatus } from './api';
+import { SearchConsoleCard } from './SearchConsoleCard';
 import { formatCount } from './parts';
 
 /** The sitemap file a partition is served as — a file name, not translatable copy. */
@@ -52,9 +53,7 @@ export function SeoOverviewPage() {
                 }
             />
 
-            <div className="rounded-md border border-line-default bg-surface shadow-e1">
-                <EmptyState reason="notConnected" title={t('seo.console.title')} body={t('seo.console.body')} />
-            </div>
+            <SearchConsoleCard />
 
             <div className="flex flex-col gap-4 rounded-md border border-line-default bg-surface p-5 shadow-e1">
                 <h2 className="t-admin-section text-fg-primary">{t('seo.crawling.title')}</h2>

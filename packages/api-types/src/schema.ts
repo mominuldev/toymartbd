@@ -970,6 +970,75 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/seo/search-console/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** `GET /seo/search-console/settings` — needs seo.view */
+        get: operations["v1.admin.seo.search-console.settings"];
+        /** `PUT /seo/search-console/settings` — needs seo.manage */
+        put: operations["v1.admin.seo.search-console.update"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/seo/search-console/test": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** `POST /seo/search-console/test` — test API connectivity; needs seo.manage */
+        post: operations["v1.admin.seo.search-console.test"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/seo/search-console/performance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** `GET /seo/search-console/performance` — clicks, impressions, queries; needs seo.view */
+        get: operations["v1.admin.seo.search-console.performance"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/seo/search-console/submit-sitemap": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** `POST /seo/search-console/submit-sitemap` — submit sitemap to Google; needs seo.manage */
+        post: operations["v1.admin.seo.search-console.submit-sitemap"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/products/{product}/compliance/certificate": {
         parameters: {
             query?: never;
@@ -8666,10 +8735,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /**
-         * `GET /seo/settings` — how a `<title>` ends (config/seo.php): the storefront's layout title
-         *     template is `%s{title_separator}{site_name}`, the same as every server default title
-         */
+        /** `GET /seo/settings` — title template & search console verification */
         get: operations["v1.storefront.seo.settings"];
         put?: never;
         post?: never;
@@ -22542,6 +22608,14 @@ export interface components {
             order_item_id?: number | null;
             is_verified_purchase?: string;
         };
+        /**
+         * SubmitSitemapSearchConsoleRequest
+         * @description `POST /seo/search-console/submit-sitemap` — needs seo.manage.
+         */
+        SubmitSitemapSearchConsoleRequest: {
+            /** Format: uri */
+            sitemap_url?: string | null;
+        };
         /** Supplier */
         Supplier: {
             id: number;
@@ -24037,6 +24111,17 @@ export interface components {
          */
         UpdateRolePermissionsRequest: {
             permissions: ("dashboard.view" | "orders.view" | "orders.create" | "orders.update" | "orders.confirm" | "orders.cancel" | "orders.export" | "returns.view" | "returns.manage" | "refunds.view" | "refunds.create" | "refunds.approve" | "shipments.view" | "shipments.book" | "shipments.cancel" | "shipments.manage_locations" | "shipments.manage_rates" | "risk.view" | "risk.verify" | "risk.manage_lists" | "risk.manage_rules" | "customers.view" | "customers.create" | "customers.update" | "customers.view_pii" | "customers.export" | "loyalty.view" | "loyalty.adjust" | "inbox.view" | "inbox.reply" | "inbox.manage_saved_replies" | "catalog.view" | "catalog.create" | "catalog.update" | "catalog.archive" | "catalog.import" | "catalog.update_price" | "catalog.view_cost" | "reviews.moderate" | "inventory.view" | "inventory.adjust" | "inventory.transfer" | "inventory.approve_adjustments" | "purchasing.view" | "purchasing.create" | "purchasing.receive" | "purchasing.manage_suppliers" | "finance.view" | "finance.manage_expenses" | "finance.reconcile_cod" | "finance.record_supplier_payments" | "finance.export" | "finance.manage_capital" | "marketing.view" | "marketing.manage" | "marketing.send_campaigns" | "content.view" | "content.manage" | "media.manage" | "media.delete" | "seo.view" | "seo.manage" | "reports.view" | "reports.export" | "settings.view" | "settings.update" | "settings.manage_integrations" | "staff.view" | "audit.view" | "pos.use" | "pos.manage" | "pos.sell_on_due")[];
+        };
+        /**
+         * UpdateSearchConsoleSettingsRequest
+         * @description `PUT /seo/search-console/settings` — needs seo.manage.
+         */
+        UpdateSearchConsoleSettingsRequest: {
+            enabled?: boolean | null;
+            property_url?: string | null;
+            verification_code?: string | null;
+            service_account_json?: string | null;
+            demo_mode?: boolean | null;
         };
         /**
          * UpdateShipmentRiderRequest
@@ -26609,6 +26694,196 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RobotsTxt"];
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "v1.admin.seo.search-console.settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        enabled: boolean;
+                        property_url: string | null;
+                        verification_code: string | null;
+                        has_credentials: boolean;
+                        client_email_hint: string | null;
+                        is_connected: boolean;
+                        demo_mode: boolean;
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+        };
+    };
+    "v1.admin.seo.search-console.update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["UpdateSearchConsoleSettingsRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        enabled: boolean;
+                        property_url: string | null;
+                        verification_code: string | null;
+                        has_credentials: boolean;
+                        client_email_hint: string | null;
+                        is_connected: boolean;
+                        demo_mode: boolean;
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "v1.admin.seo.search-console.test": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        success: boolean;
+                        message: string;
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+        };
+    };
+    "v1.admin.seo.search-console.performance": {
+        parameters: {
+            query?: {
+                refresh?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        summary: {
+                            clicks: number;
+                            impressions: number;
+                            ctr: number;
+                            position: number;
+                            clicks_change: number;
+                            impressions_change: number;
+                        };
+                        timeline: {
+                            date: string;
+                            clicks: number;
+                            impressions: number;
+                            ctr: number;
+                            position: number;
+                        }[];
+                        top_queries: {
+                            query: string;
+                            clicks: number;
+                            impressions: number;
+                            ctr: number;
+                            position: number;
+                        }[];
+                        top_pages: {
+                            page: string;
+                            clicks: number;
+                            impressions: number;
+                            ctr: number;
+                            position: number;
+                        }[];
+                        period: {
+                            start_date: string;
+                            end_date: string;
+                            days: number;
+                        };
+                        is_demo: boolean;
+                        fetched_at: string;
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+        };
+    };
+    "v1.admin.seo.search-console.submit-sitemap": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["SubmitSitemapSearchConsoleRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        status: "error";
+                        message: string;
+                        submitted_at: string;
+                    } | {
+                        /** @constant */
+                        status: "success";
+                        /** @constant */
+                        message: "Sitemap submitted to Google Search Console successfully.";
+                        submitted_at: string;
+                    } | {
+                        /** @constant */
+                        status: "submitted";
+                        /** @constant */
+                        message: "Sitemap submission simulated successfully (Demo mode).";
+                        submitted_at: string;
+                    };
                 };
             };
             401: components["responses"]["AuthenticationException"];
@@ -46624,6 +46899,7 @@ export interface operations {
                     "application/json": {
                         site_name: string;
                         title_separator: string;
+                        google_site_verification: string | null;
                     };
                 };
             };

@@ -6,6 +6,7 @@ namespace App\Http\Controllers\Api\V1\Storefront\Seo;
 
 use App\Domain\Seo\Actions\RecordRedirectHit;
 use App\Domain\Seo\Models\SeoMeta;
+use App\Domain\Seo\SearchConsole\SearchConsoleSettings;
 use App\Domain\Seo\Services\RedirectMap;
 use App\Domain\Seo\Services\RobotsTxt;
 use App\Domain\Seo\Services\SeoSubjects;
@@ -22,14 +23,17 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 final class SeoController extends ApiController
 {
     /**
-     * `GET /seo/settings` — how a `<title>` ends (config/seo.php): the storefront's layout title
-     * template is `%s{title_separator}{site_name}`, the same as every server default title.
+     * `GET /seo/settings` — title template & search console verification.
      *
-     * @response array{site_name: string, title_separator: string}
+     * @response array{site_name: string, title_separator: string, google_site_verification: ?string}
      */
-    public function settings(): JsonResponse
+    public function settings(SearchConsoleSettings $searchConsole): JsonResponse
     {
-        return response()->json(['site_name' => SiteTitle::siteName(), 'title_separator' => SiteTitle::separator()]);
+        return response()->json([
+            'site_name' => SiteTitle::siteName(),
+            'title_separator' => SiteTitle::separator(),
+            'google_site_verification' => $searchConsole->verificationCode(),
+        ]);
     }
 
     /** `GET /seo/{type}/{slug}` — effective SEO of a live page, both locales; 404 when not live. */

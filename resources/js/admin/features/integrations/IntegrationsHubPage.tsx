@@ -78,6 +78,9 @@ const noteKeys: Record<string, MessageKey> = {
     ai_anthropic: 'integrationsHub.note.ai_anthropic',
     ai_openai: 'integrationsHub.note.ai_openai',
     ai_gemini: 'integrationsHub.note.ai_gemini',
+    credentials_set: 'integrationsHub.note.credentials_set',
+    site_verified: 'integrationsHub.note.site_verified',
+    demo_mode: 'integrationsHub.note.demo_mode',
     no_container: 'integrationsHub.note.no_container',
 };
 

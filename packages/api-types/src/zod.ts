@@ -1999,6 +1999,12 @@ export const submitReviewRequestSchema = z.object({
 });
 export type SubmitReviewRequestInput = z.input<typeof submitReviewRequestSchema>;
 
+/** `POST /seo/search-console/submit-sitemap` — needs seo.manage. */
+export const submitSitemapSearchConsoleRequestSchema = z.object({
+    "sitemap_url": z.url().max(255).nullable().optional(),
+});
+export type SubmitSitemapSearchConsoleRequestInput = z.input<typeof submitSitemapSearchConsoleRequestSchema>;
+
 /** `POST /settings/inbox-auto-reply/test` — settings.manage_integrations (each run is a paid AI call). */
 export const testInboxAutoReplyRequestSchema = z.object({
     "message": z.string().min(1).max(1000),
@@ -2810,6 +2816,16 @@ export const updateRolePermissionsRequestSchema = z.object({
     "permissions": z.array(z.enum(["dashboard.view","orders.view","orders.create","orders.update","orders.confirm","orders.cancel","orders.export","returns.view","returns.manage","refunds.view","refunds.create","refunds.approve","shipments.view","shipments.book","shipments.cancel","shipments.manage_locations","shipments.manage_rates","risk.view","risk.verify","risk.manage_lists","risk.manage_rules","customers.view","customers.create","customers.update","customers.view_pii","customers.export","loyalty.view","loyalty.adjust","inbox.view","inbox.reply","inbox.manage_saved_replies","catalog.view","catalog.create","catalog.update","catalog.archive","catalog.import","catalog.update_price","catalog.view_cost","reviews.moderate","inventory.view","inventory.adjust","inventory.transfer","inventory.approve_adjustments","purchasing.view","purchasing.create","purchasing.receive","purchasing.manage_suppliers","finance.view","finance.manage_expenses","finance.reconcile_cod","finance.record_supplier_payments","finance.export","finance.manage_capital","marketing.view","marketing.manage","marketing.send_campaigns","content.view","content.manage","media.manage","media.delete","seo.view","seo.manage","reports.view","reports.export","settings.view","settings.update","settings.manage_integrations","staff.view","audit.view","pos.use","pos.manage","pos.sell_on_due"])).max(74),
 });
 export type UpdateRolePermissionsRequestInput = z.input<typeof updateRolePermissionsRequestSchema>;
+
+/** `PUT /seo/search-console/settings` — needs seo.manage. */
+export const updateSearchConsoleSettingsRequestSchema = z.object({
+    "enabled": z.boolean().nullable().optional(),
+    "property_url": z.string().max(255).nullable().optional(),
+    "verification_code": z.string().max(255).nullable().optional(),
+    "service_account_json": z.string().nullable().optional(),
+    "demo_mode": z.boolean().nullable().optional(),
+});
+export type UpdateSearchConsoleSettingsRequestInput = z.input<typeof updateSearchConsoleSettingsRequestSchema>;
 
 /** `PATCH /shipments/{shipment}/rider` — the delivery rider's name and phone, typed in when the */
 export const updateShipmentRiderRequestSchema = z.object({

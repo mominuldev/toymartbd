@@ -45,6 +45,8 @@ export const seoKeys = {
     slugs: ['seo', 'slug-history'] as const,
     sitemap: ['seo', 'sitemap'] as const,
     robots: ['seo', 'robots'] as const,
+    searchConsoleSettings: ['seo', 'search-console', 'settings'] as const,
+    searchConsolePerformance: (days: number) => ['seo', 'search-console', 'performance', days] as const,
 };
 
 export function useSeoDocument(type: string, id: number) {
@@ -163,4 +165,107 @@ export function useSaveRobots() {
 export function fieldErrors(error: unknown, field: string): string[] {
     if (!(error instanceof ApiError) || error.status !== 422) return [];
     return (error.problem.errors ?? []).filter((e) => e.field === field || e.field.startsWith(`${field}.`)).map((e) => e.message);
+}
+
+export type SearchConsoleSettings = {
+    enabled: boolean;
+    property_url: string | null;
+    verification_code: string | null;
+    has_credentials: boolean;
+    client_email_hint: string | null;
+    is_connected: boolean;
+    demo_mode: boolean;
+};
+
+export type SearchConsoleMetricRow = {
+    query?: string;
+    page?: string;
+    clicks: number;
+    impressions: number;
+    ctr: number;
+    position: number;
+};
+
+export type SearchConsoleTimelineRow = {
+    date: string;
+    clicks: number;
+    impressions: number;
+    ctr: number;
+    position: number;
+};
+
+export type SearchConsolePerformance = {
+    summary: {
+        clicks: number;
+        impressions: number;
+        ctr: number;
+        position: number;
+        clicks_change: number;
+        impressions_change: number;
+    };
+    timeline: SearchConsoleTimelineRow[];
+    top_queries: SearchConsoleMetricRow[];
+    top_pages: SearchConsoleMetricRow[];
+    period: {
+        start_date: string;
+        end_date: string;
+        days: number;
+    };
+    is_demo: boolean;
+    fetched_at: string;
+    error_message?: string;
+};
+
+export type UpdateSearchConsoleInput = {
+    enabled?: boolean;
+    property_url?: string | null;
+    verification_code?: string | null;
+    service_account_json?: string | null;
+    demo_mode?: boolean;
+};
+
+export function useSearchConsoleSettings() {
+    return useQuery({
+        queryKey: seoKeys.searchConsoleSettings,
+        queryFn: () => api<SearchConsoleSettings>('/seo/search-console/settings'),
+    });
+}
+
+export function useUpdateSearchConsoleSettings() {
+    const client = useQueryClient();
+    return useMutation({
+        mutationFn: (input: UpdateSearchConsoleInput) =>
+            api<SearchConsoleSettings>('/seo/search-console/settings', {
+                method: 'PUT',
+                body: JSON.stringify(input),
+            }),
+        onSuccess: (settings) => {
+            client.setQueryData(seoKeys.searchConsoleSettings, settings);
+            void client.invalidateQueries({ queryKey: ['seo', 'search-console', 'performance'] });
+        },
+    });
+}
+
+export function useTestSearchConsole() {
+    return useMutation({
+        mutationFn: () => api<{ success: boolean; message: string }>('/seo/search-console/test', { method: 'POST' }),
+    });
+}
+
+export function useSearchConsolePerformance(days = 28) {
+    return useQuery({
+        queryKey: seoKeys.searchConsolePerformance(days),
+        queryFn: () => api<SearchConsolePerformance>(`/seo/search-console/performance?days=${days}`),
+        staleTime: 5 * 60_000,
+    });
+}
+
+export function useSubmitSitemapSearchConsole() {
+    return useMutation({
+        mutationFn: (sitemapUrl?: string) =>
+            api<{ status: string; message: string; submitted_at: string }>('/seo/search-console/submit-sitemap', {
+                method: 'POST',
+                body: JSON.stringify(sitemapUrl ? { sitemap_url: sitemapUrl } : {}),
+            }),
+    });
 }

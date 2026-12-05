@@ -21,6 +21,7 @@ use App\Domain\Notification\Services\MessagingSettings;
 use App\Domain\Payment\Enums\PaymentMethod;
 use App\Domain\Payment\Services\OnlineGateways;
 use App\Domain\Payment\Support\GatewayCredentials;
+use App\Domain\Seo\SearchConsole\SearchConsoleSettings;
 use App\Domain\Tracking\Queries\TrackingDiagnostics;
 use App\Domain\Tracking\Services\TrackingSettings;
 use App\Models\User;
@@ -69,6 +70,7 @@ final readonly class IntegrationHub
         private AiSettings $ai,
         private AutoReplySettings $autoReply,
         private LiveChatSettings $liveChat,
+        private SearchConsoleSettings $searchConsole,
     ) {}
 
     /** @return list<Integration> */
@@ -361,11 +363,30 @@ final readonly class IntegrationHub
 
         $gtm = $this->tracking->gtmContainerId() !== null;
 
+        $gscStatus = match (true) {
+            $this->searchConsole->isDemoMode() => 'test_mode',
+            $this->searchConsole->isConnected() => 'connected_live',
+            default => 'not_connected',
+        };
+        $gscNotes = [];
+        if ($this->searchConsole->hasCredentials()) {
+            $gscNotes[] = 'credentials_set';
+        }
+        if ($this->searchConsole->verificationCode() !== null) {
+            $gscNotes[] = 'site_verified';
+        }
+        if ($this->searchConsole->isDemoMode()) {
+            $gscNotes[] = 'demo_mode';
+        }
+        if ($gscNotes === []) {
+            $gscNotes[] = 'no_credentials';
+        }
+
         return [
             $this->item('meta_capi', 'Meta Conversions API', 'marketing', $metaStatus, $metaNotes, $metaAttention, enabled: $metaOn, path: $path),
             $this->item('ga4', 'Google Analytics 4', 'marketing', $ga4Status, $ga4Notes, $ga4Attention, enabled: $ga4On, path: $path),
             $this->item('gtm', 'Google Tag Manager', 'marketing', $gtm ? 'connected_live' : 'not_connected', [$gtm ? 'container_set' : 'no_container'], path: $path),
-            $this->notAvailable('search_console', 'Google Search Console', 'marketing'),
+            $this->item('search_console', 'Google Search Console', 'marketing', $gscStatus, $gscNotes, enabled: $this->searchConsole->isEnabled(), path: '/seo'),
         ];
     }
 

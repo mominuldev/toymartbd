@@ -18,4 +18,12 @@ return [
     'site_name' => 'Smart Junior',
 
     'title_separator' => ' | ',
+
+    'search_console' => [
+        'enabled' => (bool) env('SEARCH_CONSOLE_ENABLED', false),
+        'property_url' => env('SEARCH_CONSOLE_PROPERTY_URL'),
+        'verification_code' => env('SEARCH_CONSOLE_VERIFICATION_CODE'),
+        'service_account_json' => env('SEARCH_CONSOLE_SERVICE_ACCOUNT_JSON'),
+        'demo_mode' => (bool) env('SEARCH_CONSOLE_DEMO_MODE', false),
+    ],
 ];

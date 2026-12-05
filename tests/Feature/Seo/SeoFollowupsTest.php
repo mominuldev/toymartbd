@@ -59,7 +59,7 @@ it('ends every server default title with the configured separator, " | " by defa
 it('serves the separator to the storefront for its layout title template', function (): void {
     auth()->forgetGuards();
     $this->withToken(sfToken())->getJson('/api/v1/storefront/seo/settings')
-        ->assertOk()->assertExactJson(['site_name' => 'Smart Junior', 'title_separator' => ' | ']);
+        ->assertOk()->assertExactJson(['site_name' => 'Smart Junior', 'title_separator' => ' | ', 'google_site_verification' => null]);
 
     config(['seo.title_separator' => ' · ']);
     $this->withToken(sfToken())->getJson('/api/v1/storefront/seo/settings')->assertOk()->assertJsonPath('title_separator', ' · ');

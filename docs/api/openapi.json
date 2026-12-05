@@ -4013,6 +4013,487 @@
                 }
             }
         },
+        "/admin/seo/search-console/settings": {
+            "get": {
+                "operationId": "v1.admin.seo.search-console.settings",
+                "summary": "`GET /seo/search-console/settings` \u2014 needs seo.view",
+                "tags": [
+                    "Admin"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "enabled": {
+                                            "type": "boolean"
+                                        },
+                                        "property_url": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "verification_code": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "has_credentials": {
+                                            "type": "boolean"
+                                        },
+                                        "client_email_hint": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "is_connected": {
+                                            "type": "boolean"
+                                        },
+                                        "demo_mode": {
+                                            "type": "boolean"
+                                        }
+                                    },
+                                    "required": [
+                                        "enabled",
+                                        "property_url",
+                                        "verification_code",
+                                        "has_credentials",
+                                        "client_email_hint",
+                                        "is_connected",
+                                        "demo_mode"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            },
+            "put": {
+                "operationId": "v1.admin.seo.search-console.update",
+                "summary": "`PUT /seo/search-console/settings` \u2014 needs seo.manage",
+                "tags": [
+                    "Admin"
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/UpdateSearchConsoleSettingsRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "enabled": {
+                                            "type": "boolean"
+                                        },
+                                        "property_url": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "verification_code": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "has_credentials": {
+                                            "type": "boolean"
+                                        },
+                                        "client_email_hint": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "is_connected": {
+                                            "type": "boolean"
+                                        },
+                                        "demo_mode": {
+                                            "type": "boolean"
+                                        }
+                                    },
+                                    "required": [
+                                        "enabled",
+                                        "property_url",
+                                        "verification_code",
+                                        "has_credentials",
+                                        "client_email_hint",
+                                        "is_connected",
+                                        "demo_mode"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    }
+                }
+            }
+        },
+        "/admin/seo/search-console/test": {
+            "post": {
+                "operationId": "v1.admin.seo.search-console.test",
+                "summary": "`POST /seo/search-console/test` \u2014 test API connectivity; needs seo.manage",
+                "tags": [
+                    "Admin"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "success": {
+                                            "type": "boolean"
+                                        },
+                                        "message": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "success",
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/admin/seo/search-console/performance": {
+            "get": {
+                "operationId": "v1.admin.seo.search-console.performance",
+                "summary": "`GET /seo/search-console/performance` \u2014 clicks, impressions, queries; needs seo.view",
+                "tags": [
+                    "Admin"
+                ],
+                "parameters": [
+                    {
+                        "name": "refresh",
+                        "in": "query",
+                        "schema": {
+                            "type": "boolean",
+                            "default": false
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "summary": {
+                                            "type": "object",
+                                            "properties": {
+                                                "clicks": {
+                                                    "type": "integer"
+                                                },
+                                                "impressions": {
+                                                    "type": "integer"
+                                                },
+                                                "ctr": {
+                                                    "type": "number"
+                                                },
+                                                "position": {
+                                                    "type": "number"
+                                                },
+                                                "clicks_change": {
+                                                    "type": "number"
+                                                },
+                                                "impressions_change": {
+                                                    "type": "number"
+                                                }
+                                            },
+                                            "required": [
+                                                "clicks",
+                                                "impressions",
+                                                "ctr",
+                                                "position",
+                                                "clicks_change",
+                                                "impressions_change"
+                                            ]
+                                        },
+                                        "timeline": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "date": {
+                                                        "type": "string"
+                                                    },
+                                                    "clicks": {
+                                                        "type": "integer"
+                                                    },
+                                                    "impressions": {
+                                                        "type": "integer"
+                                                    },
+                                                    "ctr": {
+                                                        "type": "number"
+                                                    },
+                                                    "position": {
+                                                        "type": "number"
+                                                    }
+                                                },
+                                                "required": [
+                                                    "date",
+                                                    "clicks",
+                                                    "impressions",
+                                                    "ctr",
+                                                    "position"
+                                                ]
+                                            }
+                                        },
+                                        "top_queries": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "query": {
+                                                        "type": "string"
+                                                    },
+                                                    "clicks": {
+                                                        "type": "integer"
+                                                    },
+                                                    "impressions": {
+                                                        "type": "integer"
+                                                    },
+                                                    "ctr": {
+                                                        "type": "number"
+                                                    },
+                                                    "position": {
+                                                        "type": "number"
+                                                    }
+                                                },
+                                                "required": [
+                                                    "query",
+                                                    "clicks",
+                                                    "impressions",
+                                                    "ctr",
+                                                    "position"
+                                                ]
+                                            }
+                                        },
+                                        "top_pages": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "page": {
+                                                        "type": "string"
+                                                    },
+                                                    "clicks": {
+                                                        "type": "integer"
+                                                    },
+                                                    "impressions": {
+                                                        "type": "integer"
+                                                    },
+                                                    "ctr": {
+                                                        "type": "number"
+                                                    },
+                                                    "position": {
+                                                        "type": "number"
+                                                    }
+                                                },
+                                                "required": [
+                                                    "page",
+                                                    "clicks",
+                                                    "impressions",
+                                                    "ctr",
+                                                    "position"
+                                                ]
+                                            }
+                                        },
+                                        "period": {
+                                            "type": "object",
+                                            "properties": {
+                                                "start_date": {
+                                                    "type": "string"
+                                                },
+                                                "end_date": {
+                                                    "type": "string"
+                                                },
+                                                "days": {
+                                                    "type": "integer"
+                                                }
+                                            },
+                                            "required": [
+                                                "start_date",
+                                                "end_date",
+                                                "days"
+                                            ]
+                                        },
+                                        "is_demo": {
+                                            "type": "boolean"
+                                        },
+                                        "fetched_at": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "summary",
+                                        "timeline",
+                                        "top_queries",
+                                        "top_pages",
+                                        "period",
+                                        "is_demo",
+                                        "fetched_at"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/admin/seo/search-console/submit-sitemap": {
+            "post": {
+                "operationId": "v1.admin.seo.search-console.submit-sitemap",
+                "summary": "`POST /seo/search-console/submit-sitemap` \u2014 submit sitemap to Google; needs seo.manage",
+                "tags": [
+                    "Admin"
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/SubmitSitemapSearchConsoleRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "anyOf": [
+                                        {
+                                            "type": "object",
+                                            "properties": {
+                                                "status": {
+                                                    "type": "string",
+                                                    "const": "error"
+                                                },
+                                                "message": {
+                                                    "type": "string"
+                                                },
+                                                "submitted_at": {
+                                                    "type": "string"
+                                                }
+                                            },
+                                            "required": [
+                                                "status",
+                                                "message",
+                                                "submitted_at"
+                                            ]
+                                        },
+                                        {
+                                            "type": "object",
+                                            "properties": {
+                                                "status": {
+                                                    "type": "string",
+                                                    "const": "success"
+                                                },
+                                                "message": {
+                                                    "type": "string",
+                                                    "const": "Sitemap submitted to Google Search Console successfully."
+                                                },
+                                                "submitted_at": {
+                                                    "type": "string"
+                                                }
+                                            },
+                                            "required": [
+                                                "status",
+                                                "message",
+                                                "submitted_at"
+                                            ]
+                                        },
+                                        {
+                                            "type": "object",
+                                            "properties": {
+                                                "status": {
+                                                    "type": "string",
+                                                    "const": "submitted"
+                                                },
+                                                "message": {
+                                                    "type": "string",
+                                                    "const": "Sitemap submission simulated successfully (Demo mode)."
+                                                },
+                                                "submitted_at": {
+                                                    "type": "string"
+                                                }
+                                            },
+                                            "required": [
+                                                "status",
+                                                "message",
+                                                "submitted_at"
+                                            ]
+                                        }
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    }
+                }
+            }
+        },
         "/admin/products/{product}/compliance/certificate": {
             "get": {
                 "operationId": "v1.admin.products.compliance.certificate.show",
@@ -40259,7 +40740,7 @@
         "/storefront/seo/settings": {
             "get": {
                 "operationId": "v1.storefront.seo.settings",
-                "summary": "`GET /seo/settings` \u2014 how a `<title>` ends (config/seo.php): the storefront's layout title\ntemplate is `%s{title_separator}{site_name}`, the same as every server default title",
+                "summary": "`GET /seo/settings` \u2014 title template & search console verification",
                 "tags": [
                     "Storefront"
                 ],
@@ -40276,11 +40757,18 @@
                                         },
                                         "title_separator": {
                                             "type": "string"
+                                        },
+                                        "google_site_verification": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
                                         }
                                     },
                                     "required": [
                                         "site_name",
-                                        "title_separator"
+                                        "title_separator",
+                                        "google_site_verification"
                                     ]
                                 }
                             }
@@ -93979,6 +94467,21 @@
                 ],
                 "title": "SubmitReviewRequest"
             },
+            "SubmitSitemapSearchConsoleRequest": {
+                "type": "object",
+                "description": "`POST /seo/search-console/submit-sitemap` \u2014 needs seo.manage.",
+                "properties": {
+                    "sitemap_url": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "format": "uri",
+                        "maxLength": 255
+                    }
+                },
+                "title": "SubmitSitemapSearchConsoleRequest"
+            },
             "Supplier": {
                 "type": "object",
                 "properties": {
@@ -98872,6 +99375,45 @@
                     "permissions"
                 ],
                 "title": "UpdateRolePermissionsRequest"
+            },
+            "UpdateSearchConsoleSettingsRequest": {
+                "type": "object",
+                "description": "`PUT /seo/search-console/settings` \u2014 needs seo.manage.",
+                "properties": {
+                    "enabled": {
+                        "type": [
+                            "boolean",
+                            "null"
+                        ]
+                    },
+                    "property_url": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 255
+                    },
+                    "verification_code": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 255
+                    },
+                    "service_account_json": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "demo_mode": {
+                        "type": [
+                            "boolean",
+                            "null"
+                        ]
+                    }
+                },
+                "title": "UpdateSearchConsoleSettingsRequest"
             },
             "UpdateShipmentRiderRequest": {
                 "type": "object",
