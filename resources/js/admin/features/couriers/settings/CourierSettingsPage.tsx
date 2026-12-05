@@ -363,7 +363,7 @@ function CheckResult({ provider, result, dirty }: { provider: CourierProvider; r
             {result.ok ? <CheckCircleIcon size={18} aria-hidden className="shrink-0 text-feedback-success" /> : <XCircleIcon size={18} aria-hidden className="shrink-0 text-feedback-danger" />}
             <span>
                 {text}
-                {result.sandbox ? ` · ${t('couriers.check.sandbox')}` : ''}
+                {result.sandbox ? ` · ${t('couriers.check.sandbox', { name: provider.name })}` : ''}
             </span>
         </p>
     );
@@ -379,13 +379,14 @@ function ConnectionSection({ provider }: { provider: CourierProvider }) {
     const [clear, setClear] = useState<string[]>([]);
     const [webhook, setWebhook] = useState('');
     const [clearWebhook, setClearWebhook] = useState(false);
+    const [environment, setEnvironment] = useState<'sandbox' | 'production' | null>(provider.environment);
     const [errors, setErrors] = useState<Record<string, string>>({});
     const [copied, setCopied] = useState(false);
     const [result, setResult] = useState<ConnectionCheck | null>(null);
-    const pathao = provider.code === 'pathao';
     const keyFields = provider.credential_fields.filter((f) => f.key !== 'store_id');
     const storeField = provider.credential_fields.find((f) => f.key === 'store_id');
-    const dirty = Object.values(values).some((v) => v.trim() !== '') || clear.length > 0 || webhook.trim() !== '' || clearWebhook;
+    const environmentChanged = environment !== provider.environment;
+    const dirty = Object.values(values).some((v) => v.trim() !== '') || clear.length > 0 || webhook.trim() !== '' || clearWebhook || environmentChanged;
 
     const reset = () => {
         setValues({});
@@ -394,10 +395,18 @@ function ConnectionSection({ provider }: { provider: CourierProvider }) {
         setClearWebhook(false);
     };
 
+    useEffect(() => setEnvironment(provider.environment), [provider.environment]);
+
     const submit = (event: FormEvent) => {
         event.preventDefault();
         const credentials = Object.fromEntries(Object.entries(values).filter(([, v]) => v.trim() !== ''));
-        const input = { credentials, clear, webhook_secret: webhook.trim() === '' ? null : webhook.trim(), clear_webhook_secret: clearWebhook };
+        const input = {
+            credentials,
+            clear,
+            webhook_secret: webhook.trim() === '' ? null : webhook.trim(),
+            clear_webhook_secret: clearWebhook,
+            ...(environmentChanged && environment !== null ? { environment } : {}),
+        };
         const parsed = updateCourierCredentialsRequestSchema.safeParse(input);
         if (!parsed.success) {
             setErrors({ webhook_secret: t('couriers.credentials.webhookShort') });
@@ -485,12 +494,40 @@ function ConnectionSection({ provider }: { provider: CourierProvider }) {
     return (
         <form onSubmit={submit} noValidate className="flex flex-col gap-6">
             <ol className="flex flex-col gap-6">
+                {environment !== null && (
+                    <Step n={++n} title={t('couriers.environment.title')} body={t('couriers.environment.body', { name: provider.name })}>
+                        <div className="flex flex-col gap-3">
+                            <SegmentedControl
+                                label={t('couriers.environment.title')}
+                                value={environment}
+                                onChange={setEnvironment}
+                                className="self-start"
+                                options={[
+                                    { value: 'sandbox', label: t('couriers.environment.sandbox') },
+                                    { value: 'production', label: t('couriers.environment.production') },
+                                ]}
+                            />
+                            {environment === 'production' && !provider.live_allowed && (
+                                <p className="flex items-center gap-2 rounded-sm bg-subtle px-3 py-2 t-admin-body text-fg-secondary">
+                                    <InfoIcon size={18} aria-hidden className="shrink-0 text-feedback-info" />
+                                    {t('couriers.environment.liveBlocked', { name: provider.name })}
+                                </p>
+                            )}
+                            {environmentChanged && (
+                                <p className="flex items-center gap-2 rounded-sm bg-subtle px-3 py-2 t-admin-body text-fg-secondary">
+                                    <InfoIcon size={18} aria-hidden className="shrink-0 text-feedback-info" />
+                                    {t('couriers.environment.newKeys', { name: provider.name })}
+                                </p>
+                            )}
+                        </div>
+                    </Step>
+                )}
                 <Step n={++n} title={t('couriers.connect.keys', { name: provider.name })} body={t(`couriers.credentials.help.${provider.code}` as MessageKey, { name: provider.name })} />
                 <Step n={++n} title={t('couriers.connect.paste')} body={t('couriers.connect.pasteBody')}>
                     <div className="grid gap-4 sm:grid-cols-2">{keyFields.map((f) => credentialInput(f))}</div>
                 </Step>
-                {pathao && storeField && (
-                    <Step n={++n} title={t('couriers.connect.store')} body={t('couriers.connect.storeBody')}>
+                {storeField && (
+                    <Step n={++n} title={t('couriers.connect.store')} body={t('couriers.connect.storeBody', { name: provider.name })}>
                         {credentialInput(storeField, true)}
                     </Step>
                 )}

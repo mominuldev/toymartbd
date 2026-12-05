@@ -1,0 +1,23 @@
+{
+  "error": false,
+  "message": "Store list",
+  "data": {
+    "stores": [
+      {
+        "id": "a1b2c3d4",
+        "name": "Toy Mart Mirpur",
+        "contact_person_name": "Store Manager",
+        "contact_person_number": "01700000000",
+        "address": "House 1, Road 1, Mirpur 10",
+        "city_id": 14,
+        "zone_id": 151,
+        "area_id": 5100,
+        "is_active": true,
+        "is_approved": true,
+        "is_default_pickup_store": true,
+        "is_default_return_store": false,
+        "pending_count": 0
+      }
+    ]
+  }
+}

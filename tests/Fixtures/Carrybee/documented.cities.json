@@ -1,0 +1,10 @@
+{
+  "error": false,
+  "message": "City list fetched successfully",
+  "data": {
+    "cities": [
+      { "id": 1, "name": "Bagerhat" },
+      { "id": 14, "name": "Dhaka" }
+    ]
+  }
+}

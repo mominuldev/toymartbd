@@ -85,12 +85,14 @@ it('lists every service by category, with not-built services as not_available', 
     $response = $this->getJson(HUB_URL)->assertOk();
 
     $keys = collect($response->json('data'))->pluck('key')->all();
-    expect($keys)->toBe(['steadfast', 'redx', 'cod', 'sslcommerz', 'paystation', 'bkash', 'nagad', 'sms', 'whatsapp', 'messenger', 'live_chat', 'meta_capi', 'ga4', 'gtm', 'search_console', 'ai_assistant', 'ai_auto_reply']);
+    expect($keys)->toBe(['steadfast', 'carrybee', 'redx', 'cod', 'sslcommerz', 'paystation', 'bkash', 'nagad', 'sms', 'whatsapp', 'messenger', 'live_chat', 'meta_capi', 'ga4', 'gtm', 'search_console', 'ai_assistant', 'ai_auto_reply']);
     expect(collect($response->json('data'))->pluck('category')->unique()->values()->all())->toBe(['couriers', 'payments', 'messaging', 'marketing', 'ai']);
 
     foreach (['redx', 'nagad'] as $key) {
         expect(hubItem($response, $key))->toMatchArray(['status' => 'not_available', 'notes' => ['no_driver'], 'settings_path' => null, 'enabled' => null]);
     }
+    // Carrybee (P10): a driver exists and the row ships by migration — no keys, switched off, sandbox, unverified.
+    expect(hubItem($response, 'carrybee'))->toMatchArray(['status' => 'not_connected', 'notes' => ['no_credentials', 'unverified_booking_blocked'], 'settings_path' => '/integrations/couriers', 'enabled' => false]);
     // Search Console: a client exists; no service account yet, switched off, managed on SEO.
     expect(hubItem($response, 'search_console'))->toMatchArray(['status' => 'not_connected', 'notes' => ['no_credentials'], 'settings_path' => '/seo', 'enabled' => false]);
     // Live chat (docs/api/live-chat.md): built, switched off until the owner turns it on.

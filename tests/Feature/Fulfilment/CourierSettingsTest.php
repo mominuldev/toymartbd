@@ -212,3 +212,44 @@ it('tells a manager they may edit rates and credentials (owner decision 2026-11-
         ->assertJsonPath('data.0.can.update_rates', true)
         ->assertJsonPath('data.0.can.update_credentials', true);
 });
+
+describe('test server or live', function (): void {
+    it('starts every courier with a sandbox on its test server and gives Steadfast no choice', function (): void {
+        $rows = collect($this->actingAs(courierAdmin())->getJson('/api/v1/admin/settings/couriers')->assertOk()->json('data'))->keyBy('code');
+
+        expect($rows['pathao'])->toMatchArray(['environment' => 'sandbox', 'sandbox' => true, 'live_allowed' => false])
+            ->and($rows['carrybee'])->toMatchArray(['environment' => 'sandbox', 'sandbox' => true, 'live_allowed' => false])
+            ->and($rows['steadfast'])->toMatchArray(['environment' => null, 'sandbox' => false, 'live_allowed' => false]);
+    });
+
+    it('switches to live only when the server kill switch is off too, and audits the change', function (string $code, string $flag): void {
+        $provider = courier($code);
+        $url = "/api/v1/admin/settings/couriers/{$provider->id}/credentials";
+
+        $this->actingAs(courierAdmin())->putJson($url, ['environment' => 'production'])->assertOk()
+            ->assertJsonPath('environment', 'production')
+            // The server still says sandbox: calls stay on the test server.
+            ->assertJsonPath('sandbox', true)
+            ->assertJsonPath('live_allowed', false);
+
+        config([$flag => false]);
+        $this->getJson('/api/v1/admin/settings/couriers')->assertOk();
+        expect(App\Domain\Fulfilment\Support\CourierEnvironment::isSandbox($provider->refresh()))->toBeFalse()
+            ->and($provider->settings['environment'])->toBe('production')
+            // Choosing a server is not a key change.
+            ->and($provider->credentials_updated_at)->toBeNull();
+
+        $audit = AuditSensitive::query()->where('action', AuditAction::CredentialChanged)->latest('id')->firstOrFail();
+        expect($audit->after)->toMatchArray(['provider' => $code, 'changed' => ['environment'], 'environment' => 'production']);
+
+        $this->putJson($url, ['environment' => 'sandbox'])->assertOk()->assertJsonPath('environment', 'sandbox')->assertJsonPath('sandbox', true);
+    })->with([
+        'pathao' => ['pathao', 'couriers.pathao.sandbox'],
+        'carrybee' => ['carrybee', 'couriers.carrybee.sandbox'],
+    ]);
+
+    it('refuses a server choice for a courier with no sandbox', function (): void {
+        $this->actingAs(courierAdmin())->putJson('/api/v1/admin/settings/couriers/'.courier('steadfast')->id.'/credentials', ['environment' => 'production'])
+            ->assertUnprocessable();
+    });
+});

@@ -22,7 +22,7 @@ use Illuminate\Database\Seeder;
  * steps follow each provider's published shape (docs/_research/agent4 §3.1):
  * Steadfast +৳20 per kg above 1 kg; Pathao +৳15 per kg above 2 kg (Pathao's outside-Dhaka
  * +৳25 is not modelled — one per-kg rate per provider). No merchant account exists, so
- * both are `verified = false` (rule 33a). Steadfast is the default, as the design names
+ * every one is `verified = false` (rule 33a). Steadfast is the default, as the design names
  * it on the PDP ("Courier: Steadfast").
  */
 class DeliverySeeder extends Seeder
@@ -44,6 +44,18 @@ class DeliverySeeder extends Seeder
             'base_charge_dhaka' => '70.00', 'base_charge_suburb' => '100.00', 'base_charge_outside' => '130.00',
             'included_weight_grams' => 2000, 'per_kg_charge' => '15.00', 'cod_fee_percent' => '1.00', 'return_charge' => '0.00',
             'position' => 1,
+        ],
+        [
+            // Carrybee (docs/_research/carrybee-api.md): books by its own city/zone ids, so it
+            // needs location mapping. Its tariff is not published — these are the same
+            // PLACEHOLDER charges as Steadfast, including the 1 kg step; check them against the
+            // Carrybee contract before customers are charged from them.
+            'code' => 'carrybee', 'name' => 'Carrybee', 'name_bn' => 'ক্যারিবি',
+            'is_active' => false, 'is_default' => false, 'verified' => false, 'requires_location_mapping' => true,
+            'supports_bulk' => true, 'supports_webhook' => true,
+            'base_charge_dhaka' => '70.00', 'base_charge_suburb' => '100.00', 'base_charge_outside' => '130.00',
+            'included_weight_grams' => 1000, 'per_kg_charge' => '20.00', 'cod_fee_percent' => '1.00', 'return_charge' => '0.00',
+            'position' => 2,
         ],
     ];
 

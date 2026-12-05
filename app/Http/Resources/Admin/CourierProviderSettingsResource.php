@@ -6,6 +6,7 @@ namespace App\Http\Resources\Admin;
 
 use App\Domain\Fulfilment\Models\CourierProvider;
 use App\Domain\Fulfilment\Support\CourierCredentialFields;
+use App\Domain\Fulfilment\Support\CourierEnvironment;
 use App\Http\Resources\ApiResource;
 use Dedoc\Scramble\Attributes\SchemaName;
 use Illuminate\Http\Request;
@@ -55,6 +56,12 @@ final class CourierProviderSettingsResource extends ApiResource
                 'set' => CourierCredentialFields::filled($saved[$key] ?? null),
                 'hint' => CourierCredentialFields::hint($saved[$key] ?? null),
             ], CourierCredentialFields::for($p)),
+            /** @var 'sandbox'|'production'|null The server the owner chose; null for a courier with no test server (Steadfast). */
+            'environment' => CourierEnvironment::selected($p),
+            /** @var bool Calls go to the courier's test server right now. */
+            'sandbox' => CourierEnvironment::isSandbox($p),
+            /** @var bool This server lets the courier go live (its `*_SANDBOX` kill switch is off). */
+            'live_allowed' => CourierEnvironment::liveAllowed($p),
             /** @var bool Every required credential is stored. */
             'credentials_complete' => $complete,
             /** @var string|null */

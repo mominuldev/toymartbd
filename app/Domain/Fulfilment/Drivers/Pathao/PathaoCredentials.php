@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Domain\Fulfilment\Drivers\Pathao;
 
 use App\Domain\Fulfilment\Models\CourierProvider;
+use App\Domain\Fulfilment\Support\CourierEnvironment;
 use SensitiveParameter;
 
 /**
@@ -61,11 +62,10 @@ final readonly class PathaoCredentials
         );
     }
 
+    /** One rule for every courier with a sandbox: {@see CourierEnvironment::isSandbox()}. */
     public static function sandboxMode(?CourierProvider $row): bool
     {
-        $rowSaysLive = ($row?->settings['environment'] ?? null) === 'production';
-
-        return ! $rowSaysLive || (bool) config('couriers.pathao.sandbox', true);
+        return $row === null || CourierEnvironment::isSandbox($row);
     }
 
     public function host(): string

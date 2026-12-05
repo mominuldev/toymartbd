@@ -1,0 +1,13 @@
+{
+    "event": "order.create-failed",
+    "store_id": "a1b2c3d4",
+    "merchant_order_id": "TMB-26-00042",
+    "timestamptz": "2025-07-30T10:11:12+00:00",
+    "position": 1,
+    "reason": "This field contains failing reason(s)",
+    "causes": {
+        "recipient_phone": [
+            { "type": "required" }
+        ]
+    }
+}

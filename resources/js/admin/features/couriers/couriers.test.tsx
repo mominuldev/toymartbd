@@ -69,6 +69,9 @@ const steadfast: CourierProvider = {
         { key: 'api_key', secret: true, set: true, hint: '••••1111' },
         { key: 'secret_key', secret: true, set: false, hint: null },
     ],
+    environment: null,
+    sandbox: false,
+    live_allowed: false,
     credentials_complete: false,
     credentials_updated_at: '2026-11-10T04:00:00Z',
     webhook_secret_set: false,
@@ -89,6 +92,8 @@ const pathao: CourierProvider = {
     is_default: false,
     trust: 'not_connected',
     requires_location_mapping: true,
+    environment: 'sandbox',
+    sandbox: true,
     credential_fields: ['client_id', 'client_secret', 'username', 'password', 'store_id'].map((key) => ({ key, secret: key.includes('secret') || key === 'password', set: false, hint: null })),
     rates: { ...rates, included_weight_grams: 2000, per_kg_charge: '15.00' },
 };
@@ -296,6 +301,26 @@ describe('courier settings', () => {
         expect(screen.getByRole('heading', { name: 'Choose your pickup store' })).toBeTruthy();
         expect(screen.getByLabelText('Pickup store ID')).toBeTruthy();
         expect(screen.getByRole('heading', { name: 'Match your areas to Pathao zones' })).toBeTruthy();
+    });
+
+    it('lets the owner pick the test server or live for a courier with a sandbox, and says when live is switched off', async () => {
+        const calls = settingsApi(owner);
+        renderApp('/integrations/couriers');
+        // Steadfast has no sandbox: no server choice.
+        expect(await screen.findByLabelText('API key')).toBeTruthy();
+        expect(screen.queryByRole('heading', { name: 'Choose the server' })).toBeNull();
+
+        fireEvent.click(within(await screen.findByRole('article', { name: 'Pathao' })).getByRole('button', { name: 'Set up' }));
+        expect(await screen.findByRole('heading', { name: 'Choose the server' })).toBeTruthy();
+        expect(screen.getByRole('button', { name: 'Test server (sandbox)' }).getAttribute('aria-pressed')).toBe('true');
+
+        fireEvent.click(screen.getByRole('button', { name: 'Live' }));
+        expect(screen.getByText(/Live is switched off on this server/)).toBeTruthy();
+        expect(screen.getByText(/use different keys/)).toBeTruthy();
+        fireEvent.click(screen.getByRole('button', { name: 'Save keys' }));
+        await waitFor(() =>
+            expect(bodyOf(calls, '/settings/couriers/2/credentials', 'PUT')).toEqual({ credentials: {}, clear: [], webhook_secret: null, clear_webhook_secret: false, environment: 'production' }),
+        );
     });
 });
 

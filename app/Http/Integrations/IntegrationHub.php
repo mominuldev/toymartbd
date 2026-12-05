@@ -6,11 +6,11 @@ namespace App\Http\Integrations;
 
 use App\Domain\Ai\Enums\AiProvider;
 use App\Domain\Ai\Services\AiSettings;
-use App\Domain\Fulfilment\Drivers\Pathao\PathaoCredentials;
 use App\Domain\Fulfilment\Models\CourierProvider;
 use App\Domain\Fulfilment\Models\Shipment;
 use App\Domain\Fulfilment\Services\CourierCircuitBreaker;
 use App\Domain\Fulfilment\Support\CourierCredentialFields;
+use App\Domain\Fulfilment\Support\CourierEnvironment;
 use App\Domain\Inbox\Services\AutoReplySettings;
 use App\Domain\Inbox\Services\InboxChannels;
 use App\Domain\Inbox\Services\LiveChatSettings;
@@ -54,7 +54,7 @@ final readonly class IntegrationHub
 
     public const array STATUSES = ['connected_live', 'test_mode', 'needs_attention', 'not_connected', 'not_available'];
 
-    /** Couriers with no driver yet (PRD F-01: "RedX and Carrybee are plausible additions"). */
+    /** Couriers with no driver yet (PRD F-01: "RedX and Carrybee are plausible additions"; Carrybee has one since P10). */
     private const array COURIERS_WITHOUT_DRIVER = ['redx' => 'RedX'];
 
     /** How long a failure stays "recent" for `needs_attention`. */
@@ -139,7 +139,7 @@ final readonly class IntegrationHub
         $items = [];
         foreach ($rows as $p) {
             $complete = CourierCredentialFields::complete($p);
-            $sandbox = $p->code === 'pathao' && PathaoCredentials::sandboxMode($p);
+            $sandbox = CourierEnvironment::isSandbox($p);
             $notes = [];
             $attention = null;
 

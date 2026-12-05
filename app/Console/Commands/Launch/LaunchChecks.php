@@ -522,7 +522,7 @@ final class LaunchChecks
             return CheckResult::fail('couriers.verified', 'Courier providers verified; unverified ones blocked', 'D4', 'Unverified provider(s) '.$unverified->pluck('code')->implode(', ').' are active and this environment is NOT in couriers.production_environments, so the rule-33a booking block is off.', 'Run with APP_ENV=production (the block keys on it), or deactivate the unverified provider.');
         }
         if ($verified->isEmpty()) {
-            return CheckResult::fail('couriers.verified', 'Courier providers verified; unverified ones blocked', 'D4', 'No active, verified courier provider: no parcel can be booked through the API'.($unverified->isNotEmpty() ? ' (active but unverified and blocked: '.$unverified->pluck('code')->implode(', ').')' : '').'.', 'Owner: open a Pathao or Steadfast merchant account; after the live booking test (D8), run `php artisan toymart:couriers:provider <code> --verify`. Manual "Mark shipped" still works meanwhile.');
+            return CheckResult::fail('couriers.verified', 'Courier providers verified; unverified ones blocked', 'D4', 'No active, verified courier provider: no parcel can be booked through the API'.($unverified->isNotEmpty() ? ' (active but unverified and blocked: '.$unverified->pluck('code')->implode(', ').')' : '').'.', 'Owner: open a Pathao, Steadfast or Carrybee merchant account; after the live booking test (D8), run `php artisan toymart:couriers:provider <code> --verify`. Manual "Mark shipped" still works meanwhile.');
         }
         $note = $unverified->isEmpty() ? '' : ' Unverified and blocked from production booking: '.$unverified->pluck('code')->implode(', ').'.';
 

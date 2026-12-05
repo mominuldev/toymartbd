@@ -1,0 +1,14 @@
+{
+  "error": false,
+  "message": "Order created successfully",
+  "data": {
+    "order": {
+      "consignment_id": "FX1212124433",
+      "store_id": "a1b2c3d4",
+      "merchant_order_id": "TMB-26-00042",
+      "collectable_amount": "500",
+      "cod_fee": 15,
+      "delivery_fee": "83.46"
+    }
+  }
+}

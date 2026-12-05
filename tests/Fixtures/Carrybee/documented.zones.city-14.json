@@ -1,0 +1,10 @@
+{
+  "error": false,
+  "message": "Zone list fetched successfully",
+  "data": {
+    "zones": [
+      { "id": 10, "name": "Gulshan", "city_id": 14 },
+      { "id": 151, "name": "Uttara sector 6", "city_id": 14 }
+    ]
+  }
+}

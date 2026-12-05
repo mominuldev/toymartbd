@@ -1,0 +1,10 @@
+{
+    "event": "order.delivered",
+    "store_id": "a1b2c3d4",
+    "consignment_id": "FX1212124433",
+    "merchant_order_id": "TMB-26-00042",
+    "timestamptz": "2025-07-30T10:11:12+00:00",
+    "collected_amount": 60,
+    "attempt": 1,
+    "remarks": "This field may or may not contain data"
+}

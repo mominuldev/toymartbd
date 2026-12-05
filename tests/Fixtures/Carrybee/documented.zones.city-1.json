@@ -1,0 +1,9 @@
+{
+  "error": false,
+  "message": "Zone list fetched successfully",
+  "data": {
+    "zones": [
+      { "id": 2, "name": "Bagerhat Sadar", "city_id": 1 }
+    ]
+  }
+}

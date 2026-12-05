@@ -1,11 +1,12 @@
 import { TruckIcon } from '@phosphor-icons/react';
+import carrybeeLogo from './carrybee.png';
 import pathaoLogo from './pathao.png';
 import redxLogo from './redx.svg';
 import steadfastLogo from './steadfast.png';
 
-export type CourierLogoCode = 'pathao' | 'steadfast' | 'redx';
+export type CourierLogoCode = 'pathao' | 'steadfast' | 'redx' | 'carrybee';
 
-const logos: Record<CourierLogoCode, string> = { pathao: pathaoLogo, steadfast: steadfastLogo, redx: redxLogo };
+const logos: Record<CourierLogoCode, string> = { pathao: pathaoLogo, steadfast: steadfastLogo, redx: redxLogo, carrybee: carrybeeLogo };
 
 export function isCourierLogoCode(code: string): code is CourierLogoCode {
     return code in logos;
@@ -13,7 +14,7 @@ export function isCourierLogoCode(code: string): code is CourierLogoCode {
 
 /**
  * Each courier's own mark (Figma `logo/pathao` 613:2686, `logo/steadfast` 613:2688, `logo/redx`
- * 613:2690), wherever a courier card shows its provider. Full-colour files on a transparent
+ * 613:2690; Carrybee's own favicon, see ./LICENSE.md), wherever a courier card shows its provider. Full-colour files on a transparent
  * ground, so they sit on a bg/surface tile in either theme. Source: ./LICENSE.md.
  *
  * A courier with no approved mark in the Figma file shows the neutral truck icon — never a

@@ -1,0 +1,23 @@
+{
+  "error": false,
+  "message": "Order details",
+  "data": {
+    "transfer_status": "delivered",
+    "store_id": "a1b2c3d4",
+    "consignment_id": "FX1212124433",
+    "merchant_order_id": "TMB-26-00042",
+    "recipient_name": "Nusrat Jahan",
+    "recipient_phone": "01712046318",
+    "recipient_secondary_phone": "",
+    "recipient_address": "House 7, Road 3, Section 10, Mirpur",
+    "collectable_amount": "500",
+    "collected_amount": "500",
+    "cod_fee": 15,
+    "delivery_fee": "83.46",
+    "attempt": 1,
+    "reason": "",
+    "invoice_id": "IX212124433",
+    "payment_status": "unpaid",
+    "updated_at": "2025-07-30T10:11:12+00:00"
+  }
+}

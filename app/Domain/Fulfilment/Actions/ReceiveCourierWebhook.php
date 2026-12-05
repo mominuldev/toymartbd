@@ -20,7 +20,9 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
  *
  *   1. Resolve the provider from the URL. Unknown → 404, nothing written.
  *   2. VERIFY the signature on the raw bytes through the driver's `verifyWebhook()`.
- *      Invalid → 401, nothing parsed, nothing written (rule 19).
+ *      Invalid → 401, nothing parsed, nothing written (rule 19). The ack headers
+ *      are read after verification, so a driver may echo a secret only to a caller that
+ *      presented it.
  *   3. Parse. An event that names no consignment (Pathao's `webhook_integration`
  *      handshake, store events, Steadfast's `user_update`) is acknowledged and dropped.
  *   4. Record a `webhook_receipts` row keyed on (courier:{code}, event id). The event id is
@@ -44,16 +46,18 @@ final readonly class ReceiveCourierWebhook
     public function handle(string $code, array $headers, string $rawBody, array $keptHeaders = []): array
     {
         $driver = $this->driver($code);
-        [$status, $ackHeaders] = $driver instanceof ShapesWebhookResponse
-            ? [$driver->webhookAckStatus(), $driver->webhookAckHeaders()]
-            : [200, []];
+        $status = $driver instanceof ShapesWebhookResponse ? $driver->webhookAckStatus() : 200;
 
         /** @var array<string, list<string>|string> $headers */
         if (! $driver->verifyWebhook($headers, $rawBody)) {
             Log::warning('courier.webhook.signature_invalid', ['provider' => $code, 'bytes' => strlen($rawBody)]);
 
-            throw InvalidCourierWebhookSignature::make($ackHeaders);
+            // Asked AFTER a failed verification: a driver that echoes the shared secret
+            // (Carrybee) returns nothing here, so a forged request never learns it.
+            throw InvalidCourierWebhookSignature::make($driver instanceof ShapesWebhookResponse ? $driver->webhookAckHeaders() : []);
         }
+
+        $ackHeaders = $driver instanceof ShapesWebhookResponse ? $driver->webhookAckHeaders() : [];
 
         $event = $driver->parseWebhook($rawBody);
         if ($event === null) {

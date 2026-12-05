@@ -16,7 +16,7 @@ use Illuminate\Console\Command;
  */
 final class CourierProviderCommand extends Command
 {
-    protected $signature = 'toymart:couriers:provider {code : pathao | steadfast}
+    protected $signature = 'toymart:couriers:provider {code : pathao | steadfast | carrybee}
         {--verify : Mark the provider verified (allows production booking)}
         {--unverify : Mark the provider unverified (blocks production booking)}';
 

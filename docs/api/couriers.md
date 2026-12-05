@@ -31,6 +31,7 @@ auth failures in five minutes.
 |---|---|---|
 | Steadfast | `GET /get_balance` | `connected` + `balance`, kept on `courier_providers.balance` / `balance_checked_at` |
 | Pathao | token grant, then `GET /stores` | `connected` + `store_name` when `store_id` is one of the account's stores; `store_missing` / `store_not_found` otherwise; `sandbox: true` on the test server |
+| Carrybee | `GET /api/v2/stores` | same as Pathao: `store_id` must be one of `data.stores[].id`; `sandbox: true` on `sandbox.carrybee.com` |
 
 Other reasons: `no_credentials` (nothing is sent), `credentials_rejected` (401/403, or Pathao's token grant
 refused — never retried), `unreachable` (timeout, 5xx, non-JSON), `unsupported`. Verified live against
@@ -120,3 +121,60 @@ normalised to underscores before lookup.
 - Return charge: Steadfast's own pages contradict each other (agent4 §3.3) — `return_charge` stays a placeholder.
 - The first live run: `get_balance` to validate credentials, then a real `create_order` with `cod_amount: 0`, cancelled
   immediately (research §6.1). Only after that does `verified` flip.
+
+## Carrybee
+
+**Status: fixture-only, unverified.** Built from Carrybee's own *Developers' API v2.0* reference,
+captured 2026-12-05 from the signed-in merchant portal into `docs/_research/carrybee-api.md` — an
+official, key-authenticated API, never a portal login (rule 24a). No booking has gone through it;
+the fixtures in `tests/Fixtures/Carrybee/` are hand-authored from the documented shapes (every file
+is `documented.*`). Carrybee **has** a sandbox: re-capture the fixtures there before verifying.
+The row is seeded `is_active = false`, `verified = false` (rule 33a).
+
+| | |
+|---|---|
+| Driver | `app/Domain/Fulfilment/Drivers/Carrybee/CarrybeeGateway.php` |
+| Base URL | sandbox `https://sandbox.carrybee.com`, live `https://developers.carrybee.com`, paths under `/api/v2`. Live only when the row says `settings.environment = production` **and** `CARRYBEE_SANDBOX=false` |
+| Auth | `Client-ID`, `Client-Secret`, `Client-Context` headers on every call, from `courier_providers.credentials` (`client_id`, `client_secret`, `client_context`, plus `store_id`), encrypted. Issued per business and per environment; no env fallback |
+| Location mapping | **Required** — `city_id` / `zone_id` / optional `area_id` from a human-mapped `courier_locations` row. Carrybee would geocode a bare address (and offers `/address-details`, `/area-suggestion`), but that is guessing a zone (rule 32): unmapped → refused |
+| Location sync | `GET /cities` → `/cities/{id}/zones` → `/cities/{id}/zones/{id}/areas` (no flat list documented), paced by `CARRYBEE_SYNC_DELAY_MS` |
+| Quote | **No price API** (the fee arrives only on the create response and `order.created`/`order.updated`). Our stored rate card, like Steadfast; COD fee = `cod_fee_percent` × COD. The seeded card is a **placeholder**, including its 1 kg step — Carrybee's tariff is not published |
+| Book | `POST /orders` — `delivery_type` 1 (Normal), `product_type` 1 (Parcel), weight in **grams** (≤ 25,000), `collectable_amount` whole taka (≤ 100,000), phone as `01XXXXXXXXX`, address 10–200 chars with the landmark appended (or moved to `special_instruction` when it would not fit, rule 31) |
+| Bulk | `POST /orders-bulk`, a bare JSON array → 202, no ids. **Submitted** only (rule 24d); all-or-nothing preflight. No size cap is documented, so no chunking |
+| Status | `GET /orders/{consignment_id}/details` → `transfer_status`, `collected_amount`, `delivery_fee`, `updated_at` (ISO 8601) |
+| By merchant ref | the same endpoint "accepts the Carrybee consignment ID or the merchant tracking ID" (`LooksUpByMerchantRef`) — resolves bulk-submitted and uncertain bookings |
+| Webhook | `X-CB-Webhook-Integration-Header` carries the **shared secret** we set on both sides — not an HMAC (same class as Pathao, rule 24c), so every event is only a trigger to re-query `status()`. Every response is a **202** that echoes the header with the exact secret; it is echoed **only** to a request that presented it (a forged request's 401 carries nothing). `order.create-failed` and the integration check carry no consignment and are acknowledged and dropped |
+
+### Status map
+
+Every documented webhook event (`CarrybeeGateway::statusMap()`), normalised by `key()` so
+`order.delivery-on-hold`, `Delivery On Hold` and `delivery_on_hold` read the same:
+
+| Carrybee | Ours |
+|---|---|
+| `created`, `updated`, `pickup-requested`, `assigned-for-pickup` | `booked` |
+| `picked` | `picked_up` |
+| `at-the-sorting-hub`, `on-the-way-to-central-warehouse`, `at-central-warehouse`, `in-transit`, `received-at-last-mile-hub` | `in_transit` |
+| `assigned-for-delivery` | `out_for_delivery` |
+| `pickup-failed`, `delivery-on-hold`, `delivery-failed` | `on_hold` |
+| `pickup-cancelled` | `cancelled` |
+| `delivered`, `paid`, `exchange` | `delivered` |
+| `partial-delivery` | `partially_delivered` |
+| `returned`, `paid-return`, `returned-at-sorting`, `returned-in-transit`, `returned-to-merchant` | `returned` |
+
+These mirror the owner-approved Pathao choices; **Carrybee's own meanings have not been confirmed
+by the owner.** Anything else is refused with `CarrybeeException::unknownStatus`, never mapped by
+resemblance.
+
+### Unverified until the sandbox or a merchant account is used
+
+- The `transfer_status` vocabulary of order details — the page shows only `"string"`. The map assumes it
+  shares the webhook event names; an unknown value fails loudly.
+- Whether `merchant_order_id` is unique-enforced (if not, a retried timeout could double-book; a 2xx we
+  cannot read is already treated as uncertain and resolved by merchant ref, never re-posted).
+- The integration check's event name, webhook retry timing, and rate limits; the bulk size cap.
+- Whether the details endpoint's "merchant tracking ID" is our `merchant_order_id`.
+- The real tariff and COD-fee basis (`cod_fee: 15` in the examples looks flat, not a percentage).
+- Cancellation (`POST /orders/{id}/cancel`), reverse pickup and exchange are documented but not wired: the
+  `CourierGateway` contract has no such operations yet.
+

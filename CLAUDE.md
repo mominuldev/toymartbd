@@ -76,7 +76,7 @@ These encode decisions already argued in the docs. Changing one requires updatin
 24. Our computed risk score and verified courier data are stored, and displayed, separately and timestamped. Never merge them into one number.
 24a. **Never store a courier portal email/password to scrape undocumented endpoints**, however standard that is in this market. Only officially published provider APIs. See `SYSTEM-ARCHITECTURE.md` §8.
 24b. Auto-**hold** a high-risk order for human verification. Never auto-**cancel** one.
-24c. Treat a Pathao webhook as a trigger to re-query, not as authoritative — its signature is a plain shared secret, not an HMAC.
+24c. Treat a Pathao or Carrybee webhook as a trigger to re-query, not as authoritative — each signature is a plain shared secret, not an HMAC. Carrybee's must be echoed back in `X-CB-Webhook-Integration-Header`: echo it only to a request that presented it, never on a 401.
 24d. Bulk courier booking returns no consignment ids on either provider. Show "submitted" until a webhook or poll confirms.
 
 ### Frontend

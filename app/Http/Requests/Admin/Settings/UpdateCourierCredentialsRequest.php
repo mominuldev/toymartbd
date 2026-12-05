@@ -6,14 +6,17 @@ namespace App\Http\Requests\Admin\Settings;
 
 use App\Domain\Fulfilment\Models\CourierProvider;
 use App\Domain\Fulfilment\Support\CourierCredentialFields;
+use App\Domain\Fulfilment\Support\CourierEnvironment;
 use App\Http\Requests\ApiFormRequest;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
 
 /**
  * `PUT /settings/couriers/{provider}/credentials` — needs settings.manage_integrations.
  * `credentials` maps a key from the provider's `credential_fields` to a new value; an absent
  * or blank value KEEPS the stored one. `clear` lists keys to remove. `webhook_secret` /
- * `clear_webhook_secret` work the same way. Nothing is ever echoed back (rule 20).
+ * `clear_webhook_secret` work the same way. `environment` switches a courier that has a
+ * sandbox between its test server and live. Nothing is ever echoed back (rule 20).
  */
 final class UpdateCourierCredentialsRequest extends ApiFormRequest
 {
@@ -37,6 +40,8 @@ final class UpdateCourierCredentialsRequest extends ApiFormRequest
             /** The shared secret the courier sends with each webhook. Blank keeps it. */
             'webhook_secret' => ['nullable', 'string', 'min:16', 'max:255'],
             'clear_webhook_secret' => ['sometimes', 'boolean'],
+            /** Test server or live, for a courier that publishes a sandbox (Pathao, Carrybee). Live also needs the server's kill switch off. */
+            'environment' => ['sometimes', 'nullable', Rule::in([CourierEnvironment::SANDBOX, CourierEnvironment::PRODUCTION])],
         ];
     }
 
@@ -62,6 +67,9 @@ final class UpdateCourierCredentialsRequest extends ApiFormRequest
                 if (in_array($key, $this->clearKeys(), true)) {
                     $validator->errors()->add('credentials.'.$key, 'Enter a new value or clear it, not both.');
                 }
+            }
+            if ($this->filled('environment') && $this->provider() !== null && ! CourierEnvironment::supports($this->provider())) {
+                $validator->errors()->add('environment', 'This courier has no test server.');
             }
             if ($this->filled('webhook_secret') && $this->boolean('clear_webhook_secret')) {
                 $validator->errors()->add('webhook_secret', 'Enter a new value or clear it, not both.');
@@ -91,6 +99,11 @@ final class UpdateCourierCredentialsRequest extends ApiFormRequest
     public function webhookSecret(): ?string
     {
         return $this->filled('webhook_secret') ? trim($this->string('webhook_secret')->toString()) : null;
+    }
+
+    public function environment(): ?string
+    {
+        return $this->filled('environment') ? $this->string('environment')->toString() : null;
     }
 
     public function provider(): ?CourierProvider

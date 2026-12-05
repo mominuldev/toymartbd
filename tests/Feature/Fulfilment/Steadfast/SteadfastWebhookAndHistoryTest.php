@@ -75,7 +75,7 @@ it('ignores notifications that carry no shipment status, and malformed bodies', 
 it('reports every provider as not connected today, never as zero (rule 33b)', function (): void {
     $panel = app(CourierHistoryLookup::class)->forPhone('01712345678');
 
-    expect($panel)->toHaveCount(2);
+    expect($panel)->toHaveCount(3);
     $byCode = collect($panel)->keyBy('provider');
 
     expect($byCode['steadfast']['connected'])->toBeFalse()
@@ -84,7 +84,11 @@ it('reports every provider as not connected today, never as zero (rule 33b)', fu
         ->and($byCode['steadfast']['delivery_ratio'])->toBeNull()
         ->and($byCode['pathao']['connected'])->toBeFalse()
         ->and($byCode['pathao']['reason'])->toBeIn(['no_official_api', 'driver_missing'])
-        ->and($byCode['pathao']['total_parcels'])->toBeNull();
+        ->and($byCode['pathao']['total_parcels'])->toBeNull()
+        // Carrybee publishes no fraud-check API; its only one is portal-scraped (rule 24a).
+        ->and($byCode['carrybee']['connected'])->toBeFalse()
+        ->and($byCode['carrybee']['reason'])->toBe('no_official_api')
+        ->and($byCode['carrybee']['total_parcels'])->toBeNull();
 
     expect(CourierFraudLookup::query()->count())->toBe(0);
     Http::assertNothingSent();

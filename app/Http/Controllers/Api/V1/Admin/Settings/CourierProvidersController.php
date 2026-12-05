@@ -59,6 +59,7 @@ final class CourierProvidersController extends ApiController
             $request->webhookSecret(),
             $request->boolean('clear_webhook_secret'),
             $request->user()?->getKey() !== null ? (int) $request->user()->getKey() : null,
+            $request->environment(),
         ));
     }
 

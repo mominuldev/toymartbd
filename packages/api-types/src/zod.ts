@@ -2227,6 +2227,7 @@ export const updateCourierCredentialsRequestSchema = z.object({
     "clear": z.array(z.string().max(40)).optional(),
     "webhook_secret": z.string().min(16).max(255).nullable().optional(),
     "clear_webhook_secret": z.boolean().optional(),
+    "environment": z.enum(["sandbox","production"]).nullable().optional(),
 });
 export type UpdateCourierCredentialsRequestInput = z.input<typeof updateCourierCredentialsRequestSchema>;
 

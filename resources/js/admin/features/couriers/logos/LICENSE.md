@@ -12,7 +12,12 @@ Pathao and Steadfast marks are images, not vectors. `redx.svg` is the component'
 paths, with the Figma page's own background rectangles that the export wraps around a
 component removed. The mark itself is unchanged.
 
-The Pathao, Steadfast and RedX marks are trademarks of their respective owners. They are not
+`carrybee.png` is Carrybee's own bee mark: the 48 × 48 image from the favicon Carrybee serves at
+`https://carrybee.com/favicon.ico` (identical at `merchant.carrybee.com`), downloaded 2026-12-05 and
+converted from ICO to PNG, otherwise unchanged. Carrybee publishes no larger square mark; 48 px is
+enough for the admin, which shows a courier logo at 24 px at most. It is not in the Figma file.
+
+The Pathao, Steadfast, RedX and Carrybee marks are trademarks of their respective owners. They are not
 covered by this project's licence, and they are shown only to identify each courier in the
 admin. This is nominative use, never our own branding.
 

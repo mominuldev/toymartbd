@@ -16,6 +16,9 @@ use App\Domain\Fulfilment\Models\CourierProvider;
  *   token flow, not a portal login used to scrape undocumented endpoints (rule 24a forbids
  *   only the latter; SYSTEM-ARCHITECTURE §8).
  * - Steadfast (packzy portal API): `api_key` and `secret_key` headers.
+ * - Carrybee Developers API v2.0: `client_id`, `client_secret`, `client_context` (the
+ *   `Client-ID` / `Client-Secret` / `Client-Context` headers, issued per environment) and
+ *   `store_id`, the pickup store's id (a string in Carrybee's API).
  *
  * Unknown codes accept no credential keys, so a new provider must be added here with its
  * driver (rule 5). Values never leave the server: the API returns `set` + a hint of at
@@ -27,10 +30,11 @@ final class CourierCredentialFields
     public const array FIELDS = [
         'pathao' => ['client_id', 'client_secret', 'username', 'password', 'store_id'],
         'steadfast' => ['api_key', 'secret_key'],
+        'carrybee' => ['client_id', 'client_secret', 'client_context', 'store_id'],
     ];
 
     /** Keys whose value is a secret in its own right (a hint is still at most the last four). */
-    public const array SECRET = ['client_secret', 'password', 'api_key', 'secret_key'];
+    public const array SECRET = ['client_secret', 'password', 'api_key', 'secret_key', 'client_context'];
 
     /** @return list<string> */
     public static function for(CourierProvider $provider): array

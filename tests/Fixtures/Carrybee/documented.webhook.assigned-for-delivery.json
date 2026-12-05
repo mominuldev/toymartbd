@@ -1,0 +1,10 @@
+{
+    "event": "order.assigned-for-delivery",
+    "store_id": "a1b2c3d4",
+    "consignment_id": "FX1212124433",
+    "merchant_order_id": "TMB-26-00042",
+    "timestamptz": "2025-07-30T10:11:12+00:00",
+    "attempt": 1,
+    "agent_name": "Rahim Uddin",
+    "agent_phone": "01700000000"
+}

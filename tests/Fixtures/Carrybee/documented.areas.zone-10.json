@@ -1,0 +1,10 @@
+{
+  "error": false,
+  "message": "Area list fetched successfully",
+  "data": {
+    "areas": [
+      { "id": 100, "name": "Gulshan 1", "zone_id": 10 },
+      { "id": 101, "name": "Gulshan 2", "zone_id": 10 }
+    ]
+  }
+}

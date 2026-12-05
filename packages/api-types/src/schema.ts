@@ -12300,6 +12300,15 @@ export interface components {
                 set: boolean;
                 hint: string | null;
             }[];
+            /**
+             * @description The server the owner chose; null for a courier with no test server (Steadfast).
+             * @enum {string|null}
+             */
+            environment: "sandbox" | "production" | null;
+            /** @description Calls go to the courier's test server right now. */
+            sandbox: boolean;
+            /** @description This server lets the courier go live (its `*_SANDBOX` kill switch is off). */
+            live_allowed: boolean;
             /** @description Every required credential is stored. */
             credentials_complete: boolean;
             credentials_updated_at: string | null;
@@ -23204,7 +23213,8 @@ export interface components {
          * @description `PUT /settings/couriers/{provider}/credentials` — needs settings.manage_integrations.
          *     `credentials` maps a key from the provider's `credential_fields` to a new value; an absent
          *     or blank value KEEPS the stored one. `clear` lists keys to remove. `webhook_secret` /
-         *     `clear_webhook_secret` work the same way. Nothing is ever echoed back (rule 20).
+         *     `clear_webhook_secret` work the same way. `environment` switches a courier that has a
+         *     sandbox between its test server and live. Nothing is ever echoed back (rule 20).
          */
         UpdateCourierCredentialsRequest: {
             credentials?: {
@@ -23215,6 +23225,11 @@ export interface components {
             /** @description The shared secret the courier sends with each webhook. Blank keeps it. */
             webhook_secret?: string | null;
             clear_webhook_secret?: boolean;
+            /**
+             * @description Test server or live, for a courier that publishes a sandbox (Pathao, Carrybee). Live also needs the server's kill switch off.
+             * @enum {string|null}
+             */
+            environment?: "sandbox" | "production" | null;
         };
         /**
          * UpdateCourierProviderRequest

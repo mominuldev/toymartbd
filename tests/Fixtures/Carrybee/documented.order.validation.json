@@ -1,0 +1,12 @@
+{
+  "error": true,
+  "message": "Validation error",
+  "causes": {
+    "recipient_phone": [
+      { "type": "phone", "attribute": {} }
+    ],
+    "zone_id": [
+      { "type": "required", "attribute": {} }
+    ]
+  }
+}

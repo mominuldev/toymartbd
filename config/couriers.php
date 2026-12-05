@@ -20,6 +20,7 @@ return [
     'drivers' => [
         'pathao' => App\Domain\Fulfilment\Drivers\Pathao\PathaoGateway::class,
         'steadfast' => App\Domain\Fulfilment\Drivers\Steadfast\SteadfastGateway::class,
+        'carrybee' => App\Domain\Fulfilment\Drivers\Carrybee\CarrybeeGateway::class,
     ],
 
     // Pathao (research agent3 §5). Credentials normally live encrypted on the
@@ -44,6 +45,24 @@ return [
         // the flat lists are unavailable and the sync walks city → zone → area.
         'country_id' => 1,
         'sync_delay_ms' => (int) env('PATHAO_SYNC_DELAY_MS', 250),
+    ],
+
+    // Carrybee Developers API v2.0 (docs/_research/carrybee-api.md, captured 2026-12-05
+    // from the signed-in merchant portal). Client-ID / Client-Secret / Client-Context are
+    // issued per business AND per environment and live encrypted on the provider row only —
+    // there is no env fallback. Live needs BOTH the row (`settings.environment =
+    // production`) and CARRYBEE_SANDBOX=false; anything else talks to the sandbox.
+    'carrybee' => [
+        'sandbox' => (bool) env('CARRYBEE_SANDBOX', true),
+        'hosts' => [
+            'sandbox' => env('CARRYBEE_SANDBOX_URL', 'https://sandbox.carrybee.com'),
+            'live' => 'https://developers.carrybee.com',
+        ],
+        'timeout' => (int) env('CARRYBEE_TIMEOUT', 20),
+        'connect_timeout' => 5,
+        // Location sync walks city → zone → area (no flat list is documented).
+        // Milliseconds between calls, to stay polite to an undocumented rate limit.
+        'sync_delay_ms' => (int) env('CARRYBEE_SYNC_DELAY_MS', 250),
     ],
 
     // Production booking through an unverified provider is refused (rule 33a). Only
