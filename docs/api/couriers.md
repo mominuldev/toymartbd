@@ -178,3 +178,46 @@ resemblance.
 - Cancellation (`POST /orders/{id}/cancel`), reverse pickup and exchange are documented but not wired: the
   `CourierGateway` contract has no such operations yet.
 
+## RedX
+
+**Status: fixture-only, unverified.** Built from RedX's own public developer page
+(https://redx.com.bd/developer-api/, OpenAPI `v1.0.0-beta`), captured 2026-12-05 into
+`docs/_research/redx-api.md` — an official, token-authenticated API, never a portal login (rule
+24a). No parcel has gone through it; the fixtures in `tests/Fixtures/Redx/` are hand-authored from
+the documented samples (every file is `documented.*`). RedX **has** a sandbox: re-capture the
+fixtures there before verifying. The row is seeded `is_active = false`, `verified = false`
+(rule 33a).
+
+| | |
+|---|---|
+| Driver | `app/Domain/Fulfilment/Drivers/Redx/RedxGateway.php` |
+| Base URL | sandbox `https://sandbox.redx.com.bd`, live `https://openapi.redx.com.bd`, paths under `/v1.0.0-beta`. Live only when the row says `settings.environment = production` **and** `REDX_SANDBOX=false` |
+| Auth | `API-ACCESS-TOKEN: Bearer <jwt>` on every call. `courier_providers.credentials` holds `api_token` (pasted with or without `Bearer `) and `store_id` (the numeric pickup store), encrypted. Separate tokens per environment, issued from the merchant panel's Developer APIs page |
+| Location mapping | **Required** — RedX books by `delivery_area_id`. `GET /areas` is one flat list; each area becomes a zone-level `courier_locations` row under its division (`external_zone_id` = area id). `/areas?district_name=` / `?post_code=` are never used to pick an area (rule 32): unmapped → refused |
+| Quote | **A real price API:** `GET /charge/charge_calculator` (delivery area, the pickup store's area — fetched from `/pickup/store/info/{id}` and cached a day — cash amount, weight in grams) → `deliveryCharge`, `codCharge` |
+| Book | `POST /parcel` — phone `01XXXXXXXXX`, landmark appended to `customer_address` (rule 31), `cash_collection_amount` whole taka as a string, `parcel_weight` in grams, `value` = declared value, `pickup_store_id`, `merchant_invoice_id` = our order ref. Answer: `tracking_id` only (the charge arrives on parcel info) |
+| Bulk | **None documented** — `supportsBulk() = false`, so bulk requests book parcel by parcel |
+| Status | `GET /parcel/info/{tracking_id}` → `parcel.status`, `parcel.charge`, `parcel.delivery_type` |
+| Check connection | `GET /pickup/stores`; the saved `store_id` must be one of them |
+| Webhook | RedX signs nothing; its docs say credentials go "in the query parameters of the URL". Register `…/webhooks/couriers/redx?token=<webhook secret>`; `VerifiesWebhookQuery` compares the query in constant time, a header never counts. The token is never stored on the receipt, and the log/Sentry scrubber redacts `token=` in URLs. Every event is only a trigger to re-query `status()` (rules 19, 24c) |
+
+### Status map
+
+| RedX | Ours |
+|---|---|
+| `pickup-pending` | `booked` |
+| `ready-for-delivery` ("Parcel received from merchants") | `picked_up` |
+| `delivery-in-progress` | `out_for_delivery` |
+| `delivered`, `paid` | `delivered` (`partially_delivered` when `delivery_type = partial-delivery`) |
+| `agent-hold`, `agent-area-change` | `on_hold` |
+| `agent-returning`, `returned` | `returned` |
+
+**Not confirmed by the owner.** Anything else is refused with `RedxException::unknownStatus`.
+
+### Unverified until the sandbox or a merchant account is used
+
+- The full `parcel.status` vocabulary (only 9 values are on the page), the error body shape, and field lengths.
+- The `parcel_weight` unit on create ("kg, g") — we send grams, as info and the calculator use.
+- Whether `merchant_invoice_id` is unique-enforced (a 2xx we cannot read is treated as an uncertain booking and never re-posted; RedX documents no lookup by invoice, so it needs a human).
+- Webhook retry timing and the expected response code.
+- Cancellation (`PATCH /parcels` with `property_name = status`) and pickup-store creation are documented but not wired.

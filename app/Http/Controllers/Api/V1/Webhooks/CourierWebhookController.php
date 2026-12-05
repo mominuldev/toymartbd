@@ -23,7 +23,7 @@ final class CourierWebhookController extends ApiController
     #[OpenApiResponse(404, 'Unknown courier provider (`not-found`)')]
     public function __invoke(CourierWebhookRequest $request, string $provider, ReceiveCourierWebhook $receive): JsonResponse
     {
-        $ack = $receive->handle($provider, $request->allHeaders(), $request->rawBody(), $request->keptHeaders());
+        $ack = $receive->handle($provider, $request->allHeaders(), $request->rawBody(), $request->keptHeaders(), $request->query());
 
         return response()
             ->json(['received' => true, 'replayed' => $ack['replayed'], 'ignored' => $ack['ignored']], $ack['status'])

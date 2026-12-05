@@ -54,9 +54,6 @@ final readonly class IntegrationHub
 
     public const array STATUSES = ['connected_live', 'test_mode', 'needs_attention', 'not_connected', 'not_available'];
 
-    /** Couriers with no driver yet (PRD F-01: "RedX and Carrybee are plausible additions"; Carrybee has one since P10). */
-    private const array COURIERS_WITHOUT_DRIVER = ['redx' => 'RedX'];
-
     /** How long a failure stays "recent" for `needs_attention`. */
     private const int RECENT_HOURS = 24;
 
@@ -187,12 +184,6 @@ final readonly class IntegrationHub
                 canToggle: $user !== null && $user->can('updateRates', $p),
                 path: '/integrations/couriers',
             );
-        }
-
-        foreach (self::COURIERS_WITHOUT_DRIVER as $code => $name) {
-            if (! $rows->contains('code', $code)) {
-                $items[] = $this->notAvailable($code, $name, 'couriers');
-            }
         }
 
         return $items;

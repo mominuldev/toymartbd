@@ -1,0 +1,8 @@
+{
+  "areas": [
+    { "id": 1, "name": "Mohammadpur(Dhaka)", "post_code": 1207, "division_name": "Dhaka", "zone_id": 1 },
+    { "id": 2, "name": "Dhanmondi", "post_code": 1209, "division_name": "Dhaka", "zone_id": 1 },
+    { "id": 12, "name": "Mirpur DOHS", "post_code": 1216, "division_name": "Dhaka", "zone_id": 1 },
+    { "id": 301, "name": "Cumilla Sadar", "post_code": 3500, "division_name": "Chattogram", "zone_id": 4 }
+  ]
+}

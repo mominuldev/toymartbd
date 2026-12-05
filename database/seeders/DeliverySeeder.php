@@ -57,6 +57,18 @@ class DeliverySeeder extends Seeder
             'included_weight_grams' => 1000, 'per_kg_charge' => '20.00', 'cod_fee_percent' => '1.00', 'return_charge' => '0.00',
             'position' => 2,
         ],
+        [
+            // RedX (docs/_research/redx-api.md): books by its own delivery-area ids, so it needs
+            // location mapping; no bulk endpoint. Shipment quotes come from RedX's own charge
+            // calculator; these rate-card values only price checkout if RedX is made the default,
+            // and are the same PLACEHOLDERS as Steadfast.
+            'code' => 'redx', 'name' => 'RedX', 'name_bn' => 'রেডএক্স',
+            'is_active' => false, 'is_default' => false, 'verified' => false, 'requires_location_mapping' => true,
+            'supports_bulk' => false, 'supports_webhook' => true,
+            'base_charge_dhaka' => '70.00', 'base_charge_suburb' => '100.00', 'base_charge_outside' => '130.00',
+            'included_weight_grams' => 1000, 'per_kg_charge' => '20.00', 'cod_fee_percent' => '1.00', 'return_charge' => '0.00',
+            'position' => 3,
+        ],
     ];
 
     public function run(): void

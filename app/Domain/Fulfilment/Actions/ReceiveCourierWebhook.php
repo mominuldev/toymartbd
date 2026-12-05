@@ -6,6 +6,7 @@ namespace App\Domain\Fulfilment\Actions;
 
 use App\Domain\Fulfilment\Contracts\CourierGateway;
 use App\Domain\Fulfilment\Contracts\ShapesWebhookResponse;
+use App\Domain\Fulfilment\Contracts\VerifiesWebhookQuery;
 use App\Domain\Fulfilment\Exceptions\InvalidCourierWebhookSignature;
 use App\Domain\Fulfilment\Jobs\ProcessCourierWebhook;
 use App\Domain\Fulfilment\Models\CourierProvider;
@@ -41,15 +42,19 @@ final readonly class ReceiveCourierWebhook
     /**
      * @param  array<string, list<string|null>|string>  $headers  lower-cased names
      * @param  array<string, string|null>  $keptHeaders  the allowlisted subset worth storing
+     * @param  array<string, mixed>  $query  the callback URL's query — read only by a driver that verifies through it (RedX), never stored
      * @return array{status: int, headers: array<string, string>, replayed: bool, ignored: bool, receipt_id: int|null}
      */
-    public function handle(string $code, array $headers, string $rawBody, array $keptHeaders = []): array
+    public function handle(string $code, array $headers, string $rawBody, array $keptHeaders = [], array $query = []): array
     {
         $driver = $this->driver($code);
         $status = $driver instanceof ShapesWebhookResponse ? $driver->webhookAckStatus() : 200;
 
         /** @var array<string, list<string>|string> $headers */
-        if (! $driver->verifyWebhook($headers, $rawBody)) {
+        $verified = $driver instanceof VerifiesWebhookQuery
+            ? $driver->verifyWebhookQuery($query, $headers, $rawBody)
+            : $driver->verifyWebhook($headers, $rawBody);
+        if (! $verified) {
             Log::warning('courier.webhook.signature_invalid', ['provider' => $code, 'bytes' => strlen($rawBody)]);
 
             // Asked AFTER a failed verification: a driver that echoes the shared secret

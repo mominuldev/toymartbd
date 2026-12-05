@@ -191,7 +191,7 @@ it('filters by courier, search and range; refuses an unlisted filter or value wi
     $this->getJson('/api/v1/admin/shipments/board?filter[from]=2026-10-01&filter[to]=2026-11-08')->assertOk()->assertJsonCount(3, 'data');
 
     foreach ([
-        'filter[status]=booked', 'filter[tab]=nope', 'filter[provider]=redx', 'filter[from]=2026-13-01',
+        'filter[status]=booked', 'filter[tab]=nope', 'filter[provider]=ecourier', 'filter[from]=2026-13-01',
         'sort=-id', 'filter[provider][]=pathao',
     ] as $qs) {
         $this->getJson('/api/v1/admin/shipments/board?'.$qs)->assertStatus(400)

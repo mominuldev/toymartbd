@@ -1,0 +1,26 @@
+{
+  "parcel": {
+    "tracking_id": "20A312THJDJ8",
+    "customer_address": "বাড়ি 7, রোড 3, সেকশন 10, মিরপুর, Landmark: মিরপুর 10 গোলচত্বরের কাছে",
+    "delivery_area": "Mirpur DOHS",
+    "delivery_area_id": 12,
+    "charge": 60,
+    "customer_name": "নুসরাত জাহান",
+    "customer_phone": "01712046318",
+    "cash_collection_amount": 500,
+    "parcel_weight": 1500,
+    "merchant_invoice_id": "TMB-26-00042",
+    "status": "delivery-in-progress",
+    "instruction": "Call before delivery",
+    "created_at": "2026-12-05T08:29:14.000Z",
+    "delivery_type": "regular",
+    "value": "500",
+    "pickup_location": {
+      "id": 1,
+      "name": "Malibag",
+      "address": "Malibagh",
+      "area_name": "Malibag",
+      "area_id": 1
+    }
+  }
+}

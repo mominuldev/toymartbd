@@ -219,6 +219,7 @@ describe('test server or live', function (): void {
 
         expect($rows['pathao'])->toMatchArray(['environment' => 'sandbox', 'sandbox' => true, 'live_allowed' => false])
             ->and($rows['carrybee'])->toMatchArray(['environment' => 'sandbox', 'sandbox' => true, 'live_allowed' => false])
+            ->and($rows['redx'])->toMatchArray(['environment' => 'sandbox', 'sandbox' => true, 'live_allowed' => false])
             ->and($rows['steadfast'])->toMatchArray(['environment' => null, 'sandbox' => false, 'live_allowed' => false]);
     });
 
@@ -246,6 +247,7 @@ describe('test server or live', function (): void {
     })->with([
         'pathao' => ['pathao', 'couriers.pathao.sandbox'],
         'carrybee' => ['carrybee', 'couriers.carrybee.sandbox'],
+        'redx' => ['redx', 'couriers.redx.sandbox'],
     ]);
 
     it('refuses a server choice for a courier with no sandbox', function (): void {

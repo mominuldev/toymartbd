@@ -69,7 +69,10 @@ final class CourierProviderSettingsResource extends ApiResource
             /** @var bool */
             'webhook_secret_set' => $p->webhook_secret !== null && $p->webhook_secret !== '',
             /** @var string|null The URL to register in the courier's merchant panel. */
-            'webhook_url' => Route::has('api.v1.webhooks.couriers') ? route('api.v1.webhooks.couriers', ['provider' => $p->code]) : null,
+            // RedX signs nothing: its secret rides in the URL as `?token=`, which the owner completes.
+            'webhook_url' => Route::has('api.v1.webhooks.couriers')
+                ? route('api.v1.webhooks.couriers', ['provider' => $p->code]).($p->code === 'redx' ? '?token=' : '')
+                : null,
             /** @var array{base_charge_dhaka: string, base_charge_suburb: string, base_charge_outside: string, included_weight_grams: int, per_kg_charge: string, cod_fee_percent: string, return_charge: string} Decimal strings. */
             'rates' => [
                 'base_charge_dhaka' => $p->base_charge_dhaka->toDecimal(),

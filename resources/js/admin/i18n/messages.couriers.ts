@@ -106,6 +106,8 @@ export const couriersEn = {
     'couriers.credentials.help.steadfast': 'In the Steadfast (Packzy) merchant panel, open API settings and copy the API key and the Secret key.',
     'couriers.credentials.help.carrybee':
         'In the Carrybee merchant panel, open Developer → API Credentials and copy the Client ID, Client Secret and Client Context. Sandbox and production have separate keys.',
+    'couriers.credentials.help.redx':
+        'In the RedX merchant panel, open Developer APIs and request a token. The sandbox and production tokens are different — paste the one for the server you chose.',
     'couriers.credentials.field.client_id': 'Client ID',
     'couriers.credentials.field.client_secret': 'Client secret',
     'couriers.credentials.field.username': 'Merchant email',
@@ -114,6 +116,7 @@ export const couriersEn = {
     'couriers.credentials.field.api_key': 'API key',
     'couriers.credentials.field.secret_key': 'Secret key',
     'couriers.credentials.field.client_context': 'Client context',
+    'couriers.credentials.field.api_token': 'API token',
     'couriers.credentials.saved.hint': 'Saved, ends {hint}. Leave empty to keep it.',
     'couriers.credentials.notSet': 'Not set',
     'couriers.credentials.willRemove': 'Will be removed when you save',
@@ -296,6 +299,7 @@ export const couriersEn = {
     'couriers.webhook.body.steadfast': '{name} tells us the moment a parcel moves. Without it we check every 15 minutes.',
     'couriers.webhook.body.pathao': '{name}’s update signal is a shared secret, not a signature, so we always re-check the parcel with {name} before changing anything.',
     'couriers.webhook.body.carrybee': '{name}’s update signal is a shared secret, not a signature, so we always re-check the parcel with {name} before changing anything.',
+    'couriers.webhook.body.redx': '{name} signs nothing: put your secret straight after “token=” at the end of the address. We always re-check the parcel with {name} before changing anything.',
     'couriers.webhook.on': 'Set up',
     'couriers.webhook.off': 'Not set up',
     'couriers.webhook.url': '1 · Paste this address in {name} → Webhook',
@@ -416,6 +420,8 @@ export const couriersBn: Record<keyof typeof couriersEn, string> = {
     'couriers.credentials.help.steadfast': 'Steadfast (Packzy) মার্চেন্ট প্যানেলে API সেটিংস খুলে API কী ও সিক্রেট কী কপি করুন।',
     'couriers.credentials.help.carrybee':
         'Carrybee মার্চেন্ট প্যানেলে Developer → API Credentials খুলে Client ID, Client Secret ও Client Context কপি করুন। স্যান্ডবক্স ও প্রোডাকশনের কী আলাদা।',
+    'couriers.credentials.help.redx':
+        'RedX মার্চেন্ট প্যানেলে Developer APIs খুলে একটি টোকেন চান। স্যান্ডবক্স ও প্রোডাকশনের টোকেন আলাদা — বেছে নেওয়া সার্ভারের টোকেনটি পেস্ট করুন।',
     'couriers.credentials.field.client_id': 'ক্লায়েন্ট আইডি',
     'couriers.credentials.field.client_secret': 'ক্লায়েন্ট সিক্রেট',
     'couriers.credentials.field.username': 'মার্চেন্ট ইমেইল',
@@ -424,6 +430,7 @@ export const couriersBn: Record<keyof typeof couriersEn, string> = {
     'couriers.credentials.field.api_key': 'API কী',
     'couriers.credentials.field.secret_key': 'সিক্রেট কী',
     'couriers.credentials.field.client_context': 'ক্লায়েন্ট কনটেক্সট',
+    'couriers.credentials.field.api_token': 'API টোকেন',
     'couriers.credentials.saved.hint': 'সংরক্ষিত, শেষে {hint}। রাখতে খালি রাখুন।',
     'couriers.credentials.notSet': 'সেট করা নেই',
     'couriers.credentials.willRemove': 'সংরক্ষণ করলে মুছে যাবে',
@@ -606,6 +613,7 @@ export const couriersBn: Record<keyof typeof couriersEn, string> = {
     'couriers.webhook.body.steadfast': 'পার্সেল নড়লেই {name} আমাদের জানায়। না থাকলে আমরা প্রতি 15 মিনিটে দেখি।',
     'couriers.webhook.body.pathao': '{name}-এর আপডেট সংকেত একটি শেয়ার করা সিক্রেট, স্বাক্ষর নয় — তাই কিছু বদলানোর আগে আমরা সবসময় {name}-এ পার্সেলটি আবার দেখি।',
     'couriers.webhook.body.carrybee': '{name}-এর আপডেট সংকেত একটি শেয়ার করা সিক্রেট, স্বাক্ষর নয় — তাই কিছু বদলানোর আগে আমরা সবসময় {name}-এ পার্সেলটি আবার দেখি।',
+    'couriers.webhook.body.redx': '{name} কোনো স্বাক্ষর পাঠায় না: ঠিকানার শেষে “token=”-এর ঠিক পরে আপনার সিক্রেট বসান। কিছু বদলানোর আগে আমরা সবসময় {name}-এ পার্সেলটি আবার দেখি।',
     'couriers.webhook.on': 'সেটআপ হয়েছে',
     'couriers.webhook.off': 'সেটআপ হয়নি',
     'couriers.webhook.url': '1 · এই ঠিকানা {name} → Webhook-এ বসান',

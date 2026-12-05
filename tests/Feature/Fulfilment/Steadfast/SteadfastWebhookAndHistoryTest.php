@@ -75,7 +75,7 @@ it('ignores notifications that carry no shipment status, and malformed bodies', 
 it('reports every provider as not connected today, never as zero (rule 33b)', function (): void {
     $panel = app(CourierHistoryLookup::class)->forPhone('01712345678');
 
-    expect($panel)->toHaveCount(3);
+    expect($panel)->toHaveCount(4);
     $byCode = collect($panel)->keyBy('provider');
 
     expect($byCode['steadfast']['connected'])->toBeFalse()
@@ -88,6 +88,9 @@ it('reports every provider as not connected today, never as zero (rule 33b)', fu
         // Carrybee publishes no fraud-check API; its only one is portal-scraped (rule 24a).
         ->and($byCode['carrybee']['connected'])->toBeFalse()
         ->and($byCode['carrybee']['reason'])->toBe('no_official_api')
+        // RedX's OpenAPI has no customer-history endpoint either.
+        ->and($byCode['redx']['connected'])->toBeFalse()
+        ->and($byCode['redx']['reason'])->toBe('no_official_api')
         ->and($byCode['carrybee']['total_parcels'])->toBeNull();
 
     expect(CourierFraudLookup::query()->count())->toBe(0);
