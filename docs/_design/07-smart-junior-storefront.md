@@ -1332,6 +1332,16 @@ The owner asked for another version of the home hero. V4 takes its idea from the
 - **"নিরাপদ, নন-টক্সিক" is a placeholder claim.** Confirm it with the owner, or swap it for a verified one.
 - **No tablet frame and no motion spec.** A slow orbit or a rocket drift would need a `prefers-reduced-motion` fallback.
 
+### 17.14 Page switches without a reload (owner, 2026-12-06: "instant like the admin, no loading on the browser tab")
+
+**Behaviour.**
+- Every internal storefront link swaps the page in place (`next/link` through `AppLink`): no document load, no spinner on the browser tab; the header, consent banner and tags stay mounted. Back and forward work as before.
+- Resting the pointer on a catalog link (home, product, category, brand, `/toys`, flash sale, blog, guides, about), a finger landing on it or keyboard focus prefetches that page in full, so the click is usually instant. Pages that show the visitor's own state (cart, checkout, account, orders, tracking, search) are never prefetched: they load fresh on click.
+- A page that takes longer than 120 ms shows a thin brand bar across the top until it lands (no creep with reduced motion).
+- These stay full page loads: the language switch (`<html lang>`, the Bangla line-height class and fonts come with the document), external links, `/api/…` Route Handlers, files, new tabs, cart restore links, and the maintenance and 500 screens.
+- Without JavaScript every link is still an ordinary `<a href>`.
+- Analytics: each switch sends a Meta Pixel PageView; GA4 counts history changes through enhanced measurement.
+
 ## 18. Live chat widget (2026-11-28, owner: "Now design the Live chat screen")
 
 **Designed; API and admin built 2026-11-29** (`docs/api/live-chat.md`) — the widget itself lives in the storefront repository. The admin side — channel settings and the live-chat Inbox thread — is in the Toy Mart file, page 07, section `713:60396` (`06-admin-feature-checklist.md`, "Live chat").
