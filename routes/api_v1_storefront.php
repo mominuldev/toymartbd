@@ -67,13 +67,14 @@ Route::middleware(['auth:sanctum', CheckAbilities::class.':storefront:read'])->g
     Route::get('/flash-sales', [App\Http\Controllers\Api\V1\Storefront\FlashSaleController::class, 'index'])->name('flash-sales.index');
     // Approved reviews + rating summary for the product page (P4-CAT-12).
     Route::get('/products/{slug}/reviews', [ReviewController::class, 'index'])->name('products.reviews.index');
-    // SEO (P7, docs/api/seo.md §3): head data, the redirect map, sitemaps and robots.txt.
+    // SEO (P7, docs/api/seo.md §3): head data, the redirect map, sitemaps, robots.txt and llms.txt.
     Route::get('/seo/settings', [App\Http\Controllers\Api\V1\Storefront\Seo\SeoController::class, 'settings'])->name('seo.settings');
     Route::get('/seo/{type}/{slug}', [App\Http\Controllers\Api\V1\Storefront\Seo\SeoController::class, 'show'])->where(['type' => '[a-z_]{1,64}', 'slug' => '[a-z0-9]+(?:-[a-z0-9]+)*'])->name('seo.show');
     Route::get('/redirects', [App\Http\Controllers\Api\V1\Storefront\Seo\SeoController::class, 'redirects'])->name('redirects.index');
     Route::post('/redirects/{id}/hit', [App\Http\Controllers\Api\V1\Storefront\Seo\SeoController::class, 'hit'])->whereNumber('id')->middleware('throttle:120,1')->name('redirects.hit');
     Route::get('/sitemaps/{file}', [App\Http\Controllers\Api\V1\Storefront\Seo\SeoController::class, 'sitemap'])->where('file', 'sitemap[a-z0-9-]*\.xml')->name('sitemaps.show');
     Route::get('/robots', [App\Http\Controllers\Api\V1\Storefront\Seo\SeoController::class, 'robots'])->name('robots.show');
+    Route::get('/llms', [App\Http\Controllers\Api\V1\Storefront\Seo\SeoController::class, 'llms'])->name('llms.show');
     // Blog and buying guides (Phase 7) — routes/api_v1_storefront_blog.php.
     require __DIR__.'/api_v1_storefront_blog.php';
     // Static pages, menus, banners, testimonials (Phase 7) — routes/api_v1_storefront_content.php.

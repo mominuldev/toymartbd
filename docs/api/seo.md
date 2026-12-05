@@ -143,8 +143,16 @@ Pages that are not wired yet carry a `// SEO: agent 4` marker.
 
 ## 5. Sitemaps and robots
 
-- `App\Domain\Seo\Jobs\GenerateSitemaps` runs daily at 03:00 Asia/Dhaka (and on demand from
-  the admin). It writes `storage/app/private/sitemaps/` atomically: an index `sitemap.xml` and
+- `App\Domain\Seo\Jobs\GenerateSitemaps` runs daily at 03:00 Asia/Dhaka, on demand from
+  the admin, and **automatically after a content change**: `QueueSitemapRebuild` listens to
+  `ProductChanged`, `CategoryChanged`, `BrandChanged`, `CmsPageChanged`, `SitemapStale` (raised by
+  every blog purge) and `SeoPagesStale` carrying `seo` (a changed SEO document), and queues the job
+  120 s later. The job is unique until it starts, so a burst of edits makes one build and an edit
+  during a build queues the next; `WithoutOverlapping` keeps two builds from swapping files at once.
+  Stock changes do not trigger it (they add or remove no URL). When the storefront asks for
+  `sitemap.xml` and none was ever built on the server, the API answers 404 and queues the first
+  build. Every path needs a queue worker on `index` (on Hostinger: the cron `queue:work`,
+  `DEPLOYMENT.md` §11). It writes `storage/app/private/sitemaps/` atomically: an index `sitemap.xml` and
   `sitemap-{partition}-{locale}-{n}.xml` — the partition is the path's first segment (`static,
   products, categories, brands, blog, guides`), and `pages` for a one-segment CMS page path (`/about`) × `en, bn`, chunked at 50,000 URLs. Every `<url>` has `<lastmod>` and `xhtml:link`
   alternates for `bn`, `en` and `x-default` (the Bangla, unprefixed URL). In the `bn` files `<loc>` is the
@@ -162,6 +170,25 @@ Pages that are not wired yet carry a `// SEO: agent 4` marker.
   `Sitemap: {STOREFRONT_URL}/sitemap.xml`; the admin editor accepts only `User-agent`, `Allow`,
   `Disallow`, `Sitemap`, `Crawl-delay` and comments.
 
+## 5a. llms.txt and Markdown for AI agents
+
+- `GET /api/v1/storefront/llms` (`App\Domain\Seo\Services\LlmsTxt`) renders a Markdown summary
+  of the shop per llmstxt.org: the site name, the homepage's effective English description as the
+  quote, a fixed line on the two locales, then **Shop** (listing roots), **Categories**,
+  **Brands**, **Buying guides**, **Blog**, **About the shop** (CMS pages), **Help** and
+  **Optional** (the sitemap). Pages come from the same SEO subjects as the sitemap and pass the
+  same `inSitemap()` test, so nothing noindex, excluded, canonicalised elsewhere or blocked is
+  linked. Links are English (`/en/…`); products are not listed one by one (the sitemap has them);
+  each section is capped at 40, newest first.
+- The storefront serves it at `/llms.txt` (text/plain) and `/index.md` (text/markdown), cached
+  under tags `llms` **and** `sitemaps`, so the automatic sitemap rebuild after a content change
+  (§5) refreshes it too. If the API cannot answer, a minimal fallback is served, never a 5xx.
+- **Content negotiation:** a request for `/` or `/en` whose `Accept` prefers `text/markdown`
+  (q ≥ that of `text/html`; a wildcard never counts) is rewritten by the proxy to `/index.md`.
+  Both answers carry `Vary: Accept`. Only the homepage negotiates so far.
+- **Link header:** the homepage (HTML, both locales) sends RFC 8288
+  `Link: </index.md>; rel="alternate"; type="text/markdown", </llms.txt>; rel="describedby"; type="text/plain", </sitemap.xml>; rel="sitemap"; type="application/xml"`.
+
 ## 6. Revalidation tags added
 
-`seo` (any SEO document), `{type}:{slug}` for every type (`page:x`, `blog_post:x` alongside the catalogue's `product:x`), `redirects`, `sitemaps`, `robots`. Categories and brands keep their `category:`/`brand:` tags.
+`seo` (any SEO document), `{type}:{slug}` for every type (`page:x`, `blog_post:x` alongside the catalogue's `product:x`), `redirects`, `sitemaps`, `robots`, `llms` (the storefront's llms.txt copy; it is purged with `sitemaps` too). Categories and brands keep their `category:`/`brand:` tags.

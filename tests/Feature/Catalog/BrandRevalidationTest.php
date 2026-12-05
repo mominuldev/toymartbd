@@ -10,6 +10,7 @@ use App\Domain\Catalog\Events\BrandChanged;
 use App\Domain\Catalog\Models\Brand;
 use App\Domain\Content\Jobs\RevalidateStorefrontTags;
 use App\Domain\Content\Listeners\RevalidateBrandPages;
+use App\Domain\Seo\Jobs\GenerateSitemaps;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
@@ -24,6 +25,9 @@ const REVALIDATE_SECRET = 'test-revalidate-secret';
 
 beforeEach(function (): void {
     Http::preventStrayRequests();
+    // A brand change also queues a sitemap rebuild, which sends its own `sitemaps` revalidation
+    // (tests/Feature/Seo/SeoModuleTest.php covers it); here only the brand's own request counts.
+    Queue::fake([GenerateSitemaps::class]);
     config([
         'services.storefront.url' => 'https://shop.test/',
         'services.storefront.revalidate_secret' => REVALIDATE_SECRET,

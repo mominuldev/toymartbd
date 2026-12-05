@@ -3,12 +3,18 @@
 declare(strict_types=1);
 
 use App\Domain\Catalog\Enums\BrandStatus;
+use App\Domain\Catalog\Events\ProductChanged;
 use App\Domain\Catalog\Models\Brand;
 use App\Domain\Catalog\Models\Category;
 use App\Domain\Catalog\Models\Product;
+use App\Domain\Content\Blog\Services\BlogCacheTags;
+use App\Domain\Content\Events\CmsPageChanged;
 use App\Domain\Content\Jobs\RevalidateStorefrontTags;
 use App\Domain\Seo\Actions\RecordSlugChange;
+use App\Domain\Seo\Events\SeoPagesStale;
+use App\Domain\Seo\Events\SitemapStale;
 use App\Domain\Seo\Jobs\GenerateSitemaps;
+use App\Domain\Seo\Listeners\QueueSitemapRebuild;
 use App\Domain\Seo\Models\Redirect;
 use App\Domain\Seo\Models\SeoMeta;
 use App\Domain\Seo\Models\SlugHistory;
@@ -431,7 +437,78 @@ it('queues a rebuild on demand', function (): void {
     Bus::assertDispatched(GenerateSitemaps::class);
 });
 
+it('queues one delayed rebuild when sitemap content changes', function (): void {
+    Bus::fake([GenerateSitemaps::class, RevalidateStorefrontTags::class]);
+
+    ProductChanged::dispatch(1, 'new-toy');
+    CmsPageChanged::dispatch(1, 'about');
+    SitemapStale::dispatch();
+    SeoPagesStale::dispatch(['seo', 'product:new-toy']);
+
+    // A burst of edits collapses into one build (unique until it starts), run a little later.
+    Bus::assertDispatchedTimes(GenerateSitemaps::class, 1);
+    Bus::assertDispatched(GenerateSitemaps::class, fn (GenerateSitemaps $job): bool => $job->delay === QueueSitemapRebuild::DELAY_SECONDS);
+});
+
+it('does not rebuild the sitemap for its own purge, redirects or robots.txt', function (): void {
+    Bus::fake([GenerateSitemaps::class, RevalidateStorefrontTags::class]);
+
+    SeoPagesStale::dispatch(['sitemaps']);
+    SeoPagesStale::dispatch(['redirects']);
+    SeoPagesStale::dispatch(['robots']);
+
+    Bus::assertNotDispatched(GenerateSitemaps::class);
+});
+
+it('rebuilds the sitemap after a blog change', function (): void {
+    Bus::fake([GenerateSitemaps::class, RevalidateStorefrontTags::class]);
+
+    BlogCacheTags::purge([7 => 'first-post']);
+
+    Bus::assertDispatchedTimes(GenerateSitemaps::class, 1);
+});
+
+it('queues the first build when the storefront asks for a sitemap never built', function (): void {
+    Bus::fake([GenerateSitemaps::class]);
+
+    seoStorefront('GET', '/api/v1/storefront/sitemaps/sitemap.xml')->assertNotFound();
+    Bus::assertDispatchedTimes(GenerateSitemaps::class, 1);
+});
+
+it('does not queue a build for an unknown sitemap file once one exists', function (): void {
+    app(SitemapBuilder::class)->build();
+    Bus::fake([GenerateSitemaps::class]);
+
+    seoStorefront('GET', '/api/v1/storefront/sitemaps/sitemap-products-en-9.xml')->assertNotFound();
+    Bus::assertNotDispatched(GenerateSitemaps::class);
+});
+
 // ── robots.txt ─────────────────────────────────────────────────────────────────────
+
+// ── llms.txt ───────────────────────────────────────────────────────────────────────
+
+it('serves llms.txt linking the live, indexable key pages', function (): void {
+    Category::factory()->create(['name' => 'Building Blocks', 'name_bn' => 'বিল্ডিং ব্লক', 'slug' => 'building-blocks', 'description' => 'Bricks and construction sets.']);
+    $hidden = Category::factory()->create(['name' => 'Hidden', 'slug' => 'hidden-cat']);
+    SeoMeta::query()->create(['seoable_type' => 'category', 'seoable_id' => $hidden->id, 'robots' => 'noindex,follow']);
+    Brand::factory()->create(['name' => 'LEGO', 'slug' => 'lego']);
+    Brand::factory()->create(['name' => 'Old', 'slug' => 'old-brand', 'status' => BrandStatus::Archived]);
+    Product::factory()->create(['slug' => 'single-toy']);
+
+    $res = seoStorefront('GET', '/api/v1/storefront/llms')->assertOk();
+    $body = (string) $res->getContent();
+
+    expect($res->headers->get('Content-Type'))->toContain('text/plain')
+        ->and($body)->toStartWith('# ')
+        ->and($body)->toContain('## Shop')
+        ->and($body)->toContain('- [All toys](https://toymartbd.com/en/toys)')
+        ->and($body)->toContain('- [Building Blocks](https://toymartbd.com/en/categories/building-blocks): Bricks and construction sets.')
+        ->and($body)->toContain('- [LEGO](https://toymartbd.com/en/brands/lego)')
+        ->and($body)->toContain('[Sitemap](https://toymartbd.com/sitemap.xml)')
+        ->and($body)->not->toContain('hidden-cat')
+        ->and($body)->not->toContain('old-brand')
+        ->and($body)->not->toContain('single-toy'); // products live in the sitemap, not here
+});
 
 it('serves the default robots.txt with the sitemap line', function (): void {
     $res = seoStorefront('GET', '/api/v1/storefront/robots')->assertOk();

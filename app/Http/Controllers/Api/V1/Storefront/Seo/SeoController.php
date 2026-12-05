@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Api\V1\Storefront\Seo;
 
 use App\Domain\Seo\Actions\RecordRedirectHit;
+use App\Domain\Seo\Jobs\GenerateSitemaps;
 use App\Domain\Seo\Models\SeoMeta;
 use App\Domain\Seo\SearchConsole\SearchConsoleSettings;
+use App\Domain\Seo\Services\LlmsTxt;
 use App\Domain\Seo\Services\RedirectMap;
 use App\Domain\Seo\Services\RobotsTxt;
 use App\Domain\Seo\Services\SeoSubjects;
@@ -69,9 +71,23 @@ final class SeoController extends ApiController
     /** `GET /sitemaps/{file}` — one sitemap file (XML) from the last build; 404 when absent. */
     public function sitemap(string $file): Response
     {
-        $xml = SitemapBuilder::read($file) ?? throw new NotFoundHttpException;
+        $xml = SitemapBuilder::read($file);
+        if ($xml === null) {
+            // Never built on this server (a fresh install, or the queue was down at 03:00): queue
+            // one so the next request finds it. Unique, so repeated misses queue a single build.
+            if ($file === 'sitemap.xml' && SitemapBuilder::manifest() === null) {
+                GenerateSitemaps::dispatch();
+            }
+            throw new NotFoundHttpException;
+        }
 
         return response($xml, 200, ['Content-Type' => 'application/xml; charset=UTF-8']);
+    }
+
+    /** `GET /llms` — llms.txt as served (Markdown, as text/plain), docs/api/seo.md §5a. */
+    public function llms(LlmsTxt $llms): Response
+    {
+        return response($llms->render(), 200, ['Content-Type' => 'text/plain; charset=UTF-8']);
     }
 
     /** `GET /robots` — robots.txt as served (text/plain), the sitemap line guaranteed. */

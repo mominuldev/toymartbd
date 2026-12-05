@@ -78,6 +78,11 @@ abstract class BlogTermSeoSubjects implements SeoSubjectProvider
             /** @var Builder<BlogPost> $q */
             $q->live();
         }]);
+        // An author's subject carries its avatar URL: load it with the page, not once per author
+        // (the sitemap and llms.txt builds walk every term).
+        if ($this->model() === BlogAuthor::class) {
+            $query->with('avatar');
+        }
 
         return $query;
     }

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Domain\Content\Blog\Services;
 
 use App\Domain\Content\Jobs\RevalidateStorefrontTags;
+use App\Domain\Seo\Events\SitemapStale;
 
 /**
  * Storefront cache tags for the blog (docs/api/revalidation.md):
@@ -13,7 +14,8 @@ use App\Domain\Content\Jobs\RevalidateStorefrontTags;
  * - `post:{slug}` — one post page, by slug: the storefront fetches a post by its slug, so this is
  *   the tag its detail fetch carries (and the SEO module's `{type}:{slug}` tag for posts). The old
  *   slug is sent too after a slug change. Post slugs are ≤ 94 chars, so the tag fits 100.
- * The job is queued after commit (rule 4).
+ * The job is queued after commit (rule 4). Every purge also marks the sitemap stale: posts,
+ * guides and blog archives are sitemap URLs.
  */
 final class BlogCacheTags
 {
@@ -43,5 +45,6 @@ final class BlogCacheTags
         }
 
         RevalidateStorefrontTags::dispatch($tags);
+        SitemapStale::dispatch();
     }
 }

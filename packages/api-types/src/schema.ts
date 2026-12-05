@@ -8833,6 +8833,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/storefront/llms": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** `GET /llms` — llms.txt as served (Markdown, as text/plain), docs/api/seo.md §5a */
+        get: operations["v1.storefront.llms.show"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/storefront/blog/posts": {
         parameters: {
             query?: never;
@@ -47012,7 +47029,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/xml; charset=UTF-8": string;
+                    "application/xml; charset=UTF-8": string | null;
                 };
             };
             401: components["responses"]["AuthenticationException"];
@@ -47020,6 +47037,26 @@ export interface operations {
         };
     };
     "v1.storefront.robots.show": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/plain; charset=UTF-8": string;
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+        };
+    };
+    "v1.storefront.llms.show": {
         parameters: {
             query?: never;
             header?: never;

@@ -40940,7 +40940,10 @@
                         "content": {
                             "application/xml; charset=UTF-8": {
                                 "schema": {
-                                    "type": "string"
+                                    "type": [
+                                        "string",
+                                        "null"
+                                    ]
                                 }
                             }
                         }
@@ -40958,6 +40961,30 @@
             "get": {
                 "operationId": "v1.storefront.robots.show",
                 "summary": "`GET /robots` \u2014 robots.txt as served (text/plain), the sitemap line guaranteed",
+                "tags": [
+                    "Storefront"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "text/plain; charset=UTF-8": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/storefront/llms": {
+            "get": {
+                "operationId": "v1.storefront.llms.show",
+                "summary": "`GET /llms` \u2014 llms.txt as served (Markdown, as text/plain), docs/api/seo.md \u00a75a",
                 "tags": [
                     "Storefront"
                 ],

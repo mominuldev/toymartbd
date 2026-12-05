@@ -6,13 +6,17 @@ namespace App\Providers;
 
 use App\Domain\Catalog\Events\BrandChanged;
 use App\Domain\Catalog\Events\CategoryChanged;
+use App\Domain\Catalog\Events\ProductChanged;
+use App\Domain\Content\Events\CmsPageChanged;
 use App\Domain\Content\Listeners\RevalidateSeoPages;
 use App\Domain\Invoicing\Seo\HomeSeoSubjects;
 use App\Domain\Seo\Actions\SaveSeoMeta;
 use App\Domain\Seo\Contracts\SeoMetaStore;
 use App\Domain\Seo\Contracts\SeoSubjectProvider;
 use App\Domain\Seo\Events\SeoPagesStale;
+use App\Domain\Seo\Events\SitemapStale;
 use App\Domain\Seo\Events\SlugChanged;
+use App\Domain\Seo\Listeners\QueueSitemapRebuild;
 use App\Domain\Seo\Listeners\RecordSlugChanges;
 use App\Domain\Seo\Services\SeoSubjects;
 use App\Domain\Seo\Subjects\BrandSubjects;
@@ -26,7 +30,7 @@ use Illuminate\Support\ServiceProvider;
  * SEO module wiring (docs/api/seo.md): the subject providers for catalogue entities
  * and static pages (posts, guides and blog archives tag their own with SeoSubjectProvider::TAG),
  * the SeoMetaStore contract, slug-change
- * recording and storefront revalidation.
+ * recording, storefront revalidation and the sitemap rebuild that follows a content change.
  */
 final class SeoServiceProvider extends ServiceProvider
 {
@@ -44,5 +48,10 @@ final class SeoServiceProvider extends ServiceProvider
         Event::listen(CategoryChanged::class, [RecordSlugChanges::class, 'onCategory']);
         Event::listen(BrandChanged::class, [RecordSlugChanges::class, 'onBrand']);
         Event::listen(SeoPagesStale::class, RevalidateSeoPages::class);
+
+        // Content changes → a debounced sitemap rebuild (docs/api/seo.md §5).
+        foreach ([ProductChanged::class, CategoryChanged::class, BrandChanged::class, CmsPageChanged::class, SitemapStale::class, SeoPagesStale::class] as $event) {
+            Event::listen($event, QueueSitemapRebuild::class);
+        }
     }
 }
