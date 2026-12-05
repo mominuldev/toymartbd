@@ -3,7 +3,7 @@ import { expect, test, type Page } from '@playwright/test';
 /*
  * Courier booking queue (Figma B · 07) against the real app on the E2E seed: no demo order
  * history (DEMO_SEED_TRANSACTIONS=false) and no courier merchant account (rule 33a), so the
- * queue must say so honestly — Steadfast without credentials, Pathao switched off, the seeded
+ * queue must say so honestly — Steadfast without credentials, Pathao, Carrybee and RedX switched off, the seeded
  * 17:00 cut-off, zero counts, every tab's empty state, and the rule-24d notice. Booking itself
  * is covered by Pest (BookingQueueApiTest) and Vitest (booking.test.tsx) against fixtures.
  * SHOTS_DIR=… also saves screenshots at 1440 and 768.
@@ -24,7 +24,7 @@ test('the booking queue states the live facts and never invents a figure', async
     await signIn(page);
 
     await expect(page.getByRole('heading', { name: 'Courier booking' })).toBeVisible();
-    await expect(page.getByText(/Ready-to-ship orders · Steadfast not connected · Pathao off · today’s pickup cut-off 5:00 pm/)).toBeVisible();
+    await expect(page.getByText(/Ready-to-ship orders · Steadfast not connected · Pathao off · Carrybee off · RedX off · today’s pickup cut-off 5:00 pm/)).toBeVisible();
 
     const tabs = page.getByRole('navigation', { name: 'Booking queue' });
     for (const label of ['Ready to ship', 'Submitted — awaiting ID', 'Booked today', 'Failed', 'Unmapped areas']) {
@@ -34,7 +34,8 @@ test('the booking queue states the live facts and never invents a figure', async
     const cards = page.getByRole('list', { name: 'Couriers' });
     await expect(cards.getByText('Steadfast', { exact: true })).toBeVisible();
     await expect(cards.getByText(/Not connected — no credentials · 0 bookings/)).toBeVisible();
-    await expect(cards.getByText(/Switched off · 0 bookings/)).toBeVisible();
+    // Pathao, Carrybee and RedX are seeded off.
+    await expect(cards.getByText(/Switched off · 0 bookings/)).toHaveCount(3);
     // No balance has ever been stored: none is shown, never ৳0.
     await expect(cards.getByText('৳0')).toHaveCount(0);
 

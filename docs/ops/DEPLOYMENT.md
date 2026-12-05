@@ -12,7 +12,7 @@
 | `ops/deploy/deploy.sh` | Release / rollback / list / health on the server (installed as `/var/www/toymartbd/bin/toymart-deploy`) |
 | `ops/deploy/build-artifact.sh` | Packs the release tarball in CI |
 | `ops/deploy/rehearse-local.sh` | The local proof (§9) |
-| `.github/workflows/ci.yml` | Tests on every push and pull request; on `main` its last job deploys to Hostinger (§11). The VPS deploy workflow (`deploy.yml`) was removed on 2026-11-18 — restore it from git history (`backup/main-2026-11-18`) before using §§2–9's GitHub steps |
+| `.github/workflows/ci.yml` | Tests on every push and pull request; on `main` its last job deploys to Hostinger (§11). The SQLite Pest suite (`php-tests`) and the role-matrix gate are commented out since 2026-12-05 (owner decision): run `php artisan test --parallel` locally before pushing; static checks, the MySQL group, Vitest, E2E and a11y still gate the deploy. The VPS deploy workflow (`deploy.yml`) was removed on 2026-11-18 — restore it from git history (`backup/main-2026-11-18`) before using §§2–9's GitHub steps |
 | `toymartbd-storefront/vercel.json` | Vercel build settings for the storefront |
 
 ---

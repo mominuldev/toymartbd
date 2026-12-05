@@ -2,8 +2,8 @@ import { expect, test } from '@playwright/test';
 
 /*
  * Settings → Integrations hub (Figma B · 37) against the real app on the seeded database:
- * statuses come from stored state (no courier credentials yet, COD always on, nothing built
- * for RedX), the category tabs filter, a courier switches through the existing courier
+ * statuses come from stored state (no courier credentials yet, COD always on, Carrybee and
+ * RedX built but without keys), the category tabs filter, a courier switches through the existing courier
  * endpoint, and each card links to the screen that configures it.
  * SHOTS_DIR=… also saves screenshots for the Figma check.
  */
@@ -23,7 +23,12 @@ test('owner reads every integration, filters, switches a courier and opens its s
     // Seeded: no merchant credentials (rule 33a) → not connected, live bookings refused.
     await expect(steadfast.getByText('Not connected')).toBeVisible();
     await expect(steadfast).toContainText('No sandbox · tested on fixtures only');
-    await expect(page.getByRole('listitem', { name: 'RedX' }).getByText('Not available yet')).toBeVisible();
+    for (const name of ['Carrybee', 'RedX']) {
+        const courier = page.getByRole('listitem', { name });
+        await expect(courier.getByText('Not connected')).toBeVisible();
+        await expect(courier).toContainText('No credentials saved · Not verified · live bookings refused');
+    }
+    await expect(page.getByRole('listitem', { name: 'Nagad' }).getByText('Not available yet')).toBeVisible();
     await expect(page.getByRole('listitem', { name: 'Cash on delivery' }).getByText('Connected · live')).toBeVisible();
     if (shots) await page.screenshot({ path: `${shots}/integrations.png`, fullPage: true });
 

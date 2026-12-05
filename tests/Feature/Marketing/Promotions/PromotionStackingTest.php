@@ -157,6 +157,9 @@ it('skips a free-delivery promotion the exclusive chain never reached', function
 });
 
 it('runs from starts_at inclusive to ends_at exclusive, with admin times read in Dhaka time', function (): void {
+    // Fixed dates: build the catalogue before them, or the variant is not yet published at
+    // the instants being priced once the real clock passes them.
+    $this->travelTo(Carbon::parse('2026-11-30 12:00', 'Asia/Dhaka'));
     $v = CartTestKit::variant('1000.00');
     // 2026-12-01 00:00 Dhaka = 2026-11-30 18:00 UTC
     $start = Carbon::parse('2026-12-01 00:00', 'Asia/Dhaka');
