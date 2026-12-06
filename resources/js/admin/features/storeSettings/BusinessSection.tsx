@@ -1,7 +1,7 @@
-import { useEffect } from 'react';
+import { useEffect, type ReactNode } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { MessengerLogoIcon, PhoneIcon, WhatsappLogoIcon } from '@phosphor-icons/react';
+import { FacebookLogoIcon, InstagramLogoIcon, MessengerLogoIcon, PhoneIcon, TiktokLogoIcon, WhatsappLogoIcon, YoutubeLogoIcon } from '@phosphor-icons/react';
 import { updateBusinessDetailsRequestSchema } from '@toymart/api-types/zod';
 import { ApiError } from '@/lib/api';
 import { useI18n } from '@/i18n/I18nProvider';
@@ -16,14 +16,26 @@ import { Note, StickySaveBar, UnsavedChangesGuard, formatMobile, useChangeSummar
 
 const FORM_ID = 'business-details-form';
 
-const fields = ['name_en', 'name_bn', 'trade_licence', 'bin', 'hotline', 'whatsapp', 'messenger'] as const;
+const socialFields = ['facebook_url', 'instagram_url', 'youtube_url', 'tiktok_url'] as const;
+type SocialField = (typeof socialFields)[number];
+const fields = ['name_en', 'name_bn', 'trade_licence', 'bin', 'hotline', 'whatsapp', 'messenger', ...socialFields] as const;
 type FieldName = (typeof fields)[number];
 type FormValues = Record<FieldName, string>;
+
+const socialIcon: Record<SocialField, ReactNode> = {
+    facebook_url: <FacebookLogoIcon size={16} aria-hidden />,
+    instagram_url: <InstagramLogoIcon size={16} aria-hidden />,
+    youtube_url: <YoutubeLogoIcon size={16} aria-hidden />,
+    tiktok_url: <TiktokLogoIcon size={16} aria-hidden />,
+};
 
 const validateInput = zodResolver(updateBusinessDetailsRequestSchema);
 
 function toForm(b: BusinessDetails): FormValues {
-    return { name_en: b.name_en ?? '', name_bn: b.name_bn ?? '', trade_licence: b.trade_licence ?? '', bin: b.bin ?? '', hotline: b.hotline ?? '', whatsapp: formatMobile(b.whatsapp), messenger: b.messenger ?? '' };
+    return {
+        name_en: b.name_en ?? '', name_bn: b.name_bn ?? '', trade_licence: b.trade_licence ?? '', bin: b.bin ?? '', hotline: b.hotline ?? '', whatsapp: formatMobile(b.whatsapp), messenger: b.messenger ?? '',
+        facebook_url: b.facebook_url ?? '', instagram_url: b.instagram_url ?? '', youtube_url: b.youtube_url ?? '', tiktok_url: b.tiktok_url ?? '',
+    };
 }
 
 /** Blank → null, which removes the saved value (an invoice then prints "[placeholder]"). */
@@ -33,7 +45,8 @@ function toInput(v: FormValues): BusinessDetailsInput {
 
 /**
  * Store settings › Business (Figma B · 38 241:50827): store name EN/BN, trade licence, BIN,
- * hotline, WhatsApp and the Messenger Page (the storefront's m.me chat link). One value for the store and invoices — the name, licence, BIN and
+ * hotline, WhatsApp, the Messenger Page (the storefront's m.me chat link) and, in a group of their own,
+ * the social profile URLs (footer tiles and schema.org `sameAs`; the server checks each host). One value for the store and invoices — the name, licence, BIN and
  * hotline are the same settings Taxes & invoices prints (CompanyDetails); the server keeps
  * them in one place. Values are placeholders until the owner supplies real ones.
  */
@@ -95,6 +108,10 @@ function BusinessForm({ business, editable }: { business: BusinessDetails; edita
         hotline: t('storeSettings.business.placeholder.hotline'),
         whatsapp: t('storeSettings.business.placeholder.whatsapp'),
         messenger: t('storeSettings.business.placeholder.messenger'),
+        facebook_url: t('storeSettings.business.placeholder.facebook_url'),
+        instagram_url: t('storeSettings.business.placeholder.instagram_url'),
+        youtube_url: t('storeSettings.business.placeholder.youtube_url'),
+        tiktok_url: t('storeSettings.business.placeholder.tiktok_url'),
     };
     const hint: Partial<Record<FieldName, string>> = {
         trade_licence: t('storeSettings.business.printed'),
@@ -140,8 +157,28 @@ function BusinessForm({ business, editable }: { business: BusinessDetails; edita
         </Field>
     );
 
+    const social = (f: SocialField) => (
+        <Field key={f} label={label(f)} error={formState.errors[f]?.message}>
+            {({ id, describedBy, invalid }) => (
+                <Input
+                    id={id}
+                    type="url"
+                    inputMode="url"
+                    autoComplete="off"
+                    autoCapitalize="none"
+                    spellCheck={false}
+                    leading={socialIcon[f]}
+                    aria-describedby={describedBy}
+                    aria-invalid={invalid || undefined}
+                    placeholder={placeholder[f]}
+                    {...register(f)}
+                />
+            )}
+        </Field>
+    );
+
     return (
-        <form id={FORM_ID} onSubmit={submit} noValidate aria-label={t('storeSettings.business.title')} className="flex min-w-0 flex-col">
+        <form id={FORM_ID} onSubmit={submit} noValidate aria-label={t('storeSettings.business.title')} className="flex min-w-0 flex-col gap-6">
             {editable && <UnsavedChangesGuard when={dirty} />}
             {editable && (
                 <StickySaveBar
@@ -179,6 +216,11 @@ function BusinessForm({ business, editable }: { business: BusinessDetails; edita
                             />
                         )}
                     </Field>
+                </fieldset>
+            </FormSection>
+            <FormSection title={t('storeSettings.business.social.title')} description={t('storeSettings.business.social.description')}>
+                <fieldset disabled={!editable || save.isPending} className="grid min-w-0 gap-x-4 gap-y-3.5 md:grid-cols-2">
+                    {socialFields.map(social)}
                 </fieldset>
             </FormSection>
         </form>

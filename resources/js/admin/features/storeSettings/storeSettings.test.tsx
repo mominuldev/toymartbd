@@ -24,6 +24,10 @@ const business: BusinessDetails = {
     hotline: null,
     whatsapp: '+8801711000222',
     messenger: null,
+    facebook_url: null,
+    instagram_url: null,
+    youtube_url: null,
+    tiktok_url: null,
     default_names: { name_en: 'Smart Junior', name_bn: 'Smart Junior' },
     hotline_default: '09600123456',
     placeholders: ['name_bn', 'trade_licence', 'hotline'],
@@ -205,7 +209,46 @@ describe('business', () => {
             hotline: '09610-123456',
             whatsapp: '01911-000222',
             messenger: 'toymart.bd',
+            facebook_url: null,
+            instagram_url: null,
+            youtube_url: null,
+            tiktok_url: null,
         });
+    });
+
+    it('saves the social profile links trimmed, and a blank one as null', async () => {
+        const calls = storeApi(owner);
+        renderApp('/settings/business');
+
+        expect(await screen.findByRole('heading', { name: 'Social profiles' })).toBeTruthy();
+        const facebook = screen.getByLabelText('Facebook Page') as HTMLInputElement;
+        expect(facebook.placeholder).toBe('https://www.facebook.com/toymartbd');
+        fireEvent.change(facebook, { target: { value: ' https://www.facebook.com/toymartbd ' } });
+        fireEvent.change(screen.getByLabelText('TikTok'), { target: { value: 'https://www.tiktok.com/@toymartbd' } });
+        fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
+
+        expect(await screen.findByText('Business details saved. New invoices will use them.')).toBeTruthy();
+        expect(sent(calls, 'PUT', '/settings/business')).toMatchObject({
+            facebook_url: 'https://www.facebook.com/toymartbd',
+            instagram_url: null,
+            youtube_url: null,
+            tiktok_url: 'https://www.tiktok.com/@toymartbd',
+        });
+    });
+
+    it('shows the server’s wrong-host error under the social field', async () => {
+        const message = 'Enter the full https:// link to the shop\'s Instagram profile, on instagram.com, e.g. https://www.instagram.com/toymartbd.';
+        storeApi(owner, {
+            'PUT /settings/business': { status: 422, body: { type: 'validation-error', title: 'Invalid', status: 422, errors: [{ field: 'instagram_url', message }] } },
+        });
+        renderApp('/settings/business');
+
+        const instagram = (await screen.findByLabelText('Instagram')) as HTMLInputElement;
+        fireEvent.change(instagram, { target: { value: 'https://www.facebook.com/toymartbd' } });
+        fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
+
+        expect(await screen.findByText(message)).toBeTruthy();
+        expect(instagram.getAttribute('aria-invalid')).toBe('true');
     });
 
     it('explains the Messenger field and refuses a pasted link before sending anything', async () => {

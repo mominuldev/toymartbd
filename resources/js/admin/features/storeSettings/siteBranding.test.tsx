@@ -52,7 +52,7 @@ function brandingApi(me: Me, put?: (body: Record<string, unknown>) => Reply) {
             return { status: 200, body: { ...branding, values, media: { ...branding.media, logo: values.logo_media_id === null ? null : branding.media.logo, logo_dark: values.logo_dark_media_id === 42 ? { id: 42, filename: brickBox.filename, width: 1600, height: 1600, url: brickBox.urls.medium } : null } } };
         }
         if (path === '/settings/branding') return { status: 200, body: branding };
-        if (path === '/settings/business') return { status: 200, body: { name_en: 'Smart Junior', name_bn: null, trade_licence: null, bin: null, hotline: null, whatsapp: null, messenger: null, default_names: { name_en: 'Smart Junior', name_bn: 'Smart Junior' }, hotline_default: null, placeholders: [] } };
+        if (path === '/settings/business') return { status: 200, body: { name_en: 'Smart Junior', name_bn: null, trade_licence: null, bin: null, hotline: null, whatsapp: null, messenger: null, facebook_url: null, instagram_url: null, youtube_url: null, tiktok_url: null, default_names: { name_en: 'Smart Junior', name_bn: 'Smart Junior' }, hotline_default: null, placeholders: [] } };
         return undefined;
     });
 }

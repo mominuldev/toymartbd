@@ -13,7 +13,8 @@ behind the admin Sanctum cookie session (CSRF on writes). Reads need `settings.v
 | PUT | `/settings/business` | settings.update |
 
 Body (whole section; `null` or blank removes the saved value):
-`name_en`, `name_bn`, `trade_licence`, `bin`, `hotline`, `whatsapp`.
+`name_en`, `name_bn`, `trade_licence`, `bin`, `hotline`, `whatsapp`, `messenger`,
+`facebook_url`, `instagram_url`, `youtube_url`, `tiktok_url`.
 
 **One value, two screens.** `name_en`, `name_bn`, `trade_licence`, `bin` and `hotline` are the
 `settings` rows `invoice.company.*` that `GET/PUT /settings/invoice` (Invoice details, now the
@@ -26,6 +27,13 @@ touches only its own keys (address, logo, footer stay); the invoice save replace
   stored and returned as E.164 under the key `store.whatsapp`.
 - `hotline` keeps the invoice rule (`^\+?[0-9 ()-]{5,32}$`) because a 09xxx hotline is not a mobile.
 - `bin` keeps the invoice rule (`^[0-9-]{5,32}$`).
+- **Social profiles** (owner approval 2026-12-06): `facebook_url`, `instagram_url`, `youtube_url`,
+  `tiktok_url` — each an `https` URL, max 255, stored trimmed under `store.social.{facebook,instagram,youtube,tiktok}`
+  (group `store`). The host must belong to the platform (`CompanyDetails::SOCIAL_HOSTS`): facebook.com,
+  www.facebook.com, m.facebook.com, fb.com · instagram.com, www.instagram.com · youtube.com,
+  www.youtube.com, m.youtube.com, youtu.be · tiktok.com, www.tiktok.com. Anything else (http, another
+  host, a look-alike, credentials in the URL) is a 422 with `store_settings.social_url_invalid.{field}`
+  (en + bn). The admin shows them as a "Social profiles" group; the response returns the same four fields.
 
 Response extras: `default_names` (what invoices print while a name is unset — the brand),
 `hotline_default` (env `STORE_HOTLINE`, which order messages still use), `placeholders` (Business
@@ -92,7 +100,10 @@ place (paths are immutable and may be cached).
 
 ### Storefront: `GET /api/v1/storefront/store-info` (additive)
 
-All nullable:
+From Business (2026-12-06), all `string|null` — the saved https profile URLs, for schema.org `sameAs`
+and the footer's social tiles: `facebook_url`, `instagram_url`, `youtube_url`, `tiktok_url`.
+
+From Site & branding, all nullable:
 
 ```
 site_name_en, site_name_bn, tagline_en, tagline_bn, description_en, description_bn

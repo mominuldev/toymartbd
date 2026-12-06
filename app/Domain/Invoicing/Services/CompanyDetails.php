@@ -62,6 +62,26 @@ final class CompanyDetails
      */
     public const string MESSENGER_KEY = 'store.messenger';
 
+    /**
+     * The shop's social profile URLs (owner approval 2026-12-06), edited in Store settings ›
+     * Business and served by `GET /storefront/store-info` for schema.org `sameAs` and the footer's
+     * social tiles. Field → setting key; keys of their own for the same reason as WHATSAPP_KEY.
+     */
+    public const array SOCIAL_KEYS = [
+        'facebook_url' => 'store.social.facebook',
+        'instagram_url' => 'store.social.instagram',
+        'youtube_url' => 'store.social.youtube',
+        'tiktok_url' => 'store.social.tiktok',
+    ];
+
+    /** Social field → the hosts a URL in it may point at (https only; checked by the Business save). */
+    public const array SOCIAL_HOSTS = [
+        'facebook_url' => ['facebook.com', 'www.facebook.com', 'm.facebook.com', 'fb.com'],
+        'instagram_url' => ['instagram.com', 'www.instagram.com'],
+        'youtube_url' => ['youtube.com', 'www.youtube.com', 'm.youtube.com', 'youtu.be'],
+        'tiktok_url' => ['tiktok.com', 'www.tiktok.com'],
+    ];
+
     /** Shown when the owner has not set a name yet (the brand, not a placeholder). */
     public const array DEFAULT_NAMES = ['name_en' => 'Smart Junior', 'name_bn' => 'Smart Junior'];
 
@@ -105,6 +125,23 @@ final class CompanyDetails
         $raw = Setting::get(self::MESSENGER_KEY);
 
         return is_string($raw) && trim($raw) !== '' ? $raw : null;
+    }
+
+    /**
+     * The saved social profile URLs, keyed by SOCIAL_KEYS' fields; null where unset.
+     *
+     * @return array{facebook_url: string|null, instagram_url: string|null, youtube_url: string|null, tiktok_url: string|null}
+     */
+    public function social(): array
+    {
+        $rows = Setting::query()->whereIn('key', array_values(self::SOCIAL_KEYS))->get()->keyBy('key');
+        $values = [];
+        foreach (self::SOCIAL_KEYS as $field => $key) {
+            $raw = $rows->get($key)?->value;
+            $values[$field] = is_string($raw) && trim($raw) !== '' ? $raw : null;
+        }
+
+        return $values;
     }
 
     /**

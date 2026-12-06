@@ -6,6 +6,12 @@ declare(strict_types=1);
 return [
     'whatsapp_invalid' => 'বাংলাদেশি মোবাইল নম্বর দিন (013–019), যেমন 01711-000222।',
     'messenger_invalid' => 'ফেসবুক পেজের ইউজারনেম (অক্ষর, সংখ্যা ও ডট, 5–50 অক্ষর) বা পেজের সংখ্যাসূচক আইডি দিন, যেমন m.me/toymartbd।',
+    'social_url_invalid' => [
+        'facebook_url' => 'দোকানের ফেসবুক পেজের পূর্ণ https:// লিংক দিন, facebook.com বা fb.com-এ, যেমন https://www.facebook.com/toymartbd।',
+        'instagram_url' => 'দোকানের ইনস্টাগ্রাম প্রোফাইলের পূর্ণ https:// লিংক দিন, instagram.com-এ, যেমন https://www.instagram.com/toymartbd।',
+        'youtube_url' => 'দোকানের ইউটিউব চ্যানেলের পূর্ণ https:// লিংক দিন, youtube.com বা youtu.be-তে, যেমন https://www.youtube.com/@toymartbd।',
+        'tiktok_url' => 'দোকানের টিকটক প্রোফাইলের পূর্ণ https:// লিংক দিন, tiktok.com-এ, যেমন https://www.tiktok.com/@toymartbd।',
+    ],
     'upazila_mismatch' => 'এই উপজেলা নির্বাচিত জেলায় নেই।',
     'location_conflict_default' => 'ডিফল্ট লোকেশন বন্ধ করা যাবে না: বিক্রি, ওপেনিং স্টক ও স্টোর এখান থেকেই পড়ে।',
     'branch_mode_blocked' => 'একক দোকান হিসেবে চালাতে আগে অন্য :count টি চালু শাখা বন্ধ করুন।',

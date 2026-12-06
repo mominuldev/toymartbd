@@ -13,8 +13,9 @@ use App\Http\Resources\Storefront\StoreInfoResource;
 
 /**
  * The shop's public contact and legal details for the storefront chrome (header hotline,
- * footer legal bar, WhatsApp and Messenger chat links, error pages). One source: Admin → Settings → Store →
- * Business (`invoice.company.*` + `store.whatsapp` + `store.messenger`), plus Site & branding
+ * footer legal bar, WhatsApp and Messenger chat links, social tiles and schema.org `sameAs`, error pages). One
+ * source: Admin → Settings → Store → Business (`invoice.company.*` + `store.whatsapp` + `store.messenger` +
+ * `store.social.*`), plus Site & branding
  * (`store.branding.*`: site name, tagline, description, logos, share image, favicons). The storefront
  * caches it under the `store-info` tag; the admin purges that tag on every Business, Invoice-details or
  * Site & branding save, and again once the favicons are rendered.
@@ -36,6 +37,7 @@ final class StoreInfoController extends ApiController
         $brand = $branding->saved();
         $brandText = static fn (string $field): ?string => is_string($brand[$field] ?? null) ? trim((string) $brand[$field]) : null;
         $image = static fn (string $field): ?Media => StoreBranding::readyImage(is_int($brand[$field] ?? null) ? $brand[$field] : null);
+        $social = $company->social();
         $text = static fn (string $field): ?string => is_string($saved[$field] ?? null) && trim((string) $saved[$field]) !== '' ? trim((string) $saved[$field]) : null;
 
         return new StoreInfoResource([
@@ -44,6 +46,10 @@ final class StoreInfoController extends ApiController
             'hotline' => StoreHotline::confirmed(),
             'whatsapp' => $company->whatsapp(),
             'messenger' => $company->messenger(),
+            'facebook_url' => $social['facebook_url'],
+            'instagram_url' => $social['instagram_url'],
+            'youtube_url' => $social['youtube_url'],
+            'tiktok_url' => $social['tiktok_url'],
             'email' => $text('email'),
             'address_en' => $text('address_en'),
             'address_bn' => $text('address_bn'),

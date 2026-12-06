@@ -12,14 +12,15 @@ use Illuminate\Http\Request;
  * Admin → Settings → Store → Business (the same values invoices print). A value the owner has
  * not set is null, and the storefront then shows its marked sample instead (launch item F4).
  * Site & branding (Store settings) adds the site name, tagline, description, logos, share image and
- * favicons — all nullable. Public data only: nothing here is a secret or personal.
+ * favicons — all nullable. The social profile URLs (Business, additive 2026-12-06) feed schema.org `sameAs`
+ * and the footer's social tiles. Public data only: nothing here is a secret or personal.
  *
- * @property array{name_en: string, name_bn: string, hotline: string|null, whatsapp: string|null, messenger: string|null, email: string|null, address_en: string|null, address_bn: string|null, trade_licence: string|null, bin: string|null, site_name_en: string|null, site_name_bn: string|null, tagline_en: string|null, tagline_bn: string|null, description_en: string|null, description_bn: string|null, logo: array{url: string, width: int, height: int}|null, logo_dark: array{url: string, width: int, height: int}|null, share_image: array{url: string, width: int, height: int}|null, icons: array{png32: string, png180: string, png192: string, png512: string}|null} $resource
+ * @property array{name_en: string, name_bn: string, hotline: string|null, whatsapp: string|null, messenger: string|null, facebook_url: string|null, instagram_url: string|null, youtube_url: string|null, tiktok_url: string|null, email: string|null, address_en: string|null, address_bn: string|null, trade_licence: string|null, bin: string|null, site_name_en: string|null, site_name_bn: string|null, tagline_en: string|null, tagline_bn: string|null, description_en: string|null, description_bn: string|null, logo: array{url: string, width: int, height: int}|null, logo_dark: array{url: string, width: int, height: int}|null, share_image: array{url: string, width: int, height: int}|null, icons: array{png32: string, png180: string, png192: string, png512: string}|null} $resource
  */
 final class StoreInfoResource extends ApiResource
 {
     /**
-     * @return array{name_en: string, name_bn: string, hotline: string|null, hotline_tel: string|null, whatsapp: string|null, whatsapp_display: string|null, messenger: string|null, email: string|null, address_en: string|null, address_bn: string|null, trade_licence: string|null, bin: string|null, site_name_en: string|null, site_name_bn: string|null, tagline_en: string|null, tagline_bn: string|null, description_en: string|null, description_bn: string|null, logo: array{url: string, width: int, height: int}|null, logo_dark: array{url: string, width: int, height: int}|null, share_image: array{url: string, width: int, height: int}|null, icons: array{png32: string, png180: string, png192: string, png512: string}|null}
+     * @return array{name_en: string, name_bn: string, hotline: string|null, hotline_tel: string|null, whatsapp: string|null, whatsapp_display: string|null, messenger: string|null, facebook_url: string|null, instagram_url: string|null, youtube_url: string|null, tiktok_url: string|null, email: string|null, address_en: string|null, address_bn: string|null, trade_licence: string|null, bin: string|null, site_name_en: string|null, site_name_bn: string|null, tagline_en: string|null, tagline_bn: string|null, description_en: string|null, description_bn: string|null, logo: array{url: string, width: int, height: int}|null, logo_dark: array{url: string, width: int, height: int}|null, share_image: array{url: string, width: int, height: int}|null, icons: array{png32: string, png180: string, png192: string, png512: string}|null}
      */
     public function toArray(Request $request): array
     {
@@ -40,6 +41,30 @@ final class StoreInfoResource extends ApiResource
             'whatsapp_display' => self::localMobile($whatsapp),
             /** The Facebook Page username or numeric id, for a `https://m.me/{messenger}` link. */
             'messenger' => $info['messenger'],
+            /**
+             * The shop's Facebook Page, an https URL on facebook.com / fb.com (Business, additive). For `sameAs`.
+             *
+             * @var string|null
+             */
+            'facebook_url' => $info['facebook_url'],
+            /**
+             * The shop's Instagram profile, an https URL on instagram.com.
+             *
+             * @var string|null
+             */
+            'instagram_url' => $info['instagram_url'],
+            /**
+             * The shop's YouTube channel, an https URL on youtube.com / youtu.be.
+             *
+             * @var string|null
+             */
+            'youtube_url' => $info['youtube_url'],
+            /**
+             * The shop's TikTok profile, an https URL on tiktok.com.
+             *
+             * @var string|null
+             */
+            'tiktok_url' => $info['tiktok_url'],
             'email' => $info['email'],
             'address_en' => $info['address_en'],
             'address_bn' => $info['address_bn'],
