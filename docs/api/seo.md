@@ -212,8 +212,9 @@ From an agent-readiness audit of smartjunior.com.bd. All in the storefront repo:
   a design sample is never returned. CORS `*`, no credentials — the data is public.
 - **MCP Server Card** (SEP-2127, final schema `…/schemas/v1/server-card.schema.json`: top-level
   `name`/`version`/`description`, endpoint in `remotes[]`) at `/.well-known/mcp/server-card.json`
-  and `/api/mcp/server-card`. The final format has no capabilities or tool list; clients read
-  those at run time.
+  and `/api/mcp/server-card`. It also carries the SEP-1649 draft's `serverInfo`, `protocolVersion`,
+  `transport` and `capabilities` (the same capabilities `initialize` returns), because audit tools
+  still check the draft (2026-12-06: the card failed for "missing capabilities" without them).
 - **WebMCP** — a page whose browser exposes `document.modelContext` (or the older
   `navigator.modelContext`) loads `public/webmcp.js`, which registers the same tools from
   `tools/list` and calls `/api/mcp`. Every other visitor runs one inline check and downloads
