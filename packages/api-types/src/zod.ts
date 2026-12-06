@@ -2141,6 +2141,10 @@ export const updateBusinessDetailsRequestSchema = z.object({
     "hotline": z.string().max(32).regex(new RegExp("^\\+?[0-9 ()-]{5,32}$")).nullable().optional(),
     "whatsapp": z.string().max(32).nullable().optional(),
     "messenger": z.string().max(50).regex(new RegExp("^(?:[A-Za-z0-9.]{5,50}|[0-9]{1,50})$")).nullable().optional(),
+    "facebook_url": z.string().max(255).nullable().optional(),
+    "instagram_url": z.string().max(255).nullable().optional(),
+    "youtube_url": z.string().max(255).nullable().optional(),
+    "tiktok_url": z.string().max(255).nullable().optional(),
 });
 export type UpdateBusinessDetailsRequestInput = z.input<typeof updateBusinessDetailsRequestSchema>;
 

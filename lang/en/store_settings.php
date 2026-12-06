@@ -6,6 +6,12 @@ declare(strict_types=1);
 return [
     'whatsapp_invalid' => 'Enter a Bangladeshi mobile number (013–019), e.g. 01711-000222.',
     'messenger_invalid' => 'Enter the Facebook Page\'s username (letters, digits and dots, 5–50 characters) or its numeric Page id, as in m.me/toymartbd.',
+    'social_url_invalid' => [
+        'facebook_url' => 'Enter the full https:// link to the shop\'s Facebook Page, on facebook.com or fb.com, e.g. https://www.facebook.com/toymartbd.',
+        'instagram_url' => 'Enter the full https:// link to the shop\'s Instagram profile, on instagram.com, e.g. https://www.instagram.com/toymartbd.',
+        'youtube_url' => 'Enter the full https:// link to the shop\'s YouTube channel, on youtube.com or youtu.be, e.g. https://www.youtube.com/@toymartbd.',
+        'tiktok_url' => 'Enter the full https:// link to the shop\'s TikTok profile, on tiktok.com, e.g. https://www.tiktok.com/@toymartbd.',
+    ],
     'upazila_mismatch' => 'This upazila is not in the chosen district.',
     'location_conflict_default' => 'The default location cannot be switched off: sales, opening stock and the store read from it.',
     'branch_mode_blocked' => '{1} Switch the other active branch off before running the store as a single shop.|[2,*] Switch the :count other active branches off before running the store as a single shop.',

@@ -15,7 +15,7 @@ use App\Models\Enums\Permission;
 
 /**
  * Store settings › Business (Figma B · 38 241:50827): store name (EN/BN), trade licence,
- * BIN, support hotline, WhatsApp and the Messenger Page. Read with settings.view, save with settings.update.
+ * BIN, support hotline, WhatsApp, the Messenger Page and the social profile URLs. Read with settings.view, save with settings.update.
  *
  * Single source of truth: name, trade licence, BIN and hotline are the `invoice.company.*`
  * settings Invoice details (`/settings/invoice`) reads and writes — this endpoint is a
@@ -55,6 +55,7 @@ final class BusinessDetailsController extends ApiController
             'values' => $values,
             'whatsapp' => $company->whatsapp(),
             'messenger' => $company->messenger(),
+            'social' => $company->social(),
             'placeholders' => array_values(array_filter(
                 CompanyDetails::BUSINESS_FIELDS,
                 static fn (string $f): bool => $values[$f] === null, // every Business field is required on invoices

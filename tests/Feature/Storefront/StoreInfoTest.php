@@ -44,6 +44,10 @@ it('answers nulls (the storefront shows its marked samples) until the owner sets
             'whatsapp' => null,
             'whatsapp_display' => null,
             'messenger' => null,
+            'facebook_url' => null,
+            'instagram_url' => null,
+            'youtube_url' => null,
+            'tiktok_url' => null,
             'email' => null,
             'address_en' => null,
             'address_bn' => null,
@@ -117,6 +121,33 @@ it('serves the Messenger Page saved in Business, and null again once it is clear
 
     $this->putJson('/api/v1/admin/settings/business', [...$body, 'messenger' => null])->assertOk();
     $this->withToken($this->token)->getJson(STORE_INFO_URL)->assertOk()->assertJsonPath('messenger', null);
+});
+
+it('serves the social profile URLs saved in Business, and null again once cleared', function (): void {
+    (new RolesAndPermissionsSeeder)->run();
+    $this->actingAs(User::factory()->withRole(Role::SuperAdmin)->create()->refresh(), 'web');
+    Queue::fake();
+    $body = ['name_en' => 'Smart Junior', 'name_bn' => 'Smart Junior', 'hotline' => '09610-777888', 'trade_licence' => 'TRAD/1', 'bin' => '001122334-0101', 'whatsapp' => null];
+    $social = [
+        'facebook_url' => 'https://www.facebook.com/toymartbd',
+        'instagram_url' => 'https://www.instagram.com/toymartbd',
+        'youtube_url' => 'https://www.youtube.com/@toymartbd',
+        'tiktok_url' => 'https://www.tiktok.com/@toymartbd',
+    ];
+
+    $this->putJson('/api/v1/admin/settings/business', [...$body, ...$social])->assertOk();
+    Queue::assertPushed(RevalidateStorefrontTags::class, fn (RevalidateStorefrontTags $job): bool => $job->tags === ['store-info']);
+    $info = $this->withToken($this->token)->getJson(STORE_INFO_URL)->assertOk();
+    foreach ($social as $field => $url) {
+        $info->assertJsonPath($field, $url);
+    }
+
+    $this->putJson('/api/v1/admin/settings/business', [...$body, ...$social, 'instagram_url' => null, 'tiktok_url' => ''])->assertOk();
+    $this->withToken($this->token)->getJson(STORE_INFO_URL)->assertOk()
+        ->assertJsonPath('facebook_url', 'https://www.facebook.com/toymartbd')
+        ->assertJsonPath('instagram_url', null)
+        ->assertJsonPath('youtube_url', 'https://www.youtube.com/@toymartbd')
+        ->assertJsonPath('tiktok_url', null);
 });
 
 it('serves Site & branding: texts per locale, the logos at ~480 px and the share image at 1200 px', function (): void {

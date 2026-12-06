@@ -15,7 +15,8 @@ use Closure;
  * `PUT /settings/business` — Store settings › Business; needs settings.update. The whole
  * section: a null or empty field removes the saved value. Name, trade licence, BIN and
  * hotline are the same rows `PUT /settings/invoice` writes, so the rules match
- * UpdateInvoiceSettingsRequest's for those fields.
+ * UpdateInvoiceSettingsRequest's for those fields. The four social profile URLs must be https
+ * links on their own platform's host (CompanyDetails::SOCIAL_HOSTS).
  */
 final class UpdateBusinessDetailsRequest extends ApiFormRequest
 {
@@ -45,6 +46,14 @@ final class UpdateBusinessDetailsRequest extends ApiFormRequest
              * public username (letters, digits and dots, 5–50 characters) or its numeric Page id.
              */
             'messenger' => ['nullable', 'string', 'max:50', 'regex:'.self::MESSENGER_PATTERN],
+            /** The shop's Facebook Page or profile: an https link on facebook.com, m.facebook.com or fb.com. */
+            'facebook_url' => ['nullable', 'string', 'max:255', self::socialRule('facebook_url')],
+            /** The shop's Instagram profile: an https link on instagram.com. */
+            'instagram_url' => ['nullable', 'string', 'max:255', self::socialRule('instagram_url')],
+            /** The shop's YouTube channel: an https link on youtube.com, m.youtube.com or youtu.be. */
+            'youtube_url' => ['nullable', 'string', 'max:255', self::socialRule('youtube_url')],
+            /** The shop's TikTok profile: an https link on tiktok.com. */
+            'tiktok_url' => ['nullable', 'string', 'max:255', self::socialRule('tiktok_url')],
         ];
     }
 
@@ -59,14 +68,43 @@ final class UpdateBusinessDetailsRequest extends ApiFormRequest
         $phone = is_string($whatsapp) && trim($whatsapp) !== '' ? PhoneNumber::parse($whatsapp) : null;
 
         $messenger = $this->input('messenger');
+        $social = [];
+        foreach (array_keys(CompanyDetails::SOCIAL_KEYS) as $field) {
+            $value = $this->input($field);
+            $social[$field] = is_string($value) && trim($value) !== '' ? trim($value) : null;
+        }
 
-        return new BusinessDetailsData($values, $phone?->e164(), is_string($messenger) && trim($messenger) !== '' ? trim($messenger) : null);
+        return new BusinessDetailsData($values, $phone?->e164(), is_string($messenger) && trim($messenger) !== '' ? trim($messenger) : null, $social);
     }
 
     /** @return array<string, string> */
     public function messages(): array
     {
         return ['messenger.regex' => (string) __('store_settings.messenger_invalid')];
+    }
+
+    /** True when `$value` is an https URL whose host is one of `$field`'s platform hosts. */
+    public static function isSocialUrl(string $field, string $value): bool
+    {
+        $url = trim($value);
+        if (filter_var($url, FILTER_VALIDATE_URL) === false) {
+            return false;
+        }
+        $parts = parse_url($url);
+        if (! is_array($parts) || strtolower($parts['scheme'] ?? '') !== 'https' || isset($parts['user']) || isset($parts['pass'])) {
+            return false;
+        }
+
+        return in_array(strtolower($parts['host'] ?? ''), CompanyDetails::SOCIAL_HOSTS[$field] ?? [], true);
+    }
+
+    private static function socialRule(string $field): Closure
+    {
+        return static function (string $attribute, mixed $value, Closure $fail) use ($field): void {
+            if ($value !== null && (! is_string($value) || ! self::isSocialUrl($field, $value))) {
+                $fail((string) __('store_settings.social_url_invalid.'.$field));
+            }
+        };
     }
 
     private static function mobileRule(): Closure
