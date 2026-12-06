@@ -200,6 +200,33 @@ Pages that are not wired yet carry a `// SEO: agent 4` marker.
 - **Link header:** the homepage (HTML, both locales) sends RFC 8288
   `Link: </index.md>; rel="alternate"; type="text/markdown", </llms.txt>; rel="describedby"; type="text/plain", </sitemap.xml>; rel="sitemap"; type="application/xml"`.
 
+## 5b. MCP server, WebMCP and agent readiness (storefront, 2026-12-06)
+
+From an agent-readiness audit of smartjunior.com.bd. All in the storefront repo:
+
+- **MCP server** — `POST {STOREFRONT_URL}/api/mcp` (`lib/mcp/`): Streamable HTTP, stateless, one
+  JSON-RPC message per request, JSON answers, no sessions or SSE (`GET` is 405). Read-only tools
+  `search_products`, `get_product`, `list_categories`, `get_store_info`, over the same server-side
+  reads the pages use (the API token never leaves the server; search forwards the caller's IP, so
+  Laravel's per-IP limits apply per agent). Prices are the API's BDT strings; a contact value still
+  a design sample is never returned. CORS `*`, no credentials — the data is public.
+- **MCP Server Card** (SEP-2127, final schema `…/schemas/v1/server-card.schema.json`: top-level
+  `name`/`version`/`description`, endpoint in `remotes[]`) at `/.well-known/mcp/server-card.json`
+  and `/api/mcp/server-card`. The final format has no capabilities or tool list; clients read
+  those at run time.
+- **WebMCP** — a page whose browser exposes `document.modelContext` (or the older
+  `navigator.modelContext`) loads `public/webmcp.js`, which registers the same tools from
+  `tools/list` and calls `/api/mcp`. Every other visitor runs one inline check and downloads
+  nothing, so the JS budgets are untouched. The loader is a `next/script` (runtime-injected, which
+  the nonce pages' `'strict-dynamic'` allows).
+- **Structured data** — the home page adds an `ItemList` per product rail; `Organization` carries
+  `email` and `sameAs` from the Business settings' social profile URLs (store-info
+  `facebook_url`, `instagram_url`, `youtube_url`, `tiktok_url`). `telephone`/`address`/`email`
+  appear only once the owner sets real values (samples are never emitted).
+- **Page weight** — repeated icons come from a per-document SVG sprite; the route-level not-found
+  boundary (Next embeds it in every page's RSC payload) is hero-only; the product card's long
+  class lists are `@utility` bundles. Home on local data: 1,928 KB → 1,153 KB.
+
 ## 6. Revalidation tags added
 
 `seo` (any SEO document), `{type}:{slug}` for every type (`page:x`, `blog_post:x` alongside the catalogue's `product:x`), `redirects`, `sitemaps`, `robots`, `llms` (the storefront's llms.txt copy; it is purged with `sitemaps` too). Categories and brands keep their `category:`/`brand:` tags.
