@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Api\V1\Storefront\Seo;
 
 use App\Domain\Seo\Actions\RecordRedirectHit;
-use App\Domain\Seo\Jobs\GenerateSitemaps;
+use App\Domain\Seo\Events\SeoPagesStale;
 use App\Domain\Seo\Models\SeoMeta;
 use App\Domain\Seo\SearchConsole\SearchConsoleSettings;
 use App\Domain\Seo\Services\LlmsTxt;
@@ -17,8 +17,10 @@ use App\Domain\Seo\Services\SiteTitle;
 use App\Http\Controllers\Api\V1\ApiController;
 use App\Http\Requests\Storefront\Seo\RecordRedirectHitRequest;
 use App\Http\Resources\Storefront\Seo\StorefrontSeoResource;
+use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Response;
+use Illuminate\Support\Facades\Cache;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 /** The storefront's SEO reads (docs/api/seo.md §3): head data, redirects, sitemaps, robots.txt. */
@@ -68,20 +70,46 @@ final class SeoController extends ApiController
         return response()->noContent();
     }
 
-    /** `GET /sitemaps/{file}` — one sitemap file (XML) from the last build; 404 when absent. */
-    public function sitemap(string $file): Response
+    /**
+     * `GET /sitemaps/{file}` — one sitemap file (XML) from the last build; 404 when absent. A
+     * missing index is built on the spot, so the sitemap never depends on the queue running.
+     */
+    public function sitemap(string $file, SitemapBuilder $builder): Response
     {
         $xml = SitemapBuilder::read($file);
+        if ($xml === null && $file === 'sitemap.xml') {
+            $xml = $this->buildIndexNow($builder);
+        }
         if ($xml === null) {
-            // Never built on this server (a fresh install, or the queue was down at 03:00): queue
-            // one so the next request finds it. Unique, so repeated misses queue a single build.
-            if ($file === 'sitemap.xml' && SitemapBuilder::manifest() === null) {
-                GenerateSitemaps::dispatch();
-            }
             throw new NotFoundHttpException;
         }
 
         return response($xml, 200, ['Content-Type' => 'application/xml; charset=UTF-8']);
+    }
+
+    /**
+     * The index is missing — never built on this server, or its files are gone. Build it here
+     * rather than queue it: on shared hosting the queue runs from cron, and a sitemap that waits
+     * on a worker that is not running stays a 503 forever (2026-12-06: smartjunior.com.bd served
+     * "Sitemap not available" for days). One build at a time; a request that waits out another's
+     * build reads its result. Then purge the storefront's copies, as the queued job does.
+     */
+    private function buildIndexNow(SitemapBuilder $builder): ?string
+    {
+        try {
+            return Cache::lock('seo:sitemaps:inline', 300)->block(30, static function () use ($builder): ?string {
+                $xml = SitemapBuilder::read('sitemap.xml');
+                if ($xml !== null) {
+                    return $xml;
+                }
+                $builder->build();
+                SeoPagesStale::dispatch(['sitemaps']);
+
+                return SitemapBuilder::read('sitemap.xml');
+            });
+        } catch (LockTimeoutException) {
+            return null;
+        }
     }
 
     /** `GET /llms` — llms.txt as served (Markdown, as text/plain), docs/api/seo.md §5a. */

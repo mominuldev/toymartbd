@@ -149,10 +149,13 @@ Pages that are not wired yet carry a `// SEO: agent 4` marker.
   every blog purge) and `SeoPagesStale` carrying `seo` (a changed SEO document), and queues the job
   120 s later. The job is unique until it starts, so a burst of edits makes one build and an edit
   during a build queues the next; `WithoutOverlapping` keeps two builds from swapping files at once.
-  Stock changes do not trigger it (they add or remove no URL). When the storefront asks for
-  `sitemap.xml` and none was ever built on the server, the API answers 404 and queues the first
-  build. Every path needs a queue worker on `index` (on Hostinger: the cron `queue:work`,
-  `DEPLOYMENT.md` §11). It writes `storage/app/private/sitemaps/` atomically: an index `sitemap.xml` and
+  Stock changes do not trigger it (they add or remove no URL). The nightly, on-change and admin
+  rebuilds need a queue worker on `index` (on Hostinger: the cron `queue:work`, `DEPLOYMENT.md`
+  §11). **The index never waits on that worker:** when the storefront asks for `sitemap.xml` and
+  the file is missing (never built, or deleted), the API builds it inside the request under a cache
+  lock (`seo:sitemaps:inline`; a concurrent request waits up to 30 s and reads the result), purges
+  the storefront's copies and answers 200 (2026-12-06: with the queue not running, the live sitemap
+  answered 503 for days). It writes `storage/app/private/sitemaps/` atomically: an index `sitemap.xml` and
   `sitemap-{partition}-{locale}-{n}.xml` — the partition is the path's first segment (`static,
   products, categories, brands, blog, guides`), and `pages` for a one-segment CMS page path (`/about`) × `en, bn`, chunked at 50,000 URLs. Every `<url>` has `<lastmod>` and `xhtml:link`
   alternates for `bn`, `en` and `x-default` (the Bangla, unprefixed URL). In the `bn` files `<loc>` is the
@@ -168,7 +171,15 @@ Pages that are not wired yet carry a `// SEO: agent 4` marker.
 - The storefront serves `/sitemap.xml`, `/sitemaps/{file}` and `/robots.txt` from these
   endpoints (cached, tags `sitemaps` / `robots`). `robots.txt` always ends with
   `Sitemap: {STOREFRONT_URL}/sitemap.xml`; the admin editor accepts only `User-agent`, `Allow`,
-  `Disallow`, `Sitemap`, `Crawl-delay` and comments.
+  `Disallow`, `Sitemap`, `Crawl-delay`, `Content-Signal` and comments.
+- **Content-Signal** (contentsignals.org): the served robots.txt always declares how agents may use
+  the pages, in the `User-agent: *` group — by default
+  `Content-Signal: search=yes, ai-input=yes, ai-train=no` (owner decision 2026-12-06:
+  search and AI answers yes, model training no; `RobotsTxt::CONTENT_SIGNAL`). An edited file that
+  declares its own line keeps it; one without gets the default after the `*` group's agent lines,
+  or a new `User-agent: *` / Content-Signal / `Allow: /` group at the top when there is no `*`
+  group (the `Allow: /` keeps it from merging into the next group). The editor validates the value:
+  `search`, `ai-input`, `ai-train`, each once, `=yes` or `=no`.
 
 ## 5a. llms.txt and Markdown for AI agents
 
@@ -188,6 +199,33 @@ Pages that are not wired yet carry a `// SEO: agent 4` marker.
   Both answers carry `Vary: Accept`. Only the homepage negotiates so far.
 - **Link header:** the homepage (HTML, both locales) sends RFC 8288
   `Link: </index.md>; rel="alternate"; type="text/markdown", </llms.txt>; rel="describedby"; type="text/plain", </sitemap.xml>; rel="sitemap"; type="application/xml"`.
+
+## 5b. MCP server, WebMCP and agent readiness (storefront, 2026-12-06)
+
+From an agent-readiness audit of smartjunior.com.bd. All in the storefront repo:
+
+- **MCP server** — `POST {STOREFRONT_URL}/api/mcp` (`lib/mcp/`): Streamable HTTP, stateless, one
+  JSON-RPC message per request, JSON answers, no sessions or SSE (`GET` is 405). Read-only tools
+  `search_products`, `get_product`, `list_categories`, `get_store_info`, over the same server-side
+  reads the pages use (the API token never leaves the server; search forwards the caller's IP, so
+  Laravel's per-IP limits apply per agent). Prices are the API's BDT strings; a contact value still
+  a design sample is never returned. CORS `*`, no credentials — the data is public.
+- **MCP Server Card** (SEP-2127, final schema `…/schemas/v1/server-card.schema.json`: top-level
+  `name`/`version`/`description`, endpoint in `remotes[]`) at `/.well-known/mcp/server-card.json`
+  and `/api/mcp/server-card`. The final format has no capabilities or tool list; clients read
+  those at run time.
+- **WebMCP** — a page whose browser exposes `document.modelContext` (or the older
+  `navigator.modelContext`) loads `public/webmcp.js`, which registers the same tools from
+  `tools/list` and calls `/api/mcp`. Every other visitor runs one inline check and downloads
+  nothing, so the JS budgets are untouched. The loader is a `next/script` (runtime-injected, which
+  the nonce pages' `'strict-dynamic'` allows).
+- **Structured data** — the home page adds an `ItemList` per product rail; `Organization` carries
+  `email` and `sameAs` from the Business settings' social profile URLs (store-info
+  `facebook_url`, `instagram_url`, `youtube_url`, `tiktok_url`). `telephone`/`address`/`email`
+  appear only once the owner sets real values (samples are never emitted).
+- **Page weight** — repeated icons come from a per-document SVG sprite; the route-level not-found
+  boundary (Next embeds it in every page's RSC payload) is hero-only; the product card's long
+  class lists are `@utility` bundles. Home on local data: 1,928 KB → 1,153 KB.
 
 ## 6. Revalidation tags added
 

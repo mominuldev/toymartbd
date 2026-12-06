@@ -40920,7 +40920,7 @@
         "/storefront/sitemaps/{file}": {
             "get": {
                 "operationId": "v1.storefront.sitemaps.show",
-                "summary": "`GET /sitemaps/{file}` \u2014 one sitemap file (XML) from the last build; 404 when absent",
+                "summary": "`GET /sitemaps/{file}` \u2014 one sitemap file (XML) from the last build; 404 when absent. A\nmissing index is built on the spot, so the sitemap never depends on the queue running",
                 "tags": [
                     "Storefront"
                 ],
@@ -50894,6 +50894,34 @@
                         ],
                         "description": "The Facebook Page username or numeric id behind `https://m.me/{messenger}`."
                     },
+                    "facebook_url": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "The shop's Facebook Page (https, facebook.com / fb.com). Served to the storefront for `sameAs`."
+                    },
+                    "instagram_url": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "The shop's Instagram profile (https, instagram.com)."
+                    },
+                    "youtube_url": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "The shop's YouTube channel (https, youtube.com / youtu.be)."
+                    },
+                    "tiktok_url": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "The shop's TikTok profile (https, tiktok.com)."
+                    },
                     "default_names": {
                         "type": "object",
                         "description": "What invoices print while a name is unset (the brand name).",
@@ -50933,6 +50961,10 @@
                     "hotline",
                     "whatsapp",
                     "messenger",
+                    "facebook_url",
+                    "instagram_url",
+                    "youtube_url",
+                    "tiktok_url",
                     "default_names",
                     "hotline_default",
                     "placeholders"
@@ -87958,6 +87990,34 @@
                         "type": "string",
                         "description": "The Facebook Page username or numeric id, for a `https://m.me/{messenger}` link."
                     },
+                    "facebook_url": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "The shop's Facebook Page, an https URL on facebook.com / fb.com (Business, additive). For `sameAs`."
+                    },
+                    "instagram_url": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "The shop's Instagram profile, an https URL on instagram.com."
+                    },
+                    "youtube_url": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "The shop's YouTube channel, an https URL on youtube.com / youtu.be."
+                    },
+                    "tiktok_url": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "The shop's TikTok profile, an https URL on tiktok.com."
+                    },
                     "email": {
                         "type": "string"
                     },
@@ -88116,6 +88176,10 @@
                     "whatsapp",
                     "whatsapp_display",
                     "messenger",
+                    "facebook_url",
+                    "instagram_url",
+                    "youtube_url",
+                    "tiktok_url",
                     "email",
                     "address_en",
                     "address_bn",
@@ -96218,7 +96282,7 @@
             },
             "UpdateBusinessDetailsRequest": {
                 "type": "object",
-                "description": "`PUT /settings/business` \u2014 Store settings \u203a Business; needs settings.update. The whole\nsection: a null or empty field removes the saved value. Name, trade licence, BIN and\nhotline are the same rows `PUT /settings/invoice` writes, so the rules match\nUpdateInvoiceSettingsRequest's for those fields.",
+                "description": "`PUT /settings/business` \u2014 Store settings \u203a Business; needs settings.update. The whole\nsection: a null or empty field removes the saved value. Name, trade licence, BIN and\nhotline are the same rows `PUT /settings/invoice` writes, so the rules match\nUpdateInvoiceSettingsRequest's for those fields. The four social profile URLs must be https\nlinks on their own platform's host (CompanyDetails::SOCIAL_HOSTS).",
                 "properties": {
                     "name_en": {
                         "type": [
@@ -96275,6 +96339,38 @@
                         "description": "The Facebook Page behind the storefront's Messenger link `https://m.me/{messenger}`: its\npublic username (letters, digits and dots, 5\u201350 characters) or its numeric Page id.",
                         "pattern": "^(?:[A-Za-z0-9.]{5,50}|[0-9]{1,50})$",
                         "maxLength": 50
+                    },
+                    "facebook_url": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "The shop's Facebook Page or profile: an https link on facebook.com, m.facebook.com or fb.com.",
+                        "maxLength": 255
+                    },
+                    "instagram_url": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "The shop's Instagram profile: an https link on instagram.com.",
+                        "maxLength": 255
+                    },
+                    "youtube_url": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "The shop's YouTube channel: an https link on youtube.com, m.youtube.com or youtu.be.",
+                        "maxLength": 255
+                    },
+                    "tiktok_url": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "The shop's TikTok profile: an https link on tiktok.com.",
+                        "maxLength": 255
                     }
                 },
                 "title": "UpdateBusinessDetailsRequest"

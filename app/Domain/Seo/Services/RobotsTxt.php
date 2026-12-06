@@ -8,7 +8,8 @@ use App\Models\Setting;
 
 /**
  * robots.txt (S-04): the admin-edited text in setting `seo.robots_txt`, validated
- * directive by directive, always served with the sitemap line.
+ * directive by directive, always served with the sitemap line and a Content-Signal line
+ * (contentsignals.org) in the `User-agent: *` group — how agents may use the pages.
  */
 final class RobotsTxt
 {
@@ -16,7 +17,16 @@ final class RobotsTxt
 
     public const int MAX_BYTES = 32768;
 
-    private const array DIRECTIVES = ['user-agent', 'allow', 'disallow', 'sitemap', 'crawl-delay'];
+    private const array DIRECTIVES = ['user-agent', 'allow', 'disallow', 'sitemap', 'crawl-delay', 'content-signal'];
+
+    /**
+     * The shop's default content-use policy (owner decision 2026-12-06): search indexing and AI
+     * answers that read the pages are welcome; model training is not. An edited robots.txt may
+     * declare its own Content-Signal line, which then replaces this one.
+     */
+    public const string CONTENT_SIGNAL = 'search=yes, ai-input=yes, ai-train=no';
+
+    private const array SIGNALS = ['search', 'ai-input', 'ai-train'];
 
     public static function sitemapUrl(): string
     {
@@ -31,6 +41,7 @@ final class RobotsTxt
     {
         return implode("\n", [
             'User-agent: *',
+            'Content-Signal: '.self::CONTENT_SIGNAL,
             'Allow: /',
             'Disallow: /cart',
             'Disallow: /checkout',
@@ -56,10 +67,13 @@ final class RobotsTxt
         return is_string($value) && trim($value) !== '' ? $value : null;
     }
 
-    /** What the storefront serves: the stored text (or the default), with the sitemap line guaranteed. */
+    /**
+     * What the storefront serves: the stored text (or the default), with the Content-Signal and
+     * sitemap lines guaranteed.
+     */
     public static function served(): string
     {
-        $content = str_replace("\r\n", "\n", self::stored() ?? self::defaultContent());
+        $content = self::withContentSignal(str_replace("\r\n", "\n", self::stored() ?? self::defaultContent()));
         $sitemap = self::sitemapUrl();
 
         if (preg_match('/^\s*sitemap\s*:\s*'.preg_quote($sitemap, '/').'\s*$/mi', $content) !== 1) {
@@ -67,6 +81,36 @@ final class RobotsTxt
         }
 
         return rtrim($content)."\n";
+    }
+
+    /**
+     * The text with a Content-Signal line, unless it already has one: placed in the `User-agent: *`
+     * group right after its agent lines, or in a new `User-agent: *` group at the top when the text
+     * has none. That group ends in `Allow: /`: without a rule line, RFC 9309 parsers (Google's
+     * too) would merge it with the next group and apply that group's Disallows to every crawler.
+     * With no `*` group everything was already allowed, so this never changes what is crawled.
+     */
+    public static function withContentSignal(string $content): string
+    {
+        if (preg_match('/^\s*content-signal\s*:/mi', $content) === 1) {
+            return $content;
+        }
+        $line = 'Content-Signal: '.self::CONTENT_SIGNAL;
+        $lines = explode("\n", $content);
+        foreach ($lines as $i => $raw) {
+            if (preg_match('/^\s*user-agent\s*:\s*\*\s*(#.*)?$/i', $raw) !== 1) {
+                continue;
+            }
+            $at = $i + 1;
+            while (isset($lines[$at]) && preg_match('/^\s*user-agent\s*:/i', $lines[$at]) === 1) {
+                $at++;
+            }
+            array_splice($lines, $at, 0, [$line]);
+
+            return implode("\n", $lines);
+        }
+
+        return "User-agent: *\n".$line."\nAllow: /\n\n".ltrim($content);
     }
 
     /**
@@ -121,6 +165,14 @@ final class RobotsTxt
                 case 'sitemap':
                     if (filter_var($value, FILTER_VALIDATE_URL) === false || preg_match('#^https?://#', $value) !== 1) {
                         $errors[] = (string) __('seo.robots.bad_sitemap', ['line' => $n]);
+                    }
+                    break;
+                case 'content-signal':
+                    $groupOpen = false;
+                    if ($group === []) {
+                        $errors[] = (string) __('seo.robots.rule_before_agent', ['line' => $n]);
+                    } elseif (! self::validSignal($value)) {
+                        $errors[] = (string) __('seo.robots.bad_content_signal', ['line' => $n]);
                     }
                     break;
                 case 'crawl-delay':
@@ -188,6 +240,24 @@ final class RobotsTxt
         }
 
         return $rules;
+    }
+
+    /** `search=yes, ai-train=no`: known signals only, each once, each yes or no. */
+    private static function validSignal(string $value): bool
+    {
+        $seen = [];
+        foreach (explode(',', $value) as $pair) {
+            if (preg_match('/^\s*([a-z-]+)\s*=\s*(yes|no)\s*$/i', $pair, $m) !== 1) {
+                return false;
+            }
+            $key = strtolower($m[1]);
+            if (! in_array($key, self::SIGNALS, true) || isset($seen[$key])) {
+                return false;
+            }
+            $seen[$key] = true;
+        }
+
+        return true;
     }
 
     private static function matches(string $pattern, string $path): bool

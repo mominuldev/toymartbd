@@ -8806,7 +8806,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** `GET /sitemaps/{file}` — one sitemap file (XML) from the last build; 404 when absent */
+        /**
+         * `GET /sitemaps/{file}` — one sitemap file (XML) from the last build; 404 when absent. A
+         *     missing index is built on the spot, so the sitemap never depends on the queue running
+         */
         get: operations["v1.storefront.sitemaps.show"];
         put?: never;
         post?: never;
@@ -11353,6 +11356,14 @@ export interface components {
             whatsapp: string | null;
             /** @description The Facebook Page username or numeric id behind `https://m.me/{messenger}`. */
             messenger: string | null;
+            /** @description The shop's Facebook Page (https, facebook.com / fb.com). Served to the storefront for `sameAs`. */
+            facebook_url: string | null;
+            /** @description The shop's Instagram profile (https, instagram.com). */
+            instagram_url: string | null;
+            /** @description The shop's YouTube channel (https, youtube.com / youtu.be). */
+            youtube_url: string | null;
+            /** @description The shop's TikTok profile (https, tiktok.com). */
+            tiktok_url: string | null;
             /** @description What invoices print while a name is unset (the brand name). */
             default_names: {
                 name_en: string;
@@ -21003,6 +21014,14 @@ export interface components {
             whatsapp_display: string | null;
             /** @description The Facebook Page username or numeric id, for a `https://m.me/{messenger}` link. */
             messenger: string;
+            /** @description The shop's Facebook Page, an https URL on facebook.com / fb.com (Business, additive). For `sameAs`. */
+            facebook_url: string | null;
+            /** @description The shop's Instagram profile, an https URL on instagram.com. */
+            instagram_url: string | null;
+            /** @description The shop's YouTube channel, an https URL on youtube.com / youtu.be. */
+            youtube_url: string | null;
+            /** @description The shop's TikTok profile, an https URL on tiktok.com. */
+            tiktok_url: string | null;
             email: string;
             address_en: string;
             address_bn: string;
@@ -23105,7 +23124,8 @@ export interface components {
          * @description `PUT /settings/business` — Store settings › Business; needs settings.update. The whole
          *     section: a null or empty field removes the saved value. Name, trade licence, BIN and
          *     hotline are the same rows `PUT /settings/invoice` writes, so the rules match
-         *     UpdateInvoiceSettingsRequest's for those fields.
+         *     UpdateInvoiceSettingsRequest's for those fields. The four social profile URLs must be https
+         *     links on their own platform's host (CompanyDetails::SOCIAL_HOSTS).
          */
         UpdateBusinessDetailsRequest: {
             name_en?: string | null;
@@ -23122,6 +23142,14 @@ export interface components {
              *     public username (letters, digits and dots, 5–50 characters) or its numeric Page id.
              */
             messenger?: string | null;
+            /** @description The shop's Facebook Page or profile: an https link on facebook.com, m.facebook.com or fb.com. */
+            facebook_url?: string | null;
+            /** @description The shop's Instagram profile: an https link on instagram.com. */
+            instagram_url?: string | null;
+            /** @description The shop's YouTube channel: an https link on youtube.com, m.youtube.com or youtu.be. */
+            youtube_url?: string | null;
+            /** @description The shop's TikTok profile: an https link on tiktok.com. */
+            tiktok_url?: string | null;
         };
         /**
          * UpdateCartItemRequest

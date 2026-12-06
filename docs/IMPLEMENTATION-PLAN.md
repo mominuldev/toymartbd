@@ -700,6 +700,7 @@ Owner decisions of 2026-11-15:
 - **Store settings** (B · 38, `/settings/*`):
   - A shared layout with section nav.
   - **Business:** `GET/PUT /settings/business` writes the same `invoice.company.*` rows that invoices use, plus a new `store.whatsapp`. The saved hotline now feeds order messages (`StoreHotline`) and the `business.hotline` launch check.
+  - **Social profiles** (owner approval 2026-12-06): Business gains `facebook_url`, `instagram_url`, `youtube_url`, `tiktok_url` (https, host checked per platform, `store.social.*`), served additively by `GET /storefront/store-info` for `sameAs` and the footer social tiles. See `docs/api/store-settings.md`.
   - **Branches & warehouses:** `/settings/locations`, CRUD without delete. An expand-only migration adds type, place ids, area, address line, landmark and notes to `stock_locations`. A location can't be switched off while it is the default or still holds stock. The demo seed fills in the three branches.
   - **Checkout & delivery:** `GET /settings/checkout`, a read model. Only the free-delivery threshold is editable, through the existing `PUT /settings/delivery`. Guest checkout, COD and order notes are shown as always-on facts. A risk-based advance is "not available" until a gateway exists.
   - **Taxes & invoices:** the old invoice-details page, fitted into the layout.
