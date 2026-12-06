@@ -80,7 +80,7 @@ export const seoEn = {
     'seo.sitemap.bn': 'বাংলা',
 
     'seo.robots.title': 'robots.txt',
-    'seo.robots.hint': 'Allowed: User-agent, Allow, Disallow, Sitemap, Crawl-delay and # comments. The sitemap line is always added.',
+    'seo.robots.hint': 'Allowed: User-agent, Allow, Disallow, Sitemap, Crawl-delay, Content-Signal and # comments. The sitemap line is always added, and a Content-Signal line (search=yes, ai-input=yes, ai-train=no) when you set none.',
     'seo.robots.editor': 'Rules',
     'seo.robots.served': 'What crawlers receive',
     'seo.robots.reset': 'Reset to default',
@@ -287,7 +287,7 @@ export const seoBn: Record<keyof typeof seoEn, string> = {
     'seo.sitemap.bn': 'বাংলা',
 
     'seo.robots.title': 'robots.txt',
-    'seo.robots.hint': 'অনুমোদিত: User-agent, Allow, Disallow, Sitemap, Crawl-delay ও # মন্তব্য। সাইটম্যাপের লাইন সবসময় যোগ হয়।',
+    'seo.robots.hint': 'অনুমোদিত: User-agent, Allow, Disallow, Sitemap, Crawl-delay, Content-Signal ও # মন্তব্য। সাইটম্যাপের লাইন সবসময় যোগ হয়, আর আপনি না দিলে একটি Content-Signal লাইন (search=yes, ai-input=yes, ai-train=no)।',
     'seo.robots.editor': 'নিয়ম',
     'seo.robots.served': 'ক্রলার যা পায়',
     'seo.robots.reset': 'ডিফল্টে ফিরুন',

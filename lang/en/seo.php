@@ -36,12 +36,13 @@ return [
         'csv_status' => 'status_code must be 301 or 302.',
     ],
     'robots' => [
-        'unknown_directive' => 'Line :line: ":directive" is not a supported directive (User-agent, Allow, Disallow, Sitemap, Crawl-delay).',
+        'unknown_directive' => 'Line :line: ":directive" is not a supported directive (User-agent, Allow, Disallow, Sitemap, Crawl-delay, Content-Signal).',
         'malformed' => 'Line :line: expected "Directive: value".',
         'rule_before_agent' => 'Line :line: a rule must follow a User-agent line.',
         'bad_path' => 'Line :line: a rule path must be empty or start with / or *.',
         'bad_sitemap' => 'Line :line: Sitemap must be an absolute https:// or http:// URL.',
         'bad_delay' => 'Line :line: Crawl-delay must be a number of seconds.',
+        'bad_content_signal' => 'Line :line: Content-Signal must be a comma-separated list of search, ai-input or ai-train, each =yes or =no (e.g. "search=yes, ai-train=no").',
         'blocks_everything' => 'Line :line: "Disallow: /" for every crawler would remove the whole shop from search.',
     ],
 ];

@@ -27,6 +27,7 @@ use App\Models\User;
 use Database\Seeders\RolesAndPermissionsSeeder;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Bus;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
 use Tests\Feature\Inventory\InventoryOpsKit;
@@ -468,11 +469,30 @@ it('rebuilds the sitemap after a blog change', function (): void {
     Bus::assertDispatchedTimes(GenerateSitemaps::class, 1);
 });
 
-it('queues the first build when the storefront asks for a sitemap never built', function (): void {
+it('builds the index on the spot when the storefront asks for a sitemap never built', function (): void {
+    // On shared hosting the queue runs from cron; a sitemap that waited on it stayed a 503 (2026-12-06).
     Bus::fake([GenerateSitemaps::class]);
+    Event::fake([SeoPagesStale::class]);
+    Brand::factory()->create(['slug' => 'lego']);
+    expect(SitemapBuilder::manifest())->toBeNull();
 
-    seoStorefront('GET', '/api/v1/storefront/sitemaps/sitemap.xml')->assertNotFound();
-    Bus::assertDispatchedTimes(GenerateSitemaps::class, 1);
+    $res = seoStorefront('GET', '/api/v1/storefront/sitemaps/sitemap.xml')->assertOk();
+
+    expect($res->headers->get('Content-Type'))->toContain('application/xml')
+        ->and((string) $res->getContent())->toContain('<sitemapindex')
+        ->and((string) $res->getContent())->toContain('sitemap-brands-bn-1.xml')
+        ->and(SitemapBuilder::manifest())->not->toBeNull();
+    seoStorefront('GET', '/api/v1/storefront/sitemaps/sitemap-brands-bn-1.xml')->assertOk();
+    Bus::assertNotDispatched(GenerateSitemaps::class);
+    Event::assertDispatched(SeoPagesStale::class, fn (SeoPagesStale $e): bool => $e->tags === ['sitemaps']);
+});
+
+it('rebuilds a missing index even when a manifest says one was built', function (): void {
+    app(SitemapBuilder::class)->build();
+    SitemapBuilder::disk()->delete(SitemapBuilder::DIR.'/sitemap.xml');
+
+    seoStorefront('GET', '/api/v1/storefront/sitemaps/sitemap.xml')->assertOk();
+    expect(SitemapBuilder::read('sitemap.xml'))->not->toBeNull();
 });
 
 it('does not queue a build for an unknown sitemap file once one exists', function (): void {
@@ -534,6 +554,39 @@ it('validates and saves an edited robots.txt, always adding the sitemap line', f
         ->and($saved['served'])->toEndWith("Sitemap: https://toymartbd.com/sitemap.xml\n");
 
     expect(seoStorefront('GET', '/api/v1/storefront/robots')->getContent())->toBe(RobotsTxt::served());
+});
+
+it('declares the Content-Signal in the User-agent: * group of every served robots.txt', function (): void {
+    $default = (string) seoStorefront('GET', '/api/v1/storefront/robots')->getContent();
+    expect($default)->toStartWith("User-agent: *\nContent-Signal: search=yes, ai-input=yes, ai-train=no\nAllow: /\n");
+
+    seoAdmin();
+    // An edited file without one gets ours after the * group's agent lines; the other groups are untouched.
+    $this->putJson('/api/v1/admin/seo/robots', ['content' => "User-agent: GPTBot\nDisallow: /\n\nUser-agent: *\nUser-agent: bingbot\nDisallow: /cart\n"])->assertOk();
+    expect(RobotsTxt::served())->toContain("User-agent: *\nUser-agent: bingbot\nContent-Signal: search=yes, ai-input=yes, ai-train=no\nDisallow: /cart")
+        ->and(substr_count(RobotsTxt::served(), 'Content-Signal'))->toBe(1)
+        ->and(RobotsTxt::allows('/cart'))->toBeFalse()
+        ->and(RobotsTxt::allows('/toys'))->toBeTrue();
+
+    // No * group: one is added at the top, closed by a rule so it never merges into the next group.
+    $this->putJson('/api/v1/admin/seo/robots', ['content' => "User-agent: GPTBot\nDisallow: /\n"])->assertOk();
+    expect(RobotsTxt::served())->toStartWith("User-agent: *\nContent-Signal: search=yes, ai-input=yes, ai-train=no\nAllow: /\n\nUser-agent: GPTBot\nDisallow: /")
+        ->and(RobotsTxt::allows('/toys'))->toBeTrue();
+
+    // The owner's own line wins.
+    $this->putJson('/api/v1/admin/seo/robots', ['content' => "User-agent: *\nContent-Signal: search=yes, ai-train=yes\nDisallow: /cart\n"])->assertOk();
+    expect(RobotsTxt::served())->toContain('Content-Signal: search=yes, ai-train=yes')
+        ->and(substr_count(RobotsTxt::served(), 'Content-Signal'))->toBe(1);
+});
+
+it('validates a Content-Signal line', function (): void {
+    seoAdmin();
+
+    $this->putJson('/api/v1/admin/seo/robots', ['content' => "Content-Signal: search=yes\nUser-agent: *\nDisallow: /cart\n"])->assertUnprocessable();
+    $this->putJson('/api/v1/admin/seo/robots', ['content' => "User-agent: *\nContent-Signal: search=maybe\n"])->assertUnprocessable();
+    $this->putJson('/api/v1/admin/seo/robots', ['content' => "User-agent: *\nContent-Signal: scrape=no\n"])->assertUnprocessable();
+    $this->putJson('/api/v1/admin/seo/robots', ['content' => "User-agent: *\nContent-Signal: search=yes, search=no\n"])->assertUnprocessable();
+    $this->putJson('/api/v1/admin/seo/robots', ['content' => "User-agent: *\nContent-Signal: search=yes, ai-input=no, ai-train=no\nUser-agent: GPTBot\nDisallow: /\n"])->assertOk();
 });
 
 it('keeps both correctness invariants (SEO writes touch no stock or ledger row)', function (): void {

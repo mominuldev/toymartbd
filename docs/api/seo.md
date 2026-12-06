@@ -149,10 +149,13 @@ Pages that are not wired yet carry a `// SEO: agent 4` marker.
   every blog purge) and `SeoPagesStale` carrying `seo` (a changed SEO document), and queues the job
   120 s later. The job is unique until it starts, so a burst of edits makes one build and an edit
   during a build queues the next; `WithoutOverlapping` keeps two builds from swapping files at once.
-  Stock changes do not trigger it (they add or remove no URL). When the storefront asks for
-  `sitemap.xml` and none was ever built on the server, the API answers 404 and queues the first
-  build. Every path needs a queue worker on `index` (on Hostinger: the cron `queue:work`,
-  `DEPLOYMENT.md` §11). It writes `storage/app/private/sitemaps/` atomically: an index `sitemap.xml` and
+  Stock changes do not trigger it (they add or remove no URL). The nightly, on-change and admin
+  rebuilds need a queue worker on `index` (on Hostinger: the cron `queue:work`, `DEPLOYMENT.md`
+  §11). **The index never waits on that worker:** when the storefront asks for `sitemap.xml` and
+  the file is missing (never built, or deleted), the API builds it inside the request under a cache
+  lock (`seo:sitemaps:inline`; a concurrent request waits up to 30 s and reads the result), purges
+  the storefront's copies and answers 200 (2026-12-06: with the queue not running, the live sitemap
+  answered 503 for days). It writes `storage/app/private/sitemaps/` atomically: an index `sitemap.xml` and
   `sitemap-{partition}-{locale}-{n}.xml` — the partition is the path's first segment (`static,
   products, categories, brands, blog, guides`), and `pages` for a one-segment CMS page path (`/about`) × `en, bn`, chunked at 50,000 URLs. Every `<url>` has `<lastmod>` and `xhtml:link`
   alternates for `bn`, `en` and `x-default` (the Bangla, unprefixed URL). In the `bn` files `<loc>` is the
@@ -168,7 +171,15 @@ Pages that are not wired yet carry a `// SEO: agent 4` marker.
 - The storefront serves `/sitemap.xml`, `/sitemaps/{file}` and `/robots.txt` from these
   endpoints (cached, tags `sitemaps` / `robots`). `robots.txt` always ends with
   `Sitemap: {STOREFRONT_URL}/sitemap.xml`; the admin editor accepts only `User-agent`, `Allow`,
-  `Disallow`, `Sitemap`, `Crawl-delay` and comments.
+  `Disallow`, `Sitemap`, `Crawl-delay`, `Content-Signal` and comments.
+- **Content-Signal** (contentsignals.org): the served robots.txt always declares how agents may use
+  the pages, in the `User-agent: *` group — by default
+  `Content-Signal: search=yes, ai-input=yes, ai-train=no` (owner decision 2026-12-06:
+  search and AI answers yes, model training no; `RobotsTxt::CONTENT_SIGNAL`). An edited file that
+  declares its own line keeps it; one without gets the default after the `*` group's agent lines,
+  or a new `User-agent: *` / Content-Signal / `Allow: /` group at the top when there is no `*`
+  group (the `Allow: /` keeps it from merging into the next group). The editor validates the value:
+  `search`, `ai-input`, `ai-train`, each once, `=yes` or `=no`.
 
 ## 5a. llms.txt and Markdown for AI agents
 

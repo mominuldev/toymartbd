@@ -35,12 +35,13 @@ return [
         'csv_status' => 'status_code অবশ্যই 301 বা 302 হতে হবে।',
     ],
     'robots' => [
-        'unknown_directive' => 'লাইন :line: ":directive" সমর্থিত ডিরেক্টিভ নয় (User-agent, Allow, Disallow, Sitemap, Crawl-delay)।',
+        'unknown_directive' => 'লাইন :line: ":directive" সমর্থিত ডিরেক্টিভ নয় (User-agent, Allow, Disallow, Sitemap, Crawl-delay, Content-Signal)।',
         'malformed' => 'লাইন :line: "Directive: value" আকারে হতে হবে।',
         'rule_before_agent' => 'লাইন :line: প্রতিটি নিয়মের আগে একটি User-agent লাইন থাকতে হবে।',
         'bad_path' => 'লাইন :line: নিয়মের পাথ খালি অথবা / বা * দিয়ে শুরু হতে হবে।',
         'bad_sitemap' => 'লাইন :line: Sitemap অবশ্যই সম্পূর্ণ https:// বা http:// URL হতে হবে।',
         'bad_delay' => 'লাইন :line: Crawl-delay সেকেন্ডের একটি সংখ্যা হতে হবে।',
+        'bad_content_signal' => 'লাইন :line: Content-Signal হবে কমা দিয়ে আলাদা search, ai-input বা ai-train-এর তালিকা, প্রতিটি =yes বা =no (যেমন "search=yes, ai-train=no")।',
         'blocks_everything' => 'লাইন :line: সব ক্রলারের জন্য "Disallow: /" পুরো দোকানকে সার্চ থেকে সরিয়ে দেবে।',
     ],
 ];
