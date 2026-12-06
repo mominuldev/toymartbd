@@ -8806,7 +8806,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** `GET /sitemaps/{file}` — one sitemap file (XML) from the last build; 404 when absent */
+        /**
+         * `GET /sitemaps/{file}` — one sitemap file (XML) from the last build; 404 when absent. A
+         *     missing index is built on the spot, so the sitemap never depends on the queue running
+         */
         get: operations["v1.storefront.sitemaps.show"];
         put?: never;
         post?: never;
