@@ -40920,7 +40920,7 @@
         "/storefront/sitemaps/{file}": {
             "get": {
                 "operationId": "v1.storefront.sitemaps.show",
-                "summary": "`GET /sitemaps/{file}` \u2014 one sitemap file (XML) from the last build; 404 when absent",
+                "summary": "`GET /sitemaps/{file}` \u2014 one sitemap file (XML) from the last build; 404 when absent. A\nmissing index is built on the spot, so the sitemap never depends on the queue running",
                 "tags": [
                     "Storefront"
                 ],
