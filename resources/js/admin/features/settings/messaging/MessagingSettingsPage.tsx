@@ -14,11 +14,13 @@ import { Field, inputClass, monoInputClass } from '@/components/ui/Field';
 import { FormSection } from '@/components/ui/FormSection';
 import { QueryError } from '@/components/ui/QueryError';
 import { SegmentedControl } from '@/components/ui/SegmentedControl';
-import { Select } from '@/components/ui/Select';
 import { TabLink, TabList } from '@/components/ui/Tabs';
 import { useToast } from '@/components/ui/Toast';
+import { ConnectionTest } from './ConnectionTest';
 import { InboxChannelsSection } from './InboxChannelsSection';
+import { ProviderPicker } from './ProviderPicker';
 import { SecretField } from './SecretField';
+import { SmsOverview } from './SmsOverview';
 import { Switch } from './Switch';
 import {
     isWhatsAppDriver,
@@ -107,7 +109,7 @@ function toInput(v: FormValues): MessagingSettingsInput {
  * Secrets are write-only: the server returns whether one is set and its last 4 characters.
  *
  * One route tab per channel (owner request 2026-11-28), each showing only its own sections:
- * SMS (provider, credentials, test send) · WhatsApp (order updates + the Inbox's Cloud API keys)
+ * SMS (status, live balance, tariff; provider, REVE account + connection test, test send) · WhatsApp (order updates + the Inbox's Cloud API keys)
  * · Facebook Messenger (the Inbox's Messenger keys). The messaging form still saves as one body;
  * a tab that hides a field keeps its loaded value in the form, so nothing is lost on save.
  */
@@ -211,67 +213,58 @@ function MessagingForm({ settings, tab }: { settings: MessagingSettings; tab: Me
                 }
             />
 
+            {tab === 'sms' && <SmsOverview settings={settings} />}
+
+            {/* SMS: the setup on the left, the test send beside it at xl. Other tabs: `contents`, so the form lays out as before. */}
+            <div className={tab === 'sms' ? 'grid min-w-0 items-start gap-6 xl:grid-cols-3' : 'contents'}>
             {/* Stays mounted on the Messenger tab too (hidden), so unsaved SMS / WhatsApp edits survive a tab switch. */}
-            <form id={FORM_ID} hidden={tab === 'messenger'} onSubmit={submit} noValidate className="flex w-full min-w-0 flex-col gap-6">
-                {/* Fills the content width (spec rule 4b): the sections pair up at xl instead of one column stretched to 1600px. */}
-                <fieldset disabled={save.isPending} className="grid min-w-0 items-start gap-6 xl:grid-cols-2">
+            <form id={FORM_ID} hidden={tab === 'messenger'} onSubmit={submit} noValidate className={`flex w-full min-w-0 flex-col gap-6 ${tab === 'sms' ? 'xl:col-span-2' : ''}`}>
+                {/* Fills the content width (spec rule 4b): the WhatsApp section spans both columns at xl. */}
+                <fieldset disabled={save.isPending} className={`grid min-w-0 items-start gap-6 ${tab === 'sms' ? '' : 'xl:grid-cols-2'}`}>
                     {tab === 'sms' && (
                         <FormSection title={t('messaging.sms.title')} description={t('messaging.sms.description')}>
+                            <ProviderPicker options={driverOptions} selectable={smsDrivers} value={driver} register={register('sms_driver')} error={errorOf('sms_driver')} />
+                            {fromEnv('sms_driver') && <p className="t-admin-caption text-fg-tertiary">{fromEnv('sms_driver')}</p>}
                             <div className="grid gap-x-4 gap-y-3.5 md:grid-cols-2">
-                                <Field label={t('messaging.field.driver')} hint={fromEnv('sms_driver')} error={errorOf('sms_driver')}>
-                                    {({ id, describedBy, invalid }) => (
-                                        <Select id={id} aria-describedby={describedBy} aria-invalid={invalid || undefined} {...register('sms_driver')}>
-                                            {driverOptions.map((value) => (
-                                                <option key={value} value={value} disabled={!(smsDrivers as readonly string[]).includes(value)}>
-                                                    {t(`messaging.driver.${value}` as MessageKey)}
-                                                </option>
-                                            ))}
-                                        </Select>
-                                    )}
-                                </Field>
                                 <Field label={t('messaging.field.cost')} hint={fromEnv('sms_cost_per_segment') ?? t('messaging.field.costHint')} error={errorOf('sms_cost_per_segment')}>
                                     {({ id, describedBy, invalid }) => (
                                         <input id={id} inputMode="decimal" aria-describedby={describedBy} aria-invalid={invalid || undefined} className={`h-10 ${inputClass}`} {...register('sms_cost_per_segment')} />
                                     )}
                                 </Field>
                             </div>
-                            {driver === 'reve' && (
-                                <div className="grid gap-x-4 gap-y-3.5 md:grid-cols-2">
-                                    <Field label={t('messaging.field.baseUrl')} hint={fromEnv('reve_base_url') ?? t('messaging.field.baseUrlHint')} error={errorOf('reve_base_url')}>
-                                        {({ id, describedBy, invalid }) => (
-                                            <input
-                                                id={id}
-                                                type="url"
-                                                spellCheck={false}
-                                                autoCapitalize="none"
-                                                aria-describedby={describedBy}
-                                                aria-invalid={invalid || undefined}
-                                                className={`h-10 ${monoInputClass}`}
-                                                {...register('reve_base_url')}
-                                            />
-                                        )}
-                                    </Field>
-                                    <Field label={t('messaging.field.senderId')} hint={fromEnv('reve_sender_id') ?? t('messaging.field.senderIdHint')} error={errorOf('reve_sender_id')}>
-                                        {({ id, describedBy, invalid }) => (
-                                            <input
-                                                id={id}
-                                                inputMode="numeric"
-                                                autoComplete="off"
-                                                spellCheck={false}
-                                                aria-describedby={describedBy}
-                                                aria-invalid={invalid || undefined}
-                                                className={`h-10 ${monoInputClass}`}
-                                                {...register('reve_sender_id')}
-                                            />
-                                        )}
-                                    </Field>
-                                </div>
-                            )}
                         </FormSection>
                     )}
                     {tab === 'sms' && driver === 'reve' && (
-                        <FormSection title={t('messaging.credentials.title')} description={t('messaging.credentials.description')}>
+                        <FormSection title={t('messaging.account.title')} description={t('messaging.account.description')}>
                             <div className="grid gap-x-4 gap-y-3.5 md:grid-cols-2">
+                                <Field label={t('messaging.field.baseUrl')} hint={fromEnv('reve_base_url') ?? t('messaging.field.baseUrlHint')} error={errorOf('reve_base_url')}>
+                                    {({ id, describedBy, invalid }) => (
+                                        <input
+                                            id={id}
+                                            type="url"
+                                            spellCheck={false}
+                                            autoCapitalize="none"
+                                            aria-describedby={describedBy}
+                                            aria-invalid={invalid || undefined}
+                                            className={`h-10 ${monoInputClass}`}
+                                            {...register('reve_base_url')}
+                                        />
+                                    )}
+                                </Field>
+                                <Field label={t('messaging.field.senderId')} hint={fromEnv('reve_sender_id') ?? t('messaging.field.senderIdHint')} error={errorOf('reve_sender_id')}>
+                                    {({ id, describedBy, invalid }) => (
+                                        <input
+                                            id={id}
+                                            inputMode="numeric"
+                                            autoComplete="off"
+                                            spellCheck={false}
+                                            aria-describedby={describedBy}
+                                            aria-invalid={invalid || undefined}
+                                            className={`h-10 ${monoInputClass}`}
+                                            {...register('reve_sender_id')}
+                                        />
+                                    )}
+                                </Field>
                                 <SecretField
                                     label={t('messaging.field.apiKey')}
                                     name="reve_api_key"
@@ -301,6 +294,7 @@ function MessagingForm({ settings, tab }: { settings: MessagingSettings; tab: Me
                                     register={register('reve_secret_key')}
                                 />
                             </div>
+                            <ConnectionTest dirty={formState.isDirty} />
                         </FormSection>
                     )}
 
@@ -345,6 +339,7 @@ function MessagingForm({ settings, tab }: { settings: MessagingSettings; tab: Me
             </form>
 
             {tab === 'sms' && <TestSmsCard dirty={formState.isDirty} />}
+            </div>
             {/* One keys form for both Meta channels, kept mounted between their tabs. */}
             {tab !== 'sms' && <InboxChannelsSection channel={tab} />}
         </section>
@@ -385,7 +380,7 @@ function TestSmsCard({ dirty }: { dirty: boolean }) {
 
     return (
         <FormSection title={t('messaging.test.title')} description={t('messaging.test.description')} className="w-full">
-            <div className="grid items-start gap-x-4 gap-y-3.5 md:grid-cols-2 xl:grid-cols-4">
+            <div className="grid items-start gap-x-4 gap-y-3.5 md:grid-cols-2 xl:grid-cols-1">
                 <Field label={t('messaging.test.phone')} hint={t('messaging.test.phoneHint')} error={phoneError}>
                     {({ id, describedBy, invalid }) => (
                         <input

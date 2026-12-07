@@ -17309,6 +17309,43 @@
                 }
             }
         },
+        "/admin/settings/messaging/balance": {
+            "get": {
+                "operationId": "v1.admin.settings.messaging.balance",
+                "summary": "`GET /settings/messaging/balance` \u2014 the SMS provider's account balance, read live.\nRate-limited; nothing stored. A driver without a balance API answers `unsupported`",
+                "tags": [
+                    "Admin"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "`SmsBalance`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/SmsBalance"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "429": {
+                        "description": "Too many balance checks (`too-many-requests`)",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/admin/settings/messaging/test": {
             "post": {
                 "operationId": "v1.admin.settings.messaging.test",
@@ -37879,7 +37916,8 @@
                                                     "type": "object",
                                                     "properties": {
                                                         "driver": {
-                                                            "type": "string"
+                                                            "type": "string",
+                                                            "description": "Admin \u2192 Integrations \u2192 Messaging first, SMS_DRIVER env as the fallback."
                                                         },
                                                         "cost_per_segment": {
                                                             "type": "string"
@@ -86909,6 +86947,50 @@
                     "created_at"
                 ],
                 "title": "SlugRedirect"
+            },
+            "SmsBalance": {
+                "type": "object",
+                "properties": {
+                    "driver": {
+                        "type": "string",
+                        "description": "The SMS driver in use."
+                    },
+                    "status": {
+                        "type": "string",
+                        "enum": [
+                            "available",
+                            "unsupported",
+                            "not_configured",
+                            "unavailable"
+                        ]
+                    },
+                    "amount": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "Decimal string, the provider's own figure (unit unconfirmed). Only when `available`."
+                    },
+                    "error": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "Why there is no figure, as the provider or the driver gave it."
+                    },
+                    "checked_at": {
+                        "type": "string",
+                        "description": "ISO 8601."
+                    }
+                },
+                "required": [
+                    "driver",
+                    "status",
+                    "amount",
+                    "error",
+                    "checked_at"
+                ],
+                "title": "SmsBalance"
             },
             "SmsTestResult": {
                 "type": "object",
