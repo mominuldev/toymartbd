@@ -3637,6 +3637,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/settings/messaging/balance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * `GET /settings/messaging/balance` — the SMS provider's account balance, read live.
+         *     Rate-limited; nothing stored. A driver without a balance API answers `unsupported`
+         */
+        get: operations["v1.admin.settings.messaging.balance"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/settings/messaging/test": {
         parameters: {
             query?: never;
@@ -20699,6 +20719,19 @@ export interface components {
             status_code: 301;
             created_at: string | null;
         };
+        /** SmsBalance */
+        SmsBalance: {
+            /** @description The SMS driver in use. */
+            driver: string;
+            /** @enum {string} */
+            status: "available" | "unsupported" | "not_configured" | "unavailable";
+            /** @description Decimal string, the provider's own figure (unit unconfirmed). Only when `available`. */
+            amount: string | null;
+            /** @description Why there is no figure, as the provider or the driver gave it. */
+            error: string | null;
+            /** @description ISO 8601. */
+            checked_at: string;
+        };
         /** SmsTestResult */
         SmsTestResult: {
             driver: string;
@@ -33826,6 +33859,37 @@ export interface operations {
             422: components["responses"]["ValidationException"];
         };
     };
+    "v1.admin.settings.messaging.balance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `SmsBalance` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SmsBalance"];
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            /** @description Too many balance checks (`too-many-requests`) */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
     "v1.admin.settings.messaging.test": {
         parameters: {
             query?: never;
@@ -45683,6 +45747,7 @@ export interface operations {
                                 rate_confirmed: boolean;
                             };
                             sms: {
+                                /** @description Admin → Integrations → Messaging first, SMS_DRIVER env as the fallback. */
                                 driver: string;
                                 cost_per_segment: string;
                                 marketing_templates: number;

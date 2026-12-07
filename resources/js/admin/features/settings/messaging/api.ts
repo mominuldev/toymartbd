@@ -6,6 +6,7 @@ import { api } from '@/lib/api';
 /** What GET returns: effective values; secrets only as set / source / last-4 hint, never the value. */
 export type MessagingSettings = Schema<'MessagingSettings'>;
 export type SmsTestResult = Schema<'SmsTestResult'>;
+export type SmsBalance = Schema<'SmsBalance'>;
 /** The PUT body — the generated request type, never a hand-written copy (rule 27). */
 export type MessagingSettingsInput = UpdateMessagingSettingsRequestInput;
 export type SmsTestInput = SendTestSmsRequestInput;
@@ -20,6 +21,7 @@ export type WhatsAppDriver = (typeof whatsAppDrivers)[number];
 export const isWhatsAppDriver = (value: string): value is WhatsAppDriver => (whatsAppDrivers as readonly string[]).includes(value);
 
 const key = ['settings', 'messaging'] as const;
+const balanceKey = ['settings', 'messaging', 'balance'] as const;
 
 export function useMessagingSettings(enabled: boolean) {
     return useQuery({ queryKey: key, queryFn: () => api<MessagingSettings>('/settings/messaging'), enabled });
@@ -30,7 +32,26 @@ export function useSaveMessagingSettings() {
 
     return useMutation({
         mutationFn: (input: MessagingSettingsInput) => api<MessagingSettings>('/settings/messaging', { method: 'PUT', body: JSON.stringify(input) }),
-        onSuccess: (saved) => client.setQueryData(key, saved),
+        onSuccess: (saved) => {
+            client.setQueryData(key, saved);
+            // New credentials or a new provider: the balance shown may no longer be theirs.
+            void client.invalidateQueries({ queryKey: balanceKey });
+        },
+    });
+}
+
+/**
+ * The provider's balance, read live by the server (it never stores it). Not retried: the
+ * endpoint is rate-limited and a failure is shown as itself, with a Refresh button.
+ */
+export function useSmsBalance(enabled: boolean) {
+    return useQuery({
+        queryKey: balanceKey,
+        queryFn: () => api<SmsBalance>('/settings/messaging/balance'),
+        enabled,
+        staleTime: 60_000,
+        retry: false,
+        refetchOnWindowFocus: false,
     });
 }
 

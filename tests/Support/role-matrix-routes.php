@@ -514,6 +514,7 @@ return [
     'api.v1.admin.settings.locations.index',
     'api.v1.admin.settings.locations.store',
     'api.v1.admin.settings.locations.update',
+    'api.v1.admin.settings.messaging.balance',
     'api.v1.admin.settings.messaging.show',
     'api.v1.admin.settings.messaging.test',
     'api.v1.admin.settings.messaging.update',

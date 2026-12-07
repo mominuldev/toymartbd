@@ -413,6 +413,7 @@ Route::middleware(['auth:sanctum', EnsureActiveStaffSession::class, EnsureTwoFac
     Route::middleware('can:'.App\Models\Enums\Permission::SettingsManageIntegrations->value)->group(function (): void {
         Route::get('/settings/messaging', [App\Http\Controllers\Api\V1\Admin\Settings\MessagingSettingsController::class, 'show'])->name('settings.messaging.show');
         Route::put('/settings/messaging', [App\Http\Controllers\Api\V1\Admin\Settings\MessagingSettingsController::class, 'update'])->name('settings.messaging.update');
+        Route::get('/settings/messaging/balance', [App\Http\Controllers\Api\V1\Admin\Settings\MessagingSettingsController::class, 'balance'])->middleware('throttle:20,1')->name('settings.messaging.balance');
         Route::post('/settings/messaging/test', [App\Http\Controllers\Api\V1\Admin\Settings\MessagingSettingsController::class, 'test'])->middleware('throttle:5,1')->name('settings.messaging.test');
     });
 

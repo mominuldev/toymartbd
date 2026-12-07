@@ -6,11 +6,13 @@ namespace App\Http\Controllers\Api\V1\Admin\Settings;
 
 use App\Domain\Notification\Actions\SendTestSms;
 use App\Domain\Notification\Actions\UpdateMessagingSettings;
+use App\Domain\Notification\Queries\SmsAccountBalance;
 use App\Domain\Notification\Services\MessagingSettings;
 use App\Http\Controllers\Api\V1\ApiController;
 use App\Http\Requests\Admin\Settings\SendTestSmsRequest;
 use App\Http\Requests\Admin\Settings\UpdateMessagingSettingsRequest;
 use App\Http\Resources\Admin\MessagingSettingsResource;
+use App\Http\Resources\Admin\SmsBalanceResource;
 use App\Http\Resources\Admin\SmsTestResultResource;
 use App\Models\Enums\Permission;
 use Dedoc\Scramble\Attributes\Response as OpenApiResponse;
@@ -50,5 +52,17 @@ final class MessagingSettingsController extends ApiController
         $result = $send->handle($request->phone(), $request->locale());
 
         return new SmsTestResultResource(['driver' => $send->driver(), 'result' => $result]);
+    }
+
+    /**
+     * `GET /settings/messaging/balance` — the SMS provider's account balance, read live.
+     * Rate-limited; nothing stored. A driver without a balance API answers `unsupported`.
+     */
+    #[OpenApiResponse(429, 'Too many balance checks (`too-many-requests`)')]
+    public function balance(SmsAccountBalance $balance): SmsBalanceResource
+    {
+        $this->authorize(Permission::SettingsManageIntegrations->value);
+
+        return new SmsBalanceResource(['driver' => $balance->driver(), 'balance' => $balance->get()]);
     }
 }
