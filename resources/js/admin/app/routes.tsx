@@ -27,6 +27,7 @@ import { OrdersPage } from '@/features/orders/OrdersPage';
 import { OrderDetailPage } from '@/features/orders/OrderDetailPage';
 import { OrderCreatePage } from '@/features/orders/OrderCreatePage';
 import { OrderEditPage } from '@/features/orders/OrderEditPage';
+import { UnfinishedOrdersPage } from '@/features/orders/UnfinishedOrdersPage';
 import { MediaLibraryPage } from '@/features/media/MediaLibraryPage';
 import { AutomationsPage } from '@/features/notifications/AutomationsPage';
 import { NotificationLogPage } from '@/features/notifications/NotificationLogPage';
@@ -232,6 +233,8 @@ export const routes: RouteObject[] = [
                     { path: 'orders', element: <OrdersPage /> },
                     // Create order (207:2243) and edit after placement (P4-ORD-06/07).
                     { path: 'orders/new', element: <OrderCreatePage /> },
+                    // Unfinished orders (Figma B · 02b 789:76264): checkouts with a phone that were never placed.
+                    { path: 'orders/unfinished', element: <UnfinishedOrdersPage /> },
                     { path: 'orders/:orderId', element: <OrderDetailPage /> },
                     { path: 'orders/:orderId/edit', element: <OrderEditPage /> },
                     // Returns & refunds, one column: the list (Figma B · 10 Returns · Premium · List 582:50341)

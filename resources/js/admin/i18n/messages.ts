@@ -69,6 +69,7 @@ import { printLabelsBn, printLabelsEn } from './messages.printLabels';
 import { inboxBn, inboxEn } from './messages.inbox';
 import { savedRepliesBn, savedRepliesEn } from './messages.savedReplies';
 import { inboxFollowUpsBn, inboxFollowUpsEn } from './messages.inboxFollowUps';
+import { unfinishedBn, unfinishedEn } from './messages.unfinished';
 import { inboxBroadcastsBn, inboxBroadcastsEn } from './messages.inboxBroadcasts';
 import { inboxInstagramBn, inboxInstagramEn } from './messages.inboxInstagram';
 import { inboxMediaBn, inboxMediaEn } from './messages.inboxMedia';
@@ -135,6 +136,7 @@ export const en = {
     ...inboxEn,
     ...savedRepliesEn,
     ...inboxFollowUpsEn,
+    ...unfinishedEn,
     ...inboxBroadcastsEn,
     ...inboxInstagramEn,
     ...inboxMediaEn,
@@ -491,6 +493,7 @@ export const bn: Messages = {
     ...inboxBn,
     ...savedRepliesBn,
     ...inboxFollowUpsBn,
+    ...unfinishedBn,
     ...inboxBroadcastsBn,
     ...inboxInstagramBn,
     ...inboxMediaBn,

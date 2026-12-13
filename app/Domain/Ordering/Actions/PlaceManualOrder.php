@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace App\Domain\Ordering\Actions;
 
+use App\Domain\Cart\Actions\ClaimCartForStaffOrder;
 use App\Domain\Cart\Actions\CreateCart;
+use App\Domain\Cart\Exceptions\CartClosed;
 use App\Domain\Cart\Models\CartItem;
 use App\Domain\Catalog\Models\ProductVariant;
 use App\Domain\Inventory\Exceptions\InsufficientStock;
@@ -33,16 +35,21 @@ use Illuminate\Support\Facades\DB;
  * @throws PriceChanged the re-priced total differs from the quote the operator saw
  * @throws InsufficientStock some line cannot be reserved — nothing is written
  * @throws CouponRejected a coupon limit was reached since the quote
+ * @throws CartClosed the unfinished checkout it came from became an order meanwhile
  */
 final readonly class PlaceManualOrder
 {
     private const int ATTEMPTS = 3;
 
-    public function __construct(private PlaceOrder $placeOrder) {}
+    public function __construct(private PlaceOrder $placeOrder, private ClaimCartForStaffOrder $claim) {}
 
     public function handle(ManualOrderData $data): Order
     {
         return DB::transaction(function () use ($data): Order {
+            // From an unfinished order: lock the customer's own cart first, so they cannot
+            // check it out while staff place it, and refuse if they already did.
+            $source = $data->sourceCartId === null ? null : $this->claim->claim($data->sourceCartId);
+
             $cart = CreateCart::newCart();
 
             $lines = $data->lines;
@@ -74,6 +81,10 @@ final readonly class PlaceManualOrder
 
             // Who keyed it in, and the note staff keep for themselves (never shown to the customer).
             $order->forceFill(['created_by' => $data->userId, 'internal_note' => $data->internalNote])->save();
+
+            if ($source !== null) {
+                $this->claim->close($source, $order->id);
+            }
 
             return $order;
         }, self::ATTEMPTS);

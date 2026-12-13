@@ -1529,6 +1529,14 @@ export const storeBrandRequestSchema = z.object({
 });
 export type StoreBrandRequestInput = z.input<typeof storeBrandRequestSchema>;
 
+/** `POST /unfinished-orders/{cart}/follow-ups` — log one staff call. `callback_at` is required for `call_back`. */
+export const storeCartFollowUpRequestSchema = z.object({
+    "outcome": z.enum(["no_answer","switched_off","call_back","will_order","not_interested","wrong_number"]),
+    "note": z.string().max(500).nullable().optional(),
+    "callback_at": z.string().nullable().optional(),
+});
+export type StoreCartFollowUpRequestInput = z.input<typeof storeCartFollowUpRequestSchema>;
+
 /** `POST /categories`. Appended as the last child of `parent_id` (omit or null for a */
 export const storeCategoryRequestSchema = z.object({
     "name": z.string().min(1).max(120),
@@ -1656,6 +1664,7 @@ export const storeOrderRequestSchema = z.object({
     "customer_note": z.string().max(500).nullable().optional(),
     "internal_note": z.string().max(1000).nullable().optional(),
     "expected_total": z.string().min(1).regex(new RegExp("^\\d{1,12}(\\.\\d{1,2})?$")),
+    "source_cart_id": z.number().int().min(1).nullable().optional(),
 });
 export type StoreOrderRequestInput = z.input<typeof storeOrderRequestSchema>;
 

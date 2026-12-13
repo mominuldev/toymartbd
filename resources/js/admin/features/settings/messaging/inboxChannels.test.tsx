@@ -10,8 +10,16 @@ afterEach(() => {
     localStorage.clear();
 });
 
-const owner: Me = { ...viewer, roles: ['super_admin'], permissions: ['dashboard.view', 'settings.view', 'settings.manage_integrations'] };
-const operator: Me = { ...viewer, roles: ['order_operator'], permissions: ['dashboard.view', 'settings.view', 'settings.update', 'inbox.view'] };
+const owner: Me = {
+    ...viewer,
+    roles: ['super_admin'],
+    permissions: ['dashboard.view', 'settings.view', 'settings.manage_integrations'],
+};
+const operator: Me = {
+    ...viewer,
+    roles: ['order_operator'],
+    permissions: ['dashboard.view', 'settings.view', 'settings.update', 'inbox.view'],
+};
 
 const messaging: MessagingSettings = {
     sms_driver: 'log',
@@ -26,7 +34,14 @@ const messaging: MessagingSettings = {
     reve_secret_key_set: false,
     reve_secret_key_hint: null,
     reve_secret_key_source: null,
-    sources: { sms_driver: 'env', reve_base_url: 'env', reve_sender_id: 'env', sms_cost_per_segment: 'env', whatsapp_enabled: 'env', whatsapp_driver: 'env' },
+    sources: {
+        sms_driver: 'env',
+        reve_base_url: 'env',
+        reve_sender_id: 'env',
+        sms_cost_per_segment: 'env',
+        whatsapp_enabled: 'env',
+        whatsapp_driver: 'env',
+    },
 };
 
 const unset = { set: false, hint: null, source: null } as const;
@@ -34,7 +49,15 @@ const unset = { set: false, hint: null, source: null } as const;
 /** Fields added for Inbox › Channels (connection state, counts, Facebook login). */
 const channelExtras = {
     connection: { state: 'not_connected', reason: null, since: null },
-    activity: { open: 0, waiting: 0, unread: 0, oldest_waiting_at: null, last_inbound_at: null, last_inbound_from: null, last_event_at: null },
+    activity: {
+        open: 0,
+        waiting: 0,
+        unread: 0,
+        oldest_waiting_at: null,
+        last_inbound_at: null,
+        last_inbound_from: null,
+        last_event_at: null,
+    },
     page_name: null,
     connected_at: null,
     connected_by: null,
@@ -91,7 +114,19 @@ const messenger: InboxChannelCredentials = {
 const saved: InboxChannelSettings = {
     whatsapp,
     messenger,
-    instagram: { state: 'needs_facebook', account_id: null, username: null, connected_at: null, enabled: false, driver: 'log', webhook_url: 'https://x.test/api/v1/webhooks/inbox/instagram', webhook_ready: false, send_ready: false, verified: false, last_check: null },
+    instagram: {
+        state: 'needs_facebook',
+        account_id: null,
+        username: null,
+        connected_at: null,
+        enabled: false,
+        driver: 'log',
+        webhook_url: 'https://x.test/api/v1/webhooks/inbox/instagram',
+        webhook_ready: false,
+        send_ready: false,
+        verified: false,
+        last_check: null,
+    },
 };
 
 function inboxApi(me: Me, put: { status: number; body?: unknown } = { status: 200, body: saved }, test?: { status: number; body?: unknown }, after?: InboxChannelSettings) {
@@ -128,23 +163,42 @@ describe('integrations → messaging → inbox channels', () => {
         const appId = '555666777';
         const calls = inboxApi(owner, {
             status: 200,
-            body: { ...saved, messenger: { ...messenger, app_id: appId, app_id_source: 'settings', login_ready: true } },
+            body: {
+                ...saved,
+                messenger: {
+                    ...messenger,
+                    app_id: appId,
+                    app_id_source: 'settings',
+                    login_ready: true,
+                },
+            },
         });
         const { router } = renderApp('/integrations/messaging/messenger?setup=facebook#inbox-channel-settings');
 
-        fireEvent.change(await screen.findByLabelText('Meta App ID'), { target: { value: appId } });
-        fireEvent.change(screen.getByLabelText(/^App secret/), { target: { value: 'fb-app-secret' } });
+        fireEvent.change(await screen.findByLabelText('Meta App ID'), {
+            target: { value: appId },
+        });
+        fireEvent.change(screen.getByLabelText(/^App secret/), {
+            target: { value: 'fb-app-secret' },
+        });
         fireEvent.click(screen.getByRole('button', { name: 'Save Meta app and return' }));
 
         await waitFor(() => expect(router.state.location.pathname).toBe('/integrations/messenger'));
-        expect(putBody(calls)).toMatchObject({ messenger_app_id: appId, messenger_app_secret: 'fb-app-secret' });
+        expect(putBody(calls)).toMatchObject({
+            messenger_app_id: appId,
+            messenger_app_secret: 'fb-app-secret',
+        });
     });
 
     it('stays in Facebook setup when the saved credentials are incomplete', async () => {
         inboxApi(owner);
         const { router } = renderApp('/integrations/messaging/messenger?setup=facebook#inbox-channel-settings');
 
-        fireEvent.click(await screen.findByRole('button', { name: 'Save Meta app and return' }));
+        fireEvent.click(
+            await screen.findByRole('button', {
+                name: 'Save Meta app and return',
+            })
+        );
 
         expect(await screen.findByText(/Before signing in, save the App ID and App secret/, { selector: '[data-toast-card] p' })).toBeTruthy();
         expect(router.state.location.pathname).toBe('/integrations/messaging/messenger');
@@ -188,10 +242,20 @@ describe('integrations → messaging → inbox channels', () => {
 
         const fb = within(await card('Messenger inbox'));
         fireEvent.click(fb.getByRole('button', { name: 'Messenger' }));
-        fireEvent.change(fb.getByLabelText('Page ID'), { target: { value: ' 104857300112233 ' } });
-        fireEvent.change(fb.getByLabelText(/^Page access token/), { target: { value: 'EAAG-page-token' } });
-        fireEvent.change(fb.getByLabelText(/^App secret/), { target: { value: 'fb-app-secret' } });
-        fireEvent.click(fb.getByRole('switch', { name: 'Reply for up to 7 days (human agent)' }));
+        fireEvent.change(fb.getByLabelText('Page ID'), {
+            target: { value: ' 104857300112233 ' },
+        });
+        fireEvent.change(fb.getByLabelText(/^Page access token/), {
+            target: { value: 'EAAG-page-token' },
+        });
+        fireEvent.change(fb.getByLabelText(/^App secret/), {
+            target: { value: 'fb-app-secret' },
+        });
+        fireEvent.click(
+            fb.getByRole('switch', {
+                name: 'Reply for up to 7 days (human agent)',
+            })
+        );
         // The WhatsApp card is on its own tab; its saved values ride along unchanged.
         fireEvent.click(screen.getByRole('button', { name: 'Save inbox channels' }));
 
@@ -233,7 +297,13 @@ describe('integrations → messaging → inbox channels', () => {
         expect((wa.getByLabelText('WhatsApp Business Account ID') as HTMLInputElement).value).toBe('102290129340398');
         fireEvent.click(screen.getByRole('link', { name: 'Facebook Messenger' }));
         const fb = within(await card('Messenger inbox'));
-        expect(fb.getByRole('switch', { name: 'Reply for up to 7 days (human agent)' }).getAttribute('aria-checked')).toBe('false');
+        expect(
+            fb
+                .getByRole('switch', {
+                    name: 'Reply for up to 7 days (human agent)',
+                })
+                .getAttribute('aria-checked')
+        ).toBe('false');
         expect(fb.getByText(/Meta may require your app to pass review/)).toBeTruthy();
     });
 
@@ -253,7 +323,15 @@ describe('integrations → messaging → inbox channels', () => {
                 },
             },
         };
-        const calls = inboxApi(owner, undefined, { status: 200, body: { channel: 'whatsapp', ...after.whatsapp.last_check } }, after);
+        const calls = inboxApi(
+            owner,
+            undefined,
+            {
+                status: 200,
+                body: { channel: 'whatsapp', ...after.whatsapp.last_check },
+            },
+            after
+        );
         renderApp('/integrations/messaging/whatsapp');
 
         const wa = within(await card('WhatsApp inbox'));
@@ -263,7 +341,9 @@ describe('integrations → messaging → inbox channels', () => {
 
         expect(await wa.findByText(/Connected as Smart Junior \(\+880 1700-000000\) · quality GREEN/)).toBeTruthy();
         expect(wa.getByText('Not verified — no real account yet')).toBeTruthy();
-        expect(calls.mock.calls.some(([url, init]) => String(url).endsWith('/settings/inbox-channels/whatsapp/test') && (init as RequestInit | undefined)?.method === 'POST')).toBe(true);
+        expect(calls.mock.calls.some(([url, init]) => String(url).endsWith('/settings/inbox-channels/whatsapp/test') && (init as RequestInit | undefined)?.method === 'POST')).toBe(
+            true
+        );
     });
 
     it('disables the test while the form has unsaved changes, and shows a failed check', async () => {
@@ -292,8 +372,18 @@ describe('integrations → messaging → inbox channels', () => {
 
         const wa = within(await card('WhatsApp inbox'));
         expect(wa.getByText(/Failed: meta_190 — Error validating access token\./)).toBeTruthy();
-        fireEvent.change(wa.getByLabelText('Phone number ID'), { target: { value: '999' } });
-        await waitFor(() => expect((wa.getByRole('button', { name: 'Test connection' }) as HTMLButtonElement).disabled).toBe(true));
+        fireEvent.change(wa.getByLabelText('Phone number ID'), {
+            target: { value: '999' },
+        });
+        await waitFor(() =>
+            expect(
+                (
+                    wa.getByRole('button', {
+                        name: 'Test connection',
+                    }) as HTMLButtonElement
+                ).disabled
+            ).toBe(true)
+        );
         expect(wa.getByText('Save your changes first: the test uses the saved credentials.')).toBeTruthy();
     });
 
@@ -302,7 +392,9 @@ describe('integrations → messaging → inbox channels', () => {
         renderApp('/integrations/messaging/messenger');
 
         const fb = within(await card('Messenger inbox'));
-        fireEvent.change(fb.getByLabelText('Page ID'), { target: { value: 'toymartbd' } });
+        fireEvent.change(fb.getByLabelText('Page ID'), {
+            target: { value: 'toymartbd' },
+        });
         fireEvent.click(screen.getByRole('button', { name: 'Save inbox channels' }));
 
         expect(await fb.findByText('Digits only — copy the ID exactly as Meta shows it.')).toBeTruthy();
@@ -316,14 +408,21 @@ describe('integrations → messaging → inbox channels', () => {
                 type: 'https://toymartbd.com/problems/validation-error',
                 title: 'Validation failed',
                 status: 422,
-                errors: [{ field: 'messenger_page_access_token', message: 'Required to send through Meta.' }],
+                errors: [
+                    {
+                        field: 'messenger_page_access_token',
+                        message: 'Required to send through Meta.',
+                    },
+                ],
             },
         });
         renderApp('/integrations/messaging/messenger');
 
         const fb = within(await card('Messenger inbox'));
         fireEvent.click(fb.getByRole('button', { name: 'Messenger' }));
-        fireEvent.change(fb.getByLabelText('Page ID'), { target: { value: '1048573' } });
+        fireEvent.change(fb.getByLabelText('Page ID'), {
+            target: { value: '1048573' },
+        });
         fireEvent.click(screen.getByRole('button', { name: 'Save inbox channels' }));
 
         await waitFor(() => expect(putSent(calls)).toBe(true));

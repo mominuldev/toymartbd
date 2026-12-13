@@ -293,6 +293,14 @@ Route::middleware(['auth:sanctum', EnsureActiveStaffSession::class, EnsureTwoFac
     Route::get('/cart-recoveries', [App\Http\Controllers\Api\V1\Admin\CartRecoveryController::class, 'index'])->name('cart-recoveries.index');
     Route::get('/cart-recoveries/summary', [App\Http\Controllers\Api\V1\Admin\CartRecoveryController::class, 'summary'])->name('cart-recoveries.summary');
 
+    // Unfinished orders (B · 02b, docs/api/unfinished-orders.md): checkouts with a phone that were
+    // never placed, for staff to call. orders.view reads; orders.update logs a call. Converting one
+    // is POST /orders with source_cart_id (orders.create).
+    Route::get('/unfinished-orders', [App\Http\Controllers\Api\V1\Admin\UnfinishedOrderController::class, 'index'])->name('unfinished-orders.index');
+    Route::get('/unfinished-orders/summary', [App\Http\Controllers\Api\V1\Admin\UnfinishedOrderController::class, 'summary'])->name('unfinished-orders.summary');
+    Route::get('/unfinished-orders/{cart}', [App\Http\Controllers\Api\V1\Admin\UnfinishedOrderController::class, 'show'])->whereNumber('cart')->name('unfinished-orders.show');
+    Route::post('/unfinished-orders/{cart}/follow-ups', [App\Http\Controllers\Api\V1\Admin\UnfinishedOrderController::class, 'storeFollowUp'])->whereNumber('cart')->name('unfinished-orders.follow-ups.store');
+
     // Orders (P4-ORD-04/05 read side). Never deleted (rule 12); PII masked without customers.view_pii.
     Route::get('/orders', [OrderController::class, 'index'])->name('orders.index');
     Route::get('/orders/{order}', [OrderController::class, 'show'])->name('orders.show');

@@ -76,6 +76,8 @@ export const riskEn = {
     'risk.factor.rapid_repeat': 'Rapid duplicate orders',
 
     'risk.courier.title': 'What the couriers say',
+    'risk.courier.eyebrow': 'External evidence',
+    'risk.courier.recordTitle': 'Courier-verified delivery record',
     'risk.courier.checked': 'Official courier APIs only · {when}',
     'risk.courier.notConnected': 'Provider not connected',
     'risk.courier.notConnectedBody': 'No courier account is connected, so there is no external delivery record for this phone. This is not a clean record — it is an absence of evidence.',
@@ -300,6 +302,8 @@ export const riskBn: Record<keyof typeof riskEn, string> = {
     'risk.factor.rapid_repeat': 'দ্রুত পরপর অর্ডার',
 
     'risk.courier.title': 'কুরিয়াররা যা বলে',
+    'risk.courier.eyebrow': 'বাইরের প্রমাণ',
+    'risk.courier.recordTitle': 'কুরিয়ার-যাচাইকৃত ডেলিভারি রেকর্ড',
     'risk.courier.checked': 'শুধু অফিসিয়াল কুরিয়ার API · {when}',
     'risk.courier.notConnected': 'প্রোভাইডার সংযুক্ত নয়',
     'risk.courier.notConnectedBody': 'কোনো কুরিয়ার অ্যাকাউন্ট সংযুক্ত নেই, তাই এই ফোনের বাইরের ডেলিভারি রেকর্ড নেই। এটি পরিষ্কার রেকর্ড নয় — এটি প্রমাণের অনুপস্থিতি।',

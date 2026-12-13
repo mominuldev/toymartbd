@@ -1,6 +1,6 @@
 import { useEffect, useId, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
     CheckIcon,
     ClipboardTextIcon,
@@ -47,6 +47,7 @@ import {
 } from './composeApi';
 import { Taka, initials, takaText } from './format';
 import { statusLabel } from './parts';
+import { unfinishedKeys, useUnfinishedOrder } from './unfinishedApi';
 
 /** What the operator sees for a line before the quote answers: the picker's row (display only). */
 type LineInfo = { name: string; sku: string; image: string | null; price: string; available: number | null };
@@ -142,6 +143,13 @@ export function OrderComposer({ mode }: { mode: Mode }) {
         const local = fromChat.data?.phone?.replace(/^\+88/, '') ?? '';
         if (/^01\d{9}$/.test(local)) setForm((f) => (f.phone === '' ? { ...f, phone: local } : f));
     }, [fromChat.data]);
+
+    // "Create order" on an unfinished order opens /orders/new?cart_id=42: the customer's cart
+    // lines (still sellable ones) and phone fill in, and placing the order closes that cart
+    // (`source_cart_id`), so the customer cannot check it out a second time.
+    const cartParam = Number(params.get('cart_id') ?? '');
+    const fromCart = useUnfinishedOrder(mode.kind === 'create' && Number.isInteger(cartParam) && cartParam > 0 ? cartParam : null);
+    const cartPrefilled = useRef(false);
     const [lines, setLines] = useState<Line[]>(() =>
         order ? order.items.filter((i) => i.quantity > 0 && i.variant_id !== null).map((i) => ({ variant_id: i.variant_id as number, quantity: i.quantity })) : [],
     );
@@ -152,6 +160,26 @@ export function OrderComposer({ mode }: { mode: Mode }) {
                 .map((i) => [i.variant_id as number, { name: i.product_name, sku: i.sku, image: null, price: i.unit_price, available: null }]),
         ),
     );
+    useEffect(() => {
+        const cart = fromCart.data;
+        if (!cart || cartPrefilled.current) return;
+        cartPrefilled.current = true;
+        const sellable = cart.lines.filter((l) => l.sellable);
+        setLines(sellable.map((l) => ({ variant_id: l.variant_id, quantity: Math.max(1, Math.min(99, l.quantity)) })));
+        setInfo((current) => ({
+            ...current,
+            ...Object.fromEntries(sellable.map((l) => [l.variant_id, { name: l.product_name, sku: l.sku, image: l.image_url, price: l.price, available: l.available }])),
+        }));
+        const local = cart.unfinished.phone_e164?.replace(/^\+88/, '') ?? '';
+        setForm((f) => ({
+            ...f,
+            source: 'phone',
+            phone: f.phone === '' && /^01\d{9}$/.test(local) ? local : f.phone,
+            name: f.name || cart.unfinished.customer_name || '',
+        }));
+    }, [fromCart.data]);
+    const sourceCartId = fromCart.data && (fromCart.data.unfinished.status === 'not_contacted' || fromCart.data.unfinished.status === 'follow_up') ? fromCart.data.unfinished.id : null;
+    const queryClient = useQueryClient();
     const [errors, setErrors] = useState<Record<string, string>>({});
     const set = <K extends keyof Form>(key: K, value: Form[K]) => {
         setForm((f) => ({ ...f, [key]: value }));
@@ -253,6 +281,11 @@ export function OrderComposer({ mode }: { mode: Mode }) {
             const fieldErrors: Record<string, string> = {};
             for (const e of error.problem.errors ?? []) fieldErrors[e.field.startsWith('lines.') ? 'lines' : e.field] ??= e.message;
             setErrors(fieldErrors);
+            const closed = error.fieldError('source_cart_id');
+            if (closed) {
+                toast.notify(closed, 'danger');
+                return;
+            }
             if (error.is('price-changed')) {
                 void quoteQuery.refetch();
                 toast.notify(error.fieldError('expected_total') ?? error.problem.title, 'danger');
@@ -292,11 +325,13 @@ export function OrderComposer({ mode }: { mode: Mode }) {
                 coupon_code: form.coupon.trim() || null,
                 customer_note: form.customerNote.trim() || null,
                 internal_note: form.internalNote.trim() || null,
+                source_cart_id: sourceCartId,
             });
             if (!parsed.success) return zodErrors(parsed.error.issues);
             create.mutate(parsed.data, {
                 onSuccess: (created) => {
                     toast.notify(t('orders.compose.created', { number: created.number }));
+                    if (sourceCartId !== null) void queryClient.invalidateQueries({ queryKey: unfinishedKeys.all });
                     void navigate(`/orders/${created.id}`);
                 },
                 onError: fail,
@@ -356,6 +391,15 @@ export function OrderComposer({ mode }: { mode: Mode }) {
                     )
                 }
             />
+
+            {sourceCartId !== null && fromCart.data && (
+                <p role="status" className="flex flex-col gap-1 rounded-md border border-line-default bg-info-subtle px-4 py-3 t-admin-caption text-fg-secondary">
+                    <span>{t('unfinished.compose.from', { count: fromCart.data.lines.filter((l) => l.sellable).length })}</span>
+                    {fromCart.data.lines.some((l) => !l.sellable) && (
+                        <span>{t('unfinished.compose.skipped', { count: fromCart.data.lines.filter((l) => !l.sellable).length })}</span>
+                    )}
+                </p>
+            )}
 
             <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_21.75rem]">
                 <div className="flex min-w-0 flex-col gap-6">

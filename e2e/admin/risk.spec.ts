@@ -13,7 +13,7 @@ import { expect, test, type Page } from '@playwright/test';
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const shots = process.env.SHOTS_DIR;
 
-function seedHeld(): { number: string; phone: string } {
+function seedHeld(): { id: string; number: string; phone: string } {
     const php = `
         use App\\Domain\\Customer\\Models\\Customer;
         use App\\Domain\\Inventory\\Models\\StockLevel;
@@ -28,7 +28,7 @@ function seedHeld(): { number: string; phone: string } {
             ['code' => 'address_quality', 'weight' => 5, 'value' => '9', 'contribution' => 5],
         ];
         $o = OrderFixtures::place([$id => 1], customer: $c, overrides: ['status' => 'on_hold', 'risk_score' => 80, 'risk_level' => 'high', 'verification_status' => 'pending', 'risk_flags' => ['signals' => $signals, 'hold_reasons' => ['high_risk_score'], 'computed_at' => now()->toIso8601ZuluString()]]);
-        echo $o->number.','.$o->shipping_phone;
+        echo $o->number.','.$o->shipping_phone.','.$o->id;
     `;
     let out: string;
     try {
@@ -42,8 +42,8 @@ function seedHeld(): { number: string; phone: string } {
         const e = error as { stdout?: string; stderr?: string };
         throw new Error(`Seeding a held order through tinker failed:\n${e.stderr ?? ''}\n${e.stdout ?? ''}`);
     }
-    const [number = '', phone = ''] = out.trim().split('\n').pop()!.split(',');
-    return { number, phone };
+    const [number = '', phone = '', id = ''] = out.trim().split('\n').pop()!.split(',');
+    return { id, number, phone };
 }
 
 async function signIn(page: Page) {
@@ -115,6 +115,28 @@ test('looks up a phone: a verdict from our level, our record and the couriers’
     await shot(page, 'risk-lookup-1440');
     await page.setViewportSize({ width: 390, height: 844 });
     await shot(page, 'risk-lookup-390');
+});
+
+test('order detail: our score and the courier record as the two RiskScoreCard panels (Figma 241:32807)', async ({ page }) => {
+    const held = seedHeld();
+    await page.setViewportSize({ width: 1440, height: 1000 });
+    await signIn(page);
+    await page.goto(`/admin/orders/${held.id}`);
+
+    const ours = page.getByRole('region', { name: 'Smart Junior risk score' });
+    await expect(ours).toContainText('High risk · 80 / 100');
+    await expect(ours).toContainText('80 / 100');
+    await expect(ours).toContainText('2 signals not triggered.');
+    // The couriers' record is its own panel; none connected is never a zero (rules 24, 33b).
+    const couriers = page.getByRole('region', { name: 'Courier-verified delivery record' });
+    await expect(couriers).toContainText('External evidence');
+    await expect(couriers).toContainText('Provider not connected');
+    if (shots) {
+        // Tall enough that the sticky topbar never sits over the panels in the element shot.
+        await page.setViewportSize({ width: 1440, height: 2400 });
+        await page.evaluate(() => window.scrollTo(0, 0));
+        await ours.locator('xpath=..').screenshot({ path: `${shots}/risk-order-panels-1440.png` });
+    }
 });
 
 test('risk rules: plain questions, points used as you type, saved for new orders', async ({ page }) => {

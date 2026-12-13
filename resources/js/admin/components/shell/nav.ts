@@ -63,7 +63,17 @@ export const navigation: NavGroup[] = [
     {
         label: 'nav.group.sell',
         items: [
-            { key: 'nav.orders', path: '/orders', icon: ArticleIcon, permission: 'orders.view' },
+            {
+                key: 'nav.orders',
+                path: '/orders',
+                icon: ArticleIcon,
+                permission: 'orders.view',
+                // Unfinished orders (B · 02b): checkouts with a phone that were never placed, for staff to call.
+                children: [
+                    { key: 'nav.orders.all', path: '/orders', activeUnless: ['/orders/unfinished'] },
+                    { key: 'nav.orders.unfinished', path: '/orders/unfinished' },
+                ],
+            },
             // No POS permission exists yet; selling at the till is creating an order.
             { key: 'nav.pos', path: '/pos', icon: CashRegisterIcon, permission: 'pos.use' },
             { key: 'nav.returns', path: '/returns', icon: ArrowUUpLeftIcon, permission: 'returns.view' },

@@ -375,7 +375,7 @@ test('orders board → order detail: filters, table, the three tracks, and the h
         - link "Call customer"
       - region "Delivery address"
       - region "Smart Junior risk score"
-      - region "What the couriers say"
+      - region "Courier-verified delivery record"
     `);
     // Rule 24: our score and the courier's record are two separately named regions, never one.
     // The raw column names under each track are hidden from speech (they would be spelled out).

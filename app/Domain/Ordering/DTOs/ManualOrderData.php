@@ -38,6 +38,8 @@ final readonly class ManualOrderData
         public ?string $internalNote = null,
         public ?int $userId = null,
         public string $locale = 'bn',
+        /** The unfinished order (customer cart) this phone order recovers, if any. */
+        public ?int $sourceCartId = null,
     ) {}
 
     /** The checkout submission PlaceOrder takes, for the staff cart built from the lines. */

@@ -26,8 +26,8 @@ export function SecretField({ label, name, isSet, hint, source, clearing, onClea
     const status = !isSet
         ? t('messaging.secret.none')
         : source === 'settings'
-          ? t('messaging.secret.saved', { hint: hint ?? '••••' })
-          : t('messaging.secret.env', { hint: hint ?? '••••' });
+        ? t('messaging.secret.saved', { hint: hint ?? '••••' })
+        : t('messaging.secret.env', { hint: hint ?? '••••' });
 
     return (
         <div className="flex flex-col gap-1.5">
@@ -39,7 +39,7 @@ export function SecretField({ label, name, isSet, hint, source, clearing, onClea
                         autoComplete="new-password"
                         spellCheck={false}
                         data-secret={name}
-                        placeholder={isSet && !clearing ? (hint ?? '••••') : undefined}
+                        placeholder={isSet && !clearing ? hint ?? '••••' : undefined}
                         disabled={clearing}
                         aria-describedby={describedBy}
                         aria-invalid={invalid || undefined}
@@ -51,7 +51,7 @@ export function SecretField({ label, name, isSet, hint, source, clearing, onClea
             {source === 'settings' && (
                 <div>
                     <Button variant="ghost" size="sm" onClick={() => onClear(!clearing)}>
-                        {clearing ? t('messaging.secret.undo') : (removeLabel ?? t('messaging.secret.remove'))}
+                        {clearing ? t('messaging.secret.undo') : removeLabel ?? t('messaging.secret.remove')}
                     </Button>
                 </div>
             )}

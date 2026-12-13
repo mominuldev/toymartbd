@@ -158,7 +158,7 @@ export const ordersEn = {
     'orders.risk.chip.high': 'High risk · {score} / 100',
     'orders.risk.eyebrow': 'Our assessment',
     'orders.risk.title': 'Smart Junior risk score',
-    'orders.risk.provenance': 'Ours · computed {day}, {time}',
+    'orders.risk.provenance': 'Ours · {day}, {time}',
     'orders.risk.provenanceNone': 'Ours · computed at placement',
     'orders.risk.notScored': 'This order was not scored.',
     'orders.risk.of100': 'of 100',
@@ -176,6 +176,7 @@ export const ordersEn = {
     'orders.risk.verification.verified': 'Phone verified.',
     'orders.risk.verification.failed': 'Phone verification failed.',
     'orders.risk.policy': 'The score never cancels an order by itself.',
+    'orders.risk.notTriggered': '{count} signals not triggered.',
 
 
     'orders.bulk.label': 'Bulk actions',
@@ -478,7 +479,7 @@ export const ordersBn: Record<keyof typeof ordersEn, string> = {
     'orders.risk.chip.high': 'বেশি ঝুঁকি · {score} / 100',
     'orders.risk.eyebrow': 'আমাদের মূল্যায়ন',
     'orders.risk.title': 'Smart Junior ঝুঁকি স্কোর',
-    'orders.risk.provenance': 'আমাদের · হিসাব {day}, {time}',
+    'orders.risk.provenance': 'আমাদের · {day}, {time}',
     'orders.risk.provenanceNone': 'আমাদের · অর্ডারের সময় হিসাব করা',
     'orders.risk.notScored': 'এই অর্ডারের স্কোর করা হয়নি।',
     'orders.risk.of100': '100-এর মধ্যে',
@@ -496,6 +497,7 @@ export const ordersBn: Record<keyof typeof ordersEn, string> = {
     'orders.risk.verification.verified': 'ফোনে যাচাই হয়েছে।',
     'orders.risk.verification.failed': 'ফোনে যাচাই ব্যর্থ।',
     'orders.risk.policy': 'স্কোর নিজে থেকে কখনো অর্ডার বাতিল করে না।',
+    'orders.risk.notTriggered': '{count}টি সংকেত ধরা পড়েনি।',
 
 
     'orders.bulk.label': 'একসাথে অ্যাকশন',

@@ -2284,6 +2284,84 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/unfinished-orders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * `GET /unfinished-orders` — newest change first, cursor-paginated. Filters:
+         *     `filter[status]` and `filter[search]` (customer name or phone digits)
+         */
+        get: operations["v1.admin.unfinished-orders.index"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/unfinished-orders/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * `GET /unfinished-orders/summary` — tab counts, open cart value, the oldest not-contacted
+         *     checkout, and what staff recovered: placed total and, separately, delivered total
+         */
+        get: operations["v1.admin.unfinished-orders.summary"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/unfinished-orders/{cart}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * `GET /unfinished-orders/{cart}` — one unfinished order with its lines (current price,
+         *     stock and whether it can still be sold) and the whole call log. 404 when the cart is
+         *     not on the list
+         */
+        get: operations["v1.admin.unfinished-orders.show"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/unfinished-orders/{cart}/follow-ups": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** `POST /unfinished-orders/{cart}/follow-ups` — log a call. 409 once the checkout became an order */
+        post: operations["v1.admin.unfinished-orders.follow-ups.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/orders": {
         parameters: {
             query?: never;
@@ -11639,6 +11717,16 @@ export interface components {
             /** @description Every line sellable and in stock, the coupon (if any) applied and a serviced destination given. */
             checkout_ready: boolean;
         };
+        /** CartFollowUp */
+        CartFollowUp: {
+            id: number;
+            /** @enum {string} */
+            outcome: "no_answer" | "switched_off" | "call_back" | "will_order" | "not_interested" | "wrong_number";
+            note: string | null;
+            callback_at: string | null;
+            by: string | null;
+            created_at: string | null;
+        };
         /** CartRecovery */
         CartRecovery: {
             id: number;
@@ -20937,6 +21025,17 @@ export interface components {
             };
         };
         /**
+         * StoreCartFollowUpRequest
+         * @description `POST /unfinished-orders/{cart}/follow-ups` — log one staff call. `callback_at` is required for `call_back`.
+         */
+        StoreCartFollowUpRequest: {
+            /** @enum {string} */
+            outcome: "no_answer" | "switched_off" | "call_back" | "will_order" | "not_interested" | "wrong_number";
+            note?: string | null;
+            /** Format: date-time */
+            callback_at?: string | null;
+        };
+        /**
          * StoreCategoryRequest
          * @description `POST /categories`. Appended as the last child of `parent_id` (omit or null for a
          *     root). When `slug` is omitted it is generated from `name` (or `name_bn`). At most
@@ -21221,6 +21320,8 @@ export interface components {
             /** @description Staff only — never shown to the customer. */
             internal_note?: string | null;
             expected_total: string;
+            /** @description From the unfinished-orders list: the customer's own cart this order recovers. */
+            source_cart_id?: number | null;
         };
         /**
          * StoreProductImageRequest
@@ -23026,6 +23127,53 @@ export interface components {
             required: boolean;
             confirmed_at: string | null;
             recovery_codes_left: number;
+        };
+        /** UnfinishedOrder */
+        UnfinishedOrder: {
+            id: number;
+            /** @enum {string} */
+            status: "not_contacted" | "follow_up" | "converted" | "dropped";
+            customer_name: string | null;
+            customer_id: number | null;
+            phone: string | null;
+            phone_e164: string | null;
+            area: string | null;
+            locale: string | null;
+            marketing_consent: boolean;
+            item_count: number;
+            line_count: number;
+            line_preview: string[];
+            cart_value: string;
+            last_active_at: string | null;
+            history: {
+                orders: number;
+                delivered: number;
+                returned: number;
+            };
+            follow_up_count: number;
+            last_follow_up: components["schemas"]["CartFollowUp"] | null;
+            order: {
+                id: number;
+                number: string;
+                status: string;
+            } | null;
+        };
+        /** UnfinishedOrderDetail */
+        UnfinishedOrderDetail: {
+            unfinished: components["schemas"]["UnfinishedOrder"];
+            lines: {
+                variant_id: number;
+                product_name: string;
+                product_name_bn: string | null;
+                variant_name: string | null;
+                sku: string;
+                price: string;
+                quantity: number;
+                available: number;
+                sellable: boolean;
+                image_url: string | null;
+            }[];
+            follow_ups: components["schemas"]["CartFollowUp"][];
         };
         /**
          * UpdateAccountNotificationPreferencesRequest
@@ -30604,6 +30752,176 @@ export interface operations {
             };
             401: components["responses"]["AuthenticationException"];
             403: components["responses"]["AuthorizationException"];
+        };
+    };
+    "v1.admin.unfinished-orders.index": {
+        parameters: {
+            query?: {
+                /** @description Follow-up status. */
+                "filter[status]"?: "not_contacted" | "follow_up" | "converted" | "dropped";
+                /** @description Customer name or phone digits. */
+                "filter[search]"?: string;
+                /** @description Opaque cursor from `meta.next_cursor`. */
+                cursor?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Paginated set of `UnfinishedOrder` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["UnfinishedOrder"][];
+                        links: {
+                            first: string | null;
+                            last: string | null;
+                            prev: string | null;
+                            next: string | null;
+                        };
+                        meta: {
+                            /** @description Base path for paginator generated URLs. */
+                            path: string | null;
+                            /** @description Number of items shown per page. */
+                            per_page: number;
+                            /** @description The "cursor" that points to the next set of items. */
+                            next_cursor: string | null;
+                            /** @description The "cursor" that points to the previous set of items. */
+                            prev_cursor: string | null;
+                        };
+                    };
+                };
+            };
+            /** @description Unlisted filter or unknown status (`bad-request`) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+        };
+    };
+    "v1.admin.unfinished-orders.summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        counts: {
+                            [key: string]: number;
+                        };
+                        open: number;
+                        open_value: string;
+                        oldest_not_contacted_at: string | null;
+                        recovered: number;
+                        recovered_placed: string;
+                        recovered_delivered: string;
+                        idle_minutes: number;
+                        window_days: number;
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+        };
+    };
+    "v1.admin.unfinished-orders.show": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                cart: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `UnfinishedOrderDetail` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UnfinishedOrderDetail"];
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            /** @description Not an unfinished order (`not-found`) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "v1.admin.unfinished-orders.follow-ups.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The cart ID */
+                cart: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StoreCartFollowUpRequest"];
+            };
+        };
+        responses: {
+            /** @description `CartFollowUp` */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CartFollowUp"];
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            /** @description Not an unfinished order (`not-found`) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description The checkout is already closed (`conflict`) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            422: components["responses"]["ValidationException"];
         };
     };
     "v1.admin.orders.index": {

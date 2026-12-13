@@ -176,6 +176,8 @@ class AuthServiceProvider extends ServiceProvider
         // Facebook comments (F6): inbox.view reads, inbox.reply acts, inbox.manage_saved_replies writes the rules.
         \App\Domain\Inbox\Models\InboxComment::class => \App\Policies\InboxCommentPolicy::class,
         \App\Domain\Inbox\Models\InboxPost::class => \App\Policies\InboxCommentPolicy::class,
+        // Unfinished orders (B · 02b): orders.view reads the list and call log, orders.update logs a call.
+        \App\Domain\Ordering\Models\CartFollowUp::class => \App\Policies\CartFollowUpPolicy::class,
     ];
 
     /**

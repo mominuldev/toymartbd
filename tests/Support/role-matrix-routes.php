@@ -569,4 +569,8 @@ return [
     'api.v1.admin.tracking.events.index',
     'api.v1.admin.tracking.events.show',
     'api.v1.admin.tracking.summary',
+    'api.v1.admin.unfinished-orders.follow-ups.store',
+    'api.v1.admin.unfinished-orders.index',
+    'api.v1.admin.unfinished-orders.show',
+    'api.v1.admin.unfinished-orders.summary',
 ];
