@@ -173,7 +173,7 @@ describe('order detail', () => {
                 : undefined,
         );
         renderApp('/orders/126');
-        const courier = await screen.findByRole('region', { name: 'What the couriers say' });
+        const courier = await screen.findByRole('region', { name: 'Courier-verified delivery record' });
         expect(await within(courier).findByText('35%')).toBeTruthy();
         expect(within(courier).getByText('64%')).toBeTruthy();
         expect(within(courier).queryByText('Provider not connected')).toBeNull();

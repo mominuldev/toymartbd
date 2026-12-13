@@ -105,8 +105,11 @@ export function OrderDetailPage() {
                 <div className="flex min-w-0 flex-col gap-6">
                     <CustomerCard order={o} />
                     <AddressCard order={o} />
-                    <RiskCard order={o} />
-                    <CourierEvidenceCard orderId={o.id} />
+                    {/* Figma RiskScoreCard / Compact: our panel and the courier panel, 16 apart, never merged (rule 24). */}
+                    <div className="flex min-w-0 flex-col gap-4">
+                        <RiskCard order={o} />
+                        <CourierEvidenceCard orderId={o.id} />
+                    </div>
                 </div>
             </div>
         </section>
@@ -543,30 +546,32 @@ function Gauge({ score, level }: { score: number; level: RiskLevel }) {
     const length = (Math.PI * 2 * r * sweep) / 360;
     const stroke = { low: 'stroke-feedback-success', medium: 'stroke-status-low-stock', high: 'stroke-feedback-danger' }[level];
     return (
-        <div className="relative size-24 shrink-0">
-            <svg viewBox="0 0 96 96" className="size-24 rotate-[160deg]" aria-hidden>
+        <div className="relative size-18 shrink-0">
+            <svg viewBox="0 0 96 96" className="size-18 rotate-[160deg]" aria-hidden>
                 <circle cx="48" cy="48" r={r} fill="none" strokeWidth="8" strokeLinecap="round" className="stroke-subtle" strokeDasharray={`${length} 999`} />
                 <circle cx="48" cy="48" r={r} fill="none" strokeWidth="8" strokeLinecap="round" className={stroke} strokeDasharray={`${(length * Math.min(100, Math.max(0, score))) / 100} 999`} />
             </svg>
             <p className="absolute inset-0 flex flex-col items-center justify-center">
-                <span className="t-admin-num-lg tabular text-fg-primary">{score}</span>
+                <span className="t-admin-section tabular text-fg-primary">{score}</span>
                 <span className="t-admin-caption text-fg-tertiary">{t('orders.risk.of100')}</span>
             </p>
         </div>
     );
 }
 
-/** Figma RiskScoreCard / Compact 197:995, panel A: OUR assessment — our score and its breakdown. */
+/** Figma RiskScoreCard / Compact 197:995 (in B · 03 Order detail, 241:32807), panel A: OUR assessment — our score and its breakdown. */
 function RiskCard({ order }: { order: Order }) {
     const { t, locale } = useI18n();
     const { score, level, verification_status: verification, flags } = order.risk;
     const { signals, holds, computedAt } = readFlags(flags);
     const lvl = (level === 'low' || level === 'medium' || level === 'high' ? level : null) as RiskLevel | null;
     const when = computedAt ? dhakaParts(computedAt, locale) : null;
+    // The design's "7 signals not triggered": the §5.2 factors this order did not fire.
+    const quiet = knownSignals.filter((code) => !signals.some((s) => s.code === code)).length;
 
     return (
-        <section className={`${card} border-t-3 border-t-brand`} aria-labelledby="order-risk">
-            <div className="flex flex-col gap-1">
+        <section className={`${card} border-t-4 border-t-brand pt-3.5`} aria-labelledby="order-risk">
+            <div className="flex flex-col gap-0.5">
                 <p className="t-admin-overline text-fg-secondary">{t('orders.risk.eyebrow')}</p>
                 <h2 id="order-risk" className="t-admin-section text-fg-primary">
                     {t('orders.risk.title')}
@@ -580,25 +585,27 @@ function RiskCard({ order }: { order: Order }) {
                 <p className="t-admin-body text-fg-secondary">{t('orders.risk.notScored')}</p>
             ) : (
                 <>
-                    <div className="flex items-center gap-4">
+                    <div className="flex items-center gap-5">
                         <Gauge score={score} level={lvl} />
-                        <div className="flex min-w-0 flex-col items-start gap-2">
+                        <div className="flex min-w-0 flex-1 flex-col items-start gap-2">
                             <RiskLevelChip level={lvl} score={score} />
                             <p className="t-admin-body text-fg-primary">{holds.length > 0 ? t('orders.risk.verdictHold') : signals.length > 0 ? t('orders.risk.verdictSignals') : t('orders.risk.verdictClean')}</p>
                         </div>
                     </div>
-                    <ul className="flex flex-col">
-                        {signals.map((s) => (
-                            <li key={s.code} className="flex items-center justify-between gap-3 border-t border-line-default py-2">
-                                <span className="t-admin-body text-fg-primary">{knownSignals.includes(s.code) ? t(`risk.factor.${s.code}` as MessageKey) : s.code}</span>
-                                <span className="t-admin-num tabular text-fg-primary">{s.contribution}</span>
-                            </li>
-                        ))}
-                        <li className="flex items-center justify-between gap-3 border-t border-line-strong py-2">
-                            <span className="t-admin-body-strong text-fg-primary">{t('orders.risk.total')}</span>
-                            <span className="t-admin-num tabular text-fg-primary">{t('orders.risk.outOf', { score })}</span>
-                        </li>
-                    </ul>
+                    {signals.length > 0 && (
+                        <ul className="flex flex-col">
+                            {signals.map((s) => (
+                                <li key={s.code} className="flex items-center gap-3 border-b border-line-default py-2">
+                                    <span className="min-w-0 flex-1 t-admin-body text-fg-primary">{knownSignals.includes(s.code) ? t(`risk.factor.${s.code}` as MessageKey) : s.code}</span>
+                                    <span className="w-9 shrink-0 text-end t-admin-num tabular text-fg-primary">{s.contribution}</span>
+                                </li>
+                            ))}
+                        </ul>
+                    )}
+                    <p className="flex items-center gap-2 border-t border-line-strong pt-2.5 t-admin-body-strong text-fg-primary">
+                        <span className="min-w-0 flex-1">{t('orders.risk.total')}</span>
+                        <span className="t-admin-num tabular">{t('orders.risk.outOf', { score })}</span>
+                    </p>
                 </>
             )}
             {holds.length > 0 && (
@@ -611,7 +618,8 @@ function RiskCard({ order }: { order: Order }) {
                     ))}
                 </ul>
             )}
-            <p className="t-admin-caption text-fg-secondary">
+            <p className="t-admin-caption text-fg-tertiary">
+                {score !== null && quiet > 0 && `${t('orders.risk.notTriggered', { count: String(quiet) })} `}
                 {t(`orders.risk.verification.${verification}` as MessageKey)} {t('orders.risk.policy')}
             </p>
             <PhoneProfileLine order={order} />
@@ -645,7 +653,7 @@ function RiskLevelChip({ level, score }: { level: RiskLevel; score: number }) {
     const { t } = useI18n();
     const { icon: Icon, fill, tint } = riskTint(level);
     return (
-        <span className={`inline-flex h-7 items-center gap-2 rounded-sm px-3 t-admin-body-strong whitespace-nowrap text-fg-primary ${fill}`}>
+        <span className={`inline-flex items-center gap-1.5 rounded-xs py-1 ps-2 pe-2.5 t-admin-body-strong whitespace-nowrap text-fg-primary ${fill}`}>
             <Icon size={16} aria-hidden className={tint} />
             {t(`orders.risk.chip.${level}` as MessageKey, { score })}
         </span>
@@ -667,5 +675,5 @@ function CourierEvidenceCard({ orderId }: { orderId: number }) {
                 {t('common.loading')}
             </p>
         );
-    return <CourierPanel checkedAt={record.data.checked_at} providers={record.data.providers} />;
+    return <CourierPanel checkedAt={record.data.checked_at} providers={record.data.providers} variant="order" />;
 }

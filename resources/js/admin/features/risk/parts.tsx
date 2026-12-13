@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
-import { EyeIcon, PlugsIcon, ProhibitIcon, SealCheckIcon, ShieldWarningIcon, TruckIcon, WifiSlashIcon } from '@phosphor-icons/react';
+import { EyeIcon, PlugsIcon, ProhibitIcon, SealCheckIcon, ShieldIcon, ShieldWarningIcon, TruckIcon, WifiSlashIcon } from '@phosphor-icons/react';
 import { useI18n } from '@/i18n/I18nProvider';
 import type { MessageKey } from '@/i18n/messages';
 import { can, useMe } from '@/features/auth/api';
@@ -275,7 +275,19 @@ function CourierCard({ p, compact }: { p: CourierRecord; compact: boolean }) {
  * has none. With no courier answering, one explicit "not connected" state — never a zero (rule
  * 33b); once one answers, the rest are a line each. Never blended with our score (rule 24).
  */
-export function CourierPanel({ checkedAt, providers, compact = false }: { checkedAt: string; providers: CourierRecord[]; compact?: boolean }) {
+export function CourierPanel({
+    checkedAt,
+    providers,
+    compact = false,
+    variant = 'default',
+}: {
+    checkedAt: string;
+    providers: CourierRecord[];
+    compact?: boolean;
+    /** `order`: Order detail's RiskScoreCard / Compact panel B (Figma 241:32807) — top bar, eyebrow, title, provenance. */
+    variant?: 'default' | 'order';
+}) {
+    const order = variant === 'order';
     const { t, locale } = useI18n();
     const { data: me } = useMe();
     const connected = providers.filter((p) => p.connected);
@@ -285,31 +297,49 @@ export function CourierPanel({ checkedAt, providers, compact = false }: { checke
     const settingsLink = can(me, 'settings.manage_integrations') && (
         <Link
             to="/integrations/couriers"
-            className="inline-flex h-8 items-center gap-1.5 rounded-sm border border-line-default bg-surface px-3 t-admin-button-sm text-fg-primary hover:bg-subtle"
+            className={`inline-flex items-center rounded-sm border border-line-default bg-surface text-fg-primary hover:bg-subtle ${order ? 'h-9 gap-2 px-3.5 t-admin-button' : 'h-8 gap-1.5 px-3 t-admin-button-sm'}`}
         >
             <PlugsIcon size={16} aria-hidden />
             {t('risk.courier.settings')}
         </Link>
     );
     return (
-        <section className="flex flex-col gap-4 rounded-md border border-dashed border-line-strong bg-surface p-5" aria-labelledby="risk-courier">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-                <h2 id="risk-courier" className="t-admin-overline text-fg-secondary">
-                    {t('risk.courier.title')}
-                </h2>
-                <p className="t-admin-caption text-fg-tertiary">{t('risk.courier.checked', { when: dhakaTime(checkedAt, locale) })}</p>
-            </div>
+        <section
+            className={`relative flex flex-col gap-4 rounded-md border border-dashed border-line-strong bg-surface p-5 ${order ? 'pt-4.25' : ''}`}
+            aria-labelledby="risk-courier"
+        >
+            {/* The design's 4px bar over the dashed edge: drawn, not clipped (Figma rule 17). */}
+            {order && <span aria-hidden className="absolute -inset-x-px -top-px h-1 rounded-t-md bg-fg-secondary" />}
+            {order ? (
+                <div className="flex flex-col gap-0.5">
+                    <p className="t-admin-overline text-fg-secondary">{t('risk.courier.eyebrow')}</p>
+                    <h2 id="risk-courier" className="t-admin-section text-fg-primary">
+                        {t('risk.courier.recordTitle')}
+                    </h2>
+                    <p className="flex items-center gap-1.5 t-admin-caption text-fg-tertiary">
+                        <ShieldIcon size={14} aria-hidden className="shrink-0" />
+                        {t('risk.courier.checked', { when: dhakaTime(checkedAt, locale) })}
+                    </p>
+                </div>
+            ) : (
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                    <h2 id="risk-courier" className="t-admin-overline text-fg-secondary">
+                        {t('risk.courier.title')}
+                    </h2>
+                    <p className="t-admin-caption text-fg-tertiary">{t('risk.courier.checked', { when: dhakaTime(checkedAt, locale) })}</p>
+                </div>
+            )}
             {connected.map((p) => (
                 <CourierCard key={p.provider} p={p} compact={compact} />
             ))}
             {missing.length > 0 && connected.length === 0 && (
-                <div className="flex flex-col items-center gap-2 rounded-md bg-subtle px-6 py-6 text-center">
-                    <WifiSlashIcon size={28} aria-hidden className="text-fg-secondary" />
+                <div className={`flex flex-col items-center rounded-sm bg-subtle text-center ${order ? 'gap-2.5 px-5 py-6' : 'gap-2 rounded-md px-6 py-6'}`}>
+                    <WifiSlashIcon size={order ? 32 : 28} aria-hidden className="text-fg-secondary" />
                     <p className="t-admin-section text-fg-primary">{t('risk.courier.notConnected')}</p>
                     <p className="t-admin-body text-fg-secondary">{t('risk.courier.notConnectedBody')}</p>
                     <ul className="flex flex-col gap-1">
                         {missing.map((p) => (
-                            <li key={p.provider} className="t-admin-caption text-fg-secondary">
+                            <li key={p.provider} className={`t-admin-caption ${order ? 'text-fg-tertiary' : 'text-fg-secondary'}`}>
                                 {reason(p)}
                             </li>
                         ))}
