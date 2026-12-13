@@ -11,7 +11,10 @@ export function Switch({ checked, label, onChange }: { checked: boolean; label: 
                 checked ? 'bg-brand' : 'bg-line-strong'
             }`}
         >
-            <span aria-hidden className={`size-4 rounded-full bg-surface shadow-e1 transition-transform duration-150 ease-standard ${checked ? 'translate-x-4' : 'translate-x-0'}`} />
+            <span
+                aria-hidden
+                className={`size-4 rounded-full bg-surface shadow-e1 transition-transform duration-150 ease-standard ${checked ? 'translate-x-4' : 'translate-x-0'}`}
+            />
         </button>
     );
 }

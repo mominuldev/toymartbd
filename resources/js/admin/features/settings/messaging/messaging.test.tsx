@@ -9,8 +9,16 @@ afterEach(() => {
     localStorage.clear();
 });
 
-const owner: Me = { ...viewer, roles: ['super_admin'], permissions: ['dashboard.view', 'settings.view', 'settings.manage_integrations'] };
-const operator: Me = { ...viewer, roles: ['order_operator'], permissions: ['dashboard.view', 'settings.view', 'settings.update'] };
+const owner: Me = {
+    ...viewer,
+    roles: ['super_admin'],
+    permissions: ['dashboard.view', 'settings.view', 'settings.manage_integrations'],
+};
+const operator: Me = {
+    ...viewer,
+    roles: ['order_operator'],
+    permissions: ['dashboard.view', 'settings.view', 'settings.update'],
+};
 
 const saved: MessagingSettings = {
     sms_driver: 'reve',
@@ -25,10 +33,24 @@ const saved: MessagingSettings = {
     reve_secret_key_set: true,
     reve_secret_key_hint: '••••',
     reve_secret_key_source: 'env',
-    sources: { sms_driver: 'settings', reve_base_url: 'settings', reve_sender_id: 'settings', sms_cost_per_segment: 'env', whatsapp_enabled: 'env', whatsapp_driver: 'env' },
+    sources: {
+        sms_driver: 'settings',
+        reve_base_url: 'settings',
+        reve_sender_id: 'settings',
+        sms_cost_per_segment: 'env',
+        whatsapp_enabled: 'env',
+        whatsapp_driver: 'env',
+    },
 };
 
-const accepted: SmsTestResult = { driver: 'reve', accepted: true, message_id: '4242', segments: 2, cost: '0.52', error: null };
+const accepted: SmsTestResult = {
+    driver: 'reve',
+    accepted: true,
+    message_id: '4242',
+    segments: 2,
+    cost: '0.52',
+    error: null,
+};
 
 function messagingApi(me: Me, test: { status: number; body?: unknown } = { status: 200, body: accepted }) {
     return mockApi((url, init) => {
@@ -66,15 +88,27 @@ describe('integrations → messaging', () => {
         messagingApi(owner);
         renderApp('/integrations/messaging');
 
-        const tabs = await screen.findByRole('navigation', { name: 'Messaging channels' });
+        const tabs = await screen.findByRole('navigation', {
+            name: 'Messaging channels',
+        });
         expect(within(tabs).getByRole('link', { name: 'SMS' }).getAttribute('aria-current')).toBe('page');
         expect(within(tabs).getByRole('link', { name: 'WhatsApp' }).getAttribute('href')).toBe('/integrations/messaging/whatsapp');
         expect(within(tabs).getByRole('link', { name: 'Facebook Messenger' }).getAttribute('href')).toBe('/integrations/messaging/messenger');
         expect(await screen.findByRole('heading', { name: 'Send test SMS' })).toBeTruthy();
-        expect(screen.queryByRole('switch', { name: 'Send order updates on WhatsApp first' })).toBeNull();
+        expect(
+            screen.queryByRole('switch', {
+                name: 'Send order updates on WhatsApp first',
+            })
+        ).toBeNull();
 
         fireEvent.click(within(tabs).getByRole('link', { name: 'WhatsApp' }));
-        expect((await screen.findByRole('switch', { name: 'Send order updates on WhatsApp first' })).getAttribute('aria-checked')).toBe('false');
+        expect(
+            (
+                await screen.findByRole('switch', {
+                    name: 'Send order updates on WhatsApp first',
+                })
+            ).getAttribute('aria-checked')
+        ).toBe('false');
         expect(screen.queryByRole('heading', { name: 'Send test SMS' })).toBeNull();
         expect(screen.queryByLabelText(/API key/)).toBeNull();
     });
@@ -87,7 +121,11 @@ describe('integrations → messaging', () => {
         fireEvent.change(secret, { target: { value: 'new-secret-value' } });
         // An edit on one tab survives moving to another: the form saves as one body.
         fireEvent.click(within(screen.getByRole('navigation', { name: 'Messaging channels' })).getByRole('link', { name: 'WhatsApp' }));
-        fireEvent.click(await screen.findByRole('switch', { name: 'Send order updates on WhatsApp first' }));
+        fireEvent.click(
+            await screen.findByRole('switch', {
+                name: 'Send order updates on WhatsApp first',
+            })
+        );
         fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
 
         await waitFor(() => expect(calls.mock.calls.some(([, init]) => (init as RequestInit | undefined)?.method === 'PUT')).toBe(true));
@@ -110,15 +148,22 @@ describe('integrations → messaging', () => {
         const calls = messagingApi(owner);
         renderApp('/integrations/messaging/whatsapp');
 
-        const off = await screen.findByRole('button', { name: 'Off — log only', pressed: true });
+        const off = await screen.findByRole('button', {
+            name: 'Off — log only',
+            pressed: true,
+        });
         expect(off).toBeTruthy();
         expect(screen.getByText(/Keep this until the WhatsApp number is connected/)).toBeTruthy();
         fireEvent.click(screen.getAllByRole('button', { name: 'WhatsApp Cloud API' })[0]!);
         expect(screen.getByText(/from the WhatsApp number on the Inbox channels card below/)).toBeTruthy();
         fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
 
-        await waitFor(() => expect(calls.mock.calls.some(([url, init]) => String(url).endsWith('/settings/messaging') && (init as RequestInit | undefined)?.method === 'PUT')).toBe(true));
-        expect(sentBody(calls, 'PUT', '/settings/messaging')).toMatchObject({ whatsapp_driver: 'cloud' });
+        await waitFor(() =>
+            expect(calls.mock.calls.some(([url, init]) => String(url).endsWith('/settings/messaging') && (init as RequestInit | undefined)?.method === 'PUT')).toBe(true)
+        );
+        expect(sentBody(calls, 'PUT', '/settings/messaging')).toMatchObject({
+            whatsapp_driver: 'cloud',
+        });
     });
 
     it('refuses a masked (lettered) sender ID before sending, with a clear message', async () => {
@@ -142,15 +187,22 @@ describe('integrations → messaging', () => {
         fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
 
         await waitFor(() => expect(calls.mock.calls.some(([, init]) => (init as RequestInit | undefined)?.method === 'PUT')).toBe(true));
-        expect(sentBody(calls, 'PUT', '/settings/messaging')).toMatchObject({ reve_api_key: null, clear_reve_api_key: true });
+        expect(sentBody(calls, 'PUT', '/settings/messaging')).toMatchObject({
+            reve_api_key: null,
+            clear_reve_api_key: true,
+        });
     });
 
     it('validates with the generated schema before calling the API', async () => {
         const calls = messagingApi(owner);
         renderApp('/integrations/messaging');
 
-        fireEvent.change(await screen.findByLabelText(/API base URL/), { target: { value: 'not a url' } });
-        fireEvent.change(screen.getByLabelText(/Cost per SMS segment/), { target: { value: '-1' } });
+        fireEvent.change(await screen.findByLabelText(/API base URL/), {
+            target: { value: 'not a url' },
+        });
+        fireEvent.change(screen.getByLabelText(/Cost per SMS segment/), {
+            target: { value: '-1' },
+        });
         fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
 
         await waitFor(() => expect(screen.getByLabelText(/API base URL/).getAttribute('aria-invalid')).toBe('true'));
@@ -162,25 +214,42 @@ describe('integrations → messaging', () => {
         const calls = messagingApi(owner);
         renderApp('/integrations/messaging');
 
-        fireEvent.change(await screen.findByLabelText(/Mobile number/), { target: { value: '01712345678' } });
+        fireEvent.change(await screen.findByLabelText(/Mobile number/), {
+            target: { value: '01712345678' },
+        });
         fireEvent.click(screen.getByRole('button', { name: 'বাংলা' }));
         fireEvent.click(screen.getByRole('button', { name: 'Send test SMS' }));
 
         expect(await screen.findByText('Accepted by reve')).toBeTruthy();
         expect(screen.getByText('Message ID 4242 · 2 segment(s) · ৳0.52')).toBeTruthy();
-        expect(sentBody(calls, 'POST', '/settings/messaging/test')).toEqual({ phone: '01712345678', locale: 'bn' });
+        expect(sentBody(calls, 'POST', '/settings/messaging/test')).toEqual({
+            phone: '01712345678',
+            locale: 'bn',
+        });
     });
 
     it('refuses a non-BD number (rule 30) without calling the API, and shows a refusal', async () => {
-        const calls = messagingApi(owner, { status: 200, body: { ...accepted, accepted: false, message_id: null, error: 'reve 109: Invalid api key/secret key' } });
+        const calls = messagingApi(owner, {
+            status: 200,
+            body: {
+                ...accepted,
+                accepted: false,
+                message_id: null,
+                error: 'reve 109: Invalid api key/secret key',
+            },
+        });
         renderApp('/integrations/messaging');
 
-        fireEvent.change(await screen.findByLabelText(/Mobile number/), { target: { value: '01112345678' } });
+        fireEvent.change(await screen.findByLabelText(/Mobile number/), {
+            target: { value: '01112345678' },
+        });
         fireEvent.click(screen.getByRole('button', { name: 'Send test SMS' }));
         expect(await screen.findByText('Enter a Bangladeshi mobile number (013–019).')).toBeTruthy();
         expect(calls.mock.calls.some(([url]) => String(url).endsWith('/test'))).toBe(false);
 
-        fireEvent.change(screen.getByLabelText(/Mobile number/), { target: { value: '01712345678' } });
+        fireEvent.change(screen.getByLabelText(/Mobile number/), {
+            target: { value: '01712345678' },
+        });
         fireEvent.click(screen.getByRole('button', { name: 'Send test SMS' }));
         expect(await screen.findByText('Refused by reve')).toBeTruthy();
         expect(screen.getByText('reve 109: Invalid api key/secret key')).toBeTruthy();
@@ -202,7 +271,19 @@ describe('integrations → messaging', () => {
                     status: 200,
                     body: {
                         data: [
-                            { key: 'sms', name: 'SMS gateway', category: 'messaging', status: 'connected_live', notes: ['driver_reve'], attention: null, bookings_count: null, enabled: null, courier_provider_id: null, can_toggle: false, settings_path: '/integrations/messaging' },
+                            {
+                                key: 'sms',
+                                name: 'SMS gateway',
+                                category: 'messaging',
+                                status: 'connected_live',
+                                notes: ['driver_reve'],
+                                attention: null,
+                                bookings_count: null,
+                                enabled: null,
+                                courier_provider_id: null,
+                                can_toggle: false,
+                                settings_path: '/integrations/messaging',
+                            },
                         ],
                     },
                 };

@@ -52,13 +52,7 @@ type FormValues = {
     clear_messenger_verify_token: boolean;
 };
 
-type SecretInput =
-    | 'whatsapp_access_token'
-    | 'whatsapp_app_secret'
-    | 'whatsapp_verify_token'
-    | 'messenger_page_access_token'
-    | 'messenger_app_secret'
-    | 'messenger_verify_token';
+type SecretInput = 'whatsapp_access_token' | 'whatsapp_app_secret' | 'whatsapp_verify_token' | 'messenger_page_access_token' | 'messenger_app_secret' | 'messenger_verify_token';
 
 /** Form field names per channel — the API's names (phone_number_id vs page_id, access_token vs page_access_token). */
 const FIELDS = {
@@ -66,15 +60,31 @@ const FIELDS = {
         driver: 'whatsapp_driver',
         id: 'whatsapp_phone_number_id',
         meta: 'cloud',
-        secrets: { send_token: 'whatsapp_access_token', app_secret: 'whatsapp_app_secret', verify_token: 'whatsapp_verify_token' },
+        secrets: {
+            send_token: 'whatsapp_access_token',
+            app_secret: 'whatsapp_app_secret',
+            verify_token: 'whatsapp_verify_token',
+        },
     },
     messenger: {
         driver: 'messenger_driver',
         id: 'messenger_page_id',
         meta: 'messenger',
-        secrets: { send_token: 'messenger_page_access_token', app_secret: 'messenger_app_secret', verify_token: 'messenger_verify_token' },
+        secrets: {
+            send_token: 'messenger_page_access_token',
+            app_secret: 'messenger_app_secret',
+            verify_token: 'messenger_verify_token',
+        },
     },
-} as const satisfies Record<Channel, { driver: keyof FormValues; id: keyof FormValues; meta: string; secrets: Record<SecretSlot, SecretInput> }>;
+} as const satisfies Record<
+    Channel,
+    {
+        driver: keyof FormValues;
+        id: keyof FormValues;
+        meta: string;
+        secrets: Record<SecretSlot, SecretInput>;
+    }
+>;
 
 const SLOTS: SecretSlot[] = ['send_token', 'app_secret', 'verify_token'];
 const CHANNELS: Channel[] = ['whatsapp', 'messenger'];
@@ -88,8 +98,8 @@ const validateInput = zodResolver(updateInboxChannelSettingsRequestSchema);
 function toForm(s: InboxChannelSettings): FormValues {
     return {
         whatsapp_driver: s.whatsapp.driver,
-        whatsapp_phone_number_id: s.whatsapp.account_id_source === 'settings' ? (s.whatsapp.account_id ?? '') : '',
-        whatsapp_business_account_id: s.whatsapp.business_account_id_source === 'settings' ? (s.whatsapp.business_account_id ?? '') : '',
+        whatsapp_phone_number_id: s.whatsapp.account_id_source === 'settings' ? s.whatsapp.account_id ?? '' : '',
+        whatsapp_business_account_id: s.whatsapp.business_account_id_source === 'settings' ? s.whatsapp.business_account_id ?? '' : '',
         whatsapp_access_token: '',
         whatsapp_app_secret: '',
         whatsapp_verify_token: '',
@@ -97,10 +107,10 @@ function toForm(s: InboxChannelSettings): FormValues {
         clear_whatsapp_app_secret: false,
         clear_whatsapp_verify_token: false,
         messenger_driver: s.messenger.driver,
-        messenger_page_id: s.messenger.account_id_source === 'settings' ? (s.messenger.account_id ?? '') : '',
+        messenger_page_id: s.messenger.account_id_source === 'settings' ? s.messenger.account_id ?? '' : '',
         messenger_human_agent: s.messenger.human_agent,
-        messenger_app_id: s.messenger.app_id_source === 'settings' ? (s.messenger.app_id ?? '') : '',
-        messenger_login_config_id: s.messenger.login_config_id_source === 'settings' ? (s.messenger.login_config_id ?? '') : '',
+        messenger_app_id: s.messenger.app_id_source === 'settings' ? s.messenger.app_id ?? '' : '',
+        messenger_login_config_id: s.messenger.login_config_id_source === 'settings' ? s.messenger.login_config_id ?? '' : '',
         messenger_page_access_token: '',
         messenger_app_secret: '',
         messenger_verify_token: '',
@@ -176,7 +186,11 @@ function InboxChannelsForm({ settings, channel: shown }: { settings: InboxChanne
             const result = await validateInput(toInput(values), context, options as never);
             const errors = result.errors as Partial<Record<keyof FormValues, { message?: string }>>;
             for (const id of [...CHANNELS.map((channel) => FIELDS[channel].id), 'whatsapp_business_account_id', 'messenger_app_id', 'messenger_login_config_id'] as const) {
-                if (errors[id]) errors[id] = { ...errors[id], message: t('messaging.inbox.idInvalid') };
+                if (errors[id])
+                    errors[id] = {
+                        ...errors[id],
+                        message: t('messaging.inbox.idInvalid'),
+                    };
             }
             return Object.keys(errors).length > 0 ? { values: {}, errors: errors as never } : { values, errors: {} };
         },
@@ -205,13 +219,16 @@ function InboxChannelsForm({ settings, channel: shown }: { settings: InboxChanne
                 if (error instanceof ApiError && error.status === 422) {
                     for (const field of Object.keys(values) as (keyof FormValues)[]) {
                         const message = error.fieldError(field);
-                        if (message) setError(field as FieldPath<FormValues>, { message });
+                        if (message)
+                            setError(field as FieldPath<FormValues>, {
+                                message,
+                            });
                     }
                 } else {
                     notify(error instanceof ApiError ? error.problem.title : t('error.title'), 'danger');
                 }
             },
-        }),
+        })
     );
 
     return (
@@ -248,12 +265,17 @@ function ChannelCard({ channel, data, form, dirty }: { channel: Channel; data: I
             <div className="flex flex-col gap-1.5">
                 <span className="t-admin-body-strong text-fg-primary">{t('messaging.inbox.driver')}</span>
                 <SegmentedControl
-                    label={t('messaging.inbox.driverLabel', { channel: t(key('title')) })}
+                    label={t('messaging.inbox.driverLabel', {
+                        channel: t(key('title')),
+                    })}
                     value={driver}
                     onChange={(value) => setValue(f.driver, value, { shouldDirty: true })}
                     className="self-start"
                     options={[
-                        { value: 'log', label: t('messaging.inbox.driver.off') },
+                        {
+                            value: 'log',
+                            label: t('messaging.inbox.driver.off'),
+                        },
                         { value: f.meta, label: t(key('driver')) },
                     ]}
                 />
@@ -264,7 +286,13 @@ function ChannelCard({ channel, data, form, dirty }: { channel: Channel; data: I
             <div className="grid gap-x-4 gap-y-3.5 md:grid-cols-2">
                 <Field
                     label={t(key('accountId'))}
-                    hint={data.account_id_source === 'env' ? t('messaging.inbox.idFromEnv', { id: data.account_id ?? '' }) : t(key('accountIdHint'))}
+                    hint={
+                        data.account_id_source === 'env'
+                            ? t('messaging.inbox.idFromEnv', {
+                                  id: data.account_id ?? '',
+                              })
+                            : t(key('accountIdHint'))
+                    }
                     error={errorOf(f.id)}
                 >
                     {({ id, describedBy, invalid }) => (
@@ -285,7 +313,9 @@ function ChannelCard({ channel, data, form, dirty }: { channel: Channel; data: I
                         label={t('messaging.inbox.whatsapp.businessAccountId')}
                         hint={
                             data.business_account_id_source === 'env'
-                                ? t('messaging.inbox.idFromEnv', { id: data.business_account_id ?? '' })
+                                ? t('messaging.inbox.idFromEnv', {
+                                      id: data.business_account_id ?? '',
+                                  })
                                 : t('messaging.inbox.whatsapp.businessAccountIdHint')
                         }
                         error={errorOf('whatsapp_business_account_id')}
@@ -320,7 +350,9 @@ function ChannelCard({ channel, data, form, dirty }: { channel: Channel; data: I
                                 setValue(field, '');
                                 setValue(clear, value, { shouldDirty: true });
                             }}
-                            removeLabel={t('messaging.inbox.remove', { name: t(key(`secret.${slot}`)).toLocaleLowerCase() })}
+                            removeLabel={t('messaging.inbox.remove', {
+                                name: t(key(`secret.${slot}`)).toLocaleLowerCase(),
+                            })}
                             error={errorOf(field)}
                             register={register(field)}
                         />
@@ -341,7 +373,13 @@ function ChannelCard({ channel, data, form, dirty }: { channel: Channel; data: I
                                 <Field
                                     key={field}
                                     label={t(`messaging.inbox.messenger.${name}`)}
-                                    hint={data[`${name}_source`] === 'env' ? t('messaging.inbox.idFromEnv', { id: data[name] ?? '' }) : t(`messaging.inbox.messenger.${name}Hint`)}
+                                    hint={
+                                        data[`${name}_source`] === 'env'
+                                            ? t('messaging.inbox.idFromEnv', {
+                                                  id: data[name] ?? '',
+                                              })
+                                            : t(`messaging.inbox.messenger.${name}Hint`)
+                                    }
                                     error={errorOf(field)}
                                 >
                                     {({ id, describedBy, invalid }) => (
@@ -361,7 +399,11 @@ function ChannelCard({ channel, data, form, dirty }: { channel: Channel; data: I
                         })}
                     </div>
                     {data.oauth_redirect_uri && (
-                        <p className="t-admin-caption break-all text-fg-secondary">{t('messaging.inbox.messenger.redirectUri', { uri: data.oauth_redirect_uri })}</p>
+                        <p className="t-admin-caption break-all text-fg-secondary">
+                            {t('messaging.inbox.messenger.redirectUri', {
+                                uri: data.oauth_redirect_uri,
+                            })}
+                        </p>
                     )}
                 </div>
             )}
@@ -376,7 +418,11 @@ function ChannelCard({ channel, data, form, dirty }: { channel: Channel; data: I
                     <Switch
                         checked={watch('messenger_human_agent')}
                         label={t('messaging.inbox.messenger.humanAgent')}
-                        onChange={(value) => setValue('messenger_human_agent', value, { shouldDirty: true })}
+                        onChange={(value) =>
+                            setValue('messenger_human_agent', value, {
+                                shouldDirty: true,
+                            })
+                        }
                     />
                 </div>
             )}
@@ -401,7 +447,9 @@ function ConnectionTest({ channel, lastCheck, dirty }: { channel: Channel; lastC
         setFailure(null);
         test.mutate(channel, {
             onError: (error) =>
-                setFailure(error instanceof ApiError && error.status === 429 ? t('messaging.inbox.test.tooMany') : error instanceof ApiError ? error.problem.title : t('error.title')),
+                setFailure(
+                    error instanceof ApiError && error.status === 429 ? t('messaging.inbox.test.tooMany') : error instanceof ApiError ? error.problem.title : t('error.title')
+                ),
         });
     };
 
@@ -417,11 +465,19 @@ function ConnectionTest({ channel, lastCheck, dirty }: { channel: Channel; lastC
         const when = timeAgo(lastCheck.checked_at, locale);
         const name = lastCheck.display_name ?? '—';
         status = lastCheck.display_number
-            ? t('messaging.inbox.test.okNumber', { name, number: lastCheck.display_number, quality: lastCheck.quality_rating ?? '—', when })
+            ? t('messaging.inbox.test.okNumber', {
+                  name,
+                  number: lastCheck.display_number,
+                  quality: lastCheck.quality_rating ?? '—',
+                  when,
+              })
             : t('messaging.inbox.test.ok', { name, when });
     } else {
         const reason = [codeText(lastCheck.error_code), lastCheck.error_message].filter((part) => part !== null && part !== '').join(' — ');
-        status = t('messaging.inbox.test.failed', { code: reason, when: timeAgo(lastCheck.checked_at, locale) });
+        status = t('messaging.inbox.test.failed', {
+            code: reason,
+            when: timeAgo(lastCheck.checked_at, locale),
+        });
     }
 
     return (
@@ -480,7 +536,12 @@ function WebhookUrl({ channel, url }: { channel: Channel; url: string }) {
                 <code data-webhook-url={channel} className="min-w-0 flex-1 truncate rounded-sm border border-line-default bg-subtle px-3 py-2 t-admin-mono-sm text-fg-primary">
                     {url}
                 </code>
-                <IconButton aria-label={t('messaging.inbox.copyUrl', { channel: t(`messaging.inbox.${channel}.title` as MessageKey) })} onClick={() => void copy()}>
+                <IconButton
+                    aria-label={t('messaging.inbox.copyUrl', {
+                        channel: t(`messaging.inbox.${channel}.title` as MessageKey),
+                    })}
+                    onClick={() => void copy()}
+                >
                     {copied ? <CheckIcon size={18} aria-hidden className="text-feedback-success" /> : <CopyIcon size={18} aria-hidden />}
                 </IconButton>
             </div>
@@ -494,7 +555,11 @@ function Readiness({ data }: { data: InboxChannelCredentials }) {
     const { t } = useI18n();
     const item = (ok: boolean, yes: MessageKey, no: MessageKey) => (
         <li className="flex items-center gap-1.5">
-            {ok ? <CheckCircleIcon size={16} aria-hidden className="shrink-0 text-feedback-success" /> : <XCircleIcon size={16} aria-hidden className="shrink-0 text-feedback-danger" />}
+            {ok ? (
+                <CheckCircleIcon size={16} aria-hidden className="shrink-0 text-feedback-success" />
+            ) : (
+                <XCircleIcon size={16} aria-hidden className="shrink-0 text-feedback-danger" />
+            )}
             {t(ok ? yes : no)}
         </li>
     );
