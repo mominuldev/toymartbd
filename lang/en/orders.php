@@ -13,4 +13,8 @@ return [
         'return_charge_set_by_rate_card' => "This courier's rate card already sets the return charge (:amount). Leave the courier's return charge empty.",
         'return_charge_max' => "The courier's return charge can be at most :max.",
     ],
+    'unfinished' => [
+        'closed' => 'This checkout is already closed — the customer placed it, or it expired. Refresh the list.',
+        'callback_required' => 'Pick when to call back.',
+    ],
 ];

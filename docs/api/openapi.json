@@ -11408,6 +11408,351 @@
                 }
             }
         },
+        "/admin/unfinished-orders": {
+            "get": {
+                "operationId": "v1.admin.unfinished-orders.index",
+                "summary": "`GET /unfinished-orders` \u2014 newest change first, cursor-paginated. Filters:\n`filter[status]` and `filter[search]` (customer name or phone digits)",
+                "tags": [
+                    "Admin"
+                ],
+                "parameters": [
+                    {
+                        "name": "filter[status]",
+                        "in": "query",
+                        "description": "Follow-up status.",
+                        "schema": {
+                            "type": "string",
+                            "enum": [
+                                "not_contacted",
+                                "follow_up",
+                                "converted",
+                                "dropped"
+                            ]
+                        }
+                    },
+                    {
+                        "name": "filter[search]",
+                        "in": "query",
+                        "description": "Customer name or phone digits.",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "cursor",
+                        "in": "query",
+                        "description": "Opaque cursor from `meta.next_cursor`.",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Paginated set of `UnfinishedOrder`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/components/schemas/UnfinishedOrder"
+                                            }
+                                        },
+                                        "links": {
+                                            "type": "object",
+                                            "properties": {
+                                                "first": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "last": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "prev": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "next": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                }
+                                            },
+                                            "required": [
+                                                "first",
+                                                "last",
+                                                "prev",
+                                                "next"
+                                            ]
+                                        },
+                                        "meta": {
+                                            "type": "object",
+                                            "properties": {
+                                                "path": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ],
+                                                    "description": "Base path for paginator generated URLs."
+                                                },
+                                                "per_page": {
+                                                    "type": "integer",
+                                                    "description": "Number of items shown per page.",
+                                                    "minimum": 0
+                                                },
+                                                "next_cursor": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ],
+                                                    "description": "The \"cursor\" that points to the next set of items."
+                                                },
+                                                "prev_cursor": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ],
+                                                    "description": "The \"cursor\" that points to the previous set of items."
+                                                }
+                                            },
+                                            "required": [
+                                                "path",
+                                                "per_page",
+                                                "next_cursor",
+                                                "prev_cursor"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data",
+                                        "links",
+                                        "meta"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "400": {
+                        "description": "Unlisted filter or unknown status (`bad-request`)",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/admin/unfinished-orders/summary": {
+            "get": {
+                "operationId": "v1.admin.unfinished-orders.summary",
+                "summary": "`GET /unfinished-orders/summary` \u2014 tab counts, open cart value, the oldest not-contacted\ncheckout, and what staff recovered: placed total and, separately, delivered total",
+                "tags": [
+                    "Admin"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "counts": {
+                                            "type": "object",
+                                            "additionalProperties": {
+                                                "type": "integer"
+                                            }
+                                        },
+                                        "open": {
+                                            "type": "integer"
+                                        },
+                                        "open_value": {
+                                            "type": "string"
+                                        },
+                                        "oldest_not_contacted_at": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "recovered": {
+                                            "type": "integer"
+                                        },
+                                        "recovered_placed": {
+                                            "type": "string"
+                                        },
+                                        "recovered_delivered": {
+                                            "type": "string"
+                                        },
+                                        "idle_minutes": {
+                                            "type": "integer"
+                                        },
+                                        "window_days": {
+                                            "type": "integer"
+                                        }
+                                    },
+                                    "required": [
+                                        "counts",
+                                        "open",
+                                        "open_value",
+                                        "oldest_not_contacted_at",
+                                        "recovered",
+                                        "recovered_placed",
+                                        "recovered_delivered",
+                                        "idle_minutes",
+                                        "window_days"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/admin/unfinished-orders/{cart}": {
+            "get": {
+                "operationId": "v1.admin.unfinished-orders.show",
+                "summary": "`GET /unfinished-orders/{cart}` \u2014 one unfinished order with its lines (current price,\nstock and whether it can still be sold) and the whole call log. 404 when the cart is\nnot on the list",
+                "tags": [
+                    "Admin"
+                ],
+                "parameters": [
+                    {
+                        "name": "cart",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "`UnfinishedOrderDetail`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/UnfinishedOrderDetail"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "404": {
+                        "description": "Not an unfinished order (`not-found`)",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/admin/unfinished-orders/{cart}/follow-ups": {
+            "post": {
+                "operationId": "v1.admin.unfinished-orders.follow-ups.store",
+                "summary": "`POST /unfinished-orders/{cart}/follow-ups` \u2014 log a call. 409 once the checkout became an order",
+                "tags": [
+                    "Admin"
+                ],
+                "parameters": [
+                    {
+                        "name": "cart",
+                        "in": "path",
+                        "required": true,
+                        "description": "The cart ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/StoreCartFollowUpRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "`CartFollowUp`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/CartFollowUp"
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "The checkout is already closed (`conflict`)",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not an unfinished order (`not-found`)",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    }
+                }
+            }
+        },
         "/admin/orders": {
             "get": {
                 "operationId": "v1.admin.orders.index",
@@ -51907,6 +52252,58 @@
                 ],
                 "title": "Cart"
             },
+            "CartFollowUp": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "integer"
+                    },
+                    "outcome": {
+                        "type": "string",
+                        "enum": [
+                            "no_answer",
+                            "switched_off",
+                            "call_back",
+                            "will_order",
+                            "not_interested",
+                            "wrong_number"
+                        ]
+                    },
+                    "note": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "callback_at": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "by": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "created_at": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    }
+                },
+                "required": [
+                    "id",
+                    "outcome",
+                    "note",
+                    "callback_at",
+                    "by",
+                    "created_at"
+                ],
+                "title": "CartFollowUp"
+            },
             "CartRecovery": {
                 "type": "object",
                 "properties": {
@@ -87730,6 +88127,41 @@
                 ],
                 "title": "StoreBranding"
             },
+            "StoreCartFollowUpRequest": {
+                "type": "object",
+                "description": "`POST /unfinished-orders/{cart}/follow-ups` \u2014 log one staff call. `callback_at` is required for `call_back`.",
+                "properties": {
+                    "outcome": {
+                        "type": "string",
+                        "enum": [
+                            "no_answer",
+                            "switched_off",
+                            "call_back",
+                            "will_order",
+                            "not_interested",
+                            "wrong_number"
+                        ]
+                    },
+                    "note": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 500
+                    },
+                    "callback_at": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "format": "date-time"
+                    }
+                },
+                "required": [
+                    "outcome"
+                ],
+                "title": "StoreCartFollowUpRequest"
+            },
             "StoreCategoryRequest": {
                 "type": "object",
                 "description": "`POST /categories`. Appended as the last child of `parent_id` (omit or null for a\nroot). When `slug` is omitted it is generated from `name` (or `name_bn`). At most\nthree levels deep; an active category under an archived parent is a 409.",
@@ -88763,6 +89195,14 @@
                     "expected_total": {
                         "type": "string",
                         "pattern": "^\\d{1,12}(\\.\\d{1,2})?$"
+                    },
+                    "source_cart_id": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ],
+                        "description": "From the unfinished-orders list: the customer's own cart this order recovers.",
+                        "minimum": 1
                     }
                 },
                 "required": [
@@ -96008,6 +96448,237 @@
                     "recovery_codes_left"
                 ],
                 "title": "TwoFactorStatusResource"
+            },
+            "UnfinishedOrder": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "integer"
+                    },
+                    "status": {
+                        "type": "string",
+                        "enum": [
+                            "not_contacted",
+                            "follow_up",
+                            "converted",
+                            "dropped"
+                        ]
+                    },
+                    "customer_name": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "customer_id": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ]
+                    },
+                    "phone": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "phone_e164": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "area": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "locale": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "marketing_consent": {
+                        "type": "boolean"
+                    },
+                    "item_count": {
+                        "type": "integer"
+                    },
+                    "line_count": {
+                        "type": "integer"
+                    },
+                    "line_preview": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        }
+                    },
+                    "cart_value": {
+                        "type": "string"
+                    },
+                    "last_active_at": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "history": {
+                        "type": "object",
+                        "properties": {
+                            "orders": {
+                                "type": "integer"
+                            },
+                            "delivered": {
+                                "type": "integer"
+                            },
+                            "returned": {
+                                "type": "integer"
+                            }
+                        },
+                        "required": [
+                            "orders",
+                            "delivered",
+                            "returned"
+                        ]
+                    },
+                    "follow_up_count": {
+                        "type": "integer"
+                    },
+                    "last_follow_up": {
+                        "anyOf": [
+                            {
+                                "$ref": "#/components/schemas/CartFollowUp"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ]
+                    },
+                    "order": {
+                        "type": [
+                            "object",
+                            "null"
+                        ],
+                        "properties": {
+                            "id": {
+                                "type": "integer"
+                            },
+                            "number": {
+                                "type": "string"
+                            },
+                            "status": {
+                                "type": "string"
+                            }
+                        },
+                        "required": [
+                            "id",
+                            "number",
+                            "status"
+                        ]
+                    }
+                },
+                "required": [
+                    "id",
+                    "status",
+                    "customer_name",
+                    "customer_id",
+                    "phone",
+                    "phone_e164",
+                    "area",
+                    "locale",
+                    "marketing_consent",
+                    "item_count",
+                    "line_count",
+                    "line_preview",
+                    "cart_value",
+                    "last_active_at",
+                    "history",
+                    "follow_up_count",
+                    "last_follow_up",
+                    "order"
+                ],
+                "title": "UnfinishedOrder"
+            },
+            "UnfinishedOrderDetail": {
+                "type": "object",
+                "properties": {
+                    "unfinished": {
+                        "$ref": "#/components/schemas/UnfinishedOrder"
+                    },
+                    "lines": {
+                        "type": "array",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "variant_id": {
+                                    "type": "integer"
+                                },
+                                "product_name": {
+                                    "type": "string"
+                                },
+                                "product_name_bn": {
+                                    "type": [
+                                        "string",
+                                        "null"
+                                    ]
+                                },
+                                "variant_name": {
+                                    "type": [
+                                        "string",
+                                        "null"
+                                    ]
+                                },
+                                "sku": {
+                                    "type": "string"
+                                },
+                                "price": {
+                                    "type": "string"
+                                },
+                                "quantity": {
+                                    "type": "integer"
+                                },
+                                "available": {
+                                    "type": "integer"
+                                },
+                                "sellable": {
+                                    "type": "boolean"
+                                },
+                                "image_url": {
+                                    "type": [
+                                        "string",
+                                        "null"
+                                    ]
+                                }
+                            },
+                            "required": [
+                                "variant_id",
+                                "product_name",
+                                "product_name_bn",
+                                "variant_name",
+                                "sku",
+                                "price",
+                                "quantity",
+                                "available",
+                                "sellable",
+                                "image_url"
+                            ]
+                        }
+                    },
+                    "follow_ups": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/CartFollowUp"
+                        }
+                    }
+                },
+                "required": [
+                    "unfinished",
+                    "lines",
+                    "follow_ups"
+                ],
+                "title": "UnfinishedOrderDetail"
             },
             "UpdateAccountNotificationPreferencesRequest": {
                 "type": "object",

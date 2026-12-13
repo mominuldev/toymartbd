@@ -64,6 +64,38 @@ final readonly class OrderComposerLookups
     }
 
     /**
+     * The same rows as {@see variants()} for known variant ids — an unfinished order's lines,
+     * to prefill the create-order screen. Each carries `sellable`: a line that can no longer be
+     * sold (archived, unpublished) is shown, never silently dropped.
+     *
+     * @param  list<int>  $ids
+     * @return array<int, array{variant: ProductVariant, available: int, sellable: bool}> keyed by variant id
+     */
+    public function variantsById(array $ids): array
+    {
+        if ($ids === []) {
+            return [];
+        }
+        $variants = ProductVariant::query()
+            ->with(['product' => fn ($q) => $q->withTrashed(), 'product.images'])
+            ->whereKey($ids)->get();
+        $levels = StockLevel::query()->where('location_id', StockLocation::defaultId())
+            ->whereIn('variant_id', $ids)->get()->keyBy('variant_id');
+
+        $rows = [];
+        foreach ($variants as $v) {
+            $level = $levels[$v->id] ?? null;
+            $rows[$v->id] = [
+                'variant' => $v,
+                'available' => $level instanceof StockLevel ? max(0, $level->available()) : 0,
+                'sellable' => $this->sellable->isSellable($v),
+            ];
+        }
+
+        return $rows;
+    }
+
+    /**
      * What the shop knows about a phone: the customer (by E.164, rule 30), their saved
      * addresses (default first) and their still-open orders (pre-shipment).
      *

@@ -355,6 +355,18 @@ Expanded to task level at each phase start. Each feature below carries its own t
 
 **Open:** conversion rate (no consent-free session denominator); ~~XLSX for the older CSV-only reports~~ (closed — P&L, series, profitability, valuation and couriers already offered XLSX through `ReportSheets`/`Spreadsheet`; the last CSV-only download, the activity log `GET /audit/export`, now takes `format=xlsx` + `locale`, streamed through the same formula guard, with the admin Export menu — 2026-11-29; the inventory stock list's bulk bar now offers Export Excel beside Export CSV); credit notes; invoice logo not drawn; Bangla amount in words; birthday consent capture (storefront done — account profile switch + My kids card, verified 2026-11-29; admin screen not checked); ~~Bangla review SMS is 3 segments (short links would help)~~ (built 2026-11-29, **off until the owner registers a domain and sets `NOTIFICATION_SHORT_LINK_BASE`**: the review SMS then drops from 3 segments to 2. Until then SMS carry full URLs, and the Bangla placed/confirmed/shipped SMS go from 2 to 3 because their old `tmbd.co` link was dead. Inbox tracking replies now send the full `/track?number=` link, and order emails and the invoice QR use `?number=` too — `docs/api/short-links.md`); manual resend of a failed scheduled report; ~~`OrderNumberGenerator` may share the first-of-year counter-row deadlock~~ (closed in P9 — `prepare()` creates the row before the transaction, `next()` locks first; OrderNumberRaceTest, the parallel case MySQL-only); ~~SSLCommerz gateway fee still not booked~~ (done 2026-11-29); no Figma frames for customer analytics, invoice list, schedules, automation schedule panel; dashboard Figma differences listed in the PR (KPI row 2, Export button, inbox items).
 
+### Progress — Phase 10: Unfinished orders (2026-12-13) — built
+
+Figma B · 02b Unfinished orders `789:76264` (page 07, section `789:76263`), then built: checkouts that
+left a phone and were never placed, for staff to call — Orders › Unfinished. Derived list
+(`Ordering\Queries\UnfinishedOrders`, idle 30 min, 7-day window — placeholders), insert-only call log
+`cart_follow_ups`, four endpoints, and "Create order" prefilling the composer from the cart; placing it
+closes the cart (`source_cart_id`, 409 when already closed). Nothing messages the customer.
+`docs/api/unfinished-orders.md`; UnfinishedOrdersTest, unfinished.test.tsx.
+
+**Not built:** the design's "Reached" column (carts do not record the checkout step); call assignment and a
+call-back reminder. **Owner decisions open:** the idle time and window.
+
 ### Owner decisions (2026-11-29)
 
 - **Supplier payment reversal:** the current permission stays. Anyone with `finance.record_supplier_payments` (owner, accountant) may reverse, including the person who recorded it.

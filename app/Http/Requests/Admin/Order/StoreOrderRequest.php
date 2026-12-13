@@ -46,6 +46,8 @@ final class StoreOrderRequest extends ApiFormRequest
             /** Staff only — never shown to the customer. */
             'internal_note' => ['nullable', 'string', 'max:1000'],
             'expected_total' => self::totalRule(),
+            // From the unfinished-orders list: the customer's own cart this order recovers.
+            'source_cart_id' => ['nullable', 'integer', 'min:1'],
         ];
     }
 
@@ -74,6 +76,7 @@ final class StoreOrderRequest extends ApiFormRequest
             internalNote: $this->text('internal_note'),
             userId: $this->user()?->id,
             locale: App::getLocale(),
+            sourceCartId: $this->filled('source_cart_id') ? $this->integer('source_cart_id') : null,
         );
     }
 }
