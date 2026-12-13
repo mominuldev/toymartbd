@@ -158,9 +158,10 @@ npm run api-types:generate      # regenerate types from the API's OpenAPI docume
 
 # E2E and UI checks — from the repo root, always through the Playwright CLI.
 # Locally Playwright drives the Google Chrome installed on this machine (channel 'chrome' in
-# every playwright.config.ts) — never a separately downloaded Chromium, never another browser
-# tool. CI alone uses `npx playwright install chromium`. Screenshots for a Figma check: run a
-# spec with SHOTS_DIR=<dir> (e2e/admin/staff.spec.ts shows the pattern).
+# every playwright.config.ts) — never a separately downloaded Chromium. Claude in Chrome may be
+# used for interactive checks, but tests and Figma screenshots stay in Playwright. CI alone
+# uses `npx playwright install chromium`. Screenshots for a Figma check: run a spec with
+# SHOTS_DIR=<dir> (e2e/admin/staff.spec.ts shows the pattern).
 npm run build && npm run test:e2e:admin   # real Laravel app on a throwaway SQLite DB
 # Storefront e2e runs in the storefront repo (npm run test:e2e there).
 
