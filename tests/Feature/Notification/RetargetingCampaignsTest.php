@@ -73,7 +73,7 @@ function rtTemplate(array $channels = [NotificationChannel::Sms]): string
         kind: TemplateKind::Marketing,
         channels: $channels,
         variables: ['name', 'coupon_code', 'campaign_url'],
-        bodyEn: 'Smart Junior: {name}, new toys for you! Code {coupon_code}. {campaign_url} Reply STOP to opt out.',
+        bodyEn: 'Smart Junior: {name}, new toys for you! Code {coupon_code}. {campaign_url} STOP to opt out.',
         bodyBn: 'Smart Junior: {name}, নতুন খেলনা এসেছে! কোড {coupon_code}। {campaign_url} বন্ধ করতে STOP লিখুন।',
     ), null);
 
