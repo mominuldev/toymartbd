@@ -5,13 +5,16 @@ declare(strict_types=1);
 namespace App\Providers;
 
 use App\Domain\Inbox\Events\WhatsAppMessageStatusReceived;
+use App\Domain\Inbox\Services\InboxMessengerUtilityAccount;
 use App\Domain\Inbox\Services\InboxWhatsAppCloudAccount;
+use App\Domain\Notification\Contracts\MessengerUtilityAccount;
 use App\Domain\Notification\Contracts\SmsGateway;
 use App\Domain\Notification\Contracts\WhatsAppCloudAccount;
 use App\Domain\Notification\Contracts\WhatsAppGateway;
 use App\Domain\Notification\Drivers\RecordingSmsGateway;
 use App\Domain\Notification\Listeners\ApplyWhatsAppDeliveryStatus;
 use App\Domain\Notification\Listeners\QueueOrderNotifications;
+use App\Domain\Notification\Models\MessengerTemplate;
 use App\Domain\Notification\Models\NotificationLog;
 use App\Domain\Notification\Models\NotificationPreference;
 use App\Domain\Notification\Models\NotificationTemplate;
@@ -22,6 +25,7 @@ use App\Domain\Ordering\Events\OrderConfirmed;
 use App\Domain\Ordering\Events\OrderDelivered;
 use App\Domain\Ordering\Events\OrderPlaced;
 use App\Domain\Ordering\Events\OrderShipped;
+use App\Policies\MessengerTemplatePolicy;
 use App\Policies\NotificationLogPolicy;
 use App\Policies\NotificationPreferencePolicy;
 use App\Policies\NotificationTemplatePolicy;
@@ -54,6 +58,9 @@ final class NotificationServiceProvider extends ServiceProvider
         // One WhatsApp number: the notification driver and the template sync use the Inbox's
         // WhatsApp Cloud credentials through this seam (deptrac: Notification never reads Inbox).
         $this->app->bind(WhatsAppCloudAccount::class, InboxWhatsAppCloudAccount::class);
+
+        // Messenger utility messages: the Inbox's Page, token and linked chats, through this seam.
+        $this->app->bind(MessengerUtilityAccount::class, InboxMessengerUtilityAccount::class);
     }
 
     public function boot(): void
@@ -63,6 +70,7 @@ final class NotificationServiceProvider extends ServiceProvider
         Gate::policy(NotificationTemplate::class, NotificationTemplatePolicy::class);
         Gate::policy(NotificationLog::class, NotificationLogPolicy::class);
         Gate::policy(NotificationPreference::class, NotificationPreferencePolicy::class);
+        Gate::policy(MessengerTemplate::class, MessengerTemplatePolicy::class);
 
         // Ordering events are ShouldDispatchAfterCommit; the listener only writes log rows
         // and queues jobs — every provider call happens in a job (rule 4).

@@ -62,6 +62,30 @@ export function useSendTestSms() {
     });
 }
 
+/* Messenger utility messages — order updates on the Page, made from the WhatsApp copy. */
+
+export type MessengerTemplateRow = Schema<'MessengerTemplateRow'>;
+export type MessengerTemplateSync = Schema<'MessengerTemplateSync'>;
+
+const messengerTemplatesKey = ['settings', 'messaging', 'messenger-templates'] as const;
+
+export function useMessengerTemplates(enabled: boolean) {
+    return useQuery({
+        queryKey: messengerTemplatesKey,
+        queryFn: () => api<{ data: MessengerTemplateRow[] }>('/settings/messaging/messenger-templates').then((r) => r.data),
+        enabled,
+    });
+}
+
+/** "Sync to Messenger": creates missing templates on the Page and re-reads the rest (rate-limited). */
+export function useSyncMessengerTemplates() {
+    const client = useQueryClient();
+    return useMutation({
+        mutationFn: () => api<MessengerTemplateSync>('/settings/messaging/messenger-templates/sync', { method: 'POST' }),
+        onSettled: () => void client.invalidateQueries({ queryKey: messengerTemplatesKey }),
+    });
+}
+
 /* Inbox channels (WhatsApp Cloud API, Messenger) — `/settings/inbox-channels`, same permission. */
 
 export type InboxChannelSettings = Schema<'InboxChannelSettings'>;

@@ -23,4 +23,8 @@ enum SystemEvent: string
     case NotCustomer = 'not_customer';
     /** Staff undid "Not a customer" (F5). */
     case CustomerAgain = 'customer_again';
+    /** Staff linked a Messenger / Instagram chat to a customer (`meta.by`). */
+    case CustomerLinked = 'customer_linked';
+    /** Staff removed that link. */
+    case CustomerUnlinked = 'customer_unlinked';
 }

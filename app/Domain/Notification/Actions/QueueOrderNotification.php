@@ -4,12 +4,15 @@ declare(strict_types=1);
 
 namespace App\Domain\Notification\Actions;
 
+use App\Domain\Notification\Contracts\MessengerUtilityAccount;
+use App\Domain\Notification\Enums\NotificationCategory;
 use App\Domain\Notification\Enums\NotificationChannel;
 use App\Domain\Notification\Enums\NotificationStatus;
 use App\Domain\Notification\Jobs\SendNotification;
 use App\Domain\Notification\Models\NotificationLog;
 use App\Domain\Notification\Models\NotificationTemplate;
 use App\Domain\Notification\Services\MessagingSettings;
+use App\Domain\Notification\Services\MessengerTemplates;
 use App\Domain\Notification\Services\NotificationPreferences;
 use App\Domain\Notification\Services\OrderMessageData;
 use App\Domain\Notification\Support\TemplateCatalog;
@@ -21,10 +24,13 @@ use Illuminate\Support\Facades\DB;
  * Decides who gets which message about an order, writes one `notification_logs` row per
  * message and queues the sends after commit (rules 4, 39):
  *
- *  - **Messaging**: WhatsApp utility first; SMS only when WhatsApp is disabled, not
- *    offered for this template, or the customer turned WhatsApp off. (A WhatsApp send that
- *    fails falls back to SMS in the job.) If the customer has opted out of every
- *    messaging channel, a `skipped` row records that the opt-out was respected.
+ *  - **Messaging**: Messenger utility first when it is switched on, this update has an
+ *    approved Page template, and the customer has a linked Messenger chat (owner decision
+ *    2026-12-18); then WhatsApp utility; SMS only when WhatsApp is disabled, not offered for
+ *    this template, or the customer turned WhatsApp off. A failed Messenger send falls back
+ *    to WhatsApp/SMS, a failed WhatsApp send to SMS, both in the job. If the customer has
+ *    opted out of every messaging channel, a `skipped` row records that the opt-out was
+ *    respected — and Messenger is not used either (it has no opt-out row of its own).
  *  - **Email**: only when the customer has an address; skipped if they opted out.
  *
  * The recipient is stored masked plus hashed; the job re-reads the order for the number.
@@ -54,8 +60,12 @@ final readonly class QueueOrderNotification
         $locale = in_array($customer->preferred_language, ['en', 'bn'], true) ? $customer->preferred_language : 'bn';
         $variables = array_merge($this->data->variables($order, $locale), $extra);
         $phone = PhoneNumber::tryParse($order->shipping_phone);
+        // Read before the transaction: the Page chat is the Inbox's, through its contract.
+        $psid = $category === NotificationCategory::OrderUpdates && self::messengerOffered($key, $locale)
+            ? app(MessengerUtilityAccount::class)->recipient($customer->id)
+            : null;
 
-        $logs = DB::transaction(function () use ($key, $category, $order, $customer, $locale, $variables, $phone): array {
+        $logs = DB::transaction(function () use ($key, $category, $order, $customer, $locale, $variables, $phone, $psid): array {
             $logs = [];
             $base = [
                 'template' => $key,
@@ -83,13 +93,23 @@ final readonly class QueueOrderNotification
                     }
                 }
 
-                $logs[] = NotificationLog::query()->create($base + [
-                    'channel' => $chosen ?? $messaging[0],
-                    'recipient' => $phone->masked(),
-                    'recipient_hash' => NotificationLog::hashRecipient($phone->e164()),
-                    'status' => $chosen === null ? NotificationStatus::Skipped : NotificationStatus::Queued,
-                    'error' => $chosen === null ? 'opted_out' : null,
-                ]);
+                if ($psid !== null && $chosen !== null) {
+                    // The PSID is re-read at send time like the phone; the row keeps it masked.
+                    $logs[] = NotificationLog::query()->create($base + [
+                        'channel' => NotificationChannel::Messenger,
+                        'recipient' => self::maskPsid($psid),
+                        'recipient_hash' => NotificationLog::hashRecipient($psid),
+                        'status' => NotificationStatus::Queued,
+                    ]);
+                } else {
+                    $logs[] = NotificationLog::query()->create($base + [
+                        'channel' => $chosen ?? $messaging[0],
+                        'recipient' => $phone->masked(),
+                        'recipient_hash' => NotificationLog::hashRecipient($phone->e164()),
+                        'status' => $chosen === null ? NotificationStatus::Skipped : NotificationStatus::Queued,
+                        'error' => $chosen === null ? 'opted_out' : null,
+                    ]);
+                }
             }
 
             $email = $customer->email;
@@ -128,6 +148,23 @@ final readonly class QueueOrderNotification
         return app(MessagingSettings::class)->whatsappEnabled()
             ? [NotificationChannel::WhatsApp, NotificationChannel::Sms]
             : [NotificationChannel::Sms];
+    }
+
+    /**
+     * Messenger goes first only when the owner switched it on, the Page can send, and this update
+     * has an APPROVED Page template made from the current WhatsApp copy in this language.
+     */
+    public static function messengerOffered(string $key, string $locale): bool
+    {
+        return app(MessagingSettings::class)->messengerEnabled()
+            && app(MessengerUtilityAccount::class)->canSend()
+            && app(MessengerTemplates::class)->sendable($key, $locale) !== null;
+    }
+
+    /** "PSID ••••4321": enough for support to tell two chats apart, never the id (rule 20 spirit). */
+    public static function maskPsid(string $psid): string
+    {
+        return 'PSID ••••'.mb_substr($psid, -4);
     }
 
     public static function offered(string $key, NotificationChannel $channel): bool

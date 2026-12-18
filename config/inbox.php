@@ -73,6 +73,11 @@ return [
         // message (instead of 24 h). Off by default: Meta may require app review for the tag.
         // Admin → Integrations → Messaging overrides it (`inbox.messenger.human_agent`).
         'human_agent' => (bool) env('MESSENGER_HUMAN_AGENT', false),
+        // "Continue with Facebook" also asks for the Messenger utility-messages permission (order
+        // updates, MetaPageLogin::utilityScopes). Off by default: add the permission to the Meta
+        // app first, or the login fails with "Invalid Scopes". Reconnect the Page after turning it on.
+        'utility_scope' => (bool) env('MESSENGER_UTILITY_SCOPE', false),
+        'utility_scope_name' => env('MESSENGER_UTILITY_SCOPE_NAME', 'pages_utility_messaging'),
         // "Continue with Facebook" (Inbox › Channels › Facebook Page): Toy Mart's own Meta app id
         // and, optionally, its Facebook Login for Business configuration id. Without a config id the
         // login asks for the Page permissions by name (`scope`). The app secret above signs the

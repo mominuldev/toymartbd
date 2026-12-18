@@ -3755,6 +3755,48 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/settings/messaging/messenger-templates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * `GET /settings/messaging/messenger-templates` — every order update × language as a Messenger
+         *     utility template on the Page, made from the current WhatsApp copy, with Meta's status
+         */
+        get: operations["v1.admin.settings.messaging.messenger-templates.index"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/settings/messaging/messenger-templates/sync": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * `POST /settings/messaging/messenger-templates/sync` — "Sync to Messenger": creates each
+         *     missing template on the Page (`category: UTILITY`) and re-reads the rest. 409 when the Page
+         *     is not connected or Meta refused its token (reconnect, with `pages_utility_messaging`);
+         *     503 when Meta cannot be reached. Rate-limited
+         */
+        post: operations["v1.admin.settings.messaging.messenger-templates.sync"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/settings/tracking": {
         parameters: {
             query?: never;
@@ -7095,6 +7137,28 @@ export interface paths {
         post: operations["v1.admin.inbox.conversations.not-customer.store"];
         /** `DELETE /inbox/conversations/{conversation}/not-customer` — "Mark as a customer" / Undo (F5). Idempotent; inbox.reply */
         delete: operations["v1.admin.inbox.conversations.not-customer.destroy"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/inbox/conversations/{conversation}/customer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * `POST /inbox/conversations/{conversation}/customer` — link a Messenger / Instagram chat to a
+         *     customer by `customer_id` or `phone`; then order updates can go to this chat as Messenger
+         *     utility messages. Idempotent; inbox.reply + customers.view. 409 on another channel
+         */
+        post: operations["v1.admin.inbox.conversations.customer.store"];
+        /** `DELETE /inbox/conversations/{conversation}/customer` — remove that link. Idempotent; inbox.reply + customers.view */
+        delete: operations["v1.admin.inbox.conversations.customer.destroy"];
         options?: never;
         head?: never;
         patch?: never;
@@ -15604,6 +15668,18 @@ export interface components {
             name?: string | null;
             phone?: string | null;
         };
+        /**
+         * LinkConversationCustomerRequest
+         * @description `POST /inbox/conversations/{conversation}/customer` — link a Messenger / Instagram chat to a
+         *     customer. Exactly one of `customer_id` (after "Create order from chat") or `phone` (staff type
+         *     the customer's number; rule 30 — 013–019 only). Needs inbox.reply and customers.view: the
+         *     answer tells whether a customer with that phone exists. 422 when none does.
+         */
+        LinkConversationCustomerRequest: {
+            customer_id?: number | null;
+            /** @description The customer's mobile number, e.g. `01712345678` (rule 30). */
+            phone?: string | null;
+        };
         /** LiveAnalytics */
         LiveAnalytics: {
             /** @description UTC ISO 8601 — the server clock every window is measured from. */
@@ -16302,6 +16378,11 @@ export interface components {
              * @enum {string}
              */
             whatsapp_driver: "log" | "null" | "cloud";
+            /**
+             * @description Order updates go Messenger-first to a customer with a linked Messenger chat (utility
+             *     templates on the Page). Off until Meta grants `pages_utility_messaging`.
+             */
+            messenger_enabled: boolean;
             reve_api_key_set: boolean;
             /** @description "••••1234" at most. */
             reve_api_key_hint: string | null;
@@ -16325,6 +16406,8 @@ export interface components {
                 whatsapp_enabled: "settings" | "env";
                 /** @enum {string} */
                 whatsapp_driver: "settings" | "env";
+                /** @enum {string} */
+                messenger_enabled: "settings" | "env";
             };
         };
         /** MessengerLoginPages */
@@ -16345,6 +16428,44 @@ export interface components {
             /** @description Where Facebook sends the owner back — must be listed in the Meta app's Valid OAuth Redirect URIs. */
             redirect_uri: string;
         };
+        /** MessengerTemplateRow */
+        MessengerTemplateRow: {
+            /** @description The order update, e.g. `order.shipped`. */
+            key: string;
+            /** @enum {string} */
+            locale: "en" | "bn";
+            /** @description The template's name on the Page (WhatsApp name + body hash). */
+            meta_name: string;
+            /**
+             * @description Only `approved` is sent. `not_synced`: this copy has never been sent to the Page.
+             * @enum {string}
+             */
+            status: "not_synced" | "draft" | "submitted" | "approved" | "rejected" | "paused" | "disabled";
+            /** @description What Meta said, when it refused. */
+            error: string | null;
+            /** @description ISO 8601 */
+            synced_at: string | null;
+        };
+        /** MessengerTemplateSync */
+        MessengerTemplateSync: {
+            /** @description Order updates × languages looked at. */
+            templates: number;
+            /** @description Approved on the Page: these will be sent. */
+            approved: number;
+            /** @description Still with Meta. */
+            pending: number;
+            /** @description Rejected, paused or disabled by Meta. */
+            rejected: number;
+            /** @description Meta refused to create it (see `problems`). */
+            failed: number;
+            /** @description Up to 50 that are not approved, and why. */
+            problems: {
+                key: string;
+                /** @enum {string} */
+                locale: "en" | "bn";
+                error: string;
+            }[];
+        };
         /**
          * MoveCategoryRequest
          * @description `POST /categories/{category}/move` — `{ parent_id, position }`. The category
@@ -16356,16 +16477,11 @@ export interface components {
             parent_id: number | null;
             position: number;
         };
-        /**
-         * NotificationChannel
-         * @enum {string}
-         */
-        NotificationChannel: "sms" | "whatsapp" | "email";
         /** NotificationLog */
         NotificationLog: {
             id: number;
             /** @enum {string} */
-            channel: "sms" | "whatsapp" | "email";
+            channel: "sms" | "whatsapp" | "email" | "messenger";
             template: string;
             /** @enum {string} */
             category: "security" | "order_updates" | "marketing";
@@ -16415,7 +16531,7 @@ export interface components {
             dead_lettered: number;
             channels: {
                 /** @enum {string} */
-                channel: "sms" | "whatsapp" | "email";
+                channel: "sms" | "whatsapp" | "email" | "messenger";
                 sent: number;
                 segments: number;
                 cost: string;
@@ -23863,6 +23979,8 @@ export interface components {
              * @enum {string}
              */
             whatsapp_driver?: "log" | "cloud";
+            /** @description Messenger utility messages first for customers with a linked Messenger chat. Absent = keep. */
+            messenger_enabled?: boolean;
             reve_api_key?: string | null;
             reve_secret_key?: string | null;
             clear_reve_api_key?: boolean;
@@ -23875,7 +23993,8 @@ export interface components {
          */
         UpdateNotificationPreferencesRequest: {
             preferences: {
-                channel: components["schemas"]["NotificationChannel"];
+                /** @enum {string} */
+                channel: "sms" | "whatsapp" | "email";
                 /** @enum {string} */
                 category: "order_updates" | "marketing";
                 enabled: boolean;
@@ -33849,7 +33968,7 @@ export interface operations {
                 /** @description One status. */
                 "filter[status]"?: "queued" | "sent" | "failed" | "dead_lettered" | "skipped";
                 /** @description One channel. */
-                "filter[channel]"?: "sms" | "whatsapp" | "email";
+                "filter[channel]"?: "sms" | "whatsapp" | "email" | "messenger";
                 /** @description Template key, e.g. order.placed. */
                 "filter[template]"?: string;
                 /** @description Messages about one order. */
@@ -34235,6 +34354,80 @@ export interface operations {
             422: components["responses"]["ValidationException"];
             /** @description Too many test sends (`too-many-requests`) */
             429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "v1.admin.settings.messaging.messenger-templates.index": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Array of `MessengerTemplateRow` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["MessengerTemplateRow"][];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+        };
+    };
+    "v1.admin.settings.messaging.messenger-templates.sync": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `MessengerTemplateSync` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MessengerTemplateSync"];
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            /** @description Page not connected, or its token refused by Meta (`conflict`) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            422: components["responses"]["ValidationException"];
+            /** @description Too many syncs (`too-many-requests`) */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Meta unreachable (`service-unavailable`) */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -42446,6 +42639,97 @@ export interface operations {
             404: components["responses"]["ModelNotFoundException"];
         };
     };
+    "v1.admin.inbox.conversations.customer.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The conversation ID */
+                conversation: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["LinkConversationCustomerRequest"];
+            };
+        };
+        responses: {
+            /** @description `InboxConversationDetail` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InboxConversationDetail"];
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            /** @description Missing inbox.reply or customers.view (`forbidden`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            404: components["responses"]["ModelNotFoundException"];
+            /** @description Not a Messenger or Instagram chat (`conflict`) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "v1.admin.inbox.conversations.customer.destroy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The conversation ID */
+                conversation: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `InboxConversationDetail` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InboxConversationDetail"];
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            /** @description Missing inbox.reply or customers.view (`forbidden`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            404: components["responses"]["ModelNotFoundException"];
+            /** @description Not a Messenger or Instagram chat (`conflict`) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
     "v1.admin.inbox.comments.index": {
         parameters: {
             query?: {
@@ -46242,7 +46526,7 @@ export interface operations {
                     "application/json": {
                         accepted: boolean;
                         /** @enum {string} */
-                        channel: "sms" | "whatsapp" | "email";
+                        channel: "sms" | "whatsapp" | "email" | "messenger";
                         recipient: string;
                         error: string | null;
                     };

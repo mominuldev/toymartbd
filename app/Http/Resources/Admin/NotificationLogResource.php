@@ -30,7 +30,7 @@ final class NotificationLogResource extends ApiResource
 
         return [
             'id' => $log->id,
-            /** @var 'sms'|'whatsapp'|'email' */
+            /** @var 'sms'|'whatsapp'|'email'|'messenger' */
             'channel' => $log->channel->value,
             'template' => $log->template,
             /** @var 'security'|'order_updates'|'marketing' */

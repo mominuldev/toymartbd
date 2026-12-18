@@ -164,6 +164,15 @@ export const useMarkUnread = (id: number) => useInboxMutation(id, () => api<Conv
 export const useNotCustomer = (id: number) =>
     useInboxMutation(id, (mark: boolean) => api<ConversationDetail>(`/inbox/conversations/${id}/not-customer`, { method: mark ? 'POST' : 'DELETE' }));
 
+/**
+ * Link a Messenger / Instagram chat to a customer by phone (or unlink it with `null`); needs
+ * inbox.reply + customers.view. Linked chats get order updates as Messenger utility messages.
+ */
+export const useLinkCustomer = (id: number) =>
+    useInboxMutation(id, (phone: string | null) =>
+        api<ConversationDetail>(`/inbox/conversations/${id}/customer`, phone === null ? { method: 'DELETE' } : post({ phone })),
+    );
+
 /** Opening a thread clears its unread count (inbox.view). */
 export function useMarkRead(id: number) {
     const client = useQueryClient();

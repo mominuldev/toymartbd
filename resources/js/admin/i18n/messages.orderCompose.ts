@@ -100,6 +100,7 @@ export const orderComposeEn = {
     'orders.compose.creating': 'Creating…',
     'orders.compose.createNote': 'Goes to Pending. The server scores risk and holds it for verification if needed — never cancels.',
     'orders.compose.created': 'Order {number} created.',
+    'orders.compose.chatLinkFailed': 'The order is placed, but the chat could not be linked to the customer. Link it from the Inbox.',
     'orders.compose.priceChanged': 'The total changed to {total}. Read the new total to the customer, then create again.',
     'orders.compose.fixErrors': 'Check the highlighted fields.',
 
@@ -226,6 +227,7 @@ export const orderComposeBn: Record<keyof typeof orderComposeEn, string> = {
     'orders.compose.creating': 'তৈরি হচ্ছে…',
     'orders.compose.createNote': 'পেন্ডিং-এ যাবে। সার্ভার ঝুঁকি যাচাই করে প্রয়োজনে যাচাইয়ের জন্য আটকে রাখে — কখনো বাতিল করে না।',
     'orders.compose.created': 'অর্ডার {number} তৈরি হয়েছে।',
+    'orders.compose.chatLinkFailed': 'অর্ডার হয়েছে, কিন্তু চ্যাটটি গ্রাহকের সঙ্গে যুক্ত করা যায়নি। ইনবক্স থেকে যুক্ত করুন।',
     'orders.compose.priceChanged': 'মোট বদলে {total} হয়েছে। ক্রেতাকে নতুন মোট জানিয়ে আবার তৈরি করুন।',
     'orders.compose.fixErrors': 'চিহ্নিত ঘরগুলো দেখুন।',
 

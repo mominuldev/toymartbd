@@ -13,8 +13,9 @@ declare(strict_types=1);
 | utility at ≈৳0.45 (docs/_research/agent4-bd-market-and-payments.md §4) is not a
 | contracted rate — no WhatsApp account exists.
 |
-| Channel policy (rules 32b, 39): order updates go over WhatsApp utility first,
-| SMS only as the fallback; OTP goes over SMS, never WhatsApp.
+| Channel policy (rules 32b, 39): order updates go over Messenger utility first to a
+| customer with a linked Messenger chat (owner decision 2026-12-18, when switched on),
+| then WhatsApp utility, SMS only as the fallback; OTP goes over SMS, never WhatsApp.
 |
 */
 
@@ -63,6 +64,16 @@ return [
         // Fallback for Admin → Integrations → Messaging. Default OFF: no WhatsApp account yet,
         // and with the `log` driver a WhatsApp send "succeeds", so the SMS fallback never fires.
         'enabled' => (bool) env('WHATSAPP_ENABLED', false),
+    ],
+
+    // Messenger utility messages (order updates on the Facebook Page, `pages_utility_messaging`).
+    // Sent through the Inbox's Page and its linked chats; Admin → Integrations → Messaging
+    // overrides `enabled`. Default OFF: Meta's App Review for the permission comes first.
+    'messenger' => [
+        'enabled' => (bool) env('MESSENGER_UTILITY_ENABLED', false),
+        // PLACEHOLDER: Meta's Messenger utility price for Bangladesh is not confirmed
+        // (docs/_research/meta-messaging-policy-2026.md). Booked per sent message.
+        'cost_per_message' => env('MESSENGER_UTILITY_COST_PER_MESSAGE', '0.00'),
     ],
 
     'email' => [

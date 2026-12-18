@@ -39,6 +39,9 @@ final readonly class UpdateMessagingSettings
             if ($data->whatsappDriver !== null) {
                 $plain[MessagingSettings::WHATSAPP_DRIVER] = $data->whatsappDriver;
             }
+            if ($data->messengerEnabled !== null) {
+                $plain[MessagingSettings::MESSENGER_ENABLED] = $data->messengerEnabled;
+            }
 
             $after = [];
             foreach ($plain as $key => $value) {

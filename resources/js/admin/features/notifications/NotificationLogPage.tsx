@@ -12,7 +12,7 @@ import { EmptyState } from '@/components/ui/EmptyState';
 import { QueryError } from '@/components/ui/QueryError';
 import { Select } from '@/components/ui/Select';
 import { useToast } from '@/components/ui/Toast';
-import { channels, logStatuses, useLogs, useRetry, useSummary, type Channel, type LogFilters, type LogStatus, type NotificationLog } from './api';
+import { logChannels, logStatuses, useLogs, useRetry, useSummary, type Channel, type LogChannel, type LogFilters, type LogStatus, type NotificationLog } from './api';
 import { LogStatusChip, Taka, channelIcon, channelLabel, dhakaWhen, eventLabel } from './parts';
 
 /**
@@ -24,12 +24,12 @@ export function NotificationLogPage() {
     const { t } = useI18n();
     const [params, setParams] = useSearchParams();
     const statusParam = params.get('status') as LogStatus | null;
-    const channelParam = params.get('channel') as Channel | null;
+    const channelParam = params.get('channel') as LogChannel | null;
     const templateParam = params.get('template') ?? '';
     const filters: LogFilters = useMemo(
         () => ({
             status: statusParam && logStatuses.includes(statusParam) ? statusParam : '',
-            channel: channelParam && channels.includes(channelParam) ? channelParam : '',
+            channel: channelParam && logChannels.includes(channelParam) ? channelParam : '',
             template: /^[a-z0-9_.]{1,64}$/.test(templateParam) ? templateParam : '',
         }),
         [statusParam, channelParam, templateParam],
@@ -96,7 +96,7 @@ export function NotificationLogPage() {
                     <span className="sr-only">{t('notif.log.filter.channel')}</span>
                     <Select size="sm" value={filters.channel} onChange={(e) => setParam('channel', e.target.value)} className="w-40">
                         <option value="">{t('notif.log.filter.allChannels')}</option>
-                        {channels.map((value) => (
+                        {logChannels.map((value) => (
                             <option key={value} value={value}>
                                 {t(channelLabel(value))}
                             </option>

@@ -28,6 +28,7 @@ const messaging: MessagingSettings = {
     sms_cost_per_segment: '0.26',
     whatsapp_enabled: false,
     whatsapp_driver: 'log',
+    messenger_enabled: false,
     reve_api_key_set: false,
     reve_api_key_hint: null,
     reve_api_key_source: null,
@@ -41,6 +42,7 @@ const messaging: MessagingSettings = {
         sms_cost_per_segment: 'env',
         whatsapp_enabled: 'env',
         whatsapp_driver: 'env',
+        messenger_enabled: 'env',
     },
 };
 

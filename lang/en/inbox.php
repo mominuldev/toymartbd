@@ -64,4 +64,5 @@ return [
         'product_card' => ":name\n:url",
         'tracking_link' => 'Track your order :number here: :url',
     ],
+    'link_customer_not_found' => 'No customer has this phone number. Create the order first, or check the number.',
 ];

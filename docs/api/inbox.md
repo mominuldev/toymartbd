@@ -317,6 +317,54 @@ Assumed / not confirmed:
 
 
 
+## Messenger utility messages — order updates on the Page (owner decision 2026-12-18)
+
+Meta retired the post-purchase message tags (error 100 since 2026-04-27, `docs/_research/meta-messaging-policy-2026.md` §1.3). Order updates outside the 24-hour window now go as **Messenger utility messages**: Page-owned `UTILITY` templates, permission `pages_utility_messaging`.
+
+**Channel order** (`QueueOrderNotification`): **Messenger → WhatsApp → SMS**. Messenger is used only when all of these hold:
+
+- the owner switched it on (`messaging.messenger_enabled`, env `MESSENGER_UTILITY_ENABLED`, default off; Integrations › Messaging › Facebook Messenger);
+- the Page can send (Inbox Messenger driver `messenger`, Page id and Page token set);
+- the update is a system `order_updates` template — never security, marketing or a custom template;
+- a template made from the **current** WhatsApp copy in the customer's language is `approved` on the Page;
+- the customer has a linked Messenger chat that is not marked "Not a customer";
+- the customer has not opted out of order updates on every other messaging channel. Messenger has no opt-out row of its own; a customer can also block the Page in Messenger.
+
+A refused send, a chat unlinked since queueing, or a template no longer approved → the row is `failed`, and the update is queued once on the phone (WhatsApp or SMS, `QueueMessengerFallback`). A transport error or a 5xx retries; after the last try the row is dead-lettered and falls back the same way. The log row's `recipient` is `PSID ••••1234`; the PSID is re-read at send time and never logged. Cost: `notifications.messenger.cost_per_message`, **PLACEHOLDER `0.00`** — Meta's Messenger utility price for Bangladesh is not confirmed.
+
+**Templates — reused WhatsApp copy** (owner decision 2026-12-18). `MessengerTemplateBody`:
+
+- `{var}` becomes `{{var}}` (Meta `parameter_format: NAMED`). Every variable, the hotline included, is a parameter.
+- WhatsApp `*bold*` markers are dropped.
+- The Meta name is `{whatsapp provider name}_{first 10 hex of sha256(body)}`. Editing the WhatsApp copy makes a new template rather than changing an approved one. Until it is synced, that update goes WhatsApp/SMS.
+- Language codes are `en` and `bn`. **UNVERIFIED for Messenger**: `bn` is WhatsApp's code.
+
+| Endpoint | Permission | Notes |
+|---|---|---|
+| `GET /settings/messaging/messenger-templates` | settings.manage_integrations | Each order update × language: `meta_name`, `status` (`not_synced` · `draft` · `submitted` · `approved` · `rejected` · `paused` · `disabled`), Meta's `error`. |
+| `POST /settings/messaging/messenger-templates/sync` | settings.manage_integrations | "Sync to Messenger": creates missing templates and re-reads known ones. A create refused because the name exists is answered by reading it. 409 when the Page is not connected or its token is refused (401/403); 503 when unreachable. Throttled 5/min. |
+| `PUT /settings/messaging` | settings.manage_integrations | `messenger_enabled` (optional; absent = keep). 422 when switching on without a sendable Page. |
+| `POST /inbox/conversations/{id}/customer` | inbox.reply + customers.view | `{phone}` (rule 30) or `{customer_id}`. Links a Messenger / Instagram chat to a customer, with a `customer_linked` timeline line. 422 for an unknown phone, 409 on another channel. Idempotent. |
+| `DELETE /inbox/conversations/{id}/customer` | inbox.reply + customers.view | Unlinks the chat (`customer_unlinked` timeline line). |
+
+"Create order from chat" on an unlinked Messenger / Instagram chat opens `/orders/new?…&conversation_id={id}`. After the order is placed, the admin links that chat to the order's customer. The order stands even if the link fails; a toast says to link it from the Inbox.
+
+**Login scope.** `MESSENGER_UTILITY_SCOPE=true` adds the permission to "Continue with Facebook" (`MetaPageLogin::utilityScopes()`). It is off by default: a permission the Meta app has not added fails the whole login with "Invalid Scopes". With a Login for Business `config_id`, add the permission to that configuration instead. The name is configurable (`MESSENGER_UTILITY_SCOPE_NAME`): Meta's doc page says `page_utility_messaging`, the App Dashboard says `pages_utility_messaging`. Reconnect the Page after turning it on, so the Page token carries the permission.
+
+**Verified vs assumed** (Meta's "Send a utility message" page, read 2026-12-18):
+
+- From the page: the create body (`name`, `language`, `category: UTILITY`, `components`, named params with `body_text_named_params` examples); approval "within seconds of creation"; the send body (`recipient.id`, `messaging_type: UTILITY`, `message.template.{name, language.code, components}`, `parameter_name`); the answer `{recipient_id, message_id}`; the rejection codes `INCORRECT_PARAMS`, `PARAMS_TO_WORD_RATIO_EXCEED_LIMIT`, `TAG_SHOULD_BE_MARKETING`.
+- **UNVERIFIED:**
+  - whether the permission needs App Review / Advanced Access;
+  - whether the customer must have written to the Page first, and any time limit;
+  - `fields=status` on `GET message_templates` (the page's list example shows no status);
+  - the Bearer header in place of `access_token` (as for the Messenger driver);
+  - `bn` as the language code;
+  - Messenger utility pricing.
+- Not built:
+  - the `message_template_status_update` webhook — status is re-read on each sync instead;
+  - showing utility sends in the Inbox thread — Meta's echo of them is ignored like every echo.
+
 ## Inbox › Channels: Continue with Facebook, Disconnect, Reconnect needed (2026-11-20)
 
 Owner request: connect channels the way SSFlows does (Figma section `623:50926`, `docs/_design/06-admin-feature-checklist.md`). Two admin screens, both `settings.manage_integrations`, reached from the Integrations submenu (moved from the Inbox submenu 2026-11-28; the old URLs redirect, query string kept): **Facebook Page** (`/admin/integrations/messenger`) and **WhatsApp** (`/admin/integrations/whatsapp`). The keys form on Integrations › Messaging stays as the manual path ("Enter keys manually", "Keys & webhook"). Still **UNVERIFIED**: no Meta app, Page or number exists; everything below is tested against hand-authored Graph answers (`tests/Feature/InboxSettings/InboxChannelFacebookLoginTest.php`).

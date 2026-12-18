@@ -18,6 +18,7 @@ import { TabLink, TabList } from '@/components/ui/Tabs';
 import { useToast } from '@/components/ui/Toast';
 import { ConnectionTest } from './ConnectionTest';
 import { InboxChannelsSection } from './InboxChannelsSection';
+import { MessengerUpdatesSection } from './MessengerUpdatesSection';
 import { ProviderPicker } from './ProviderPicker';
 import { SecretField } from './SecretField';
 import { SmsOverview } from './SmsOverview';
@@ -340,6 +341,22 @@ function MessagingForm({ settings, tab }: { settings: MessagingSettings; tab: Me
 
             {tab === 'sms' && <TestSmsCard dirty={formState.isDirty} />}
             </div>
+            {tab === 'messenger' && (
+                <MessengerUpdatesSection
+                    settings={settings}
+                    saving={save.isPending}
+                    onToggle={(enabled) =>
+                        // The whole saved document plus the switch: blank secrets keep theirs (toInput).
+                        save.mutate(
+                            { ...toInput(toForm(settings)), messenger_enabled: enabled },
+                            {
+                                onSuccess: () => notify(t('messaging.saved')),
+                                onError: (error) => notify(error instanceof ApiError ? (error.fieldError('messenger_enabled') ?? error.problem.title) : t('error.title'), 'danger'),
+                            },
+                        )
+                    }
+                />
+            )}
             {/* One keys form for both Meta channels, kept mounted between their tabs. */}
             {tab !== 'sms' && <InboxChannelsSection channel={tab} />}
         </section>

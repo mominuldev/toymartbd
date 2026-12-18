@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Api\V1\Admin\Inbox;
 use App\Domain\Customer\Models\Customer;
 use App\Domain\Inbox\Actions\AssignConversation;
 use App\Domain\Inbox\Actions\HandOverConversation;
+use App\Domain\Inbox\Actions\LinkConversationCustomer;
 use App\Domain\Inbox\Actions\MarkConversationRead;
 use App\Domain\Inbox\Actions\MarkConversationUnread;
 use App\Domain\Inbox\Actions\MarkNotCustomer;
@@ -23,6 +24,7 @@ use App\Domain\Reporting\Queries\Customers\CustomerLedgerValues;
 use App\Domain\Risk\Models\CustomerRiskProfile;
 use App\Http\Controllers\Api\V1\ApiController;
 use App\Http\Requests\Admin\Inbox\AssignConversationRequest;
+use App\Http\Requests\Admin\Inbox\LinkConversationCustomerRequest;
 use App\Http\Requests\Admin\Inbox\SetConversationAiRequest;
 use App\Http\Requests\Admin\Reports\ReportQuery;
 use App\Http\Resources\Admin\Inbox\InboxConversationDetail;
@@ -140,6 +142,34 @@ final class InboxConversationController extends ApiController
         $user = $request->user();
 
         return new InboxConversationDetailResource($this->detail($request, $action->handle($conversation, $user)));
+    }
+
+    /**
+     * `POST /inbox/conversations/{conversation}/customer` — link a Messenger / Instagram chat to a
+     * customer by `customer_id` or `phone`; then order updates can go to this chat as Messenger
+     * utility messages. Idempotent; inbox.reply + customers.view. 409 on another channel.
+     */
+    #[OpenApiResponse(403, 'Missing inbox.reply or customers.view (`forbidden`)')]
+    #[OpenApiResponse(409, 'Not a Messenger or Instagram chat (`conflict`)')]
+    public function linkCustomer(LinkConversationCustomerRequest $request, Conversation $conversation, LinkConversationCustomer $action): InboxConversationDetailResource
+    {
+        /** @var User $user */
+        $user = $request->user();
+
+        return new InboxConversationDetailResource($this->detail($request, $action->handle($conversation, $request->customer(), $user)));
+    }
+
+    /** `DELETE /inbox/conversations/{conversation}/customer` — remove that link. Idempotent; inbox.reply + customers.view. */
+    #[OpenApiResponse(403, 'Missing inbox.reply or customers.view (`forbidden`)')]
+    #[OpenApiResponse(409, 'Not a Messenger or Instagram chat (`conflict`)')]
+    public function unlinkCustomer(Request $request, Conversation $conversation, LinkConversationCustomer $action): InboxConversationDetailResource
+    {
+        $this->authorize('reply', $conversation);
+        $this->authorize(Permission::CustomersView->value);
+        /** @var User $user */
+        $user = $request->user();
+
+        return new InboxConversationDetailResource($this->detail($request, $action->handle($conversation, null, $user)));
     }
 
     /** `POST /inbox/conversations/{conversation}/assign` — `{user_id}` or `{user_id: null}`; inbox.reply. */

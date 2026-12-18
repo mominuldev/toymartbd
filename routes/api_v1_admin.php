@@ -423,6 +423,9 @@ Route::middleware(['auth:sanctum', EnsureActiveStaffSession::class, EnsureTwoFac
         Route::put('/settings/messaging', [App\Http\Controllers\Api\V1\Admin\Settings\MessagingSettingsController::class, 'update'])->name('settings.messaging.update');
         Route::get('/settings/messaging/balance', [App\Http\Controllers\Api\V1\Admin\Settings\MessagingSettingsController::class, 'balance'])->middleware('throttle:20,1')->name('settings.messaging.balance');
         Route::post('/settings/messaging/test', [App\Http\Controllers\Api\V1\Admin\Settings\MessagingSettingsController::class, 'test'])->middleware('throttle:5,1')->name('settings.messaging.test');
+        // Messenger utility messages: the Page templates made from the WhatsApp copy, and "Sync to Messenger".
+        Route::get('/settings/messaging/messenger-templates', [App\Http\Controllers\Api\V1\Admin\Settings\MessagingSettingsController::class, 'messengerTemplates'])->name('settings.messaging.messenger-templates.index');
+        Route::post('/settings/messaging/messenger-templates/sync', [App\Http\Controllers\Api\V1\Admin\Settings\MessagingSettingsController::class, 'syncMessengerTemplates'])->middleware('throttle:5,1')->name('settings.messaging.messenger-templates.sync');
     });
 
     // Integrations → Tracking & pixels (P7 server-side tracking, K-01..K-03). Settings and the

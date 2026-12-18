@@ -51,6 +51,15 @@ export const inboxViewsEn = {
 
     'inbox.system.not_customer': '{by} marked this chat as not a customer',
     'inbox.system.customer_again': '{by} marked this chat as a customer',
+    'inbox.system.customer_linked': '{by} linked this chat to a customer',
+    'inbox.system.customer_unlinked': '{by} unlinked this chat from its customer',
+    'inbox.link.label': 'Customer phone',
+    'inbox.link.hint': 'Link this chat to the customer, and their order updates can be sent here on Messenger.',
+    'inbox.link.submit': 'Link',
+    'inbox.link.unlink': 'Unlink customer',
+    'inbox.link.linked': 'Chat linked to the customer',
+    'inbox.link.unlinked': 'Chat unlinked',
+    'inbox.link.failed': 'Could not link the chat',
 };
 
 export const inboxViewsBn: Record<keyof typeof inboxViewsEn, string> = {
@@ -100,4 +109,13 @@ export const inboxViewsBn: Record<keyof typeof inboxViewsEn, string> = {
 
     'inbox.system.not_customer': '{by} চ্যাটটিকে গ্রাহক নন হিসেবে চিহ্নিত করেছেন',
     'inbox.system.customer_again': '{by} চ্যাটটিকে আবার গ্রাহক হিসেবে চিহ্নিত করেছেন',
+    'inbox.system.customer_linked': '{by} চ্যাটটিকে একজন গ্রাহকের সাথে যুক্ত করেছেন',
+    'inbox.system.customer_unlinked': '{by} চ্যাটটিকে গ্রাহক থেকে আলাদা করেছেন',
+    'inbox.link.label': 'গ্রাহকের ফোন নম্বর',
+    'inbox.link.hint': 'চ্যাটটি গ্রাহকের সাথে যুক্ত করুন, তাহলে তার অর্ডারের আপডেট এখানে Messenger-এ পাঠানো যাবে।',
+    'inbox.link.submit': 'যুক্ত করুন',
+    'inbox.link.unlink': 'গ্রাহক থেকে আলাদা করুন',
+    'inbox.link.linked': 'চ্যাটটি গ্রাহকের সাথে যুক্ত হয়েছে',
+    'inbox.link.unlinked': 'চ্যাটটি আলাদা করা হয়েছে',
+    'inbox.link.failed': 'চ্যাটটি যুক্ত করা যায়নি',
 };

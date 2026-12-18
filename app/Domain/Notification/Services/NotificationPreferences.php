@@ -45,7 +45,7 @@ final class NotificationPreferences
             ->keyBy(static fn (NotificationPreference $p): string => $p->channel->value.'.'.$p->category->value);
 
         $matrix = [];
-        foreach (NotificationChannel::cases() as $channel) {
+        foreach (NotificationChannel::templateChannels() as $channel) {
             foreach (NotificationCategory::cases() as $category) {
                 $row = $rows->get($channel->value.'.'.$category->value);
                 $matrix[] = [

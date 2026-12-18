@@ -21,6 +21,8 @@ return [
     // Message templates › Sync from Meta (GET /{waba-id}/message_templates).
     'whatsapp_sync_not_configured' => 'Enter the WhatsApp Business Account ID and access token on the Inbox channels card first.',
     'whatsapp_sync_failed' => 'Meta refused the template list (:code). Check the WhatsApp Business Account ID and the access token.',
+    'messenger_sync_not_configured' => 'Connect the Facebook Page first (Inbox channels › Facebook Page) and set its driver to Messenger.',
+    'messenger_sync_failed' => 'Meta refused the Page templates (:code). Reconnect the Facebook Page and check it granted pages_utility_messaging.',
 
     // Birthday reminders (P8 batch 3): to the parent, before a child's birthday. Copy marked
     // NEW is for the owner's review (the batch-2 birthday copy was approved; this adapts it).

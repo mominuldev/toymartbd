@@ -26,7 +26,7 @@ final class UpdateNotificationPreferencesRequest extends ApiFormRequest
     {
         return [
             'preferences' => ['required', 'array', 'min:1', 'max:20'],
-            'preferences.*.channel' => ['required', Rule::enum(NotificationChannel::class)],
+            'preferences.*.channel' => ['required', Rule::in(NotificationChannel::templateValues())],
             'preferences.*.category' => ['required', Rule::in(array_map(static fn (NotificationCategory $c): string => $c->value, NotificationCategory::optional()))],
             'preferences.*.enabled' => ['required', 'boolean'],
         ];

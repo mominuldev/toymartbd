@@ -19,6 +19,8 @@ return [
     // Message templates › Sync from Meta (GET /{waba-id}/message_templates).
     'whatsapp_sync_not_configured' => 'আগে ইনবক্স চ্যানেল কার্ডে WhatsApp বিজনেস অ্যাকাউন্ট আইডি আর অ্যাক্সেস টোকেন দিন।',
     'whatsapp_sync_failed' => 'Meta টেমপ্লেটের তালিকা দেয়নি (:code)। WhatsApp বিজনেস অ্যাকাউন্ট আইডি আর অ্যাক্সেস টোকেন দেখুন।',
+    'messenger_sync_not_configured' => 'আগে ফেসবুক পেজ কানেক্ট করুন (ইনবক্স চ্যানেল › ফেসবুক পেজ) আর ড্রাইভার Messenger রাখুন।',
+    'messenger_sync_failed' => 'Meta পেজের টেমপ্লেট নেয়নি (:code)। ফেসবুক পেজ আবার কানেক্ট করুন, আর pages_utility_messaging অনুমতি দেওয়া হয়েছে কিনা দেখুন।',
 
     // জন্মদিনের রিমাইন্ডার (P8 batch 3): সন্তানের জন্মদিনের আগে অভিভাবককে। NEW লেখা মালিকের রিভিউয়ের জন্য।
     'birthday' => [

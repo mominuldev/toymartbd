@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\Admin\Settings;
 
+use App\Domain\Notification\Contracts\MessengerUtilityAccount;
 use App\Domain\Notification\Contracts\WhatsAppCloudAccount;
 use App\Domain\Notification\DTOs\MessagingSettingsData;
 use App\Domain\Notification\Services\MessagingSettings;
@@ -47,6 +48,8 @@ final class UpdateMessagingSettingsRequest extends ApiFormRequest
             'whatsapp_enabled' => ['required', 'boolean'],
             /** `log` sends nothing; `cloud` = WhatsApp Cloud API on the Inbox's number. Absent = keep. */
             'whatsapp_driver' => ['sometimes', 'string', Rule::in(MessagingSettings::WHATSAPP_DRIVERS)],
+            /** Messenger utility messages first for customers with a linked Messenger chat. Absent = keep. */
+            'messenger_enabled' => ['sometimes', 'boolean'],
             'reve_api_key' => ['nullable', 'string', 'max:255'],
             'reve_secret_key' => ['nullable', 'string', 'max:255'],
             'clear_reve_api_key' => ['sometimes', 'boolean'],
@@ -75,6 +78,11 @@ final class UpdateMessagingSettingsRequest extends ApiFormRequest
                 if ($this->filled($field) && $this->boolean('clear_'.$field)) {
                     $validator->errors()->add($field, 'Enter a new value or clear it, not both.');
                 }
+            }
+
+            // Messenger utility messages go through the Inbox's Page: it must be connected first.
+            if ($this->boolean('messenger_enabled') && ! app(MessengerUtilityAccount::class)->canSend()) {
+                $validator->errors()->add('messenger_enabled', (string) __('notifications.messenger_sync_not_configured'));
             }
 
             // `cloud` sends with the Inbox's WhatsApp number: its id and token must already exist.
@@ -122,6 +130,7 @@ final class UpdateMessagingSettingsRequest extends ApiFormRequest
             clearReveApiKey: $this->boolean('clear_reve_api_key'),
             clearReveSecretKey: $this->boolean('clear_reve_secret_key'),
             whatsappDriver: $this->filled('whatsapp_driver') ? $this->string('whatsapp_driver')->toString() : null,
+            messengerEnabled: $this->has('messenger_enabled') ? $this->boolean('messenger_enabled') : null,
         );
     }
 }

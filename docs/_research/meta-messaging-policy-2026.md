@@ -259,7 +259,7 @@ No Meta app, Page, Instagram account or WhatsApp Business Account exists yet (20
    - **Go-live step:** set the Page to *hybrid* in Page Settings › Advanced Messaging.
    - In addition, cap the AI path (debounce + generation + typing delay) at about 25 s, or hand over.
 5. **Instagram comments need a second permission set.** `InstagramDriver` rides the Messenger path, where `comments` webhooks are **not supported**. F7 comments need the Facebook Login "Set A" (`instagram_manage_comments` etc.) subscribed through the Instagram webhook object, on the same Page-linked account.
-6. **Retired tags.** None of our code uses CONFIRMED_EVENT_UPDATE, ACCOUNT_UPDATE or POST_PURCHASE_UPDATE (`grep`, 2026-11-29). Order updates on Messenger, if ever wanted, need **Messenger Utility Messages** (templates), which are not built.
+6. **Retired tags.** None of our code uses CONFIRMED_EVENT_UPDATE, ACCOUNT_UPDATE or POST_PURCHASE_UPDATE (`grep`, 2026-11-29). Order updates on Messenger need **Messenger Utility Messages** (templates) — built 2026-12-18 (docs/api/inbox.md, "Messenger utility messages").
 7. **Click-to-ad windows are not modelled.** Messenger and Instagram windows extend up to 7 days after a click-to-ad first message; WhatsApp's free entry point is 7 days. `ReplyWindow` assumes 24 h. That is conservative (it never over-sends), so nothing breaks.
 8. **WhatsApp AI and data.** 09 does not mention that WhatsApp Platform data must not train or improve any AI model (§4.7). The AI provider must be used on no-training terms, and our own learning loop (F4) must stay non-ML (it is: rule matching).
 9. **"Meta does not charge a failed template"** (`inbox.md`, assumed). **Now confirmed:** charges apply only when a message is delivered.

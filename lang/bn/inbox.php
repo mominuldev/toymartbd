@@ -64,4 +64,5 @@ return [
         'product_card' => ":name\n:url",
         'tracking_link' => 'আপনার অর্ডার :number এখানে ট্র্যাক করুন: :url',
     ],
+    'link_customer_not_found' => 'এই নম্বরে কোনো গ্রাহক নেই। আগে অর্ডার তৈরি করুন, বা নম্বরটি দেখুন।',
 ];

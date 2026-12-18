@@ -1,11 +1,11 @@
 import type { ReactNode } from 'react';
-import { ChatTextIcon, EnvelopeSimpleIcon, WhatsappLogoIcon, type Icon } from '@phosphor-icons/react';
+import { ChatTextIcon, EnvelopeSimpleIcon, MessengerLogoIcon, WhatsappLogoIcon, type Icon } from '@phosphor-icons/react';
 import { useI18n } from '@/i18n/I18nProvider';
 import { en as enMessages, type MessageKey } from '@/i18n/messages';
 import { StatusChip, type StatusTone } from '@/components/ui/StatusChip';
 import { TakaAmount } from '@/components/ui/TakaAmount';
 import { formatMoney as formatLakh } from '@/lib/money';
-import type { Channel, LogStatus, NotificationTemplate } from './api';
+import type { LogChannel, LogStatus, NotificationTemplate } from './api';
 
 export { TAKA } from '@/lib/money';
 
@@ -17,9 +17,9 @@ export function Taka({ amount, signClass = 't-admin-currency-num' }: { amount: s
     return <TakaAmount amount={amount} places="auto" signClass={signClass} />;
 }
 
-export const channelIcon: Record<Channel, Icon> = { whatsapp: WhatsappLogoIcon, sms: ChatTextIcon, email: EnvelopeSimpleIcon };
+export const channelIcon: Record<LogChannel, Icon> = { whatsapp: WhatsappLogoIcon, sms: ChatTextIcon, email: EnvelopeSimpleIcon, messenger: MessengerLogoIcon };
 
-export function channelLabel(channel: Channel): MessageKey {
+export function channelLabel(channel: LogChannel): MessageKey {
     return `notif.channel.${channel}` as MessageKey;
 }
 

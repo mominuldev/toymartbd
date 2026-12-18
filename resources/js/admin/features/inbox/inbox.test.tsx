@@ -363,6 +363,43 @@ describe('Inbox customer panel', () => {
         expect(within(panel).getByRole('button', { name: /Share tracking link/ })).toHaveProperty('disabled', true);
     });
 
+    it('links a Messenger chat to a customer by phone, and passes the chat to Create order', async () => {
+        const fetchMock = inboxApi(operator, {
+            'POST /inbox/conversations/2/customer': (init) =>
+                JSON.parse(String(init?.body)).phone === '01712345678'
+                    ? { status: 200, body: detail({ ...shahriar, customer_id: 11 }) }
+                    : { status: 422, body: { type: 'x', title: 'Unprocessable', status: 422, errors: [{ field: 'phone', message: 'No customer has this phone number.' }] } },
+        });
+        renderApp('/inbox/2');
+
+        const panel = await screen.findByRole('complementary', { name: 'Customer' });
+        expect(within(panel).getByRole('link', { name: /Create order from chat/ }).getAttribute('href')).toBe('/orders/new?source=facebook&conversation_id=2');
+
+        const phone = within(panel).getByLabelText('Customer phone');
+        fireEvent.change(phone, { target: { value: '01811111111' } });
+        fireEvent.click(within(panel).getByRole('button', { name: 'Link' }));
+        expect(await within(panel).findByText('No customer has this phone number.')).toBeTruthy();
+
+        fireEvent.change(phone, { target: { value: '01712345678' } });
+        fireEvent.click(within(panel).getByRole('button', { name: 'Link' }));
+        await waitFor(() => expect(calls(fetchMock, 'POST', '/inbox/conversations/2/customer')).toHaveLength(2));
+        expect(JSON.parse(String(calls(fetchMock, 'POST', '/inbox/conversations/2/customer')[1]![1]!.body))).toEqual({ phone: '01712345678' });
+    });
+
+    it('hides linking from staff without customers.view, and never offers it on WhatsApp', async () => {
+        inboxApi({ ...operator, permissions: operator.permissions.filter((p) => p !== 'customers.view') });
+        renderApp('/inbox/2');
+        const panel = await screen.findByRole('complementary', { name: 'Customer' });
+        expect(within(panel).queryByLabelText('Customer phone')).toBeNull();
+        cleanup();
+
+        inboxApi(operator);
+        renderApp('/inbox/1');
+        const whatsapp = await screen.findByRole('complementary', { name: 'Customer' });
+        expect(within(whatsapp).queryByLabelText('Customer phone')).toBeNull();
+        expect(within(whatsapp).queryByRole('button', { name: 'Unlink customer' })).toBeNull();
+    });
+
     it('renders in Bangla with Western digits', async () => {
         inboxApi(operator);
         renderApp('/inbox/1', { locale: 'bn' });

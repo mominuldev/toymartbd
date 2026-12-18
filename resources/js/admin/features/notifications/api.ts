@@ -8,6 +8,8 @@ export type NotificationLog = Schema<'NotificationLog'>;
 export type NotificationSummary = Schema<'NotificationSummary'>;
 export type TemplatePreview = Schema<'NotificationTemplatePreview'>;
 export type Channel = NotificationTemplate['channel'];
+/** A sent message's channel: the template channels plus Messenger (utility messages, no templates of its own). */
+export type LogChannel = NotificationLog['channel'];
 export type LogStatus = NotificationLog['status'];
 /** The PUT body — the generated request type, never a hand-written copy (rule 27). */
 export type TemplateInput = UpdateNotificationTemplateRequestInput;
@@ -18,9 +20,10 @@ export type WhatsAppStatus = NonNullable<NotificationTemplate['whatsapp_status']
 export type NewTemplateInput = StoreNotificationTemplateRequestInput;
 
 export const channels: Channel[] = ['whatsapp', 'sms', 'email'];
+export const logChannels: LogChannel[] = ['messenger', 'whatsapp', 'sms', 'email'];
 export const logStatuses: LogStatus[] = ['queued', 'sent', 'failed', 'dead_lettered', 'skipped'];
 
-export type LogFilters = { status: LogStatus | ''; channel: Channel | ''; template: string };
+export type LogFilters = { status: LogStatus | ''; channel: LogChannel | ''; template: string };
 
 type Page<T> = { data: T[]; meta: { next_cursor?: string | null } };
 

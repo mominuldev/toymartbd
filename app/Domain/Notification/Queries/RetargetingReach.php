@@ -93,6 +93,8 @@ final readonly class RetargetingReach
                 ? [null, false]
                 : [$rate->times($en + $bn), true],
             NotificationChannel::Email => [null, true],
+            // Not a campaign channel (StoreRetargetingCampaignRequest): utility messages only.
+            NotificationChannel::Messenger => [null, false],
         };
     }
 }

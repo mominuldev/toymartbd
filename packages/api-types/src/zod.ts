@@ -64,9 +64,6 @@ export type LabelTemplate = z.infer<typeof labelTemplateSchema>;
 export const landedCostMethodSchema = z.enum(["value","quantity","weight"]);
 export type LandedCostMethod = z.infer<typeof landedCostMethodSchema>;
 
-export const notificationChannelSchema = z.enum(["sms","whatsapp","email"]);
-export type NotificationChannel = z.infer<typeof notificationChannelSchema>;
-
 export const pageStatusSchema = z.enum(["draft","published","archived"]);
 export type PageStatus = z.infer<typeof pageStatusSchema>;
 
@@ -724,6 +721,13 @@ export const leaveLiveChatMessageRequestSchema = z.object({
     "phone": z.string().max(32).nullable().optional(),
 });
 export type LeaveLiveChatMessageRequestInput = z.input<typeof leaveLiveChatMessageRequestSchema>;
+
+/** `POST /inbox/conversations/{conversation}/customer` — link a Messenger / Instagram chat to a */
+export const linkConversationCustomerRequestSchema = z.object({
+    "customer_id": z.number().int().nullable().optional(),
+    "phone": z.string().max(32).nullable().optional(),
+});
+export type LinkConversationCustomerRequestInput = z.input<typeof linkConversationCustomerRequestSchema>;
 
 /** `POST /storefront/live-chat/presence` — the widget's heartbeat (every ~30 s, and on each page */
 export const liveChatPresenceRequestSchema = z.object({
@@ -2488,6 +2492,7 @@ export const updateMessagingSettingsRequestSchema = z.object({
     "sms_cost_per_segment": z.string().min(1).regex(new RegExp("^\\d{1,4}(?:\\.\\d{1,2})?$")),
     "whatsapp_enabled": z.boolean(),
     "whatsapp_driver": z.enum(["log","cloud"]).optional(),
+    "messenger_enabled": z.boolean().optional(),
     "reve_api_key": z.string().max(255).nullable().optional(),
     "reve_secret_key": z.string().max(255).nullable().optional(),
     "clear_reve_api_key": z.boolean().optional(),
@@ -2498,7 +2503,7 @@ export type UpdateMessagingSettingsRequestInput = z.input<typeof updateMessaging
 /** `PUT /notifications/customers/{customer}/preferences` — one or more (channel, category) */
 export const updateNotificationPreferencesRequestSchema = z.object({
     "preferences": z.array(z.object({
-    "channel": notificationChannelSchema,
+    "channel": z.enum(["sms","whatsapp","email"]),
     "category": z.enum(["order_updates","marketing"]),
     "enabled": z.boolean(),
 })).min(1).max(20),

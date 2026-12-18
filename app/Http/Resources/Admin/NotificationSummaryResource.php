@@ -26,7 +26,7 @@ final class NotificationSummaryResource extends ApiResource
             'month' => $this->resource['month'],
             /** @var int */
             'dead_lettered' => $this->resource['dead_lettered'],
-            /** @var list<array{channel: 'sms'|'whatsapp'|'email', sent: int, segments: int, cost: string}> */
+            /** @var list<array{channel: 'sms'|'whatsapp'|'email'|'messenger', sent: int, segments: int, cost: string}> */
             'channels' => $this->resource['channels'],
             /** @var string */
             'total_cost' => $this->resource['total_cost'],

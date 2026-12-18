@@ -55,6 +55,26 @@ final readonly class MetaPageLogin
      */
     public const array INSTAGRAM_SCOPES = ['instagram_basic', 'instagram_manage_messages', 'pages_read_engagement'];
 
+    /**
+     * Messenger utility messages (order updates on the Page, docs/api/inbox.md). Asked for
+     * only when `inbox.messenger.utility_scope` is on (env MESSENGER_UTILITY_SCOPE): a permission
+     * the Meta app has not added makes the whole login fail with "Invalid Scopes". Meta's page
+     * spells it `page_utility_messaging`, the App Dashboard `pages_utility_messaging` — the name
+     * is configurable (`inbox.messenger.utility_scope_name`) until the first real login settles it.
+     * With a Facebook Login for Business `config_id` the configuration must include it instead.
+     *
+     * @return list<string>
+     */
+    public static function utilityScopes(): array
+    {
+        if (config('inbox.messenger.utility_scope') !== true) {
+            return [];
+        }
+        $name = config('inbox.messenger.utility_scope_name');
+
+        return [is_string($name) && $name !== '' ? $name : 'pages_utility_messaging'];
+    }
+
     /** Webhook fields the Messenger driver reads (MessengerDriver::parse). */
     /** Webhook fields the Page is subscribed to: messages, and `feed` for comments under posts (F6). */
     public const array FIELDS = ['messages', 'messaging_postbacks', 'message_deliveries', 'message_reads', 'feed'];
@@ -87,7 +107,8 @@ final readonly class MetaPageLogin
         if ($config !== null) {
             $query['config_id'] = $config;
         } else {
-            $query['scope'] = implode(',', array_values(array_unique($instagram ? [...self::SCOPES, ...self::INSTAGRAM_SCOPES] : self::SCOPES)));
+            $scopes = [...self::SCOPES, ...self::utilityScopes(), ...($instagram ? self::INSTAGRAM_SCOPES : [])];
+            $query['scope'] = implode(',', array_values(array_unique($scopes)));
         }
 
         return 'https://www.facebook.com/'.config('inbox.graph_version').'/dialog/oauth?'.http_build_query($query, '', '&', PHP_QUERY_RFC3986);

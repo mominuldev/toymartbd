@@ -11,6 +11,7 @@ import { StatusChip, type StatusTone } from '@/components/ui/StatusChip';
 import { useToast } from '@/components/ui/Toast';
 import { ApiError } from '@/lib/api';
 import { canReplyFreely, isWebForm, useProductOptions, useQuickReply, type ConversationDetail, type InboxCustomer } from './api';
+import { LinkCustomer } from './LinkCustomer';
 import { langProps } from './parts';
 import { VisitorPanel } from './VisitorPanel';
 
@@ -40,6 +41,7 @@ export function CustomerPanel({ detail }: { detail: ConversationDetail }) {
             <section className="flex flex-col gap-3">
                 <h2 className="t-admin-overline text-fg-secondary">{t('inbox.customer')}</h2>
                 {customer ? <CustomerFacts customer={customer} /> : <p className="t-admin-caption text-fg-secondary">{t(detail.channel === 'messenger' ? 'inbox.customer.noneMessenger' : detail.channel === 'instagram' ? 'inboxInstagram.customer.none' : 'inbox.customer.none')}</p>}
+                <LinkCustomer detail={detail} />
             </section>
 
             {customer && (
@@ -156,7 +158,9 @@ function QuickActions({ detail }: { detail: ConversationDetail }) {
     // Create order from chat → the existing create-order screen, which preselects the source and
     // fills the customer's phone from `customer_id` (OrderComposer).
     const source = detail.channel === 'whatsapp' ? 'whatsapp' : detail.channel === 'messenger' ? 'facebook' : 'admin';
-    const createOrder = `/orders/new?source=${source}${detail.customer ? `&customer_id=${detail.customer.id}` : ''}`;
+    // A Messenger / Instagram chat with no customer: the new order's customer gets linked to it.
+    const linkable = !detail.customer && (detail.channel === 'messenger' || detail.channel === 'instagram');
+    const createOrder = `/orders/new?source=${source}${detail.customer ? `&customer_id=${detail.customer.id}` : ''}${linkable ? `&conversation_id=${detail.id}` : ''}`;
 
     return (
         <section className="flex flex-col gap-2">

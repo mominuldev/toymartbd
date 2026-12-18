@@ -18,13 +18,14 @@ const saved: MessagingSettings = {
     sms_cost_per_segment: '0.26',
     whatsapp_enabled: false,
     whatsapp_driver: 'log',
+    messenger_enabled: false,
     reve_api_key_set: true,
     reve_api_key_hint: '••••1234',
     reve_api_key_source: 'settings',
     reve_secret_key_set: true,
     reve_secret_key_hint: '••••',
     reve_secret_key_source: 'settings',
-    sources: { sms_driver: 'settings', reve_base_url: 'settings', reve_sender_id: 'settings', sms_cost_per_segment: 'settings', whatsapp_enabled: 'env', whatsapp_driver: 'env' },
+    sources: { sms_driver: 'settings', reve_base_url: 'settings', reve_sender_id: 'settings', sms_cost_per_segment: 'settings', whatsapp_enabled: 'env', whatsapp_driver: 'env', messenger_enabled: 'env' },
 };
 
 const balance = (over: Partial<SmsBalance> = {}): SmsBalance => ({

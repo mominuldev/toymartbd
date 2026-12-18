@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace App\Domain\Notification\Jobs;
 
 use App\Domain\Customer\Models\Customer;
+use App\Domain\Notification\Actions\QueueMessengerFallback;
 use App\Domain\Notification\Actions\QueueSmsFallback;
+use App\Domain\Notification\Contracts\MessengerUtilityAccount;
 use App\Domain\Notification\Contracts\WhatsAppGateway;
 use App\Domain\Notification\Enums\NotificationCategory;
 use App\Domain\Notification\Enums\NotificationChannel;
@@ -16,6 +18,7 @@ use App\Domain\Notification\Mail\OrderNotificationMail;
 use App\Domain\Notification\Models\NotificationLog;
 use App\Domain\Notification\Models\NotificationTemplate;
 use App\Domain\Notification\Retargeting\RetargetingMessage;
+use App\Domain\Notification\Services\MessengerTemplates;
 use App\Domain\Notification\Services\SmsDrivers;
 use App\Domain\Notification\Services\SmsLinkShortener;
 use App\Domain\Notification\Services\WhatsAppDrivers;
@@ -41,6 +44,9 @@ use Throwable;
  *  - SMS rejected or a thrown error → retried; after the last of 3 tries the row is
  *    `dead_lettered` and shows in the admin log with a Retry action.
  *  - WhatsApp rejected → `failed`, and the same message is queued over SMS once.
+ *  - Messenger rejected (or no linked chat / approved template any more) → `failed`, and the
+ *    same update is queued on the phone once — WhatsApp or SMS ({@see QueueMessengerFallback}).
+ *    Messenger sends the WhatsApp row's copy, so it is gated by that row being active.
  *  - Inactive or missing template → `failed`, not retried (retrying cannot fix it).
  */
 final class SendNotification implements ShouldQueue
@@ -75,7 +81,8 @@ final class SendNotification implements ShouldQueue
         $log->attempts++;
         $log->save();
 
-        $template = NotificationTemplate::for($log->template, $log->channel);
+        // Messenger has no template rows: it sends the WhatsApp copy (MessengerTemplates).
+        $template = NotificationTemplate::for($log->template, $log->channel === NotificationChannel::Messenger ? NotificationChannel::WhatsApp : $log->channel);
         if ($template === null || ! $template->is_active) {
             $this->finish($log, NotificationStatus::Failed, error: 'template_inactive');
 
@@ -86,7 +93,7 @@ final class SendNotification implements ShouldQueue
         // recipient is the customer's own phone, re-read now like an order's. SMS / WhatsApp only.
         if ($log->notifiable_type === NotificationLog::NOTIFIABLE_CUSTOMER) {
             $customer = Customer::query()->find($log->notifiable_id);
-            if ($customer === null || $log->channel === NotificationChannel::Email) {
+            if ($customer === null || in_array($log->channel, [NotificationChannel::Email, NotificationChannel::Messenger], true)) {
                 $this->finish($log, NotificationStatus::Failed, error: $customer === null ? 'notifiable_missing' : 'channel_unsupported');
 
                 return;
@@ -120,6 +127,7 @@ final class SendNotification implements ShouldQueue
             NotificationChannel::Sms => $this->sendSms($log, $template, $phone, $variables, $sms),
             NotificationChannel::WhatsApp => $this->sendWhatsApp($log, $template, $phone, $variables, $whatsApp, $fallback),
             NotificationChannel::Email => $this->sendEmail($log, $template, $order, $variables),
+            NotificationChannel::Messenger => $this->sendMessenger($log, $order, $variables),
         };
     }
 
@@ -136,6 +144,51 @@ final class SendNotification implements ShouldQueue
         if ($log->channel === NotificationChannel::WhatsApp) {
             app(QueueSmsFallback::class)->handle($log);
         }
+        if ($log->channel === NotificationChannel::Messenger) {
+            app(QueueMessengerFallback::class)->handle($log);
+        }
+    }
+
+    /**
+     * A Messenger utility message to the customer's linked Page chat. The PSID and the approved
+     * template are re-read now: a chat unlinked or a template paused since queueing falls back.
+     *
+     * @param  array<string, string>  $variables
+     */
+    private function sendMessenger(NotificationLog $log, Order $order, array $variables): void
+    {
+        $account = app(MessengerUtilityAccount::class);
+        $log->provider = 'messenger';
+
+        $template = app(MessengerTemplates::class)->sendable($log->template, $log->locale);
+        $psid = $account->recipient($order->customer_id);
+        $error = match (true) {
+            $template === null => 'messenger_template_not_approved',
+            $psid === null => 'messenger_chat_not_linked',
+            default => null,
+        };
+        if ($template === null || $psid === null) {
+            $this->finish($log, NotificationStatus::Failed, error: $error);
+            app(QueueMessengerFallback::class)->handle($log);
+
+            return;
+        }
+
+        $parameters = [];
+        foreach ($template['parameters'] as $name) {
+            $parameters[$name] = $variables[$name] ?? '';
+        }
+
+        $result = $account->sendTemplate($psid, $template['name'], $template['language'], $parameters, $log->template);
+        if (! $result->accepted) {
+            $this->finish($log, NotificationStatus::Failed, error: mb_substr($result->error ?? 'rejected', 0, 500));
+            app(QueueMessengerFallback::class)->handle($log);
+
+            return;
+        }
+
+        $rate = config('notifications.messenger.cost_per_message', '0.00');
+        $this->finish($log, NotificationStatus::Sent, cost: Money::of(is_string($rate) || is_int($rate) ? (string) $rate : '0.00'), providerMessageId: $result->providerMessageId);
     }
 
     /** @param  array<string, string>  $variables */

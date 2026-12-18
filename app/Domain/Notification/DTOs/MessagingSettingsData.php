@@ -23,5 +23,7 @@ final readonly class MessagingSettingsData
         public bool $clearReveSecretKey = false,
         /** log | cloud; null = keep the saved choice (a client that does not send it). */
         public ?string $whatsappDriver = null,
+        /** Messenger utility messages on/off; null = keep the saved choice (an older client). */
+        public ?bool $messengerEnabled = null,
     ) {}
 }

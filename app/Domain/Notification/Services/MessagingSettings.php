@@ -59,6 +59,12 @@ final class MessagingSettings
 
     public const string WHATSAPP_DRIVER = 'messaging.whatsapp_driver';
 
+    /**
+     * Messenger utility messages first for a customer with a linked Messenger chat. Default OFF:
+     * it needs Meta's `pages_utility_messaging` (App Review) and synced templates.
+     */
+    public const string MESSENGER_ENABLED = 'messaging.messenger_enabled';
+
     /** Stored encrypted; never returned by any API (only set/unset and a 4-char hint). */
     public const array SECRET_KEYS = [self::REVE_API_KEY, self::REVE_SECRET_KEY];
 
@@ -72,6 +78,7 @@ final class MessagingSettings
         self::SMS_COST_PER_SEGMENT => 'notifications.sms.cost_per_segment',
         self::WHATSAPP_ENABLED => 'notifications.whatsapp.enabled',
         self::WHATSAPP_DRIVER => 'notifications.whatsapp.driver',
+        self::MESSENGER_ENABLED => 'notifications.messenger.enabled',
     ];
 
     public function smsDriver(): string
@@ -123,6 +130,13 @@ final class MessagingSettings
         return $value === true || $value === 1 || $value === '1' || $value === 'true';
     }
 
+    public function messengerEnabled(): bool
+    {
+        $value = $this->value(self::MESSENGER_ENABLED);
+
+        return $value === true || $value === 1 || $value === '1' || $value === 'true';
+    }
+
     /** Is the effective secret saved here (`settings`), in env (`env`), or nowhere (null)? */
     public function secretSource(string $key): ?string
     {
@@ -162,7 +176,7 @@ final class MessagingSettings
      * The admin screen's view: effective non-secret values, and for each secret ONLY
      * whether it is set, where from, and a last-4 hint. The secret values never appear.
      *
-     * @return array{sms_driver: string, reve_base_url: ?string, reve_sender_id: ?string, sms_cost_per_segment: string, whatsapp_enabled: bool, whatsapp_driver: string, reve_api_key_set: bool, reve_api_key_hint: ?string, reve_api_key_source: ?string, reve_secret_key_set: bool, reve_secret_key_hint: ?string, reve_secret_key_source: ?string, sources: array<string, string>}
+     * @return array{sms_driver: string, reve_base_url: ?string, reve_sender_id: ?string, sms_cost_per_segment: string, whatsapp_enabled: bool, whatsapp_driver: string, messenger_enabled: bool, reve_api_key_set: bool, reve_api_key_hint: ?string, reve_api_key_source: ?string, reve_secret_key_set: bool, reve_secret_key_hint: ?string, reve_secret_key_source: ?string, sources: array<string, string>}
      */
     public function adminView(): array
     {
@@ -177,6 +191,7 @@ final class MessagingSettings
             'sms_cost_per_segment' => $this->costPerSegment()->toDecimal(),
             'whatsapp_enabled' => $this->whatsappEnabled(),
             'whatsapp_driver' => $this->whatsappDriver(),
+            'messenger_enabled' => $this->messengerEnabled(),
             'reve_api_key_set' => $apiSource !== null,
             'reve_api_key_hint' => $this->secretHint(self::REVE_API_KEY),
             'reve_api_key_source' => $apiSource,
@@ -190,6 +205,7 @@ final class MessagingSettings
                 'sms_cost_per_segment' => $this->source(self::SMS_COST_PER_SEGMENT),
                 'whatsapp_enabled' => $this->source(self::WHATSAPP_ENABLED),
                 'whatsapp_driver' => $this->source(self::WHATSAPP_DRIVER),
+                'messenger_enabled' => $this->source(self::MESSENGER_ENABLED),
             ],
         ];
     }

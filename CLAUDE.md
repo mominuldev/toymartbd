@@ -111,7 +111,7 @@ These encode decisions already argued in the docs. Changing one requires updatin
 36. **Numerals are Western (0–9) in both locales** — prices, phone numbers, quantities, order numbers, dates. Bengali numerals are for editorial copy only.
 37. **Slugs are ASCII-transliterated and shared across locales.** One product, one slug, served under both prefixes. Bangla-script slugs percent-encode into unreadable strings when shared on Messenger or WhatsApp.
 38. Bangla text needs ~1.15× the line-height of Latin at the same size; apply it via the `.lang-bn` class, never a single global line-height for both scripts.
-39. Order updates go over WhatsApp utility messages (≈৳0.45) rather than Bangla SMS, which costs 2–3× more because Bangla consumes 70 characters per segment against 160 for Latin. OTP stays on SMS (see rule 32b).
+39. Order updates go over WhatsApp utility messages (≈৳0.45) rather than Bangla SMS, which costs 2–3× more because Bangla consumes 70 characters per segment against 160 for Latin. OTP stays on SMS (see rule 32b). **Messenger utility messages go first** for a customer whose Messenger chat is linked, when switched on (owner decision 2026-12-18): Messenger → WhatsApp → SMS, reusing the WhatsApp copy as Page `UTILITY` templates. Never a marketing or OTP template on Messenger. See `docs/api/inbox.md`, "Messenger utility messages".
 34. `utf8mb4_0900_ai_ci` throughout. Bangla and English fixtures in every seed and E2E path.
 
 ## Conventions

@@ -17091,7 +17091,8 @@
                             "enum": [
                                 "sms",
                                 "whatsapp",
-                                "email"
+                                "email",
+                                "messenger"
                             ]
                         }
                     },
@@ -17730,6 +17731,104 @@
                     },
                     "429": {
                         "description": "Too many test sends (`too-many-requests`)",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/admin/settings/messaging/messenger-templates": {
+            "get": {
+                "operationId": "v1.admin.settings.messaging.messenger-templates.index",
+                "summary": "`GET /settings/messaging/messenger-templates` \u2014 every order update \u00d7 language as a Messenger\nutility template on the Page, made from the current WhatsApp copy, with Meta's status",
+                "tags": [
+                    "Admin"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Array of `MessengerTemplateRow`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/components/schemas/MessengerTemplateRow"
+                                            }
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/admin/settings/messaging/messenger-templates/sync": {
+            "post": {
+                "operationId": "v1.admin.settings.messaging.messenger-templates.sync",
+                "summary": "`POST /settings/messaging/messenger-templates/sync` \u2014 \"Sync to Messenger\": creates each\nmissing template on the Page (`category: UTILITY`) and re-reads the rest. 409 when the Page\nis not connected or Meta refused its token (reconnect, with `pages_utility_messaging`);\n503 when Meta cannot be reached. Rate-limited",
+                "tags": [
+                    "Admin"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "`MessengerTemplateSync`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/MessengerTemplateSync"
+                                }
+                            }
+                        }
+                    },
+                    "503": {
+                        "description": "Meta unreachable (`service-unavailable`)",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "409": {
+                        "description": "Page not connected, or its token refused by Meta (`conflict`)",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many syncs (`too-many-requests`)",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -31827,6 +31926,132 @@
                 }
             }
         },
+        "/admin/inbox/conversations/{conversation}/customer": {
+            "post": {
+                "operationId": "v1.admin.inbox.conversations.customer.store",
+                "summary": "`POST /inbox/conversations/{conversation}/customer` \u2014 link a Messenger / Instagram chat to a\ncustomer by `customer_id` or `phone`; then order updates can go to this chat as Messenger\nutility messages. Idempotent; inbox.reply + customers.view. 409 on another channel",
+                "tags": [
+                    "Admin"
+                ],
+                "parameters": [
+                    {
+                        "name": "conversation",
+                        "in": "path",
+                        "required": true,
+                        "description": "The conversation ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/LinkConversationCustomerRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "`InboxConversationDetail`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/InboxConversationDetail"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "403": {
+                        "description": "Missing inbox.reply or customers.view (`forbidden`)",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "Not a Messenger or Instagram chat (`conflict`)",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "delete": {
+                "operationId": "v1.admin.inbox.conversations.customer.destroy",
+                "summary": "`DELETE /inbox/conversations/{conversation}/customer` \u2014 remove that link. Idempotent; inbox.reply + customers.view",
+                "tags": [
+                    "Admin"
+                ],
+                "parameters": [
+                    {
+                        "name": "conversation",
+                        "in": "path",
+                        "required": true,
+                        "description": "The conversation ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "`InboxConversationDetail`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/InboxConversationDetail"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Missing inbox.reply or customers.view (`forbidden`)",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "409": {
+                        "description": "Not a Messenger or Instagram chat (`conflict`)",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/admin/inbox/comments": {
             "get": {
                 "operationId": "v1.admin.inbox.comments.index",
@@ -38769,7 +38994,8 @@
                                             "enum": [
                                                 "sms",
                                                 "whatsapp",
-                                                "email"
+                                                "email",
+                                                "messenger"
                                             ]
                                         },
                                         "recipient": {
@@ -67412,6 +67638,27 @@
                 ],
                 "title": "LeaveLiveChatMessageRequest"
             },
+            "LinkConversationCustomerRequest": {
+                "type": "object",
+                "description": "`POST /inbox/conversations/{conversation}/customer` \u2014 link a Messenger / Instagram chat to a\ncustomer. Exactly one of `customer_id` (after \"Create order from chat\") or `phone` (staff type\nthe customer's number; rule 30 \u2014 013\u2013019 only). Needs inbox.reply and customers.view: the\nanswer tells whether a customer with that phone exists. 422 when none does.",
+                "properties": {
+                    "customer_id": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ]
+                    },
+                    "phone": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "The customer's mobile number, e.g. `01712345678` (rule 30).",
+                        "maxLength": 32
+                    }
+                },
+                "title": "LinkConversationCustomerRequest"
+            },
             "LiveAnalytics": {
                 "type": "object",
                 "properties": {
@@ -70212,6 +70459,10 @@
                             "cloud"
                         ]
                     },
+                    "messenger_enabled": {
+                        "type": "boolean",
+                        "description": "Order updates go Messenger-first to a customer with a linked Messenger chat (utility\ntemplates on the Page). Off until Meta grants `pages_utility_messaging`."
+                    },
                     "reve_api_key_set": {
                         "type": "boolean"
                     },
@@ -70298,6 +70549,13 @@
                                     "settings",
                                     "env"
                                 ]
+                            },
+                            "messenger_enabled": {
+                                "type": "string",
+                                "enum": [
+                                    "settings",
+                                    "env"
+                                ]
                             }
                         },
                         "required": [
@@ -70306,7 +70564,8 @@
                             "reve_sender_id",
                             "sms_cost_per_segment",
                             "whatsapp_enabled",
-                            "whatsapp_driver"
+                            "whatsapp_driver",
+                            "messenger_enabled"
                         ]
                     }
                 },
@@ -70317,6 +70576,7 @@
                     "sms_cost_per_segment",
                     "whatsapp_enabled",
                     "whatsapp_driver",
+                    "messenger_enabled",
                     "reve_api_key_set",
                     "reve_api_key_hint",
                     "reve_api_key_source",
@@ -70382,6 +70642,123 @@
                 ],
                 "title": "MessengerLoginStart"
             },
+            "MessengerTemplateRow": {
+                "type": "object",
+                "properties": {
+                    "key": {
+                        "type": "string",
+                        "description": "The order update, e.g. `order.shipped`."
+                    },
+                    "locale": {
+                        "type": "string",
+                        "enum": [
+                            "en",
+                            "bn"
+                        ]
+                    },
+                    "meta_name": {
+                        "type": "string",
+                        "description": "The template's name on the Page (WhatsApp name + body hash)."
+                    },
+                    "status": {
+                        "type": "string",
+                        "description": "Only `approved` is sent. `not_synced`: this copy has never been sent to the Page.",
+                        "enum": [
+                            "not_synced",
+                            "draft",
+                            "submitted",
+                            "approved",
+                            "rejected",
+                            "paused",
+                            "disabled"
+                        ]
+                    },
+                    "error": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "What Meta said, when it refused."
+                    },
+                    "synced_at": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "ISO 8601"
+                    }
+                },
+                "required": [
+                    "key",
+                    "locale",
+                    "meta_name",
+                    "status",
+                    "error",
+                    "synced_at"
+                ],
+                "title": "MessengerTemplateRow"
+            },
+            "MessengerTemplateSync": {
+                "type": "object",
+                "properties": {
+                    "templates": {
+                        "type": "integer",
+                        "description": "Order updates \u00d7 languages looked at."
+                    },
+                    "approved": {
+                        "type": "integer",
+                        "description": "Approved on the Page: these will be sent."
+                    },
+                    "pending": {
+                        "type": "integer",
+                        "description": "Still with Meta."
+                    },
+                    "rejected": {
+                        "type": "integer",
+                        "description": "Rejected, paused or disabled by Meta."
+                    },
+                    "failed": {
+                        "type": "integer",
+                        "description": "Meta refused to create it (see `problems`)."
+                    },
+                    "problems": {
+                        "type": "array",
+                        "description": "Up to 50 that are not approved, and why.",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "key": {
+                                    "type": "string"
+                                },
+                                "locale": {
+                                    "type": "string",
+                                    "enum": [
+                                        "en",
+                                        "bn"
+                                    ]
+                                },
+                                "error": {
+                                    "type": "string"
+                                }
+                            },
+                            "required": [
+                                "key",
+                                "locale",
+                                "error"
+                            ]
+                        }
+                    }
+                },
+                "required": [
+                    "templates",
+                    "approved",
+                    "pending",
+                    "rejected",
+                    "failed",
+                    "problems"
+                ],
+                "title": "MessengerTemplateSync"
+            },
             "MoveCategoryRequest": {
                 "type": "object",
                 "description": "`POST /categories/{category}/move` \u2014 `{ parent_id, position }`. The category\nbecomes the child of `parent_id` (null = a root) at sibling index `position`\n(0-based; past the end means last). Up/down keeps the parent and changes the\nposition; indent/outdent changes the parent.",
@@ -70404,15 +70781,6 @@
                 ],
                 "title": "MoveCategoryRequest"
             },
-            "NotificationChannel": {
-                "type": "string",
-                "enum": [
-                    "sms",
-                    "whatsapp",
-                    "email"
-                ],
-                "title": "NotificationChannel"
-            },
             "NotificationLog": {
                 "type": "object",
                 "properties": {
@@ -70424,7 +70792,8 @@
                         "enum": [
                             "sms",
                             "whatsapp",
-                            "email"
+                            "email",
+                            "messenger"
                         ]
                     },
                     "template": {
@@ -70656,7 +71025,8 @@
                                     "enum": [
                                         "sms",
                                         "whatsapp",
-                                        "email"
+                                        "email",
+                                        "messenger"
                                     ]
                                 },
                                 "sent": {
@@ -98621,6 +98991,10 @@
                             "cloud"
                         ]
                     },
+                    "messenger_enabled": {
+                        "type": "boolean",
+                        "description": "Messenger utility messages first for customers with a linked Messenger chat. Absent = keep."
+                    },
                     "reve_api_key": {
                         "type": [
                             "string",
@@ -98659,7 +99033,12 @@
                             "type": "object",
                             "properties": {
                                 "channel": {
-                                    "$ref": "#/components/schemas/NotificationChannel"
+                                    "type": "string",
+                                    "enum": [
+                                        "sms",
+                                        "whatsapp",
+                                        "email"
+                                    ]
                                 },
                                 "category": {
                                     "type": "string",

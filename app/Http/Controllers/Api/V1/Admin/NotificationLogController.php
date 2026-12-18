@@ -37,7 +37,7 @@ final class NotificationLogController extends ApiController
      * Filters: `filter[status]`, `filter[channel]`, `filter[template]`, `filter[order_id]`.
      */
     #[QueryParameter('filter[status]', 'One status.', type: "'queued'|'sent'|'failed'|'dead_lettered'|'skipped'")]
-    #[QueryParameter('filter[channel]', 'One channel.', type: "'sms'|'whatsapp'|'email'")]
+    #[QueryParameter('filter[channel]', 'One channel.', type: "'sms'|'whatsapp'|'email'|'messenger'")]
     #[QueryParameter('filter[template]', 'Template key, e.g. order.placed.', type: 'string')]
     #[QueryParameter('filter[order_id]', 'Messages about one order.', type: 'integer')]
     #[QueryParameter('cursor', 'Opaque cursor from `meta.next_cursor` / `meta.prev_cursor`.', type: 'string')]

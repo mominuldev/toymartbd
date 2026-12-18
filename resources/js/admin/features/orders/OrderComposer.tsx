@@ -128,6 +128,8 @@ export function OrderComposer({ mode }: { mode: Mode }) {
     const [params] = useSearchParams();
     const sourceParam = params.get('source');
     const customerParam = Number(params.get('customer_id') ?? '');
+    // `conversation_id`: a Messenger / Instagram chat with no customer yet — linked after creation.
+    const conversationParam = mode.kind === 'create' ? Number(params.get('conversation_id') ?? '') || 0 : 0;
     const [form, setForm] = useState<Form>(() =>
         order
             ? formFromOrder(order)
@@ -332,6 +334,15 @@ export function OrderComposer({ mode }: { mode: Mode }) {
                 onSuccess: (created) => {
                     toast.notify(t('orders.compose.created', { number: created.number }));
                     if (sourceCartId !== null) void queryClient.invalidateQueries({ queryKey: unfinishedKeys.all });
+                    // From a Messenger / Instagram chat: link that chat to the order's customer, so
+                    // order updates can reach them there (Messenger utility messages). The order is
+                    // placed either way; a failed link only warns.
+                    if (conversationParam > 0) {
+                        api(`/inbox/conversations/${conversationParam}/customer`, { method: 'POST', body: JSON.stringify({ customer_id: created.customer.id }) }).then(
+                            () => void queryClient.invalidateQueries({ queryKey: ['inbox'] }),
+                            () => toast.notify(t('orders.compose.chatLinkFailed'), 'danger'),
+                        );
+                    }
                     void navigate(`/orders/${created.id}`);
                 },
                 onError: fail,

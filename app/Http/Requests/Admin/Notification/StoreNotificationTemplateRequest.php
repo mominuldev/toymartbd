@@ -39,7 +39,7 @@ final class StoreNotificationTemplateRequest extends ApiFormRequest
             'name_bn' => ['required', 'string', 'max:120'],
             'kind' => ['required', 'string', Rule::in(TemplateKind::customValues())],
             'channels' => ['required', 'array', 'min:1', 'max:3'],
-            'channels.*' => ['required', 'string', 'distinct', Rule::in(NotificationChannel::values())],
+            'channels.*' => ['required', 'string', 'distinct', Rule::in(NotificationChannel::templateValues())],
             'variables' => ['present', 'array', 'max:'.count(CustomTemplateVariables::ALL)],
             'variables.*' => ['required', 'string', 'distinct', Rule::in(CustomTemplateVariables::ALL)],
             'body_en' => ['required', 'string', 'max:'.UpdateNotificationTemplateRequest::BODY_MAX],
