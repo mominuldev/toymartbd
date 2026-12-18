@@ -89,8 +89,8 @@ it('serves a category SEO document with server defaults and both-locale SERP pre
         ->and($doc['defaults']['description'])->toContain('Building Blocks')
         ->and($doc['defaults']['description_bn'])->toContain('বিল্ডিং ব্লক')
         ->and($doc['serp']['en']['title_truncated'])->toBeFalse()
-        ->and($doc['serp']['en']['url_display'])->toBe('toymartbd.com › en › categories › building-blocks')
-        ->and($doc['serp']['bn']['url_display'])->toBe('toymartbd.com › categories › building-blocks')
+        ->and($doc['serp']['en']['url_display'])->toBe('smartjunior.com.bd › en › categories › building-blocks')
+        ->and($doc['serp']['bn']['url_display'])->toBe('smartjunior.com.bd › categories › building-blocks')
         ->and($doc['in_sitemap'])->toBeTrue();
 });
 
@@ -138,7 +138,7 @@ it('measures unsaved text for the SERP preview on the server', function (): void
     expect($preview['title_truncated'])->toBeTrue()
         ->and($preview['title_px'])->toBeGreaterThan($preview['title_max'])
         ->and($preview['description_truncated'])->toBeFalse()
-        ->and($preview['url_display'])->toBe('toymartbd.com › en › products › x');
+        ->and($preview['url_display'])->toBe('smartjunior.com.bd › en › products › x');
 });
 
 it('404s an unknown type or id, and a storefront SEO read for a page that is not live', function (): void {

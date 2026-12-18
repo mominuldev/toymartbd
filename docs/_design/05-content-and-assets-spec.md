@@ -607,7 +607,7 @@ Upstream decisions this document implements: `UI-UX-DESIGN-SPEC.md` §2 (brand d
 | `footer.contact.phone` | 09600-123456 | 09600-123456 | |
 | `footer.contact.hours` | 9 AM – 9 PM, Saturday to Thursday | সকাল 9টা – রাত 9টা, শনি থেকে বৃহস্পতি | |
 | `footer.contact.whatsapp` | WhatsApp: 01712-345678 | হোয়াটসঅ্যাপ: 01712-345678 | |
-| `footer.contact.email` | hello@toymartbd.com | hello@toymartbd.com | |
+| `footer.contact.email` | hello@smartjunior.com.bd | hello@smartjunior.com.bd | |
 | `footer.contact.address` | House 12, Road 7, Dhanmondi, Dhaka 1205 | বাসা 12, রোড 7, ধানমন্ডি, ঢাকা 1205 | A real visitable address is a trust signal; keep it accurate |
 | `footer.newsletter.title` | New toys, once a month | মাসে একবার নতুন খেলনার খবর | Honest frequency beats "subscribe for updates" |
 | `footer.newsletter.body` | No daily offers. One email a month. | রোজ রোজ অফার নয়। মাসে একটি ইমেইল। | |
@@ -759,7 +759,7 @@ Rules that govern all of them:
 - English SMS must stay inside GSM-7: 160 characters per segment, 153 per segment once concatenated. Every English template below is verified GSM-7 clean. Three characters routinely break this and must never enter an English SMS: `৳` (use `BDT`), the en-dash `–` (use `-`), and curly quotes `’ “ ”` (use straight).
 - Bangla SMS is UCS-2 by definition: **70 characters per segment, 67 per segment once concatenated.** There is no way around this; Bengali is outside GSM-7.
 - Counts below are of the **rendered** message with representative values (`TM10482`, `BDT 2450`, `2` items, `482917`, `PT4471920`), not the template with placeholders. Any variable longer than the sample pushes the count up — order numbers are fixed-width by design, which is why they are.
-- The short link domain `tmbd.co` is a deliberate 7-character choice. `toymartbd.com/track/TM10482` would be 27 characters and would push three Bangla templates into a third segment.
+- The short link domain `tmbd.co` is a deliberate 7-character choice. `smartjunior.com.bd/track/TM10482` would be 27 characters and would push three Bangla templates into a third segment.
 
 #### A.17.1 SMS — character and segment counts, both languages
 
@@ -772,7 +772,7 @@ Rules that govern all of them:
 | `sms.order.out_for_delivery` | **EN** Smart Junior: order TM10482 is out for delivery today. Please keep BDT 2450 ready. Rider: 01712345678<br>**BN** টয় মার্ট বিডি: অর্ডার TM10482 আজ ডেলিভারি হবে। BDT 2450 হাতে রাখুন। রাইডার: 01712345678 | 100 | **1** | 88 | **2** | 2.0x |
 | `sms.order.out_for_delivery.short` | **EN** Smart Junior: TM10482 out for delivery today. Keep BDT 2450 ready.<br>**BN** টয় মার্ট: TM10482 আজ ডেলিভারি হবে। BDT 2450 হাতে রাখুন। | 65 | **1** | 56 | **1** | 1.0x |
 | `sms.order.delivered` | **EN** Smart Junior: order TM10482 delivered. Thank you. 7-day return applies. Problem? Call 09600123456<br>**BN** টয় মার্ট বিডি: অর্ডার TM10482 ডেলিভারি হয়েছে। ধন্যবাদ। 7 দিনের রিটার্ন সুবিধা আছে। সমস্যা হলে: 09600123456 | 96 | **1** | 108 | **2** | 2.0x |
-| `sms.order.cancelled` | **EN** Smart Junior: order TM10482 has been cancelled. Nothing is owed. To order again: toymartbd.com<br>**BN** টয় মার্ট বিডি: অর্ডার TM10482 বাতিল করা হয়েছে। কোনো টাকা দিতে হবে না। আবার অর্ডার: toymartbd.com | 93 | **1** | 98 | **2** | 2.0x |
+| `sms.order.cancelled` | **EN** Smart Junior: order TM10482 has been cancelled. Nothing is owed. To order again: smartjunior.com.bd<br>**BN** টয় মার্ট বিডি: অর্ডার TM10482 বাতিল করা হয়েছে। কোনো টাকা দিতে হবে না। আবার অর্ডার: smartjunior.com.bd | 93 | **1** | 98 | **2** | 2.0x |
 | `sms.cart.abandoned` | **EN** Smart Junior: your cart is still saved. 2 items, BDT 2450. Finish the order: tmbd.co/c/9FJ2K<br>**BN** টয় মার্ট বিডি: আপনার কার্টের পণ্য এখনো রাখা আছে। 2টি পণ্য, BDT 2450। অর্ডার শেষ করুন: tmbd.co/c/9FJ2K | 91 | **1** | 102 | **2** | 2.0x |
 | `sms.review.request` | **EN** Smart Junior: how was the toy from order TM10482? A short review helps other parents: tmbd.co/r/TM10482<br>**BN** টয় মার্ট বিডি: অর্ডার TM10482-এর খেলনাটি কেমন লাগল? আপনার রিভিউ অন্য অভিভাবকদের উপকার করবে: tmbd.co/r/TM10482 | 102 | **1** | 110 | **2** | 2.0x |
 

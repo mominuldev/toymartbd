@@ -104,14 +104,15 @@ deptrac:
           value: '#^App\\Domain\\Purchasing\\(?!Events\\)#'
     # Notifications (P4-NOT-01..03). Contracts + DTOs are their own layer so any domain
     # (Customer OTP login) can send an SMS without depending on the rest of Notification.
+    # SmsBalanceStatus is the status the SmsBalance DTO carries, so it sits in this layer too.
     - name: NotificationContracts
       collectors:
         - type: classNameRegex
-          value: '#^App\\Domain\\Notification\\(Contracts|DTOs)\\#'
+          value: '#^App\\Domain\\Notification\\(Contracts\\|DTOs\\|Enums\\SmsBalanceStatus$)#'
     - name: Notification
       collectors:
         - type: classNameRegex
-          value: '#^App\\Domain\\Notification\\(?!Events\\|Contracts\\|DTOs\\)#'
+          value: '#^App\\Domain\\Notification\\(?!Events\\|Contracts\\|DTOs\\|Enums\\SmsBalanceStatus$)#'
     # Product search (P4-CAT-14). Reads the catalog and stock availability to build index
     # documents; nothing depends on it except Http and Providers.
     - name: Search

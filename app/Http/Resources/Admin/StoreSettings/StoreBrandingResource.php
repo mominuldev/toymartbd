@@ -62,7 +62,7 @@ final class StoreBrandingResource extends ApiResource
              */
             'fallbacks' => $this->resource['fallbacks'],
             /**
-             * The storefront's host for the preview's address bar, e.g. `toymartbd.com`.
+             * The storefront's host for the preview's address bar, e.g. `smartjunior.com.bd`.
              *
              * @var string|null
              */

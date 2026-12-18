@@ -148,7 +148,7 @@ function rtRun(): array
 
 beforeEach(function (): void {
     Http::preventStrayRequests();
-    config(['services.storefront.url' => 'https://smartjunior.com.bd', 'services.storefront.revalidate_secret' => '', 'notifications.store_url' => 'toymartbd.com']);
+    config(['services.storefront.url' => 'https://smartjunior.com.bd', 'services.storefront.revalidate_secret' => '', 'notifications.store_url' => 'smartjunior.com.bd']);
     // 11:00 Dhaka on a Monday — inside the default 10:00–20:00 window, outside quiet hours.
     $this->travelTo(Carbon::parse('2026-12-07 05:00:00', 'UTC'));
 });

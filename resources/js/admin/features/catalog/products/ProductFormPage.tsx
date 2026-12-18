@@ -84,7 +84,7 @@ const statusOption: Record<Product['status'], MessageKey> = {
 const genderOption: Record<(typeof genders)[number], MessageKey> = { boys: 'products.gender.boys', girls: 'products.gender.girls', unisex: 'products.gender.unisex' };
 
 /** The storefront product URL prefix (SlugField 198:1086); not translated — it is a URL. */
-const URL_PREFIX = 'toymartbd.com/products/';
+const URL_PREFIX = 'smartjunior.com.bd/products/';
 
 /** Age steps for the Age range selects, in months (the API stores months). */
 const AGE_STEPS = [0, 3, 6, 9, 12, 18, 24, 36, 48, 60, 72, 84, 96, 108, 120, 144, 168, 192, 216];

@@ -11,7 +11,7 @@ import type { FormValues, SeoFields } from './document';
 import { TAKA } from './parts';
 
 /** The storefront host as Google and Facebook print it — a domain, not copy. */
-const HOST = 'toymartbd.com';
+const HOST = 'smartjunior.com.bd';
 
 type SeoTab = 'basics' | 'google' | 'social' | 'advanced' | 'schema';
 

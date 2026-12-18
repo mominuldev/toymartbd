@@ -160,7 +160,7 @@ app/
 ### Authentication
 | Client | Mechanism | Rationale |
 |---|---|---|
-| Admin SPA | Sanctum **cookie** session, admin served from `admin.toymartbd.com` with `SESSION_DOMAIN=.toymartbd.com` | No token in JS, so XSS cannot exfiltrate a long-lived credential. CSRF token required on writes. |
+| Admin SPA | Sanctum **cookie** session, admin served from `portal.smartjunior.com.bd` with `SESSION_DOMAIN=.smartjunior.com.bd` | No token in JS, so XSS cannot exfiltrate a long-lived credential. CSRF token required on writes. |
 | Storefront server (Next.js) | Static server token in `Authorization: Bearer`, abilities limited to public catalog reads | Never reaches the browser |
 | Customer account | Sanctum personal access token, issued by the API, stored by a Next.js Route Handler in an httpOnly+Secure+SameSite=Lax cookie | Token never readable by JS; storefront proxies account calls server-side |
 | Couriers / gateways | Unauthenticated routes with signature verification + IP allowlist where published | See §8 |

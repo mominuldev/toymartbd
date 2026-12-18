@@ -13,7 +13,7 @@ use Laravel\Sanctum\Sanctum;
 | - Admin SPA: cookie session. Only requests whose Origin/Referer is one of the
 |   `stateful` domains get the session + CSRF stack, and only on the admin route
 |   group (bootstrap/app.php). The SPA is served by this app at /admin, so it is
-|   same-origin: localhost:8000 locally, admin.toymartbd.com in production.
+|   same-origin: localhost:8000 locally, portal.smartjunior.com.bd in production.
 | - Storefront server: one personal access token with `storefront:read`, minted by
 |   `php artisan toymart:storefront-token`. Never reaches the browser (rule 28).
 | - Customer tokens: Phase 4 (the customers table does not exist yet).

@@ -325,7 +325,7 @@ Alt text in **both** languages per image is the spec, because the storefront shi
 |---|---|---|---|
 | Root | Fill × Hug | Vertical, gap `spacing/2` | — |
 | Input row | Fill × 40 | Horizontal, gap 0 | `radius/md`, 1px `color/border/default` |
-| URL prefix | Hug × 40 | padding 0 `spacing/3` | bg `color/bg/subtle`, `admin/mono` `color/text/tertiary` "toymartbd.com/products/", right border 1px `color/border/default` |
+| URL prefix | Hug × 40 | padding 0 `spacing/3` | bg `color/bg/subtle`, `admin/mono` `color/text/tertiary` "smartjunior.com.bd/products/", right border 1px `color/border/default` |
 | Slug input | Fill × 40 | padding 0 `spacing/3` | `admin/mono` `color/text/primary`; auto-slugified on type (lowercase, `-`, ASCII transliteration of Bangla), max 80 chars |
 | Trailing slot | 40 × 40 | centred | `checking` → `Spinner` 16; `available` → `check` 16 tinted `color/feedback/success`; `taken` → `x` 16 tinted `color/feedback/danger` |
 | "Edit" affordance | Hug × 40 | — | when `isPublished` and not `editing`, the field is read-only with a trailing `Button ghost sm` "Edit URL" — a published URL should take one deliberate act to change |
@@ -356,7 +356,7 @@ Alt text in **both** languages per image is the spec, because the storefront shi
 | — Counter | Hug | — | `admin/caption` `color/text/secondary` `tabular-nums`: "318 / 580 px · 31 chars" |
 | Description field | Fill × Hug | — | `Textarea` H 80, same meter, limit 920 px / ~155 chars |
 | **SERP preview** | Fill × Hug | Vertical, gap `spacing/1`, padding `spacing/4` | bg `color/bg/surface`, 1px `color/border/default`, `radius/md`; `admin/overline` `color/text/tertiary` eyebrow "GOOGLE RESULT — DESKTOP" with a `NativeSelect sm` toggling Desktop / Mobile |
-| — Breadcrumb line | — | — | `admin/caption` `color/text/secondary` "toymartbd.com › products › classic-brick-box-500" |
+| — Breadcrumb line | — | — | `admin/caption` `color/text/secondary` "smartjunior.com.bd › products › classic-brick-box-500" |
 | — Title line | max-W 600 | — | 20/400 `color/feedback/info`, single line, pixel-truncated with `…` |
 | — Description line | max-W 600 | — | 14/400 `color/text/secondary`, 2 lines max |
 | — Rich result row | — | — | when the product has ≥1 approved review it renders the star row + "4.6 ★★★★☆ · 23 reviews · ৳1,850 · In stock" from the actual Product schema, with a `Button ghost sm` "Validate schema" |
@@ -1172,7 +1172,7 @@ Totals block beneath, right-aligned in a 320 column, rows H 32: Subtotal ৳2,95
 
 **General** — `FormSection two-column`: Name EN (`Input`, 120 chars) · Name BN (`Input`, `Hind Siliguri`) · `SlugField` (see below) · Short description (`Textarea` 80, 180 chars, "shown on cards and in search results") · Full description (`RichTextEditor` 320 tall) · Category (`Select`, tree-aware, "Building & Construction") · Brand (`Select`, "Unbranded") · Age range (two `NativeSelect`s, 4–10 years, rendering a live `AgeRangeIndicator` preview) · Tags (`Chip` input) · Safety note (`Textarea`, "small parts — not for under 3s").
 
-The **`SlugField`** is in its `redirect-warning` state: `toymartbd.com/products/` + `classic-brick-box-500`, with the panel "Changing this URL creates a 301 redirect — the old URL `brick-box-500-pcs` has been live since 14 Jul 2026 and is linked from 2 blog posts and the homepage Best sellers block", and the required acknowledgement checkbox.
+The **`SlugField`** is in its `redirect-warning` state: `smartjunior.com.bd/products/` + `classic-brick-box-500`, with the panel "Changing this URL creates a 301 redirect — the old URL `brick-box-500-pcs` has been live since 14 Jul 2026 and is linked from 2 blog posts and the homepage Best sellers block", and the required acknowledgement checkbox.
 
 **Pricing** — `FormSection two-column`: Price `৳1,850` · Compare-at price `৳2,200` with a live `admin/caption` "Shows as −16% on the storefront" · Cost `৳1,120` (permission-gated, writes to `audit_sensitive`) · computed **Margin 39.5%** / **Markup 65.2%** shown as read-only `admin/num` with a 96×6 bar · Tax class (`NativeSelect`, "Standard") · COD advance requirement (`Switch` + `Input ৳`, off) · Minimum / maximum order quantity · a `color/bg/subtle` **Price history** block listing the last 5 changes with actor and timestamp, because a price change is one of the seven audited actions.
 

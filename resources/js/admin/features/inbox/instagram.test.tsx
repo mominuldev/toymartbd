@@ -87,7 +87,7 @@ function channel(overrides: Partial<InboxChannelCredentials> & Pick<InboxChannel
         send_token: unset,
         app_secret: unset,
         verify_token: unset,
-        webhook_url: `https://admin.toymartbd.com/api/v1/webhooks/inbox/${overrides.channel}`,
+        webhook_url: `https://portal.smartjunior.com.bd/api/v1/webhooks/inbox/${overrides.channel}`,
         webhook_ready: false,
         send_ready: false,
         verified: false,
@@ -102,7 +102,7 @@ function channel(overrides: Partial<InboxChannelCredentials> & Pick<InboxChannel
         login_config_id: null,
         login_config_id_source: null,
         login_ready: false,
-        oauth_redirect_uri: overrides.channel === 'messenger' ? 'https://admin.toymartbd.com/admin/integrations/messenger' : null,
+        oauth_redirect_uri: overrides.channel === 'messenger' ? 'https://portal.smartjunior.com.bd/admin/integrations/messenger' : null,
         ...overrides,
     };
 }
@@ -114,7 +114,7 @@ const instagram = (overrides: Partial<InboxChannelSettings['instagram']> = {}): 
     connected_at: null,
     enabled: false,
     driver: 'log',
-    webhook_url: 'https://admin.toymartbd.com/api/v1/webhooks/inbox/instagram',
+    webhook_url: 'https://portal.smartjunior.com.bd/api/v1/webhooks/inbox/instagram',
     webhook_ready: true,
     send_ready: false,
     verified: false,

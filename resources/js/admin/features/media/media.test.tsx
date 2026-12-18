@@ -78,7 +78,7 @@ describe('media library screen', () => {
         // Usages link to the product, built from structured fields.
         expect(within(panel).getAllByRole('link', { name: 'Open Brick Box 500 pcs' })[0]!.getAttribute('href')).toBe('/products/12');
         expect(within(panel).getByText('Product · image 1 (primary)')).toBeTruthy();
-        expect(within(panel).getByText('toymartbd.com/m/42/brick-box-front.webp')).toBeTruthy();
+        expect(within(panel).getByText('smartjunior.com.bd/m/42/brick-box-front.webp')).toBeTruthy();
     });
 
     it('deletes an unused file after confirming, and shows the usages when the server says it is in use', async () => {

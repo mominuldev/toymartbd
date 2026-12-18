@@ -111,7 +111,7 @@ describe('DescriptionEditor (RichTextToolbar 201:1570)', () => {
         fireEvent.click(screen.getByRole('button', { name: 'Apply' }));
         await waitFor(() => expect(onChange).toHaveBeenLastCalledWith('en', '<p><a href="https://smartjunior.com.bd/brands/lego">Hello bricks</a></p>'));
 
-        expect(isAllowedLink('mailto:help@toymartbd.com')).toBe(true);
+        expect(isAllowedLink('mailto:help@smartjunior.com.bd')).toBe(true);
         expect(isAllowedLink('data:text/html,x')).toBe(false);
     });
 

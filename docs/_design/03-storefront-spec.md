@@ -952,7 +952,7 @@ Nobody in this market has working content — every competitor blog is empty, do
 | Frame | Full-bleed, `color/bg/surface`, top border 1px `color/border/default`, padding `spacing/8` `spacing/4` | Full-bleed, padding `spacing/16` `spacing/8`, inner 1280 |
 | 1 Brand block | Vertical gap `spacing/3`: wordmark 128 × 32 · `body-sm` `color/text/secondary` 2 lines `বাংলাদেশের শিশুদের জন্য আসল খেলনা। ঢাকায় ২৪ ঘণ্টায় ডেলিভারি।` / `Real toys for Bangladeshi children. Next-day delivery in Dhaka.` · social row 4 × 40 IconButtons | Column 1 of 5, **296** wide, same content + the hotline in `h4` |
 | 2–4 Link columns | **`Accordion`**, 3 sections × 52-tall headers, expanding to hug lists of 44-tall rows. Headers: `কেনাকাটা` / `Shop` · `সহায়তা` / `Help` · `প্রতিষ্ঠান` / `Company` | 3 columns × **216** wide, open lists, `overline` heading + 32-tall `body-sm` rows |
-| 5 Contact column | 390: a 136-tall block after the accordions | Column 5, **216**: `০৯৬১০-১২৩৪৫৬` · `hello@toymartbd.com` · `সকাল ৯টা–রাত ৯টা, শুক্রবার বন্ধ` / `9 am – 9 pm, closed Friday` · `Button/outline Size=sm` `হোয়াটসঅ্যাপ` |
+| 5 Contact column | 390: a 136-tall block after the accordions | Column 5, **216**: `০৯৬১০-১২৩৪৫৬` · `hello@smartjunior.com.bd` · `সকাল ৯টা–রাত ৯টা, শুক্রবার বন্ধ` / `9 am – 9 pm, closed Friday` · `Button/outline Size=sm` `হোয়াটসঅ্যাপ` |
 | Shop links | `সব খেলনা` · `বয়স অনুযায়ী` · `ফ্ল্যাশ সেল` · `নতুন এসেছে` · `বেস্ট সেলার` · `ব্র্যান্ড` · `ব্লগ` | same |
 | Help links | `অর্ডার ট্র্যাক করুন` / `Track your order` · `ডেলিভারি চার্জ` / `Delivery charges` · `রিটার্ন ও রিফান্ড` / `Returns & refunds` · `প্রশ্নোত্তর` / `FAQ` · `যোগাযোগ` / `Contact us` | same |
 | Company links | `আমাদের সম্পর্কে` / `About us` · `গোপনীয়তা নীতি` / `Privacy policy` · `শর্তাবলী` / `Terms` · `খেলনার নিরাপত্তা` / `Toy safety` | same |
@@ -1349,7 +1349,7 @@ Each exists at 390 (page 05) and 1440 (page 06), reusing the shared header, foot
 - **Open with the owner (utility pages):** FAQ answers beyond the two expanded ones, the "cannot take back" list and the refund timings are drafts; refund timing is pending legal confirmation (PRD §7 item 9c). About-page promises use only claims already in the specs.
 
 - Channel-tile links are `color/text/primary` + underline: `color/text/link` on `color/bg/tile-lavender` measured **4.15:1** and failed.
-- **Open with the owner:** privacy text is a plain-language draft that needs legal review before launch; WhatsApp `01712-345678`, the shop address and hours, `privacy@toymartbd.com` and the map are placeholders. The hotline differs between `05-content-and-assets-spec.md` (`09600-123456`) and the built footer (`09610-123456`); the new pages follow the footer until the owner confirms.
+- **Open with the owner:** privacy text is a plain-language draft that needs legal review before launch; WhatsApp `01712-345678`, the shop address and hours, `privacy@smartjunior.com.bd` and the map are placeholders. The hotline differs between `05-content-and-assets-spec.md` (`09600-123456`) and the built footer (`09610-123456`); the new pages follow the footer until the owner confirms.
 
 ---
 

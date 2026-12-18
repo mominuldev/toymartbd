@@ -79,7 +79,7 @@ it('starts empty, with the business name as the site-name fallback', function ()
         ->assertJsonPath('media.logo', null)
         ->assertJsonPath('media.share_image', null)
         ->assertJsonPath('fallbacks', ['site_name_en' => 'Smart Junior', 'site_name_bn' => 'Smart Junior'])
-        ->assertJsonPath('storefront_host', 'toymartbd.com')
+        ->assertJsonPath('storefront_host', 'smartjunior.com.bd')
         ->assertJsonPath('limits', ['site_name' => 60, 'tagline' => 80, 'description' => 160]);
 
     Setting::put(CompanyDetails::PREFIX.'name_en', 'Smart Junior Bangladesh', SettingGroup::Store);

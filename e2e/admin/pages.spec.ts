@@ -22,7 +22,7 @@ test('home in the pages list, and a new page built from sections', async ({ page
     const list = page.getByRole('list', { name: 'Pages' });
     const home = list.getByRole('link', { name: 'Home', exact: true });
     await expect(home).toHaveAttribute('href', /\/store\/home$/);
-    await expect(list.getByText('toymartbd.com/', { exact: true })).toBeVisible();
+    await expect(list.getByText('smartjunior.com.bd/', { exact: true })).toBeVisible();
     if (shots) await page.screenshot({ path: `${shots}/pages-list.png`, fullPage: true });
 
     await page.getByRole('link', { name: 'New page' }).first().click();

@@ -97,7 +97,7 @@ const homeSeo = {
     twitter_card: 'summary_large_image',
     focus_keyword: null,
     defaults: { title: 'Smart Junior | Toys for every age, delivered across Bangladesh.', title_bn: 'Smart Junior | সব বয়সের খেলনা, সারা বাংলাদেশে ডেলিভারি।', description: 'Toys.', description_bn: 'খেলনা।', og_image: null },
-    serp: { en: homeSerp('Smart Junior | Toys for every age, delivered across Bangladesh.', 'toymartbd.com › en'), bn: homeSerp('Smart Junior | সব বয়সের খেলনা, সারা বাংলাদেশে ডেলিভারি।', 'toymartbd.com') },
+    serp: { en: homeSerp('Smart Junior | Toys for every age, delivered across Bangladesh.', 'smartjunior.com.bd › en'), bn: homeSerp('Smart Junior | সব বয়সের খেলনা, সারা বাংলাদেশে ডেলিভারি।', 'smartjunior.com.bd') },
     in_sitemap: true,
     checklist: { passed: 1, total: 2, items: [{ key: 'title_fits', status: 'pass', params: { px: 400, max: 580 } }, { key: 'social_image', status: 'warn', params: {} }] },
 };
@@ -123,7 +123,7 @@ describe('pages', () => {
         renderApp('/store/pages');
 
         const list = await screen.findByRole('list', { name: 'Pages' }, { timeout: 5000 });
-        expect(await within(list).findByText('toymartbd.com/about')).toBeTruthy();
+        expect(await within(list).findByText('smartjunior.com.bd/about')).toBeTruthy();
         expect(within(list).getByText('Live · edited 08 Nov')).toBeTruthy();
         expect(within(list).getByText('Scheduled 15 Jun')).toBeTruthy();
         // A page's title opens its section builder; settings live in the row's ⋯ menu.
@@ -260,11 +260,11 @@ describe('pages', () => {
         const list = await screen.findByRole('list', { name: 'Pages' }, { timeout: 5000 });
         const home = await within(list).findByRole('link', { name: 'Home' });
         expect(home.getAttribute('href')).toBe('/store/home');
-        await within(list).findByText('toymartbd.com/about');
+        await within(list).findByText('smartjunior.com.bd/about');
         await within(list).findByText('Live · edited 01 Nov');
         const rows = within(list).getAllByRole('listitem');
         expect(rows).toHaveLength(3);
-        expect(rows[0]!.textContent).toContain('toymartbd.com/');
+        expect(rows[0]!.textContent).toContain('smartjunior.com.bd/');
         expect(rows[0]!.textContent).toContain('Live · edited 01 Nov');
         expect(rows[0]!.textContent).toContain('Unpublished changes');
         // The tab still counts pages only.

@@ -15,7 +15,7 @@ export type PreviewContent = {
     logo: BrandingImage | null;
     icon: BrandingImage | null;
     shareImage: BrandingImage | null;
-    /** "toymartbd.com" from the API; null until the storefront URL is configured. */
+    /** "smartjunior.com.bd" from the API; null until the storefront URL is configured. */
     host: string | null;
 };
 

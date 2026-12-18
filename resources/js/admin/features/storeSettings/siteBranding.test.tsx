@@ -36,7 +36,7 @@ const branding: StoreBranding = {
     },
     media: { logo, logo_dark: null, icon, share_image: null },
     fallbacks: { site_name_en: 'Smart Junior', site_name_bn: 'Smart Junior' },
-    storefront_host: 'toymartbd.com',
+    storefront_host: 'smartjunior.com.bd',
     limits: { site_name: 60, tagline: 80, description: 160 },
 };
 
@@ -106,7 +106,7 @@ describe('site & branding', () => {
 
         const title = await screen.findByTestId('preview-tab-title');
         expect(title.textContent).toBe('Smart Junior — Toys & learning for every age');
-        expect(screen.getAllByText('toymartbd.com').length).toBeGreaterThan(0);
+        expect(screen.getAllByText('smartjunior.com.bd').length).toBeGreaterThan(0);
 
         fireEvent.change(screen.getByLabelText('Tagline'), { target: { value: 'STEM toys' } });
         expect(title.textContent).toBe('Smart Junior — STEM toys');

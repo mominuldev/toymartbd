@@ -74,8 +74,8 @@ it('plays sound and video from this origin, a recording and the media host only'
     config(['media.cdn_url' => 'https://media.smartjunior.com.bd/files']);
     expect(SecurityHeaders::adminPolicy('abc'))->toContain("media-src 'self' blob: https://media.smartjunior.com.bd;");
 
-    config(['media.cdn_url' => null, 'media.disk' => 'public', 'filesystems.disks.public.url' => 'https://api.smartjunior.com.bd/storage']);
-    expect(SecurityHeaders::adminPolicy('abc'))->toContain("media-src 'self' blob: https://api.smartjunior.com.bd;");
+    config(['media.cdn_url' => null, 'media.disk' => 'public', 'filesystems.disks.public.url' => 'https://portal.smartjunior.com.bd/storage']);
+    expect(SecurityHeaders::adminPolicy('abc'))->toContain("media-src 'self' blob: https://portal.smartjunior.com.bd;");
 
     config(['filesystems.disks.public.url' => null]);
     expect(SecurityHeaders::adminPolicy('abc'))->toContain("media-src 'self' blob:;");

@@ -15,11 +15,11 @@ const owner: Me = { ...viewer, id: 1, name: 'Mominul Islam', roles: ['super_admi
 const manager: Me = { ...viewer, roles: ['manager'], permissions: ['dashboard.view', 'staff.view'] };
 
 const people: StaffMember[] = [
-    { id: 1, name: 'Mominul Islam', email: 'owner@toymartbd.com', is_active: true, roles: ['super_admin'], last_login_at: new Date().toISOString(), created_at: null, is_self: true, two_factor_enabled: true, two_factor_required: true },
-    { id: 2, name: 'Rina Akter', email: 'rina@toymartbd.com', is_active: true, roles: ['order_operator'], last_login_at: null, created_at: null, is_self: false, two_factor_enabled: false, two_factor_required: false },
-    { id: 3, name: 'Tanvir Nabi', email: 'tanvir@toymartbd.com', is_active: false, roles: ['inventory_staff'], last_login_at: null, created_at: null, is_self: false, two_factor_enabled: false, two_factor_required: false },
-    { id: 4, name: 'Kamrul Bari', email: 'kamrul@toymartbd.com', is_active: true, roles: ['accountant'], last_login_at: null, created_at: null, is_self: false, two_factor_enabled: false, two_factor_required: true },
-    { id: 5, name: 'Sadia Haque', email: 'sadia@toymartbd.com', is_active: true, roles: ['accountant'], last_login_at: null, created_at: null, is_self: false, two_factor_enabled: true, two_factor_required: true },
+    { id: 1, name: 'Mominul Islam', email: 'owner@smartjunior.com.bd', is_active: true, roles: ['super_admin'], last_login_at: new Date().toISOString(), created_at: null, is_self: true, two_factor_enabled: true, two_factor_required: true },
+    { id: 2, name: 'Rina Akter', email: 'rina@smartjunior.com.bd', is_active: true, roles: ['order_operator'], last_login_at: null, created_at: null, is_self: false, two_factor_enabled: false, two_factor_required: false },
+    { id: 3, name: 'Tanvir Nabi', email: 'tanvir@smartjunior.com.bd', is_active: false, roles: ['inventory_staff'], last_login_at: null, created_at: null, is_self: false, two_factor_enabled: false, two_factor_required: false },
+    { id: 4, name: 'Kamrul Bari', email: 'kamrul@smartjunior.com.bd', is_active: true, roles: ['accountant'], last_login_at: null, created_at: null, is_self: false, two_factor_enabled: false, two_factor_required: true },
+    { id: 5, name: 'Sadia Haque', email: 'sadia@smartjunior.com.bd', is_active: true, roles: ['accountant'], last_login_at: null, created_at: null, is_self: false, two_factor_enabled: true, two_factor_required: true },
 ];
 
 /** Every permission the API knows, in the server's order (App\Models\Enums\Permission). */
@@ -130,7 +130,7 @@ describe('settings → staff & roles', () => {
         fireEvent.click(await screen.findByRole('button', { name: 'Add staff' }));
         const dialog = screen.getByRole('dialog', { name: 'Add staff' });
         fireEvent.change(within(dialog).getByLabelText(/Full name/), { target: { value: 'Sadia Haque' } });
-        fireEvent.change(within(dialog).getByLabelText(/Email/), { target: { value: 'sadia@toymartbd.com' } });
+        fireEvent.change(within(dialog).getByLabelText(/Email/), { target: { value: 'sadia@smartjunior.com.bd' } });
         fireEvent.change(within(dialog).getByLabelText(/Role/), { target: { value: 'accountant' } });
         fireEvent.change(within(dialog).getByLabelText(/Temporary password/), { target: { value: 'short' } });
         fireEvent.click(within(dialog).getByRole('button', { name: 'Add staff' }));
@@ -142,7 +142,7 @@ describe('settings → staff & roles', () => {
         fireEvent.click(within(dialog).getByRole('button', { name: 'Add staff' }));
 
         await waitFor(() => expect(sent(calls, 'POST', '/staff')).toBeDefined());
-        expect(sent(calls, 'POST', '/staff')?.body).toEqual({ name: 'Sadia Haque', email: 'sadia@toymartbd.com', role: 'accountant', password: 'a-long-temp-pass-1' });
+        expect(sent(calls, 'POST', '/staff')?.body).toEqual({ name: 'Sadia Haque', email: 'sadia@smartjunior.com.bd', role: 'accountant', password: 'a-long-temp-pass-1' });
         expect(await screen.findByText('Sadia Haque added')).toBeTruthy();
     });
 

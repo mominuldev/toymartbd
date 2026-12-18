@@ -21015,7 +21015,7 @@ export interface components {
                 site_name_en: string;
                 site_name_bn: string;
             };
-            /** @description The storefront's host for the preview's address bar, e.g. `toymartbd.com`. */
+            /** @description The storefront's host for the preview's address bar, e.g. `smartjunior.com.bd`. */
             storefront_host: string | null;
             /** @description Character limits for the counters. */
             limits: {

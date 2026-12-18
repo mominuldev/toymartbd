@@ -72,14 +72,14 @@ it('never returns a credential value, only set flags and a four-character hint',
     $this->actingAs(courierAdmin())->putJson("/api/v1/admin/settings/couriers/{$pathao->id}/credentials", [
         'credentials' => [
             'client_id' => 'pathao-client-7781', 'client_secret' => 'super-secret-client-value-9QzX',
-            'username' => 'merchant@toymartbd.com', 'password' => 'Hunter2-portal-pass', 'store_id' => '4412',
+            'username' => 'merchant@smartjunior.com.bd', 'password' => 'Hunter2-portal-pass', 'store_id' => '4412',
         ],
         'webhook_secret' => 'whsec-0123456789abcdef',
     ])->assertOk()->assertJsonPath('trust', 'unverified')->assertJsonPath('credentials_complete', true);
 
     $response = $this->getJson('/api/v1/admin/settings/couriers')->assertOk();
     $raw = $response->getContent();
-    foreach (['pathao-client-7781', 'super-secret-client-value-9QzX', 'merchant@toymartbd.com', 'Hunter2-portal-pass', 'whsec-0123456789abcdef'] as $secret) {
+    foreach (['pathao-client-7781', 'super-secret-client-value-9QzX', 'merchant@smartjunior.com.bd', 'Hunter2-portal-pass', 'whsec-0123456789abcdef'] as $secret) {
         expect($raw)->not->toContain($secret);
     }
     $row = collect($response->json('data'))->firstWhere('code', 'pathao');

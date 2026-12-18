@@ -84,7 +84,7 @@ describe('product form extras (P4 batch 5)', () => {
 
         expect(await screen.findByText('Changing this URL creates a 301 redirect')).toBeTruthy();
         // The default matcher collapses the two spaces either side of the arrow.
-        expect(screen.getByText('toymartbd.com/products/brick-box-500 → toymartbd.com/products/classic-brick-box-500')).toBeTruthy();
+        expect(screen.getByText('smartjunior.com.bd/products/brick-box-500 → smartjunior.com.bd/products/classic-brick-box-500')).toBeTruthy();
         fireEvent.click(screen.getByRole('checkbox', { name: 'I understand the old URL will redirect' }));
         fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
 

@@ -44,7 +44,7 @@ function channel(overrides: Partial<InboxChannelCredentials> & Pick<InboxChannel
         send_token: unset,
         app_secret: unset,
         verify_token: unset,
-        webhook_url: `https://admin.toymartbd.com/api/v1/webhooks/inbox/${overrides.channel}`,
+        webhook_url: `https://portal.smartjunior.com.bd/api/v1/webhooks/inbox/${overrides.channel}`,
         webhook_ready: false,
         send_ready: false,
         verified: false,
@@ -59,7 +59,7 @@ function channel(overrides: Partial<InboxChannelCredentials> & Pick<InboxChannel
         login_config_id: null,
         login_config_id_source: null,
         login_ready: false,
-        oauth_redirect_uri: overrides.channel === 'messenger' ? 'https://admin.toymartbd.com/admin/integrations/messenger' : null,
+        oauth_redirect_uri: overrides.channel === 'messenger' ? 'https://portal.smartjunior.com.bd/admin/integrations/messenger' : null,
         ...overrides,
     };
 }
@@ -119,7 +119,7 @@ describe('inbox › channels › facebook page', () => {
             expect(screen.getByText('Good to know before you start')).toBeTruthy();
             expect(screen.getByRole('link', { name: 'Enter keys manually' })).toBeTruthy();
         }
-        expect(screen.getByText(/https:\/\/admin.toymartbd.com\/admin\/integrations\/messenger/)).toBeTruthy();
+        expect(screen.getByText(/https:\/\/portal.smartjunior.com.bd\/admin\/integrations\/messenger/)).toBeTruthy();
         fireEvent.click(action);
 
         expect(router.state.location.pathname).toBe('/integrations/messaging/messenger');
@@ -207,7 +207,7 @@ describe('inbox › channels › facebook page', () => {
         expect(card.getByRole('link', { name: 'Open chats' }).getAttribute('href')).toBe('/inbox?channel=messenger');
         expect(card.getByRole('button', { name: 'Reconnect Page' })).toBeTruthy();
         expect(screen.getByRole('switch', { name: 'Reply up to 7 days after the customer’s last message' })).toBeTruthy();
-        expect(screen.getByText('https://admin.toymartbd.com/api/v1/webhooks/inbox/messenger')).toBeTruthy();
+        expect(screen.getByText('https://portal.smartjunior.com.bd/api/v1/webhooks/inbox/messenger')).toBeTruthy();
         expect(screen.getByText('••••e5f6 · saved')).toBeTruthy();
     });
 

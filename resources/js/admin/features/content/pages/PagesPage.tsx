@@ -16,7 +16,7 @@ import { PageStateChip } from '../shared/PageStateChip';
 import { homeLayout, pageLayout, useIssuePreview, useLayoutDraft, type LayoutBase } from '../home/api';
 import { useArchivePage, usePages, type CmsPage, type PageStatusFilter } from './api';
 
-export const SITE_HOST = 'toymartbd.com';
+export const SITE_HOST = 'smartjunior.com.bd';
 
 function useDebounced<T>(value: T, ms = 250): T {
     const [debounced, setDebounced] = useState(value);

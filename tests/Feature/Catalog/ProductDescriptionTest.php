@@ -45,13 +45,13 @@ describe('ProductDescription::sanitize', function (): void {
     it('removes javascript: and data: links but keeps http(s) and mailto', function (): void {
         $clean = (string) ProductDescription::sanitize(
             '<p><a href="javascript:alert(1)">x</a> <a href="JaVaScRiPt:alert(1)">y</a> <a href="data:text/html,hi">z</a>'
-            .' <a href="https://example.com/a?b=1&c=2">ext</a> <a href="mailto:help@toymartbd.com">mail</a> <a href="https://smartjunior.com.bd/products/x">own</a></p>'
+            .' <a href="https://example.com/a?b=1&c=2">ext</a> <a href="mailto:help@smartjunior.com.bd">mail</a> <a href="https://smartjunior.com.bd/products/x">own</a></p>'
         );
 
         expect($clean)->not->toContain('javascript')
             ->and($clean)->not->toContain('data:')
             ->and($clean)->toContain('<a href="https://example.com/a?b=1&amp;c=2" rel="noopener nofollow">ext</a>')
-            ->and($clean)->toContain('<a href="mailto:help@toymartbd.com">mail</a>')
+            ->and($clean)->toContain('<a href="mailto:help@smartjunior.com.bd">mail</a>')
             ->and($clean)->toContain('<a href="https://smartjunior.com.bd/products/x">own</a>');
     });
 

@@ -67,7 +67,7 @@ it('answers nulls (the storefront shows its marked samples) until the owner sets
 });
 
 it('serves what the owner saved in Business and invoice details', function (): void {
-    foreach (['name_en' => 'Smart Junior Ltd', 'hotline' => '09610-777888', 'email' => 'hello@toymartbd.com', 'trade_licence' => 'TRAD/DNCC/1/2026', 'bin' => '001122334-0101', 'address_bn' => 'মিরপুর, ঢাকা'] as $field => $value) {
+    foreach (['name_en' => 'Smart Junior Ltd', 'hotline' => '09610-777888', 'email' => 'hello@smartjunior.com.bd', 'trade_licence' => 'TRAD/DNCC/1/2026', 'bin' => '001122334-0101', 'address_bn' => 'মিরপুর, ঢাকা'] as $field => $value) {
         Setting::put(CompanyDetails::PREFIX.$field, $value, SettingGroup::Store, false, null);
     }
     Setting::put(CompanyDetails::WHATSAPP_KEY, '+8801711000222', SettingGroup::Store, false, null);
@@ -81,7 +81,7 @@ it('serves what the owner saved in Business and invoice details', function (): v
         ->assertJsonPath('whatsapp', '+8801711000222')
         ->assertJsonPath('whatsapp_display', '01711-000222')
         ->assertJsonPath('messenger', 'toymartbd')
-        ->assertJsonPath('email', 'hello@toymartbd.com')
+        ->assertJsonPath('email', 'hello@smartjunior.com.bd')
         ->assertJsonPath('address_bn', 'মিরপুর, ঢাকা')
         ->assertJsonPath('trade_licence', 'TRAD/DNCC/1/2026')
         ->assertJsonPath('bin', '001122334-0101');
@@ -105,7 +105,7 @@ it('purges the storefront store-info cache when Business or invoice details are 
 
     $invoice = $this->getJson('/api/v1/admin/settings/invoice')->assertOk()->json();
     $values = array_intersect_key(is_array($invoice['values'] ?? null) ? $invoice['values'] : $invoice, array_flip(array_keys(CompanyDetails::FIELDS)));
-    $this->putJson('/api/v1/admin/settings/invoice', [...$values, 'email' => 'hello@toymartbd.com'])->assertOk();
+    $this->putJson('/api/v1/admin/settings/invoice', [...$values, 'email' => 'hello@smartjunior.com.bd'])->assertOk();
     Queue::assertPushed(RevalidateStorefrontTags::class, 2);
 });
 

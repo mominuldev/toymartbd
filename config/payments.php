@@ -38,7 +38,7 @@ return [
         // forwards the signed POST to the API. Defaults to STOREFRONT_URL.
         'return_base_url' => env('SSLCOMMERZ_RETURN_URL', env('STOREFRONT_URL')),
         // PLACEHOLDER: SSLCommerz requires cus_email; checkout's email is optional.
-        'fallback_email' => env('SSLCOMMERZ_FALLBACK_EMAIL', 'orders@toymartbd.com'),
+        'fallback_email' => env('SSLCOMMERZ_FALLBACK_EMAIL', 'orders@smartjunior.com.bd'),
         // Optional IPN source-IP allowlist (comma separated). Empty = not enforced; the
         // signature + validation re-query are the controls either way. Published IPs:
         // sandbox 103.26.139.87; live 103.26.139.81, 103.132.153.81.
@@ -60,7 +60,7 @@ return [
         // The storefront's route handler the customer returns to (callback_url).
         'return_base_url' => env('PAYSTATION_RETURN_URL', env('STOREFRONT_URL')),
         // PLACEHOLDER: PayStation requires cust_email; checkout's email is optional.
-        'fallback_email' => env('PAYSTATION_FALLBACK_EMAIL', 'orders@toymartbd.com'),
+        'fallback_email' => env('PAYSTATION_FALLBACK_EMAIL', 'orders@smartjunior.com.bd'),
         // Optional IPN source-IP allowlist (comma separated). PayStation publishes no IPs,
         // so empty = not enforced; the IPN is only a trigger to re-query either way.
         'ipn_allowed_ips' => array_values(array_filter(array_map('trim', explode(',', (string) env('PAYSTATION_IPN_ALLOWED_IPS', ''))))),

@@ -195,9 +195,9 @@ it('refuses an SVG blog cover, which doubles as the share image', function (): v
 it('refuses an .svg URL as a social share image', function (string $url, bool $passes): void {
     expect(Validator::make(['og' => $url], ['og' => [new NotSvgUrl]])->passes())->toBe($passes);
 })->with([
-    'library SVG' => ['https://api.toymartbd.com/m/12/logo.svg?v=01hx', false],
+    'library SVG' => ['https://portal.smartjunior.com.bd/m/12/logo.svg?v=01hx', false],
     'upper case' => ['https://cdn.example.com/a/LOGO.SVG', false],
-    'webp' => ['https://api.toymartbd.com/m/12/logo.webp', true],
+    'webp' => ['https://portal.smartjunior.com.bd/m/12/logo.webp', true],
     'svg in the query only' => ['https://cdn.example.com/a.png?x=.svg', true],
 ]);
 

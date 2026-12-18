@@ -88095,7 +88095,7 @@
                             "string",
                             "null"
                         ],
-                        "description": "The storefront's host for the preview's address bar, e.g. `toymartbd.com`."
+                        "description": "The storefront's host for the preview's address bar, e.g. `smartjunior.com.bd`."
                     },
                     "limits": {
                         "type": "object",

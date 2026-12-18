@@ -163,10 +163,10 @@ it('requires public https APP_URL and STOREFRONT_URL', function (string $app, st
 
     expect(launchStatus('env.app_url'))->toBe($status);
 })->with([
-    'both public https' => ['https://api.toymartbd.com', 'https://smartjunior.com.bd', 'pass'],
-    'http api' => ['http://api.toymartbd.com', 'https://smartjunior.com.bd', 'fail'],
-    'localhost shop' => ['https://api.toymartbd.com', 'https://localhost:3000', 'fail'],
-    'unset shop' => ['https://api.toymartbd.com', '', 'fail'],
+    'both public https' => ['https://portal.smartjunior.com.bd', 'https://smartjunior.com.bd', 'pass'],
+    'http api' => ['http://portal.smartjunior.com.bd', 'https://smartjunior.com.bd', 'fail'],
+    'localhost shop' => ['https://portal.smartjunior.com.bd', 'https://localhost:3000', 'fail'],
+    'unset shop' => ['https://portal.smartjunior.com.bd', '', 'fail'],
     'ip address' => ['https://10.0.0.5', 'https://smartjunior.com.bd', 'fail'],
 ]);
 
@@ -358,7 +358,7 @@ it('records the rehearsal outcome on the backup disk when the rehearsal runs', f
 // ── D. integrations ──────────────────────────────────────────────────────────────────────────
 
 it('requires a real mail transport and sender', function (): void {
-    config(['mail.default' => 'smtp', 'mail.mailers.smtp.host' => 'smtp.provider.example', 'mail.from.address' => 'orders@toymartbd.com']);
+    config(['mail.default' => 'smtp', 'mail.mailers.smtp.host' => 'smtp.provider.example', 'mail.from.address' => 'orders@smartjunior.com.bd']);
     expect(launchStatus('mail.driver'))->toBe('pass');
 
     config(['mail.default' => 'log']);
@@ -516,7 +516,7 @@ it('requires the invoice company details, trade licence and BIN', function (): v
 });
 
 it('rejects the placeholder hotline and a local store domain', function (): void {
-    config(['notifications.hotline' => '09600123456', 'notifications.store_url' => 'toymartbd.com']);
+    config(['notifications.hotline' => '09600123456', 'notifications.store_url' => 'smartjunior.com.bd']);
     expect(launchStatus('business.hotline'))->toBe('fail');
 
     config(['notifications.hotline' => '09612-000111']);
@@ -532,7 +532,7 @@ it('checks the storefront contact and legal values in Business, and organization
     expect(launchStatus('storefront.site_config'))->toBe('fail')
         ->and(launchDetail('storefront.site_config'))->toContain('hotline, WhatsApp, email, trade licence, BIN');
 
-    foreach (['hotline' => '09612-000111', 'email' => 'hello@toymartbd.com', 'trade_licence' => 'TRAD/1', 'bin' => '0012'] as $field => $value) {
+    foreach (['hotline' => '09612-000111', 'email' => 'hello@smartjunior.com.bd', 'trade_licence' => 'TRAD/1', 'bin' => '0012'] as $field => $value) {
         Setting::put(CompanyDetails::PREFIX.$field, $value, SettingGroup::Store, false, null);
     }
     Setting::put(CompanyDetails::WHATSAPP_KEY, '+8801711000222', SettingGroup::Store, false, null);

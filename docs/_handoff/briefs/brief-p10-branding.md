@@ -35,7 +35,7 @@ values: { site_name_en, site_name_bn, tagline_en, tagline_bn, description_en, de
           logo_media_id, logo_dark_media_id, icon_media_id, share_image_media_id }   (saved values, null when unset)
 media:  { logo, logo_dark, icon, share_image }  each null | { id, filename, width, height, url (≈320px rendition, null until ready) }
 fallbacks: { site_name_en, site_name_bn }   — the business name (CompanyDetails, defaulted) the storefront uses when site_name is blank
-storefront_host: string|null                — e.g. "toymartbd.com" from config (app/storefront URL), for the preview's address bar
+storefront_host: string|null                — e.g. "smartjunior.com.bd" from config (app/storefront URL), for the preview's address bar
 limits: { site_name: 60, tagline: 80, description: 160 }
 ```
 On save: audit like other settings saves, and dispatch `RevalidateStorefrontTags` for `store-info` (queued, after commit). If the icon changed, a queued job (after commit, `index` or default queue — follow existing media jobs) renders PNG favicons 32/180/192/512 from the media master into a new random path on the media disk and stores the paths under `store.branding.icon_pngs`; it then purges `store-info` again. No HTTP calls, nothing inside a transaction but DB writes.

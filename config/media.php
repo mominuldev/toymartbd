@@ -16,7 +16,7 @@ declare(strict_types=1);
 | - `disk` holds the public renditions. Paths carry a random id per upload, so a
 |   file never changes after it is written and the CDN may cache it forever.
 | - `cdn_url`, when set, replaces the disk's own URL as the public base
-|   (e.g. https://media.toymartbd.com). Unset in development: the `public` disk
+|   (e.g. https://media.smartjunior.com.bd). Unset in development: the `public` disk
 |   URL (APP_URL/storage) is used.
 |
 | Widths (UI-UX-DESIGN-SPEC §5/§7): 160 admin/cart thumbnail · 320 tile @2x and
