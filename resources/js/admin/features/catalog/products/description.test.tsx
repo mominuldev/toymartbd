@@ -107,9 +107,9 @@ describe('DescriptionEditor (RichTextToolbar 201:1570)', () => {
         expect(screen.getByText('Enter a link that starts with https://, http:// or mailto:.')).toBeTruthy();
         expect(onChange).not.toHaveBeenCalled();
 
-        fireEvent.change(url, { target: { value: 'https://toymartbd.com/brands/lego' } });
+        fireEvent.change(url, { target: { value: 'https://smartjunior.com.bd/brands/lego' } });
         fireEvent.click(screen.getByRole('button', { name: 'Apply' }));
-        await waitFor(() => expect(onChange).toHaveBeenLastCalledWith('en', '<p><a href="https://toymartbd.com/brands/lego">Hello bricks</a></p>'));
+        await waitFor(() => expect(onChange).toHaveBeenLastCalledWith('en', '<p><a href="https://smartjunior.com.bd/brands/lego">Hello bricks</a></p>'));
 
         expect(isAllowedLink('mailto:help@toymartbd.com')).toBe(true);
         expect(isAllowedLink('data:text/html,x')).toBe(false);
@@ -147,7 +147,7 @@ describe('DescriptionEditor (RichTextToolbar 201:1570)', () => {
     });
 
     it('keeps only our own /m/ media images', () => {
-        expect(isOwnMediaUrl('https://toymartbd.com/m/12/brick.webp')).toBe(true);
+        expect(isOwnMediaUrl('https://smartjunior.com.bd/m/12/brick.webp')).toBe(true);
         expect(isOwnMediaUrl('/m/12/brick.webp')).toBe(true);
         expect(isOwnMediaUrl('https://evil.example/x.png')).toBe(false);
         expect(isOwnMediaUrl('javascript:alert(1)')).toBe(false);

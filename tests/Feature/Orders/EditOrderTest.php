@@ -134,7 +134,7 @@ it('refuses an increase beyond stock with insufficient-stock and changes nothing
     $order = placeWeb([$a->id => 2]);
     $before = $order->refresh()->grand_total->toDecimal();
 
-    editOrder($order, [$a->id => 4])->assertStatus(409)->assertJsonPath('type', 'https://toymartbd.com/problems/insufficient-stock');
+    editOrder($order, [$a->id => 4])->assertStatus(409)->assertJsonPath('type', 'https://smartjunior.com.bd/problems/insufficient-stock');
 
     expect(reserved($a->id))->toBe(2)
         ->and($order->refresh()->grand_total->toDecimal())->toBe($before)
@@ -147,7 +147,7 @@ it('refuses a stale quote with price-changed', function (): void {
     $a = CartTestKit::variant('1000.00', 5);
     $order = placeWeb([$a->id => 1]);
 
-    editOrder($order, [$a->id => 2], ['expected_total' => '1.00'])->assertStatus(409)->assertJsonPath('type', 'https://toymartbd.com/problems/price-changed');
+    editOrder($order, [$a->id => 2], ['expected_total' => '1.00'])->assertStatus(409)->assertJsonPath('type', 'https://smartjunior.com.bd/problems/price-changed');
     expect(reserved($a->id))->toBe(1);
 });
 
@@ -179,7 +179,7 @@ it('is editable while pending, on hold, confirmed or processing — not once pac
         editOrder($order, [$a->id => 2])->assertOk();
         expect(reserved($a->id))->toBe(2);
     } else {
-        $quote->assertStatus(409)->assertJsonPath('type', 'https://toymartbd.com/problems/conflict');
+        $quote->assertStatus(409)->assertJsonPath('type', 'https://smartjunior.com.bd/problems/conflict');
         $this->putJson("/api/v1/admin/orders/{$order->id}", $body + ['expected_total' => '1000.00'])->assertStatus(409);
     }
     Support::assertStockInvariants();

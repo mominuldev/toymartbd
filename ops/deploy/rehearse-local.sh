@@ -66,7 +66,7 @@ mkdir -p "$root/shared/storage" "$art"
 
 key=$(cd "$repo" && php artisan key:generate --show --no-ansi)
 cat > "$root/shared/.env" <<EOF
-APP_NAME="Toy Mart BD"
+APP_NAME="Smart Junior"
 APP_ENV=production
 APP_KEY=$key
 APP_DEBUG=false

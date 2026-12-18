@@ -1,4 +1,4 @@
-# Toy Mart BD — Development Roadmap
+# Smart Junior — Development Roadmap
 
 **Status:** Draft for owner approval · **Date:** 2026-11-07
 

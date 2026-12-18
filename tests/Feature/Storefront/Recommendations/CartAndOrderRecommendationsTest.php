@@ -87,7 +87,7 @@ it('returns an empty rail for an empty cart and 404 for an unknown one', functio
     DB::table('cart_items')->delete();
 
     cartReco($cart)->assertOk()->assertExactJson(['data' => [], 'placement' => 'cart_cross_sell']);
-    cartReco((string) Str::uuid())->assertNotFound()->assertJsonPath('type', 'https://toymartbd.com/problems/not-found');
+    cartReco((string) Str::uuid())->assertNotFound()->assertJsonPath('type', 'https://smartjunior.com.bd/problems/not-found');
     cartReco(null)->assertNotFound();
 });
 
@@ -119,7 +119,7 @@ describe('order confirmation', function (): void {
 
     it('fails exactly like the confirmation page for a wrong token, no token, an unknown number or an old order', function (): void {
         RecoKit::relate($this->bought, RecoKit::product(), RelationType::CrossSell);
-        $notFound = fn (TestResponse $r) => $r->assertNotFound()->assertJsonPath('type', 'https://toymartbd.com/problems/not-found');
+        $notFound = fn (TestResponse $r) => $r->assertNotFound()->assertJsonPath('type', 'https://smartjunior.com.bd/problems/not-found');
 
         $notFound(orderReco($this->number, (string) Str::uuid()));
         $notFound(orderReco($this->number, null));

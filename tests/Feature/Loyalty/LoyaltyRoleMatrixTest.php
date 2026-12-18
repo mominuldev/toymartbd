@@ -42,7 +42,7 @@ it('refuses a guest with 401 on every loyalty endpoint', function (string $metho
     $uri = str_replace('{c}', (string) $this->customer->id, $uri);
     $this->json($method, '/api/v1/admin/'.$uri, [], ['Idempotency-Key' => (string) Str::uuid()])
         ->assertUnauthorized()
-        ->assertJsonPath('type', 'https://toymartbd.com/problems/unauthenticated');
+        ->assertJsonPath('type', 'https://smartjunior.com.bd/problems/unauthenticated');
 })->with([
     ['GET', 'loyalty/overview'],
     ['GET', 'loyalty/members'],

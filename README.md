@@ -1,4 +1,4 @@
-# Toy Mart BD
+# Smart Junior
 
 E-commerce platform for a kids' toy and educational-products business in Bangladesh.
 

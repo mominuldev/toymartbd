@@ -100,7 +100,7 @@ describe('Ask AI panel', () => {
     });
 
     it('shows the AI notice when the cap is reached, and closes with Escape back to the Ask button', async () => {
-        api({ ask: () => ({ status: 409, body: { type: 'https://toymartbd.com/problems/ai-cap-reached', title: 'AI spending cap reached', status: 409 } }) });
+        api({ ask: () => ({ status: 409, body: { type: 'https://smartjunior.com.bd/problems/ai-cap-reached', title: 'AI spending cap reached', status: 409 } }) });
         renderApp('/account');
         const button = await screen.findByRole('button', { name: 'Ask' });
         const panel = await openPanel();
@@ -117,7 +117,7 @@ describe('Ask AI panel', () => {
         api({
             ask: () => ({
                 status: 503,
-                body: { type: 'https://toymartbd.com/problems/ai-unavailable', title: 'AI unavailable', status: 503, errors: [{ field: 'ai', message: 'no_quota' }] },
+                body: { type: 'https://smartjunior.com.bd/problems/ai-unavailable', title: 'AI unavailable', status: 503, errors: [{ field: 'ai', message: 'no_quota' }] },
             }),
         });
         renderApp('/account');

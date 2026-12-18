@@ -211,7 +211,7 @@ it('hides every cost and value from staff without catalog.view_cost', function (
 });
 
 it('refuses unlisted filters, a sort, and bad values with 400', function (string $uri): void {
-    $this->getJson($uri)->assertStatus(400)->assertJsonPath('type', 'https://toymartbd.com/problems/bad-request');
+    $this->getJson($uri)->assertStatus(400)->assertJsonPath('type', 'https://smartjunior.com.bd/problems/bad-request');
 })->with([
     INV_API.'/stock?filter[colour]=red',
     INV_API.'/stock?sort=name',
@@ -314,7 +314,7 @@ it('replays a retried adjustment instead of moving stock twice', function (): vo
 it('requires an Idempotency-Key on an adjustment', function (): void {
     $this->postJson(INV_API.'/adjustments', ['reason' => 'damage', 'lines' => [['variant_id' => $this->doll->id, 'quantity' => -1]]])
         ->assertStatus(400)
-        ->assertJsonPath('type', 'https://toymartbd.com/problems/idempotency-key-missing');
+        ->assertJsonPath('type', 'https://smartjunior.com.bd/problems/idempotency-key-missing');
 });
 
 it('validates an adjustment and names the field', function (array $body, string $field): void {

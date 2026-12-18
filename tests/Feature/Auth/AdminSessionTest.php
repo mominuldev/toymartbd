@@ -36,7 +36,7 @@ function assertAuthProblem(TestResponse $response, int $status, string $type): T
 {
     return $response->assertStatus($status)
         ->assertHeader('Content-Type', 'application/problem+json')
-        ->assertJsonPath('type', "https://toymartbd.com/problems/{$type}")
+        ->assertJsonPath('type', "https://smartjunior.com.bd/problems/{$type}")
         ->assertJsonPath('status', $status);
 }
 

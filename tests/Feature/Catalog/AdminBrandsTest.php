@@ -76,7 +76,7 @@ it('rejects invalid input with a validation-error problem', function (array $bod
     Brand::factory()->create(['slug' => 'taken']);
 
     $response = $this->postJson('/api/v1/admin/brands', $body)->assertUnprocessable()
-        ->assertJsonPath('type', 'https://toymartbd.com/problems/validation-error');
+        ->assertJsonPath('type', 'https://smartjunior.com.bd/problems/validation-error');
 
     expect(problemFields($response))->toContain($field);
 })->with([
@@ -103,7 +103,7 @@ it('shows a brand, archived ones included', function (): void {
 it('returns a not-found problem for an unknown brand', function (): void {
     $this->getJson('/api/v1/admin/brands/999999')
         ->assertNotFound()
-        ->assertJsonPath('type', 'https://toymartbd.com/problems/not-found');
+        ->assertJsonPath('type', 'https://smartjunior.com.bd/problems/not-found');
 });
 
 it('updates only the fields sent and keeps the slug on rename', function (): void {
@@ -181,7 +181,7 @@ it('rejects an unlisted filter or sort with a bad-request problem', function (st
     $this->getJson('/api/v1/admin/brands?'.$query)
         ->assertStatus(400)
         ->assertHeader('Content-Type', 'application/problem+json')
-        ->assertJsonPath('type', 'https://toymartbd.com/problems/bad-request');
+        ->assertJsonPath('type', 'https://smartjunior.com.bd/problems/bad-request');
 })->with([
     'unknown filter' => ['filter[country]=DK'],
     'unknown sort' => ['sort=position'],

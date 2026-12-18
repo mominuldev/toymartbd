@@ -1,9 +1,9 @@
-# Toy Mart BD — Tier 1 Primitives: Figma Build Specification
+# Smart Junior — Tier 1 Primitives: Figma Build Specification
 
 **Owner:** Design Agent 2 · **Date:** 2026-11-08 · **Status:** Ready to build
 **Consumed by:** Design Lead (executes in Figma, sequentially)
 **Source of truth for tokens:** `docs/UI-UX-DESIGN-SPEC.md` §3
-**Target Figma page:** `Toy Mart BD — Design System › 02 Primitives`
+**Target Figma page:** `Smart Junior — Design System › 02 Primitives`
 
 This document is written to be executed mechanically. Every number is final. Where a value is not a token, it is stated as a raw px value and that is intentional (border widths, icon sizes and fixed component heights are not tokenised in this system).
 

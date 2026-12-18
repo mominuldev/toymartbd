@@ -66,7 +66,7 @@ it('posts a purchase to /mp/collect with measurement_id and api_secret in the qu
         ->and($params['value'])->toBe(1999.9)
         ->and($params['transaction_id'])->toBe('TMB-261113-0001')
         ->and($params['session_id'])->toBe('1731490000')
-        ->and($params['page_location'])->toBe('https://toymartbd.com/checkout')
+        ->and($params['page_location'])->toBe('https://smartjunior.com.bd/checkout')
         ->and($params['items'][0])->toBe([
             'item_id' => 'TMB-LEGO-01', 'item_name' => 'Lego Classic', 'price' => 999.95, 'quantity' => 2,
             'item_brand' => 'LEGO', 'item_category' => 'Blocks',

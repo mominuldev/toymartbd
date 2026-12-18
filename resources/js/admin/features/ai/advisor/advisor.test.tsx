@@ -144,7 +144,7 @@ describe('Growth advisor', () => {
     });
 
     it('shows the AI notice instead of an answer when AI is over its cap', async () => {
-        api(advisor(), { ask: () => ({ status: 409, body: { type: 'https://toymartbd.com/problems/ai-cap-reached', title: 'AI spending cap reached', status: 409 } }) });
+        api(advisor(), { ask: () => ({ status: 409, body: { type: 'https://smartjunior.com.bd/problems/ai-cap-reached', title: 'AI spending cap reached', status: 409 } }) });
         renderApp('/analytics/advisor');
 
         fireEvent.click(await screen.findByRole('button', { name: 'What should I promote this weekend?' }));

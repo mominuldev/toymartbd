@@ -55,7 +55,7 @@ final class TrackingFixtures
                 ['item_id' => 'TMB-LEGO-01', 'item_name' => 'Lego Classic', 'price' => '999.95', 'quantity' => 2, 'item_brand' => 'LEGO', 'item_category' => 'Blocks'],
             ],
             'transactionId' => 'TMB-261113-0001',
-            'eventSourceUrl' => 'https://toymartbd.com/checkout',
+            'eventSourceUrl' => 'https://smartjunior.com.bd/checkout',
             'clientIp' => '103.4.145.2',
             'userAgent' => 'Mozilla/5.0 (Linux; Android 14) Chrome/130.0',
             'gaClientId' => 'GA1.1.1234567890.1731490000',

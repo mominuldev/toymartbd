@@ -105,7 +105,7 @@ it('lets refunds.create or refunds.approve pay an approved refund out', function
 it('refuses a guest with 401 on every returns endpoint', function (string $method, string $uri): void {
     $this->json($method, '/api/v1/admin/'.$uri, [], ['Idempotency-Key' => (string) Str::uuid()])
         ->assertUnauthorized()
-        ->assertJsonPath('type', 'https://toymartbd.com/problems/unauthenticated');
+        ->assertJsonPath('type', 'https://smartjunior.com.bd/problems/unauthenticated');
 })->with([
     ['GET', 'returns'],
     ['GET', 'returns/1'],

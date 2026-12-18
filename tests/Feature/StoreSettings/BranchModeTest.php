@@ -80,7 +80,7 @@ it('refuses a single shop while other branches are active, listing them (409 bra
 
     $this->putJson(BRANCH_MODE_URL, ['multi_branch' => false])
         ->assertConflict()
-        ->assertJsonPath('type', 'https://toymartbd.com/problems/branch-mode-blocked')
+        ->assertJsonPath('type', 'https://smartjunior.com.bd/problems/branch-mode-blocked')
         ->assertJsonPath('detail', 'Switch the 2 other active branches off before running the store as a single shop.')
         ->assertJsonCount(2, 'blockers')
         ->assertJsonPath('blockers.0.id', $ctg->id)
@@ -115,12 +115,12 @@ it('refuses to add a branch or switch one back on while single (409 single-branc
 
     $this->postJson(BRANCH_MODE_LOCATIONS_URL, branchModeLocationBody())
         ->assertConflict()
-        ->assertJsonPath('type', 'https://toymartbd.com/problems/single-branch-mode');
+        ->assertJsonPath('type', 'https://smartjunior.com.bd/problems/single-branch-mode');
     expect(StockLocation::query()->where('code', 'syl')->exists())->toBeFalse();
 
     $this->putJson(BRANCH_MODE_LOCATIONS_URL."/{$old->id}", branchModeLocationBody(['is_active' => true]))
         ->assertConflict()
-        ->assertJsonPath('type', 'https://toymartbd.com/problems/single-branch-mode');
+        ->assertJsonPath('type', 'https://smartjunior.com.bd/problems/single-branch-mode');
     expect($old->fresh()?->is_active)->toBeFalse();
 
     // Editing the shop itself, or a switched-off location, still works.

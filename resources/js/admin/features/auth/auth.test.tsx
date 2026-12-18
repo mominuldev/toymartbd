@@ -11,7 +11,7 @@ afterEach(() => {
 
 describe('auth guard', () => {
     it('sends a visitor without a session to the login page', async () => {
-        mockApi(() => ({ status: 401, body: { type: 'https://toymartbd.com/problems/unauthenticated', title: 'Unauthenticated', status: 401 } }));
+        mockApi(() => ({ status: 401, body: { type: 'https://smartjunior.com.bd/problems/unauthenticated', title: 'Unauthenticated', status: 401 } }));
 
         renderApp('/orders');
 
@@ -44,7 +44,7 @@ describe('auth guard', () => {
             if (url.endsWith('/auth/login')) {
                 return {
                     status: 422,
-                    body: { type: 'https://toymartbd.com/problems/validation-error', title: 'Validation failed', status: 422, errors: [{ field: 'email', message: 'These credentials do not match our records.' }] },
+                    body: { type: 'https://smartjunior.com.bd/problems/validation-error', title: 'Validation failed', status: 422, errors: [{ field: 'email', message: 'These credentials do not match our records.' }] },
                 };
             }
             if (url.endsWith('/auth/me')) return { status: 401, body: { type: 'x', title: 'x', status: 401 } };
@@ -94,7 +94,7 @@ describe('auth guard', () => {
 
 describe('session loss', () => {
     it('sends the user to login when any request answers 401', async () => {
-        mockApi((url) => (url.endsWith('/auth/me') ? { status: 200, body: viewer } : { status: 401, body: { type: 'https://toymartbd.com/problems/unauthenticated', title: 'Unauthenticated', status: 401 } }));
+        mockApi((url) => (url.endsWith('/auth/me') ? { status: 200, body: viewer } : { status: 401, body: { type: 'https://smartjunior.com.bd/problems/unauthenticated', title: 'Unauthenticated', status: 401 } }));
         const { client } = renderApp('/');
         await screen.findByRole('heading', { name: 'Overview' });
 
@@ -109,7 +109,7 @@ describe('failed queries', () => {
         let calls = 0;
         const fetchMock = mockApi(() => {
             calls += 1;
-            return calls === 1 ? { status: 500, body: { type: 'https://toymartbd.com/problems/server-error', title: 'Server error', status: 500 } } : { status: 200, body: viewer };
+            return calls === 1 ? { status: 500, body: { type: 'https://smartjunior.com.bd/problems/server-error', title: 'Server error', status: 500 } } : { status: 200, body: viewer };
         });
 
         renderApp('/');

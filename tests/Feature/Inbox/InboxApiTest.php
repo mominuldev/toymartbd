@@ -129,7 +129,7 @@ describe('list', function (): void {
 
         $this->getJson(INBOX.'/conversations?'.$query)
             ->assertStatus(400)
-            ->assertJsonPath('type', 'https://toymartbd.com/problems/bad-request');
+            ->assertJsonPath('type', 'https://smartjunior.com.bd/problems/bad-request');
     })->with([
         'unknown filter' => ['filter[assignee]=1'],
         'unknown parameter' => ['sort=-last_message_at'],
@@ -274,7 +274,7 @@ describe('replies', function (): void {
         $this->getJson(INBOX.'/conversations/'.$c->id)->assertOk()->assertJsonPath('window.open', false);
         $this->postJson(INBOX.'/conversations/'.$c->id.'/messages', ['body' => 'Hello?'])
             ->assertStatus(409)
-            ->assertJsonPath('type', 'https://toymartbd.com/problems/conflict');
+            ->assertJsonPath('type', 'https://smartjunior.com.bd/problems/conflict');
 
         Queue::assertNothingPushed();
         expect(ConversationMessage::query()->count())->toBe(0);
@@ -399,14 +399,14 @@ describe('quick replies', function (): void {
     it('sends a product card in the customer language, with no price', function (): void {
         Queue::fake();
         inboxStaff();
-        config(['inbox.storefront_url' => 'https://toymartbd.com']);
+        config(['inbox.storefront_url' => 'https://smartjunior.com.bd']);
         $product = Product::factory()->create(['name' => 'Baby Activity Gym Mat', 'name_bn' => 'বেবি অ্যাক্টিভিটি জিম ম্যাট', 'slug' => 'baby-activity-gym-mat']);
         $c = InboxFixtures::conversation();
 
         $body = $this->postJson(INBOX.'/conversations/'.$c->id.'/quick-replies', ['kind' => 'product_card', 'target_id' => $product->id])
             ->assertStatus(202)->json('body');
 
-        expect($body)->toBe("বেবি অ্যাক্টিভিটি জিম ম্যাট\nhttps://toymartbd.com/products/baby-activity-gym-mat")->not->toContain('৳');
+        expect($body)->toBe("বেবি অ্যাক্টিভিটি জিম ম্যাট\nhttps://smartjunior.com.bd/products/baby-activity-gym-mat")->not->toContain('৳');
         Queue::assertPushed(SendInboxMessage::class);
     });
 

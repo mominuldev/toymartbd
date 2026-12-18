@@ -73,7 +73,7 @@ function viewsApi(me: Me, state: { notCustomer?: boolean } = {}) {
             if (m[2] === 'not-customer') return { status: 200, body: (details[id] = { ...current, not_customer: method === 'POST' }) };
             if (m[2] === 'saved-replies') return { status: 200, body: { data: [] } };
         }
-        return { status: 404, body: { type: 'https://toymartbd.com/problems/not-found', title: 'Not found', status: 404 } };
+        return { status: 404, body: { type: 'https://smartjunior.com.bd/problems/not-found', title: 'Not found', status: 404 } };
     });
 }
 

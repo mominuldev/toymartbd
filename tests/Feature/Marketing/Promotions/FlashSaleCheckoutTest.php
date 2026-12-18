@@ -110,7 +110,7 @@ it('maps a promotion refusal at checkout to a 409 price-changed problem', functi
 
     $this->withToken($token)->postJson('/api/v1/storefront/checkout', $payload, [CartTestKit::HEADER => $cart, 'Idempotency-Key' => (string) Str::uuid()])
         ->assertStatus(409)
-        ->assertJsonPath('type', 'https://toymartbd.com/problems/price-changed')
+        ->assertJsonPath('type', 'https://smartjunior.com.bd/problems/price-changed')
         ->assertJsonPath('errors.0.message', 'The flash-sale allotment for this item has just sold out. Please check the updated total.');
     expect(Order::query()->count())->toBe(0);
 });

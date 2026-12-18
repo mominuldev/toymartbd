@@ -65,7 +65,7 @@ it('validates the tiers: from ৳0, ascending, multiplier 1–10, distinct codes
     $bad[1]['multiplier'] = '0.5';
     $this->putJson('/api/v1/admin/loyalty/settings', loyaltyBody(['tiers' => $bad]))
         ->assertUnprocessable()
-        ->assertJsonPath('type', 'https://toymartbd.com/problems/validation-error');
+        ->assertJsonPath('type', 'https://smartjunior.com.bd/problems/validation-error');
 
     $dup = $tiers;
     $dup[1]['code'] = 'member';

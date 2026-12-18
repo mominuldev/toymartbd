@@ -196,7 +196,7 @@ export function ordersApi(me: Me, override?: Override) {
         }
         if (url.endsWith('/orders/126')) return { status: 200, body: detail };
         if (/\/orders(\?|$)/.test(url)) return { status: 200, body: page };
-        return { status: 404, body: { type: 'https://toymartbd.com/problems/not-found', title: 'Not found', status: 404 } };
+        return { status: 404, body: { type: 'https://smartjunior.com.bd/problems/not-found', title: 'Not found', status: 404 } };
     });
 }
 

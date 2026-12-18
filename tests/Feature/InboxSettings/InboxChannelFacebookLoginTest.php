@@ -110,7 +110,7 @@ it('refuses to start until the Meta app id and app secret exist', function (): v
     fblAdmin();
     config(['inbox.messenger.app_id' => null]);
 
-    $this->postJson(FBL_URL.'/messenger/login')->assertStatus(409)->assertJsonPath('type', 'https://toymartbd.com/problems/conflict');
+    $this->postJson(FBL_URL.'/messenger/login')->assertStatus(409)->assertJsonPath('type', 'https://smartjunior.com.bd/problems/conflict');
 
     config(['inbox.messenger.app_id' => FBL_APP_ID, 'inbox.messenger.app_secret' => null]);
     $this->postJson(FBL_URL.'/messenger/login')->assertStatus(409);

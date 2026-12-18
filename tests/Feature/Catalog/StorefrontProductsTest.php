@@ -410,7 +410,7 @@ it('rejects an unlisted filter, sort or parameter with a 400 problem', function 
     listing($query)
         ->assertStatus(400)
         ->assertHeader('Content-Type', 'application/problem+json')
-        ->assertJsonPath('type', 'https://toymartbd.com/problems/bad-request');
+        ->assertJsonPath('type', 'https://smartjunior.com.bd/problems/bad-request');
 })->with([
     'unlisted filter' => [['filter[stock]' => 'in_stock']],
     'bad availability' => [['filter[availability]' => 'pre_order']],
@@ -475,12 +475,12 @@ it('loads a full page in a constant number of queries', function (): void {
 it('requires a bearer token with storefront:read', function (): void {
     $this->getJson('/api/v1/storefront/products')
         ->assertUnauthorized()
-        ->assertJsonPath('type', 'https://toymartbd.com/problems/unauthenticated');
+        ->assertJsonPath('type', 'https://smartjunior.com.bd/problems/unauthenticated');
 
     auth()->forgetGuards();
     $this->withToken(listingToken(['orders.view']))->getJson('/api/v1/storefront/products')
         ->assertForbidden()
-        ->assertJsonPath('type', 'https://toymartbd.com/problems/forbidden');
+        ->assertJsonPath('type', 'https://smartjunior.com.bd/problems/forbidden');
 });
 
 it('refuses a staff member\'s token that carries admin abilities only', function (): void {

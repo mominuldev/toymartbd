@@ -17863,7 +17863,7 @@ export interface components {
         ProblemDetails: {
             /**
              * Format: uri
-             * @description Stable machine-readable problem type, e.g. `https://toymartbd.com/problems/validation-error`. Branch on this.
+             * @description Stable machine-readable problem type, e.g. `https://smartjunior.com.bd/problems/validation-error`. Branch on this.
              */
             type: string;
             title: string;

@@ -255,7 +255,7 @@ describe('integrations → tracking → diagnostics', () => {
         expect(await screen.findByText('No tracking events yet')).toBeTruthy();
         cleanup();
 
-        trackingApi(owner, { events: { status: 500, body: { type: 'https://toymartbd.com/problems/server-error', title: 'Server error', status: 500 } } });
+        trackingApi(owner, { events: { status: 500, body: { type: 'https://smartjunior.com.bd/problems/server-error', title: 'Server error', status: 500 } } });
         renderApp('/integrations/tracking/diagnostics');
         expect(await screen.findByRole('button', { name: 'Try again' })).toBeTruthy();
     });

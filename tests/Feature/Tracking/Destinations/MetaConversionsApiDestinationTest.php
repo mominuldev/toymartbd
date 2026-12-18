@@ -63,7 +63,7 @@ it('posts a purchase to /{version}/{pixel}/events with the token in the body, ne
         ->and($event['event_time'])->toBe(1794564000)
         ->and($event['event_id'])->toBe('6f1c1a52-7e6b-5b0e-9a7c-0d9d2f7a1b11')
         ->and($event['action_source'])->toBe('website')
-        ->and($event['event_source_url'])->toBe('https://toymartbd.com/checkout')
+        ->and($event['event_source_url'])->toBe('https://smartjunior.com.bd/checkout')
         ->and($event['custom_data'])->toBe([
             'value' => 1999.9,
             'currency' => 'BDT',

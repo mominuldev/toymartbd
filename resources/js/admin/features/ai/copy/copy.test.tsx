@@ -123,14 +123,14 @@ describe('Write with AI (Figma 538:82911)', () => {
     });
 
     it('shows the AI notice on a provider failure, and the sharing notice when product details are off', async () => {
-        let reply: Reply = { status: 503, body: { type: 'https://toymartbd.com/problems/ai-unavailable', title: 'AI is unavailable', status: 503, detail: 'busy' } };
+        let reply: Reply = { status: 503, body: { type: 'https://smartjunior.com.bd/problems/ai-unavailable', title: 'AI is unavailable', status: 503, detail: 'busy' } };
         setup(() => reply);
         const dialog = within(await openDialog());
         fireEvent.click(dialog.getByRole('button', { name: 'Write draft' }));
         expect(await dialog.findByText('The AI could not answer just now')).toBeTruthy();
         expect(dialog.getByRole('button', { name: 'Use these texts' }).hasAttribute('disabled')).toBe(true);
 
-        reply = { status: 409, body: { type: 'https://toymartbd.com/problems/ai-not-shared', title: 'Not shared with AI', status: 409, detail: 'Product details are not shared with AI.' } };
+        reply = { status: 409, body: { type: 'https://smartjunior.com.bd/problems/ai-not-shared', title: 'Not shared with AI', status: 409, detail: 'Product details are not shared with AI.' } };
         fireEvent.click(dialog.getByRole('button', { name: 'Try again' }));
         expect(await dialog.findByText('Product details are not shared with AI')).toBeTruthy();
         expect(dialog.getByRole('link', { name: 'Open AI settings' }).getAttribute('href')).toBe('/integrations/ai');

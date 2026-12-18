@@ -172,7 +172,7 @@ it('refuses a brief whose every sentence carries an invented figure', function (
     $this->fake->respond($bad, $bad);
 
     $this->postJson('/api/v1/admin/analytics/advisor/brief')->assertStatus(503)
-        ->assertJsonPath('type', 'https://toymartbd.com/problems/ai-unavailable');
+        ->assertJsonPath('type', 'https://smartjunior.com.bd/problems/ai-unavailable');
     expect(AiBrief::query()->exists())->toBeFalse();
 });
 
@@ -189,20 +189,20 @@ it('keeps Western digits in a Bangla brief (rule 36)', function (): void {
 
 it('answers ai-not-configured and ai-cap-reached as problems', function (): void {
     $this->postJson('/api/v1/admin/analytics/advisor/brief')->assertStatus(409)
-        ->assertJsonPath('type', 'https://toymartbd.com/problems/ai-not-configured');
+        ->assertJsonPath('type', 'https://smartjunior.com.bd/problems/ai-not-configured');
 
     advisorConnect();
     Setting::put('ai.cap_usd', '0.01', SettingGroup::Ai);
     AiRequest::query()->create(['feature' => 'advisor', 'provider' => 'anthropic', 'model' => 'claude-opus-5-5', 'status' => 'ok', 'cost_usd' => '0.010000']);
     $this->postJson('/api/v1/admin/analytics/advisor/ask', ['question' => 'How did sales go?'])->assertStatus(409)
-        ->assertJsonPath('type', 'https://toymartbd.com/problems/ai-cap-reached');
+        ->assertJsonPath('type', 'https://smartjunior.com.bd/problems/ai-cap-reached');
 });
 
 it('refuses when report figures may not be shared, without calling the provider', function (): void {
     advisorConnect();
     Setting::put('ai.share', ['figures' => false, 'products' => true, 'first_names' => true], SettingGroup::Ai);
 
-    $this->postJson('/api/v1/admin/analytics/advisor/brief')->assertStatus(409)->assertJsonPath('type', 'https://toymartbd.com/problems/ai-not-shared');
+    $this->postJson('/api/v1/admin/analytics/advisor/brief')->assertStatus(409)->assertJsonPath('type', 'https://smartjunior.com.bd/problems/ai-not-shared');
     $this->postJson('/api/v1/admin/analytics/advisor/ask', ['question' => 'How did sales go?'])->assertStatus(409);
     $this->getJson('/api/v1/admin/analytics/advisor')->assertOk()->assertJsonPath('ai.figures_shared', false)->assertJsonPath('brief', null);
     expect($this->fake->sent)->toBe([]);
@@ -214,7 +214,7 @@ it('rewrites the brief at most once every ten minutes', function (): void {
 
     $this->postJson('/api/v1/admin/analytics/advisor/brief')->assertOk();
     $this->postJson('/api/v1/admin/analytics/advisor/brief')->assertStatus(429)
-        ->assertJsonPath('type', 'https://toymartbd.com/problems/too-many-requests')->assertHeader('Retry-After');
+        ->assertJsonPath('type', 'https://smartjunior.com.bd/problems/too-many-requests')->assertHeader('Retry-After');
 
     $this->travel(11)->minutes();
     $this->postJson('/api/v1/admin/analytics/advisor/brief')->assertOk();
@@ -284,7 +284,7 @@ it('validates the question and limits each person to twenty an hour', function (
         RateLimiter::hit('ai-advisor:ask:'.$this->manager->id, 3600);
     }
     $this->postJson('/api/v1/admin/analytics/advisor/ask', ['question' => 'How did sales go?'])->assertStatus(429)
-        ->assertJsonPath('type', 'https://toymartbd.com/problems/too-many-requests');
+        ->assertJsonPath('type', 'https://smartjunior.com.bd/problems/too-many-requests');
     expect($this->fake->sent)->toBe([]);
 });
 

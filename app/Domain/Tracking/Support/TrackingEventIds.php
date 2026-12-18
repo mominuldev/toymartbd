@@ -16,7 +16,7 @@ use Ramsey\Uuid\Uuid;
  */
 final class TrackingEventIds
 {
-    /** Fixed, random namespace for Toy Mart BD tracking ids (generated 2026-11-13). */
+    /** Fixed, random namespace for Smart Junior tracking ids (generated 2026-11-13). */
     public const string NAMESPACE = '6f1c2a9e-3b7d-4e58-9a41-0c5d8e2f7b63';
 
     public static function purchase(string $orderNumber): string

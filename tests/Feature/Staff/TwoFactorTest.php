@@ -219,7 +219,7 @@ describe('enforcement', function (): void {
 
         $this->getJson('/api/v1/admin/finance/expenses')
             ->assertStatus(403)
-            ->assertJsonPath('type', 'https://toymartbd.com/problems/two-factor-required');
+            ->assertJsonPath('type', 'https://smartjunior.com.bd/problems/two-factor-required');
         $this->getJson('/api/v1/admin/auth/me')->assertOk()->assertJsonPath('two_factor', ['enabled' => false, 'required' => true]);
         $this->getJson(TF_URL)->assertOk()->assertJsonPath('required', true);
 
@@ -246,7 +246,7 @@ describe('enforcement', function (): void {
 
         actAs($operator);
         $this->getJson('/api/v1/admin/orders')
-            ->assertStatus(403)->assertJsonPath('type', 'https://toymartbd.com/problems/two-factor-required');
+            ->assertStatus(403)->assertJsonPath('type', 'https://smartjunior.com.bd/problems/two-factor-required');
     });
 
     it('will not let a required person switch it off', function (): void {

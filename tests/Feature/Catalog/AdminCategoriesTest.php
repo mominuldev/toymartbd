@@ -89,7 +89,7 @@ it('rejects invalid input with a validation-error problem', function (array $bod
     Category::factory()->create(['slug' => 'taken']);
 
     $response = $this->postJson('/api/v1/admin/categories', $body)->assertUnprocessable()
-        ->assertJsonPath('type', 'https://toymartbd.com/problems/validation-error');
+        ->assertJsonPath('type', 'https://smartjunior.com.bd/problems/validation-error');
 
     expect(categoryProblemFields($response))->toContain($field);
 })->with([
@@ -118,7 +118,7 @@ it('refuses an active child under an archived parent with a 409', function (): v
 
     $this->postJson('/api/v1/admin/categories', ['name' => 'Child', 'parent_id' => $parent->id])
         ->assertStatus(409)
-        ->assertJsonPath('type', 'https://toymartbd.com/problems/conflict')
+        ->assertJsonPath('type', 'https://smartjunior.com.bd/problems/conflict')
         ->assertJsonPath('detail', 'The parent category is archived. Restore or change the parent first.');
 
     $this->postJson('/api/v1/admin/categories', ['name' => 'Child', 'parent_id' => $parent->id, 'is_active' => false])->assertCreated();
@@ -177,7 +177,7 @@ it('filters by search, status and parent', function (): void {
 it('rejects an unlisted filter, sort or value with a bad-request problem', function (string $query): void {
     $this->getJson('/api/v1/admin/categories?'.$query)
         ->assertStatus(400)
-        ->assertJsonPath('type', 'https://toymartbd.com/problems/bad-request');
+        ->assertJsonPath('type', 'https://smartjunior.com.bd/problems/bad-request');
 })->with([
     'unknown filter' => ['filter[icon]=car'],
     'unknown sort' => ['sort=_lft'],
@@ -295,7 +295,7 @@ it('archives on DELETE, idempotently, and refuses while active children remain',
 
     $this->deleteJson("/api/v1/admin/categories/{$parent->id}")
         ->assertStatus(409)
-        ->assertJsonPath('type', 'https://toymartbd.com/problems/conflict');
+        ->assertJsonPath('type', 'https://smartjunior.com.bd/problems/conflict');
     $this->patchJson("/api/v1/admin/categories/{$parent->id}", ['is_active' => false])->assertStatus(409);
 
     $this->deleteJson("/api/v1/admin/categories/{$child->id}")->assertNoContent();

@@ -7,7 +7,7 @@ use App\Support\Logging\SentryEventScrubber;
 /**
  * Sentry Laravel SDK configuration file.
  *
- * Toy Mart BD (P3-CI-04): disabled unless SENTRY_LARAVEL_DSN is set. PII is never
+ * Smart Junior (P3-CI-04): disabled unless SENTRY_LARAVEL_DSN is set. PII is never
  * sent by default, and every event passes SentryEventScrubber, which tags it with
  * the request id and applies the same redaction as the logs (CLAUDE.md rule 20).
  *

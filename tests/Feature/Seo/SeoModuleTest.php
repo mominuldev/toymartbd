@@ -40,7 +40,7 @@ use Tests\Support\RoleMatrix;
 
 beforeEach(function (): void {
     Http::preventStrayRequests();
-    config(['services.storefront.url' => 'https://toymartbd.com', 'services.storefront.revalidate_secret' => '', 'media.cdn_url' => null]);
+    config(['services.storefront.url' => 'https://smartjunior.com.bd', 'services.storefront.revalidate_secret' => '', 'media.cdn_url' => null]);
     Storage::fake('local');
     RedirectMap::forget();
 
@@ -83,7 +83,7 @@ it('serves a category SEO document with server defaults and both-locale SERP pre
 
     expect($doc['title'])->toBeNull()
         ->and($doc['path'])->toBe('/categories/building-blocks')
-        ->and($doc['urls'])->toBe(['en' => 'https://toymartbd.com/en/categories/building-blocks', 'bn' => 'https://toymartbd.com/categories/building-blocks'])
+        ->and($doc['urls'])->toBe(['en' => 'https://smartjunior.com.bd/en/categories/building-blocks', 'bn' => 'https://smartjunior.com.bd/categories/building-blocks'])
         ->and($doc['defaults']['title'])->toBe('Building Blocks | Smart Junior')
         ->and($doc['defaults']['title_bn'])->toBe('বিল্ডিং ব্লক | Smart Junior')
         ->and($doc['defaults']['description'])->toContain('Building Blocks')
@@ -378,13 +378,13 @@ it('builds locale-partitioned sitemaps of live, indexable pages only', function 
 
     $en = (string) SitemapBuilder::read('sitemap-products-en-1.xml');
     $bn = (string) SitemapBuilder::read('sitemap-products-bn-1.xml');
-    expect($en)->toContain('<loc>https://toymartbd.com/en/products/live-toy</loc>')
-        ->and($en)->toContain('hreflang="bn" href="https://toymartbd.com/products/live-toy"')
-        ->and($en)->toContain('hreflang="x-default" href="https://toymartbd.com/products/live-toy"')
+    expect($en)->toContain('<loc>https://smartjunior.com.bd/en/products/live-toy</loc>')
+        ->and($en)->toContain('hreflang="bn" href="https://smartjunior.com.bd/products/live-toy"')
+        ->and($en)->toContain('hreflang="x-default" href="https://smartjunior.com.bd/products/live-toy"')
         ->and($en)->toContain('<lastmod>')
         ->and($en)->not->toContain('draft-toy')->not->toContain('archived-toy')->not->toContain('pos-only')->not->toContain('hidden-toy')->not->toContain('excluded-toy')
-        ->and($bn)->toContain('<loc>https://toymartbd.com/products/live-toy</loc>')
-        ->and($bn)->not->toContain('<loc>https://toymartbd.com/en/')
+        ->and($bn)->toContain('<loc>https://smartjunior.com.bd/products/live-toy</loc>')
+        ->and($bn)->not->toContain('<loc>https://smartjunior.com.bd/en/')
         ->and($bn)->not->toContain('/bn/');
 
     // Well-formed XML, and the index lists every file at its public URL.
@@ -392,7 +392,7 @@ it('builds locale-partitioned sitemaps of live, indexable pages only', function 
     $index = (string) SitemapBuilder::read('sitemap.xml');
     expect(simplexml_load_string($index))->not->toBeFalse();
     foreach ($files->keys() as $file) {
-        expect($index)->toContain('<loc>https://toymartbd.com/sitemaps/'.$file.'</loc>');
+        expect($index)->toContain('<loc>https://smartjunior.com.bd/sitemaps/'.$file.'</loc>');
     }
 
     expect(app(SitemapBuilder::class)->build()['total_urls'])->toBe($manifest['total_urls']);
@@ -420,15 +420,15 @@ it('serves sitemaps to the storefront and reports the build to the admin', funct
 
     $res = seoStorefront('GET', '/api/v1/storefront/sitemaps/sitemap-products-bn-1.xml')->assertOk();
     expect($res->headers->get('Content-Type'))->toContain('application/xml')
-        ->and($res->getContent())->toContain('<loc>https://toymartbd.com/products/served-toy</loc>');
+        ->and($res->getContent())->toContain('<loc>https://smartjunior.com.bd/products/served-toy</loc>');
     seoStorefront('GET', '/api/v1/storefront/sitemaps/sitemap.xml')->assertOk();
     seoStorefront('GET', '/api/v1/storefront/sitemaps/sitemap-products-de-1.xml')->assertNotFound();
 
     seoAdmin(Role::Viewer);
     $status = $this->getJson('/api/v1/admin/seo/sitemap')->assertOk()->json();
     expect($status['total_urls'])->toBeGreaterThan(0)
-        ->and($status['sitemap_url'])->toBe('https://toymartbd.com/sitemap.xml')
-        ->and(collect($status['files'])->firstWhere('file', 'sitemap-products-en-1.xml')['url'])->toBe('https://toymartbd.com/sitemaps/sitemap-products-en-1.xml');
+        ->and($status['sitemap_url'])->toBe('https://smartjunior.com.bd/sitemap.xml')
+        ->and(collect($status['files'])->firstWhere('file', 'sitemap-products-en-1.xml')['url'])->toBe('https://smartjunior.com.bd/sitemaps/sitemap-products-en-1.xml');
 });
 
 it('queues a rebuild on demand', function (): void {
@@ -521,10 +521,10 @@ it('serves llms.txt linking the live, indexable key pages', function (): void {
     expect($res->headers->get('Content-Type'))->toContain('text/plain')
         ->and($body)->toStartWith('# ')
         ->and($body)->toContain('## Shop')
-        ->and($body)->toContain('- [All toys](https://toymartbd.com/en/toys)')
-        ->and($body)->toContain('- [Building Blocks](https://toymartbd.com/en/categories/building-blocks): Bricks and construction sets.')
-        ->and($body)->toContain('- [LEGO](https://toymartbd.com/en/brands/lego)')
-        ->and($body)->toContain('[Sitemap](https://toymartbd.com/sitemap.xml)')
+        ->and($body)->toContain('- [All toys](https://smartjunior.com.bd/en/toys)')
+        ->and($body)->toContain('- [Building Blocks](https://smartjunior.com.bd/en/categories/building-blocks): Bricks and construction sets.')
+        ->and($body)->toContain('- [LEGO](https://smartjunior.com.bd/en/brands/lego)')
+        ->and($body)->toContain('[Sitemap](https://smartjunior.com.bd/sitemap.xml)')
         ->and($body)->not->toContain('hidden-cat')
         ->and($body)->not->toContain('old-brand')
         ->and($body)->not->toContain('single-toy'); // products live in the sitemap, not here
@@ -536,7 +536,7 @@ it('serves the default robots.txt with the sitemap line', function (): void {
     expect($res->headers->get('Content-Type'))->toContain('text/plain')
         ->and($res->getContent())->toContain("User-agent: *\n")
         ->and($res->getContent())->toContain('Disallow: /checkout')
-        ->and($res->getContent())->toContain('Sitemap: https://toymartbd.com/sitemap.xml');
+        ->and($res->getContent())->toContain('Sitemap: https://smartjunior.com.bd/sitemap.xml');
 });
 
 it('validates and saves an edited robots.txt, always adding the sitemap line', function (): void {
@@ -551,7 +551,7 @@ it('validates and saves an edited robots.txt, always adding the sitemap line', f
     $saved = $this->putJson('/api/v1/admin/seo/robots', ['content' => "# Toy Mart\nUser-agent: GPTBot\nDisallow: /\n\nUser-agent: *\nDisallow: /cart\nCrawl-delay: 2\n"])->assertOk()->json();
     expect($saved['is_default'])->toBeFalse()
         ->and($saved['served'])->toContain("User-agent: GPTBot\nDisallow: /")
-        ->and($saved['served'])->toEndWith("Sitemap: https://toymartbd.com/sitemap.xml\n");
+        ->and($saved['served'])->toEndWith("Sitemap: https://smartjunior.com.bd/sitemap.xml\n");
 
     expect(seoStorefront('GET', '/api/v1/storefront/robots')->getContent())->toBe(RobotsTxt::served());
 });
@@ -615,13 +615,13 @@ it('covers CMS pages, articles and guides in the SEO document, sitemaps and conf
 
     $files = collect(app(SitemapBuilder::class)->build()['files'])->pluck('file')->all();
     expect($files)->toContain('sitemap-pages-en-1.xml', 'sitemap-blog-bn-1.xml', 'sitemap-guides-en-1.xml');
-    expect((string) SitemapBuilder::read('sitemap-guides-bn-1.xml'))->toContain('<loc>https://toymartbd.com/guides/best-toys-for-3</loc>');
+    expect((string) SitemapBuilder::read('sitemap-guides-bn-1.xml'))->toContain('<loc>https://smartjunior.com.bd/guides/best-toys-for-3</loc>');
     expect((string) SitemapBuilder::read('sitemap-pages-en-1.xml'))->not->toContain('draft-page');
-    expect((string) SitemapBuilder::read('sitemap-static-en-1.xml'))->toContain('<loc>https://toymartbd.com/en/guides</loc>');
+    expect((string) SitemapBuilder::read('sitemap-static-en-1.xml'))->toContain('<loc>https://smartjunior.com.bd/en/guides</loc>');
 
     seoAdmin();
     $this->postJson('/api/v1/admin/seo/redirects', ['from_path' => '/guides/best-toys-for-3', 'to_path' => '/toys'])->assertUnprocessable();
     $this->postJson('/api/v1/admin/seo/redirects', ['from_path' => '/blog/best-toys-for-3', 'to_path' => '/toys'])->assertCreated();
-    $this->getJson("/api/v1/admin/seo/meta/page/{$page->id}")->assertOk()->assertJsonPath('urls.bn', 'https://toymartbd.com/returns')->assertJsonPath('urls.en', 'https://toymartbd.com/en/returns');
+    $this->getJson("/api/v1/admin/seo/meta/page/{$page->id}")->assertOk()->assertJsonPath('urls.bn', 'https://smartjunior.com.bd/returns')->assertJsonPath('urls.en', 'https://smartjunior.com.bd/en/returns');
     $this->getJson("/api/v1/admin/seo/meta/blog_post/{$article->id}")->assertOk()->assertJsonPath('path', '/blog/why-blocks');
 });

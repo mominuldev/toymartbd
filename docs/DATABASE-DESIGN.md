@@ -1,4 +1,4 @@
-# Toy Mart BD — Database Design
+# Smart Junior — Database Design
 
 **Status:** Draft for review · **Date:** 2026-11-07 · **Engine:** MySQL 8.4 · InnoDB · `utf8mb4_0900_ai_ci`
 

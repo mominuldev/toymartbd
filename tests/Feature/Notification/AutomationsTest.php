@@ -69,7 +69,7 @@ function deliveredOrder(Carbon $deliveredAt, array $customer = []): Order
 
 beforeEach(function (): void {
     Http::preventStrayRequests();
-    config(['services.storefront.url' => 'https://toymartbd.com', 'services.storefront.revalidate_secret' => '']);
+    config(['services.storefront.url' => 'https://smartjunior.com.bd', 'services.storefront.revalidate_secret' => '']);
 });
 
 it('ships the review and birthday templates in the library, WhatsApp not submitted', function (): void {
@@ -99,7 +99,7 @@ it('asks an opted-in customer for a review once, N days after delivery, with the
     expect($log->status)->toBe(NotificationStatus::Sent)
         ->and($log->channel)->toBe(NotificationChannel::Sms)
         ->and($sms->sent)->toHaveCount(1)
-        ->and($sms->sent[0]['body'])->toContain($order->number)->toContain("https://toymartbd.com/products/{$slug}#reviews")->not->toContain('/bn/')
+        ->and($sms->sent[0]['body'])->toContain($order->number)->toContain("https://smartjunior.com.bd/products/{$slug}#reviews")->not->toContain('/bn/')
         ->and(AutomationSend::query()->sole()->notification_log_id)->toBe($log->id);
 });
 

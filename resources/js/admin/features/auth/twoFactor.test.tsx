@@ -23,7 +23,7 @@ describe('two-factor sign-in', () => {
             if (url.endsWith('/auth/login')) return { status: 202, body: { two_factor: true } };
             if (url.endsWith('/auth/two-factor-challenge')) {
                 const sent = body(init) as { code?: string };
-                if (sent.code !== '123456') return { status: 422, body: { type: 'https://toymartbd.com/problems/validation-error', title: 'Validation failed', status: 422, errors: [{ field: 'code', message: 'That code is not valid.' }] } };
+                if (sent.code !== '123456') return { status: 422, body: { type: 'https://smartjunior.com.bd/problems/validation-error', title: 'Validation failed', status: 422, errors: [{ field: 'code', message: 'That code is not valid.' }] } };
                 signedIn = true;
                 return { status: 200, body: viewer };
             }

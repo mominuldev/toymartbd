@@ -107,7 +107,7 @@ it('places an online order (stock reserved once), opens a session, and needs an 
     $this->withToken($this->token)->getJson('/api/v1/storefront/payment-methods')->assertJsonPath('data.1.method', 'sslcommerz');
 
     $this->withToken($this->token)->postJson("/api/v1/storefront/orders/{$order->number}/payment", [], [CartTestKit::HEADER => $cart])
-        ->assertStatus(400)->assertJsonPath('type', 'https://toymartbd.com/problems/idempotency-key-missing');
+        ->assertStatus(400)->assertJsonPath('type', 'https://smartjunior.com.bd/problems/idempotency-key-missing');
 
     sslFakeSession();
     $response = sslStartPayment($order, $cart)->assertOk()

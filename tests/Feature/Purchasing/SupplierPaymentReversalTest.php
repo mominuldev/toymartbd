@@ -145,7 +145,7 @@ describe('over the API', function (): void {
 
         $this->postJson($url, ['reason' => 'again'], ['Idempotency-Key' => (string) Str::uuid()])
             ->assertStatus(409)
-            ->assertJsonPath('type', 'https://toymartbd.com/problems/conflict');
+            ->assertJsonPath('type', 'https://smartjunior.com.bd/problems/conflict');
         expect(SupplierPaymentReversal::query()->count())->toBe(1)
             ->and(DB::table('financial_transactions')->where('source_type', 'supplier_payment_reversal')->count())->toBe(1);
     });

@@ -26,7 +26,7 @@ use Illuminate\Support\Facades\Storage;
 
 beforeEach(function (): void {
     Http::preventStrayRequests();
-    config(['services.storefront.url' => 'https://toymartbd.com', 'services.storefront.revalidate_secret' => '', 'media.cdn_url' => null]);
+    config(['services.storefront.url' => 'https://smartjunior.com.bd', 'services.storefront.revalidate_secret' => '', 'media.cdn_url' => null]);
     Storage::fake('local');
     RedirectMap::forget();
 });
@@ -51,21 +51,21 @@ it('lists the storefront\'s own indexable routes in the static sitemap, in both 
     $en = seoAuditLocs('sitemap-static-en-1.xml');
     $bn = seoAuditLocs('sitemap-static-bn-1.xml');
     foreach (['/delivery-charge', '/flash-sale', '/track', '/about'] as $path) {
-        expect($en)->toContain('https://toymartbd.com/en'.$path)
-            ->and($bn)->toContain('https://toymartbd.com'.$path);
+        expect($en)->toContain('https://smartjunior.com.bd/en'.$path)
+            ->and($bn)->toContain('https://smartjunior.com.bd'.$path);
     }
-    expect($bn)->toContain('https://toymartbd.com', 'https://toymartbd.com/toys', 'https://toymartbd.com/categories', 'https://toymartbd.com/brands')
-        ->and($en)->toContain('https://toymartbd.com/en', 'https://toymartbd.com/en/toys', 'https://toymartbd.com/en/categories', 'https://toymartbd.com/en/brands')
+    expect($bn)->toContain('https://smartjunior.com.bd', 'https://smartjunior.com.bd/toys', 'https://smartjunior.com.bd/categories', 'https://smartjunior.com.bd/brands')
+        ->and($en)->toContain('https://smartjunior.com.bd/en', 'https://smartjunior.com.bd/en/toys', 'https://smartjunior.com.bd/en/categories', 'https://smartjunior.com.bd/en/brands')
         ->and(count($en))->toBe(count(array_unique($en)))
         // Never a private or noindex route.
         ->and(implode(' ', $en))->not->toContain('/cart')->not->toContain('/checkout')->not->toContain('/search')->not->toContain('/account');
 
     // Bangla first (owner decision 2026-11-25): Bangla at the root is the x-default, English under /en.
     $raw = (string) SitemapBuilder::read('sitemap-static-bn-1.xml');
-    expect($raw)->toContain('<loc>https://toymartbd.com/track</loc><xhtml:link rel="alternate" hreflang="bn" href="https://toymartbd.com/track"/><xhtml:link rel="alternate" hreflang="en" href="https://toymartbd.com/en/track"/><xhtml:link rel="alternate" hreflang="x-default" href="https://toymartbd.com/track"/>')
+    expect($raw)->toContain('<loc>https://smartjunior.com.bd/track</loc><xhtml:link rel="alternate" hreflang="bn" href="https://smartjunior.com.bd/track"/><xhtml:link rel="alternate" hreflang="en" href="https://smartjunior.com.bd/en/track"/><xhtml:link rel="alternate" hreflang="x-default" href="https://smartjunior.com.bd/track"/>')
         ->and($raw)->not->toContain('/bn/');
     $rawEn = (string) SitemapBuilder::read('sitemap-static-en-1.xml');
-    expect($rawEn)->toContain('<loc>https://toymartbd.com/en/track</loc><xhtml:link rel="alternate" hreflang="bn" href="https://toymartbd.com/track"/><xhtml:link rel="alternate" hreflang="en" href="https://toymartbd.com/en/track"/><xhtml:link rel="alternate" hreflang="x-default" href="https://toymartbd.com/track"/>')
+    expect($rawEn)->toContain('<loc>https://smartjunior.com.bd/en/track</loc><xhtml:link rel="alternate" hreflang="bn" href="https://smartjunior.com.bd/track"/><xhtml:link rel="alternate" hreflang="en" href="https://smartjunior.com.bd/en/track"/><xhtml:link rel="alternate" hreflang="x-default" href="https://smartjunior.com.bd/track"/>')
         ->and($rawEn)->not->toContain('/bn/');
 });
 
@@ -74,11 +74,11 @@ it('lists /about once — in the pages partition — when a live CMS About page 
 
     app(SitemapBuilder::class)->build();
 
-    expect(seoAuditLocs('sitemap-pages-bn-1.xml'))->toContain('https://toymartbd.com/about')
-        ->and(seoAuditLocs('sitemap-pages-en-1.xml'))->toContain('https://toymartbd.com/en/about')
-        ->and(seoAuditLocs('sitemap-static-en-1.xml'))->not->toContain('https://toymartbd.com/en/about')
-        ->and(seoAuditLocs('sitemap-static-bn-1.xml'))->not->toContain('https://toymartbd.com/about')
-        ->and(seoAuditLocs('sitemap-static-en-1.xml'))->toContain('https://toymartbd.com/en/delivery-charge');
+    expect(seoAuditLocs('sitemap-pages-bn-1.xml'))->toContain('https://smartjunior.com.bd/about')
+        ->and(seoAuditLocs('sitemap-pages-en-1.xml'))->toContain('https://smartjunior.com.bd/en/about')
+        ->and(seoAuditLocs('sitemap-static-en-1.xml'))->not->toContain('https://smartjunior.com.bd/en/about')
+        ->and(seoAuditLocs('sitemap-static-bn-1.xml'))->not->toContain('https://smartjunior.com.bd/about')
+        ->and(seoAuditLocs('sitemap-static-en-1.xml'))->toContain('https://smartjunior.com.bd/en/delivery-charge');
 });
 
 it('treats /flash-sale as a reserved storefront route that no redirect may shadow', function (): void {
@@ -107,17 +107,17 @@ it('never submits a URL in the sitemap that the served robots.txt blocks', funct
 
     $en = seoAuditLocs('sitemap-static-en-1.xml');
     $bn = seoAuditLocs('sitemap-static-bn-1.xml');
-    expect($bn)->not->toContain('https://toymartbd.com/track')
-        ->and($en)->toContain('https://toymartbd.com/en/track') // robots paths are per locale: /track does not block /en/track
-        ->and($bn)->toContain('https://toymartbd.com/flash-sale') // only the English URL is blocked
-        ->and($en)->not->toContain('https://toymartbd.com/en/flash-sale')
-        ->and($bn)->toContain('https://toymartbd.com/delivery-charge');
+    expect($bn)->not->toContain('https://smartjunior.com.bd/track')
+        ->and($en)->toContain('https://smartjunior.com.bd/en/track') // robots paths are per locale: /track does not block /en/track
+        ->and($bn)->toContain('https://smartjunior.com.bd/flash-sale') // only the English URL is blocked
+        ->and($en)->not->toContain('https://smartjunior.com.bd/en/flash-sale')
+        ->and($bn)->toContain('https://smartjunior.com.bd/delivery-charge');
 
     // The shipped default blocks only private routes, none of which is ever listed.
     Setting::query()->where('key', RobotsTxt::SETTING)->delete();
     app(SitemapBuilder::class)->build();
-    expect(seoAuditLocs('sitemap-static-bn-1.xml'))->toContain('https://toymartbd.com/track')
-        ->and(seoAuditLocs('sitemap-static-en-1.xml'))->toContain('https://toymartbd.com/en/track');
+    expect(seoAuditLocs('sitemap-static-bn-1.xml'))->toContain('https://smartjunior.com.bd/track')
+        ->and(seoAuditLocs('sitemap-static-en-1.xml'))->toContain('https://smartjunior.com.bd/en/track');
 });
 
 it('ships a default robots.txt that keeps both locales\' private routes out: the root (Bangla) and /en (English)', function (): void {

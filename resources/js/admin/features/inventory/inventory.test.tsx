@@ -12,7 +12,7 @@ afterEach(() => {
 const urls = (calls: ReturnType<typeof inventoryApi>) => calls.mock.calls.map(([url]) => String(url));
 const unprocessable = (errors: { field: string; message: string }[]) => ({
     status: 422,
-    body: { type: 'https://toymartbd.com/problems/validation-error', title: 'Validation failed', status: 422, errors },
+    body: { type: 'https://smartjunior.com.bd/problems/validation-error', title: 'Validation failed', status: 422, errors },
 });
 
 /** A menu item's label: its text without the one-line hint (the item's description). */

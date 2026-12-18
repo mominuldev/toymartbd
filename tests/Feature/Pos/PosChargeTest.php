@@ -177,7 +177,7 @@ it('refuses a sale beyond the branch stock even when the warehouse has plenty â€
 
 it('answers price-changed when the total moved since the quote', function (): void {
     PosKit::charge($this->session, [$this->brick->id => 1], [['method' => 'cash', 'amount' => '2000']], '1800.00')
-        ->assertStatus(409)->assertJsonPath('type', 'https://toymartbd.com/problems/price-changed');
+        ->assertStatus(409)->assertJsonPath('type', 'https://smartjunior.com.bd/problems/price-changed');
     expect(Order::query()->count())->toBe(0);
 });
 

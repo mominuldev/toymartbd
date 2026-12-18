@@ -1,4 +1,4 @@
-# Toy Mart BD — Foundations Specification (FINAL)
+# Smart Junior — Foundations Specification (FINAL)
 
 **Owner:** Design Agent 1 · **Date:** 2026-11-08 · **Status:** Final — execute as written
 **Revised 2026-11-11:** colour palette re-anchored to a soft toy-shop pastel direction (§14) a kid-friendly style pass on type, radius, buttons and shadows (§15), an exact colour match to the reference shop (§16, since withdrawn) and its replacement — a similar-not-exact palette with gradient candy buttons and zero contrast failures (§17), all at the owner's request. Values in §2–§4 are the revised ones; the §2.4 log is kept as history.

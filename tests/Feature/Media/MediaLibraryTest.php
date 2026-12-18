@@ -114,7 +114,7 @@ it('uploads a PDF privately, ready at once, with no public URL and no alt needed
 it('refuses files by content with the cause, in English and Bangla, and stores nothing', function (string $bytes, string $name, string $message, string $bn): void {
     MediaKit::upload(ImageFixtures::upload($bytes, $name, 'image/jpeg'))
         ->assertStatus(422)
-        ->assertJsonPath('type', 'https://toymartbd.com/problems/validation-error')
+        ->assertJsonPath('type', 'https://smartjunior.com.bd/problems/validation-error')
         ->assertJsonPath('errors.0.field', 'file')
         ->assertJsonPath('errors.0.message', $message);
 
@@ -215,7 +215,7 @@ it('sorts by newest, oldest, name and size', function (): void {
 
 it('refuses an unlisted filter or sort and invalid values with 400', function (string $query): void {
     $this->getJson('/api/v1/admin/media?'.$query)->assertStatus(400)
-        ->assertJsonPath('type', 'https://toymartbd.com/problems/bad-request');
+        ->assertJsonPath('type', 'https://smartjunior.com.bd/problems/bad-request');
 })->with([
     'unknown filter' => 'filter[type]=video',
     'unknown sort' => 'sort=-created_at',
@@ -392,7 +392,7 @@ it('refuses to delete a file in use with 409 media-in-use listing the usages', f
     $this->deleteJson("/api/v1/admin/media/{$media->id}")
         ->assertStatus(409)
         ->assertHeader('Content-Type', 'application/problem+json')
-        ->assertJsonPath('type', 'https://toymartbd.com/problems/media-in-use')
+        ->assertJsonPath('type', 'https://smartjunior.com.bd/problems/media-in-use')
         ->assertJsonPath('title', 'Media in use')
         ->assertJsonPath('detail', 'This file is used in 2 places. Remove it from them, or replace the file instead.')
         ->assertJsonCount(2, 'usages')
@@ -500,7 +500,7 @@ it('lists system folders first, creates, renames and deletes custom folders', fu
 
 it('refuses to rename or delete a system folder with 409', function (): void {
     $this->patchJson("/api/v1/admin/media/folders/{$this->products}", ['name' => 'Photos'])
-        ->assertStatus(409)->assertJsonPath('type', 'https://toymartbd.com/problems/conflict')
+        ->assertStatus(409)->assertJsonPath('type', 'https://smartjunior.com.bd/problems/conflict')
         ->assertJsonPath('detail', 'System folders cannot be renamed or deleted.');
     $this->deleteJson("/api/v1/admin/media/folders/{$this->products}")->assertStatus(409);
     expect(MediaFolder::query()->find($this->products)?->name)->toBe('Products');

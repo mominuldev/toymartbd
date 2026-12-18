@@ -200,7 +200,7 @@ it('restores the cart from the link, and marks it recovered when it becomes an o
     $this->withToken($token)->postJson('/api/v1/storefront/cart/restore', ['token' => $m[1]])
         ->assertOk()->assertJsonPath('token', $cart->token)->assertJsonPath('item_count', 1);
     $this->withToken($token)->postJson('/api/v1/storefront/cart/restore', ['token' => str_repeat('A', 24)])
-        ->assertNotFound()->assertJsonPath('type', 'https://toymartbd.com/problems/not-found');
+        ->assertNotFound()->assertJsonPath('type', 'https://smartjunior.com.bd/problems/not-found');
 
     $order = app(PlaceOrder::class)->handle(CheckoutKit::data($cart->token));
     $recovery = CartRecovery::query()->sole();

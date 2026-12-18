@@ -51,7 +51,7 @@ it('guards POST /inventory/adjustments with inventory.adjust', function (): void
 it('refuses a guest with 401 on every admin inventory endpoint', function (string $method, string $uri): void {
     $this->json($method, '/api/v1/admin/inventory/'.$uri, [], ['Idempotency-Key' => (string) Str::uuid()])
         ->assertUnauthorized()
-        ->assertJsonPath('type', 'https://toymartbd.com/problems/unauthenticated');
+        ->assertJsonPath('type', 'https://smartjunior.com.bd/problems/unauthenticated');
 })->with([
     ['GET', 'summary'],
     ['GET', 'stock'],

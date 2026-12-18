@@ -211,7 +211,7 @@ it('validates drivers, ids and secret/clear conflicts', function (array $body, s
     inboxCredsAdmin();
 
     $this->putJson(INBOX_CREDS_URL, $body)->assertUnprocessable()
-        ->assertJsonPath('type', 'https://toymartbd.com/problems/validation-error')
+        ->assertJsonPath('type', 'https://smartjunior.com.bd/problems/validation-error')
         ->assertJsonFragment(['field' => $field]);
 })->with([
     'missing whatsapp driver' => [['messenger_driver' => 'log'], 'whatsapp_driver'],

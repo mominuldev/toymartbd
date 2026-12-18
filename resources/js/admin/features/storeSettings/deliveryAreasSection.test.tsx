@@ -163,7 +163,7 @@ describe('store settings → delivery areas & timing', () => {
         areasApi(owner, () => ({
             status: 422,
             body: {
-                type: 'https://toymartbd.com/problems/validation-error',
+                type: 'https://smartjunior.com.bd/problems/validation-error',
                 title: 'Validation failed',
                 status: 422,
                 errors: [{ field: 'cod_advance.amount', message: 'The advance must be less than the threshold.' }],

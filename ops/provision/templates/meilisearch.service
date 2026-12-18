@@ -1,6 +1,6 @@
-# Toy Mart BD — Meilisearch {{MEILI_VERSION}} (ops/provision).
+# Smart Junior — Meilisearch {{MEILI_VERSION}} (ops/provision).
 [Unit]
-Description=Meilisearch (Toy Mart BD product search)
+Description=Meilisearch (Smart Junior product search)
 After=network.target
 
 [Service]

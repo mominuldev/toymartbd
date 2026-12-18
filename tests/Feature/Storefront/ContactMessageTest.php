@@ -90,7 +90,7 @@ it('links the customer who has that phone', function (): void {
 
 it('rejects a phone outside 013–019 (rule 30) without echoing it', function (string $phone): void {
     $response = contactMessage(['phone' => $phone])->assertUnprocessable()
-        ->assertJsonPath('type', 'https://toymartbd.com/problems/validation-error')
+        ->assertJsonPath('type', 'https://smartjunior.com.bd/problems/validation-error')
         ->assertJsonPath('errors.0.field', 'phone');
 
     expect($response->getContent())->not->toContain($phone)
@@ -117,7 +117,7 @@ it('allows 5 messages an hour per phone, then answers 429', function (): void {
     }
 
     contactMessage([], '203.0.113.99')->assertStatus(429)->assertHeader('Retry-After')
-        ->assertJsonPath('type', 'https://toymartbd.com/problems/too-many-requests');
+        ->assertJsonPath('type', 'https://smartjunior.com.bd/problems/too-many-requests');
     contactMessage(['phone' => '01812345678'], '203.0.113.99')->assertStatus(202);
 
     expect(ConversationMessage::query()->count())->toBe(6);

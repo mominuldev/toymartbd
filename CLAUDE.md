@@ -1,10 +1,10 @@
-# CLAUDE.md — Toy Mart BD
+# CLAUDE.md — Smart Junior
 
 Guidance for Claude Code when working in this repository.
 
 ## What this is
 
-**Toy Mart BD** — a kids' toy and educational-products e-commerce platform for the Bangladesh market. Two interconnected applications over one Laravel API:
+**Smart Junior** — a kids' toy and educational-products e-commerce platform for the Bangladesh market. Two interconnected applications over one Laravel API:
 
 1. **Storefront** — customer-facing shop, SEO- and speed-critical
 2. **Admin** — order, inventory, courier, risk and finance management for the business owner and staff

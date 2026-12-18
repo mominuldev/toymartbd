@@ -208,7 +208,7 @@ describe('upload queue', () => {
         const upload = vi.fn(async (f: File) => {
             if (f.name === 'fake.png') {
                 throw new ApiError(422, {
-                    type: 'https://toymartbd.com/problems/validation-error',
+                    type: 'https://smartjunior.com.bd/problems/validation-error',
                     title: 'Validation failed',
                     status: 422,
                     errors: [{ field: 'file', message: 'Not a real image or PDF — the content is not JPG, PNG, WebP, AVIF or PDF.' }],

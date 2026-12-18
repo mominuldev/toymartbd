@@ -1,4 +1,4 @@
-# Toy Mart BD — UI/UX & Design System Specification
+# Smart Junior — UI/UX & Design System Specification
 
 **Status:** Design complete and approved — in development · **Created:** 2026-11-07 · **Synced with Figma:** 2026-11-11
 

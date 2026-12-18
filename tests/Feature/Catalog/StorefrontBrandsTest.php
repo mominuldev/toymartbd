@@ -54,7 +54,7 @@ it('returns a not-found problem for a missing or archived brand', function (stri
     $this->withToken(storefrontToken())->getJson("/api/v1/storefront/brands/{$slug}")
         ->assertNotFound()
         ->assertHeader('Content-Type', 'application/problem+json')
-        ->assertJsonPath('type', 'https://toymartbd.com/problems/not-found');
+        ->assertJsonPath('type', 'https://smartjunior.com.bd/problems/not-found');
 })->with(['gone', 'never-existed']);
 
 it('hides a brand from the storefront once archived through the admin API', function (): void {
@@ -80,7 +80,7 @@ it('requires a bearer token', function (string $uri): void {
     $this->getJson($uri)
         ->assertUnauthorized()
         ->assertHeader('Content-Type', 'application/problem+json')
-        ->assertJsonPath('type', 'https://toymartbd.com/problems/unauthenticated');
+        ->assertJsonPath('type', 'https://smartjunior.com.bd/problems/unauthenticated');
 
     auth()->forgetGuards();
     $this->withToken('1|not-a-real-token')->getJson($uri)->assertUnauthorized();
@@ -92,7 +92,7 @@ it('refuses a token without storefront:read', function (string $uri): void {
     $this->withToken(storefrontToken(['orders.view']))->getJson($uri)
         ->assertForbidden()
         ->assertHeader('Content-Type', 'application/problem+json')
-        ->assertJsonPath('type', 'https://toymartbd.com/problems/forbidden');
+        ->assertJsonPath('type', 'https://smartjunior.com.bd/problems/forbidden');
 })->with(['/api/v1/storefront/brands', '/api/v1/storefront/brands/lego']);
 
 it('keeps the storefront ping public', function (): void {

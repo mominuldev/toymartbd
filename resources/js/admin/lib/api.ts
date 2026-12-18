@@ -12,7 +12,7 @@
  */
 
 const BASE = '/api/v1/admin';
-export const PROBLEM = 'https://toymartbd.com/problems/';
+export const PROBLEM = 'https://smartjunior.com.bd/problems/';
 
 export type ProblemDetails = {
     type: string;

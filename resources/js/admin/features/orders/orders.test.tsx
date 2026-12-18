@@ -211,7 +211,7 @@ describe('order detail', () => {
     it('confirms, and surfaces a 409 as the server’s sentence', async () => {
         ordersApi(operator, (url, init) =>
             url.endsWith('/orders/126/confirm') && init?.method === 'POST'
-                ? { status: 409, body: { type: 'https://toymartbd.com/problems/conflict', title: 'Conflict', status: 409, detail: 'This order is already confirmed.' } }
+                ? { status: 409, body: { type: 'https://smartjunior.com.bd/problems/conflict', title: 'Conflict', status: 409, detail: 'This order is already confirmed.' } }
                 : undefined,
         );
         renderApp('/orders/126');

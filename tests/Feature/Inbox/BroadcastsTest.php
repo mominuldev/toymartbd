@@ -268,7 +268,7 @@ describe('drafts and the test', function (): void {
         bcStaff();
         $b = bcDraft(bcReply());
 
-        $this->postJson(BROADCASTS."/{$b->id}/send", [], bcKey())->assertStatus(409)->assertJsonPath('type', 'https://toymartbd.com/problems/conflict');
+        $this->postJson(BROADCASTS."/{$b->id}/send", [], bcKey())->assertStatus(409)->assertJsonPath('type', 'https://smartjunior.com.bd/problems/conflict');
         $this->postJson(BROADCASTS."/{$b->id}/schedule", ['scheduled_at' => '2026-11-29 20:00'], bcKey())->assertStatus(409);
         $this->postJson(BROADCASTS."/{$b->id}/send")->assertStatus(400); // no Idempotency-Key
     });

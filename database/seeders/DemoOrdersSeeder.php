@@ -94,7 +94,7 @@ use Random\Randomizer;
 use RuntimeException;
 
 /**
- * ~60 days of Toy Mart BD orders (local/testing only, from DemoDataSeeder), driven through
+ * ~60 days of Smart Junior orders (local/testing only, from DemoDataSeeder), driven through
  * the same Actions the storefront and admin call, so every admin screen, report and the
  * two build invariants see a business that really happened:
  *

@@ -1,4 +1,4 @@
-# Toy Mart BD — System Architecture
+# Smart Junior — System Architecture
 
 **Status:** Draft for review · **Date:** 2026-11-07 · **Owner:** Technical Lead
 
@@ -289,7 +289,7 @@ Both providers' official documentation is login-gated or JavaScript-only. The fa
 
 The BD market's "fake order check" products, AppByte included, do not disclose their data source. The verified category mechanism is that vendors **store the merchant's courier-portal email and password** and call undocumented internal endpoints (`merchant.pathao.com/api/v1/user/success`, `steadfast.com.bd/user/frauds/check/{phone}`, RedX and Carrybee equivalents).
 
-**Toy Mart BD will not do this.** Storing a merchant's portal password to scrape an unsupported endpoint is a credential-handling liability, breaks without warning, and is plainly outside the providers' terms. Instead:
+**Smart Junior will not do this.** Storing a merchant's portal password to scrape an unsupported endpoint is a credential-handling liability, breaks without warning, and is plainly outside the providers' terms. Instead:
 
 1. **Steadfast's official fraud endpoint** — `GET /fraud_check/score/{phone}` (it replaced `/fraud_check/{phone}`, which since 2026-09-27 returns every count as 0), returning delivery and cancellation percentages, `total_reports` and a parcel-volume band — no parcel counts. This is supported, documented, and uses our normal API credentials. A newer `/fraud_check/score/{phone}` exists but currently returns `score` and `level` as `null` with `scoring_disabled: true`, so **we must not depend on its score** — we consume the ratios and compute our own.
 2. **Our own order history**, which for a repeat customer is better evidence than any third party's.

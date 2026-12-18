@@ -146,7 +146,7 @@ it('widens with the horizon and keeps a zero-rate or slow variant out', function
 });
 
 it('answers 400 for a horizon off the list or any other parameter', function (string $query): void {
-    $this->getJson(RESTOCK_URL.'?'.$query)->assertStatus(400)->assertJsonPath('type', 'https://toymartbd.com/problems/bad-request');
+    $this->getJson(RESTOCK_URL.'?'.$query)->assertStatus(400)->assertJsonPath('type', 'https://smartjunior.com.bd/problems/bad-request');
 })->with(['horizon=10', 'horizon=abc', 'horizon[]=7', 'horizon=14&sort=sku', 'filter[location_id]=1']);
 
 it('hides every cost figure without catalog.view_cost', function (): void {
@@ -230,11 +230,11 @@ describe('the AI note', function (): void {
     });
 
     it('maps provider problems to RFC 9457 types', function (): void {
-        $this->postJson(RESTOCK_URL.'/note', ['horizon' => 14])->assertStatus(409)->assertJsonPath('type', 'https://toymartbd.com/problems/ai-not-configured');
+        $this->postJson(RESTOCK_URL.'/note', ['horizon' => 14])->assertStatus(409)->assertJsonPath('type', 'https://smartjunior.com.bd/problems/ai-not-configured');
 
         restockConnectAi();
         $this->fake->respond(new AiException(AiException::PROVIDER, 'down'));
-        $this->postJson(RESTOCK_URL.'/note', ['horizon' => 14])->assertStatus(503)->assertJsonPath('type', 'https://toymartbd.com/problems/ai-unavailable');
+        $this->postJson(RESTOCK_URL.'/note', ['horizon' => 14])->assertStatus(503)->assertJsonPath('type', 'https://smartjunior.com.bd/problems/ai-unavailable');
     });
 
     it('validates the horizon', function (): void {

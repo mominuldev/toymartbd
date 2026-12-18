@@ -6,7 +6,7 @@ Code: `app/Domain/Catalog/Media/**` (model, actions, usage resolver, jobs), `app
 
 > **Why Catalog, not Content.** deptrac lets every domain depend on Catalog, and Catalog on nothing but Support/Models/Customer. `product_images` (Catalog) must reference `media`, so `media` lives where Catalog can see it. Blog, pages and banners (Content) can depend on it later without a cycle.
 
-All paths below are under `/api/v1/admin`. The admin calls them over the Sanctum cookie session; every write carries the CSRF token. Errors are RFC 9457 `application/problem+json` (`type` = `https://toymartbd.com/problems/<type>`). Validation errors are 422 `validation-error` with `errors: [{ field, message }]`; messages are localised by the request locale (`?locale=bn` or `Accept-Language: bn`) for the media-library endpoints. The product-image endpoint keeps its existing English messages.
+All paths below are under `/api/v1/admin`. The admin calls them over the Sanctum cookie session; every write carries the CSRF token. Errors are RFC 9457 `application/problem+json` (`type` = `https://smartjunior.com.bd/problems/<type>`). Validation errors are 422 `validation-error` with `errors: [{ field, message }]`; messages are localised by the request locale (`?locale=bn` or `Accept-Language: bn`) for the media-library endpoints. The product-image endpoint keeps its existing English messages.
 
 Numbers are Western digits in both locales. Dates are ISO 8601 UTC (`2026-11-12T08:30:00+00:00`); the admin renders them in Dhaka time.
 
@@ -59,7 +59,7 @@ Returned by the list, upload and bulk endpoints.
   "urls": { "thumb": "https://…/320.webp", "medium": "https://…/480.webp", "large": "https://…/1200.webp" },
                                        // every value null while processing/failed and for documents
   "srcset": { "webp": "…/160.webp 160w, …", "avif": "…/160.avif 160w, …" },   // null likewise
-  "public_url": "https://toymartbd.com/m/42/brick-box-front.webp",            // null for documents and until ready
+  "public_url": "https://smartjunior.com.bd/m/42/brick-box-front.webp",            // null for documents and until ready
   "used_in_count": 3,                  // number of usages (see MediaUsage)
   "origin": "library",                 // "library" | "product" (see decision 10)
   "uploaded_by": { "id": 7, "name": "Nusrat Jahan" },   // null for backfilled and seeded rows, or a removed user — the UI shows "—"
@@ -283,7 +283,7 @@ In use → **409 `media-in-use`** (A25 rule 2), with the usages as an extension 
 
 ```jsonc
 {
-  "type": "https://toymartbd.com/problems/media-in-use",
+  "type": "https://smartjunior.com.bd/problems/media-in-use",
   "title": "Media in use",
   "status": 409,
   "detail": "This file is used in 3 places. Remove it from them, or replace the file instead.",

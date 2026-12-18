@@ -1,4 +1,4 @@
-# AGENTS.md — Toy Mart BD
+# AGENTS.md — Smart Junior
 
 Working protocol for AI coding agents on this repository.
 

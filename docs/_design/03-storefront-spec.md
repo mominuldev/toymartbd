@@ -1,4 +1,4 @@
-# Toy Mart BD — Storefront Layout Specification
+# Smart Junior — Storefront Layout Specification
 
 **Author:** Design Agent 3 · **Date:** 2026-11-08 · **Status:** Build-ready, for mechanical execution in Figma by the design lead
 **Scope:** Tier 2 storefront composites + 7 screen families at 390px and 1440px + the real content they render

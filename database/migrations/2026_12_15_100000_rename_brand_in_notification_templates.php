@@ -9,7 +9,7 @@ use Illuminate\Database\Migrations\Migration;
 
 /**
  * The store is Smart Junior now (owner, 2026-11-24). Templates already in the database keep the
- * copy they were inserted with, so they still say "Toy Mart BD" to customers. This swaps only the
+ * copy they were inserted with, so they still say "Smart Junior" to customers. This swaps only the
  * brand name — in English and in its Bangla spelling — so anything else an admin edited in a
  * template stays as it is. Each changed row keeps its previous copy as a version and is
  * re-measured (SMS segments). Rows that never mentioned the old name are untouched.
@@ -62,7 +62,7 @@ return new class extends Migration
         $bd = ' \x{09AC}\x{09BF}\x{09A1}\x{09BF}';                             // বিডি
 
         return (string) preg_replace(
-            ['/'.$base.$bd.'\x{09B0}/u', '/'.$base.$bd.'\x{09A4}\x{09C7}/u', '/'.$base.$bd.'/u', '/'.$base.'/u', '/Toy Mart BD/u', '/Toy Mart(?=[\s.:,!?\'’-])/u'],
+            ['/'.$base.$bd.'\x{09B0}/u', '/'.$base.$bd.'\x{09A4}\x{09C7}/u', '/'.$base.$bd.'/u', '/'.$base.'/u', '/Smart Junior/u', '/Toy Mart(?=[\s.:,!?\'’-])/u'],
             ['Smart Junior-এর', 'Smart Junior-এ', 'Smart Junior', 'Smart Junior', 'Smart Junior', 'Smart Junior'],
             $text,
         );

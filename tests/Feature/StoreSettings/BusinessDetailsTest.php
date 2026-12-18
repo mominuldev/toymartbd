@@ -114,7 +114,7 @@ it('validates WhatsApp as a 013–019 mobile (rule 30) and the hotline and BIN a
     'letters in the BIN' => ['bin', 'not-a-bin!'],
     'Messenger as a URL' => ['messenger', 'https://m.me/toymartbd'],
     'Messenger too short' => ['messenger', 'toy'],
-    'Messenger with a space' => ['messenger', 'toy mart bd'],
+    'Messenger with a space' => ['messenger', 'Smart Junior'],
     'Messenger too long' => ['messenger', str_repeat('a', 51)],
 ]);
 

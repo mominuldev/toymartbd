@@ -87,7 +87,7 @@ function remind(string $utc): array
 
 beforeEach(function (): void {
     Http::preventStrayRequests();
-    config(['services.storefront.url' => 'https://toymartbd.com', 'services.storefront.revalidate_secret' => '', 'notifications.store_url' => 'toymartbd.com']);
+    config(['services.storefront.url' => 'https://smartjunior.com.bd', 'services.storefront.revalidate_secret' => '', 'notifications.store_url' => 'toymartbd.com']);
 });
 
 it('reminds the parent lead days before each child\'s birthday, from 10:00 Dhaka, once a year per child', function (): void {

@@ -40,7 +40,7 @@ it('refuses a missing, malformed or wrong signature with 401 and writes nothing'
 
     InboxFixtures::post($this, 'whatsapp', $body, $signature)
         ->assertStatus(401)
-        ->assertJsonPath('type', 'https://toymartbd.com/problems/unauthenticated');
+        ->assertJsonPath('type', 'https://smartjunior.com.bd/problems/unauthenticated');
 
     inboxNothingWritten();
 })->with([

@@ -31,7 +31,7 @@ const lego: Brand = {
 const page = (data: Brand[], next: string | null = null) => ({ data, links: { next: null }, meta: { next_cursor: next } });
 const unprocessable = (field: string, message: string) => ({
     status: 422,
-    body: { type: 'https://toymartbd.com/problems/validation-error', title: 'Validation failed', status: 422, errors: [{ field, message }] },
+    body: { type: 'https://smartjunior.com.bd/problems/validation-error', title: 'Validation failed', status: 422, errors: [{ field, message }] },
 });
 
 describe('brands', () => {

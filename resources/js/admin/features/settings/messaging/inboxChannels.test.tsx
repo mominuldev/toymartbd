@@ -82,7 +82,7 @@ const whatsapp: InboxChannelCredentials = {
     send_token: { set: true, hint: '••••7781', source: 'settings' },
     app_secret: { set: true, hint: '••••4410', source: 'settings' },
     verify_token: { set: true, hint: '••••', source: 'env' },
-    webhook_url: 'https://toymartbd.com/api/v1/webhooks/inbox/whatsapp',
+    webhook_url: 'https://smartjunior.com.bd/api/v1/webhooks/inbox/whatsapp',
     webhook_ready: true,
     send_ready: true,
     verified: false,
@@ -103,7 +103,7 @@ const messenger: InboxChannelCredentials = {
     send_token: unset,
     app_secret: unset,
     verify_token: unset,
-    webhook_url: 'https://toymartbd.com/api/v1/webhooks/inbox/messenger',
+    webhook_url: 'https://smartjunior.com.bd/api/v1/webhooks/inbox/messenger',
     webhook_ready: false,
     send_ready: false,
     verified: false,
@@ -216,7 +216,7 @@ describe('integrations → messaging → inbox channels', () => {
         expect(wa.getByText('Saved ••••7781 — leave blank to keep')).toBeTruthy();
         expect(wa.getByText('Saved ••••4410 — leave blank to keep')).toBeTruthy();
         expect(wa.getByText('Set in the server environment •••• — enter a value to save it here')).toBeTruthy();
-        expect(wa.getByText('https://toymartbd.com/api/v1/webhooks/inbox/whatsapp')).toBeTruthy();
+        expect(wa.getByText('https://smartjunior.com.bd/api/v1/webhooks/inbox/whatsapp')).toBeTruthy();
         expect(wa.getByRole('button', { name: 'Copy WhatsApp inbox callback URL' })).toBeTruthy();
         expect(wa.getByText('Webhook ready')).toBeTruthy();
         expect(wa.getByText('Sending ready')).toBeTruthy();
@@ -405,7 +405,7 @@ describe('integrations → messaging → inbox channels', () => {
         const calls = inboxApi(owner, {
             status: 422,
             body: {
-                type: 'https://toymartbd.com/problems/validation-error',
+                type: 'https://smartjunior.com.bd/problems/validation-error',
                 title: 'Validation failed',
                 status: 422,
                 errors: [

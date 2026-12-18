@@ -33,7 +33,7 @@ A **session** (`StorefrontAccountSession`) is `{token, expires_at, is_new_custom
 
 **Password rule:** at least 8 characters (`Password::min(8)`), at most 128, typed twice (`password_confirmation`).
 
-**`phone-already-registered`** is an RFC 9457 problem (`type` `https://toymartbd.com/problems/phone-already-registered`, status 409). It tells the caller the phone has an account: the owner accepted that enumeration trade-off on 2026-11-20. The check sits behind the same per-phone and per-IP limits as any code request.
+**`phone-already-registered`** is an RFC 9457 problem (`type` `https://smartjunior.com.bd/problems/phone-already-registered`, status 409). It tells the caller the phone has an account: the owner accepted that enumeration trade-off on 2026-11-20. The check sits behind the same per-phone and per-IP limits as any code request.
 
 **Reset for an unknown phone:** a proved phone with no customer gets one, with an empty name, exactly as an SMS sign-in would make it.
 

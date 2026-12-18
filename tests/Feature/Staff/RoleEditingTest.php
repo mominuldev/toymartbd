@@ -91,7 +91,7 @@ it('refuses to edit the owner role', function (): void {
 
     $this->putJson(ROLES_URL.'/super_admin', ['permissions' => []])
         ->assertStatus(409)
-        ->assertJsonPath('type', 'https://toymartbd.com/problems/conflict');
+        ->assertJsonPath('type', 'https://smartjunior.com.bd/problems/conflict');
 
     expect(heldBy(Role::SuperAdmin))->toHaveCount(count(Permission::cases()));
 });

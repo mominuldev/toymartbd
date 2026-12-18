@@ -90,7 +90,7 @@ function api(draft: (body: Record<string, unknown>) => Reply) {
         if (path === '/inbox/conversations/1' || path === '/inbox/conversations/1/read') return { status: 200, body: detail };
         if (path === '/inbox/conversations/1/messages' && method === 'GET') return { status: 200, body: { data: [message], links: {}, meta: { next_cursor: null, prev_cursor: null, per_page: 50 } } };
         if (path === '/inbox/conversations/1/ai-draft' && method === 'POST') return draft(JSON.parse(String(init?.body ?? '{}')) as Record<string, unknown>);
-        return { status: 404, body: { type: 'https://toymartbd.com/problems/not-found', title: 'Not found', status: 404 } };
+        return { status: 404, body: { type: 'https://smartjunior.com.bd/problems/not-found', title: 'Not found', status: 404 } };
     });
 }
 
@@ -169,7 +169,7 @@ describe('Inbox › Suggested reply', () => {
     });
 
     it('shows a calm notice, not a raw error, when AI is not set up', async () => {
-        api(() => ({ status: 409, body: { type: 'https://toymartbd.com/problems/ai-not-configured', title: 'AI is not set up', status: 409 } }));
+        api(() => ({ status: 409, body: { type: 'https://smartjunior.com.bd/problems/ai-not-configured', title: 'AI is not set up', status: 409 } }));
         renderApp('/inbox/1');
 
         fireEvent.click(await screen.findByRole('button', { name: 'Draft with AI' }));
@@ -180,7 +180,7 @@ describe('Inbox › Suggested reply', () => {
 
     it('offers a retry when the provider failed', async () => {
         let n = 0;
-        const fetchMock = api(() => (++n === 1 ? { status: 503, body: { type: 'https://toymartbd.com/problems/ai-unavailable', title: 'AI is unavailable', status: 503 } } : { status: 200, body: englishDraft }));
+        const fetchMock = api(() => (++n === 1 ? { status: 503, body: { type: 'https://smartjunior.com.bd/problems/ai-unavailable', title: 'AI is unavailable', status: 503 } } : { status: 200, body: englishDraft }));
         renderApp('/inbox/1');
 
         fireEvent.click(await screen.findByRole('button', { name: 'Draft with AI' }));

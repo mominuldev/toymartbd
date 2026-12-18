@@ -46,7 +46,7 @@ it('allows one open drawer per register and one per cashier', function (): void 
 
     // Same cashier, another register: refused.
     $this->postJson('/api/v1/admin/pos/sessions', ['location_id' => $this->branch->id, 'register' => 'Register 2', 'opening_float' => '0'])
-        ->assertStatus(409)->assertJsonPath('type', 'https://toymartbd.com/problems/conflict');
+        ->assertStatus(409)->assertJsonPath('type', 'https://smartjunior.com.bd/problems/conflict');
 
     // Another cashier, same register (case and spaces ignored): refused.
     $other = User::factory()->withRole(Role::OrderOperator)->create()->refresh();

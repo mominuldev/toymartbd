@@ -120,7 +120,7 @@ describe('manual fulfilment on the order detail', () => {
         const refused = "This courier's rate card already sets the return charge (50.00). Leave the courier's return charge empty.";
         ordersApi(fulfiller, (url, init) => {
             if (url.endsWith('/orders/126') && init?.method !== 'POST') return { status: 200, body: { ...detail, status: 'shipped', accepts_return_charge: true, available_actions: ['return_to_origin', 'add_note'] } };
-            if (url.endsWith('/orders/126/return-to-origin') && init?.method === 'POST') return { status: 422, body: { type: 'https://toymartbd.com/problems/validation', title: 'Validation failed', status: 422, errors: [{ field: 'return_charge', message: refused }] } };
+            if (url.endsWith('/orders/126/return-to-origin') && init?.method === 'POST') return { status: 422, body: { type: 'https://smartjunior.com.bd/problems/validation', title: 'Validation failed', status: 422, errors: [{ field: 'return_charge', message: refused }] } };
             return undefined;
         });
         renderApp('/orders/126');

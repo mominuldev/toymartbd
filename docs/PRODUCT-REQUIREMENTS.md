@@ -1,4 +1,4 @@
-# Toy Mart BD — Product Requirements
+# Smart Junior — Product Requirements
 
 **Status:** Draft for owner approval · **Date:** 2026-11-07
 **Evidence base:** `docs/_research/` — nine competitor sites audited, AppByte reverse-benchmarked from its own bundle, both courier APIs reconstructed from primary sources, BD payment and operational research with cited sources. Where something could not be verified, it is marked as such and not quietly assumed.
@@ -7,7 +7,7 @@
 
 ## 1. Product Vision
 
-> Toy Mart BD is the Bangladesh toy store that helps a parent decide **what is right for their child**, delivers on exactly what it promised, and gives its owner the truth about what the business actually earned.
+> Smart Junior is the Bangladesh toy store that helps a parent decide **what is right for their child**, delivers on exactly what it promised, and gives its owner the truth about what the business actually earned.
 
 The competitor audit found a market where the shopping experience and the back office are both weak, so the plan attacks both. Two propositions, one platform:
 

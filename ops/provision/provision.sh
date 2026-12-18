@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Toy Mart BD — idempotent provisioning of the API + admin host (docs/ops/DEPLOYMENT.md §2).
+# Smart Junior — idempotent provisioning of the API + admin host (docs/ops/DEPLOYMENT.md §2).
 #
 #   sudo bash ops/provision/provision.sh                 provision / re-converge this host
 #   bash ops/provision/provision.sh --render <dir>       render every config file into <dir>
@@ -206,7 +206,7 @@ sysctl -q -p /etc/sysctl.d/60-toymartbd.conf
 # --- deploy user -------------------------------------------------------------------------------
 log "Deploy user '$DEPLOY_USER'"
 if ! id "$DEPLOY_USER" >/dev/null 2>&1; then
-    adduser --disabled-password --gecos 'Toy Mart BD deploy' "$DEPLOY_USER"
+    adduser --disabled-password --gecos 'Smart Junior deploy' "$DEPLOY_USER"
 fi
 DEPLOY_HOME=$(getent passwd "$DEPLOY_USER" | cut -d: -f6)
 install -d -m 0700 -o "$DEPLOY_USER" -g "$DEPLOY_USER" "$DEPLOY_HOME/.ssh"

@@ -23,13 +23,13 @@ return new class extends Migration
         $replace->handle(
             'customer.birthday',
             NotificationChannel::Sms,
-            'Happy birthday, {name}! Warm wishes from everyone at Toy Mart BD. {store_url}',
+            'Happy birthday, {name}! Warm wishes from everyone at Smart Junior. {store_url}',
             'শুভ জন্মদিন, {name}! টয় মার্ট বিডির সবার পক্ষ থেকে শুভেচ্ছা। {store_url}',
         );
         $replace->handle(
             'customer.birthday',
             NotificationChannel::WhatsApp,
-            'Happy birthday, {name}! Everyone at Toy Mart BD wishes you a wonderful year ahead.',
+            'Happy birthday, {name}! Everyone at Smart Junior wishes you a wonderful year ahead.',
             'শুভ জন্মদিন, {name}! টয় মার্ট বিডির সবার পক্ষ থেকে আপনার জন্য রইল নতুন বছরের শুভেচ্ছা।',
         );
         app(SyncDefaultTemplates::class)->handle();

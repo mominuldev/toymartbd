@@ -27,7 +27,7 @@ it('rejects a cookie-session login POST without X-XSRF-TOKEN with a 419 problem'
     $this->postJson('/api/v1/admin/auth/login', ['email' => 'karim@toymartbd.test', 'password' => 'correct-horse-battery'])
         ->assertStatus(419)
         ->assertHeader('Content-Type', 'application/problem+json')
-        ->assertJsonPath('type', 'https://toymartbd.com/problems/csrf-token-mismatch');
+        ->assertJsonPath('type', 'https://smartjunior.com.bd/problems/csrf-token-mismatch');
 
     expect(auth('web')->check())->toBeFalse();
 });
@@ -37,7 +37,7 @@ it('rejects a signed-in logout POST without X-XSRF-TOKEN with a 419 problem', fu
 
     $this->postJson('/api/v1/admin/auth/logout')
         ->assertStatus(419)
-        ->assertJsonPath('type', 'https://toymartbd.com/problems/csrf-token-mismatch');
+        ->assertJsonPath('type', 'https://smartjunior.com.bd/problems/csrf-token-mismatch');
 });
 
 it('accepts the SPA flow: GET /sanctum/csrf-cookie, then POST with X-XSRF-TOKEN', function (): void {

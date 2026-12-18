@@ -27,7 +27,7 @@ final class SiteTitle
         return is_string($separator) && trim($separator) !== '' ? $separator : self::DEFAULT_SEPARATOR;
     }
 
-    /** "LEGO Classic | Toy Mart BD". */
+    /** "LEGO Classic | Smart Junior". */
     public static function of(string $name): string
     {
         return $name.self::separator().self::siteName();

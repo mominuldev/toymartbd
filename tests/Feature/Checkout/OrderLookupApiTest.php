@@ -51,7 +51,7 @@ it('shows the confirmation with the full address to the cart that placed it', fu
 });
 
 it('returns the same 404 for a wrong token, no token, an unknown number or an old order', function (): void {
-    $notFound = fn ($r) => $r->assertNotFound()->assertJsonPath('type', 'https://toymartbd.com/problems/not-found');
+    $notFound = fn ($r) => $r->assertNotFound()->assertJsonPath('type', 'https://smartjunior.com.bd/problems/not-found');
 
     $notFound(lookup($this->number, (string) Str::uuid()));
     $notFound(lookup($this->number, null));
@@ -99,7 +99,7 @@ it('returns the same 404 for a wrong phone as for an unknown number (rule 22)', 
     $unknown = track(['number' => 'TMB-26-99999', 'phone' => '5678'])->assertNotFound();
 
     expect(Arr::except($wrongPhone->json(), 'request_id'))->toBe(Arr::except($unknown->json(), 'request_id'))
-        ->and($wrongPhone->json('type'))->toBe('https://toymartbd.com/problems/not-found');
+        ->and($wrongPhone->json('type'))->toBe('https://smartjunior.com.bd/problems/not-found');
 });
 
 it('needs both fields', function (array $body, string $field): void {

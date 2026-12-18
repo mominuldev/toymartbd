@@ -130,7 +130,7 @@ test('owner uploads, fills the Bangla alt, is blocked deleting a used file and d
         // The server enforces it too (A25 rule 2): 409 media-in-use with the usages.
         const refused = await adminFetch(page, 'DELETE', `/media/${mediaId}`);
         expect(refused.status).toBe(409);
-        expect((refused.json as { type: string }).type).toBe('https://toymartbd.com/problems/media-in-use');
+        expect((refused.json as { type: string }).type).toBe('https://smartjunior.com.bd/problems/media-in-use');
     });
 
     await test.step('an unused file is deleted after confirming', async () => {

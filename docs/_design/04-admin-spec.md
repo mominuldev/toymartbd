@@ -1,4 +1,4 @@
-# Toy Mart BD — Admin Layout Specification
+# Smart Junior — Admin Layout Specification
 
 **Owner:** Design Agent 4 · **Date:** 2026-11-08 · **Status:** Build-ready, for mechanical execution by the design lead
 **Scope:** Tier 3 admin composites (UI-UX-DESIGN-SPEC §4) + 8 admin screens (§5) at 1440 / 1024 / 768, Light + Dark.
@@ -350,7 +350,7 @@ Alt text in **both** languages per image is the spec, because the storefront shi
 |---|---|---|---|
 | Root | Fill × Hug | Vertical, gap 0 | `FormSection` shell; `Tabs` strip H 44 under the header |
 | Title field | Fill × Hug | Vertical, gap `spacing/2` | `Input` H 40 |
-| **Pixel-width meter** | Fill × 20 | Horizontal, gap `spacing/2` | track H 4, `radius/full`, bg `color/bg/subtle`; fill measured in **rendered pixels at Google's 20px Arial desktop metric**, not characters — "Brick Box 500 pcs — Toy Mart BD" is 31 characters but 318 px |
+| **Pixel-width meter** | Fill × 20 | Horizontal, gap `spacing/2` | track H 4, `radius/full`, bg `color/bg/subtle`; fill measured in **rendered pixels at Google's 20px Arial desktop metric**, not characters — "Brick Box 500 pcs — Smart Junior" is 31 characters but 318 px |
 | — fill `ok` (≤580 px) | — | — | `color/feedback/success` |
 | — fill `long` (>580 px) | — | — | `color/feedback/warning`, and the overflow portion of the preview title is rendered in `color/text/tertiary` with a trailing `…` so the truncation is literally visible |
 | — Counter | Hug | — | `admin/caption` `color/text/secondary` `tabular-nums`: "318 / 580 px · 31 chars" |
@@ -1191,7 +1191,7 @@ Footer summary: "4 combinations · 3 enabled · total stock 31 · stock value �
 
 **Images** — `ImageUploader` (A8), 5 images populated, image 1 `primary`. Two tiles carry the amber "Bangla alt text missing" marker, which is the warning the SEO checklist reports.
 
-**SEO** — `SeoPanel` (A11). Title "Brick Box 500 pcs — Classic Building Blocks | Toy Mart BD" at **318 / 580 px**; description 742 / 920 px; SERP preview with the rich-result row "4.6 ★★★★☆ · 23 reviews · ৳1,850 · In stock"; OG preview on the WhatsApp tab showing the 1:1 crop warning; checklist with the two alt-text warnings.
+**SEO** — `SeoPanel` (A11). Title "Brick Box 500 pcs — Classic Building Blocks | Smart Junior" at **318 / 580 px**; description 742 / 920 px; SERP preview with the rich-result row "4.6 ★★★★☆ · 23 reviews · ৳1,850 · In stock"; OG preview on the WhatsApp tab showing the 1:1 crop warning; checklist with the two alt-text warnings.
 
 **Related** — three `FormSection single` blocks, each a searchable `Select` plus a reorderable list of cards (64-tall: thumb 48, name, SKU, price, `grip-vertical`, `x`): **Related products** (manual, max 8, 4 set) · **Frequently bought together** (max 3, 2 set: Magnetic Drawing Board A4, Wooden Alphabet Puzzle) · **Upsell** (max 4, 1 set: Brick Box 1000 / Classic). Each block shows `admin/caption` `color/text/tertiary` "Leave empty to use automatic recommendations by category and age range."
 

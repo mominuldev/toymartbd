@@ -195,7 +195,7 @@ it('filters by courier, search and range; refuses an unlisted filter or value wi
         'sort=-id', 'filter[provider][]=pathao',
     ] as $qs) {
         $this->getJson('/api/v1/admin/shipments/board?'.$qs)->assertStatus(400)
-            ->assertJsonPath('type', 'https://toymartbd.com/problems/bad-request');
+            ->assertJsonPath('type', 'https://smartjunior.com.bd/problems/bad-request');
     }
     $this->getJson('/api/v1/admin/shipments/board/stats?filter[tab]=all')->assertStatus(400);
     $this->getJson('/api/v1/admin/shipments/board/issues?filter[from]=2026-11-01')->assertStatus(400);
@@ -325,5 +325,5 @@ it('guards every board route with shipments.view', function (): void {
 
 it('refuses a guest with 401', function (string $uri): void {
     $this->getJson('/api/v1/admin/'.$uri)->assertUnauthorized()
-        ->assertJsonPath('type', 'https://toymartbd.com/problems/unauthenticated');
+        ->assertJsonPath('type', 'https://smartjunior.com.bd/problems/unauthenticated');
 })->with(['shipments/board', 'shipments/board/stats', 'shipments/board/issues', 'shipments/1/tracking']);

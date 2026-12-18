@@ -70,7 +70,7 @@ it('checks a key before saving it encrypted, never returns it, and audits the ch
 it('answers ai-unavailable and stores nothing when the provider rejects the key', function (): void {
     Support::actingAs(Role::SuperAdmin);
     $this->putJson(AI_SETTINGS_URL.'/providers/openai', ['api_key' => 'bad-key-0000000000000000'])
-        ->assertStatus(503)->assertJsonPath('type', 'https://toymartbd.com/problems/ai-unavailable')->assertJsonPath('errors.0.message', 'auth_failed');
+        ->assertStatus(503)->assertJsonPath('type', 'https://smartjunior.com.bd/problems/ai-unavailable')->assertJsonPath('errors.0.message', 'auth_failed');
     expect(Setting::query()->find('ai.key.openai'))->toBeNull()->and(AuditSensitive::query()->count())->toBe(0);
 });
 
@@ -103,7 +103,7 @@ it('rechecks a saved key', function (): void {
     $this->putJson(AI_SETTINGS_URL.'/providers/anthropic', ['api_key' => 'sk-ant-api03-0000000000'])->assertOk();
 
     $this->postJson(AI_SETTINGS_URL.'/providers/anthropic/check')->assertOk()->assertJsonPath('providers.0.check_ok', true);
-    $this->postJson(AI_SETTINGS_URL.'/providers/openai/check')->assertStatus(409)->assertJsonPath('type', 'https://toymartbd.com/problems/ai-not-configured');
+    $this->postJson(AI_SETTINGS_URL.'/providers/openai/check')->assertStatus(409)->assertJsonPath('type', 'https://smartjunior.com.bd/problems/ai-not-configured');
 });
 
 describe('role matrix', function (): void {

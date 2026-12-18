@@ -110,7 +110,7 @@ it('refuses a return on an order that was never delivered', function (): void {
 
     $this->postJson("/api/v1/admin/orders/{$pending->id}/returns", [
         'items' => [['order_item_id' => $pending->items()->value('id'), 'quantity' => 1]], 'reason' => 'changed_mind',
-    ])->assertConflict()->assertJsonPath('type', 'https://toymartbd.com/problems/conflict');
+    ])->assertConflict()->assertJsonPath('type', 'https://smartjunior.com.bd/problems/conflict');
 });
 
 it('restocks resellable units, writes damaged ones off, and keeps both invariants', function (): void {
@@ -219,7 +219,7 @@ it('needs refunds.approve above the threshold', function (): void {
     expect($refund->amount->toDecimal())->toBe('2500.00');
 
     $this->postJson("/api/v1/admin/refunds/{$refund->id}/approve")->assertForbidden()
-        ->assertJsonPath('type', 'https://toymartbd.com/problems/forbidden');
+        ->assertJsonPath('type', 'https://smartjunior.com.bd/problems/forbidden');
     $this->getJson("/api/v1/admin/orders/{$this->order->id}/returns")->assertOk()
         ->assertJsonPath('refunds.0.needs_manager', true)
         ->assertJsonPath('refunds.0.can.approve', false);

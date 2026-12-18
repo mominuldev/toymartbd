@@ -53,7 +53,7 @@ SITE_URL="${SITE_URL%/}"
 
 http_code() { curl -s -o /dev/null -m "$CURL_TIMEOUT" -w '%{http_code}' "$@"; }
 
-echo "Toy Mart BD staging smoke — API ${APP_URL}${SITE_URL:+, storefront ${SITE_URL}}"
+echo "Smart Junior staging smoke — API ${APP_URL}${SITE_URL:+, storefront ${SITE_URL}}"
 
 # 1. Laravel boots.
 code="$(http_code "$APP_URL/up")"

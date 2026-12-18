@@ -163,11 +163,11 @@ it('requires public https APP_URL and STOREFRONT_URL', function (string $app, st
 
     expect(launchStatus('env.app_url'))->toBe($status);
 })->with([
-    'both public https' => ['https://api.toymartbd.com', 'https://toymartbd.com', 'pass'],
-    'http api' => ['http://api.toymartbd.com', 'https://toymartbd.com', 'fail'],
+    'both public https' => ['https://api.toymartbd.com', 'https://smartjunior.com.bd', 'pass'],
+    'http api' => ['http://api.toymartbd.com', 'https://smartjunior.com.bd', 'fail'],
     'localhost shop' => ['https://api.toymartbd.com', 'https://localhost:3000', 'fail'],
     'unset shop' => ['https://api.toymartbd.com', '', 'fail'],
-    'ip address' => ['https://10.0.0.5', 'https://toymartbd.com', 'fail'],
+    'ip address' => ['https://10.0.0.5', 'https://smartjunior.com.bd', 'fail'],
 ]);
 
 it('checks the session cookie flags and store', function (): void {
@@ -462,7 +462,7 @@ it('fails an active gateway row with no driver behind it', function (): void {
 // ── E. SEO ───────────────────────────────────────────────────────────────────────────────────
 
 it('requires robots.txt to allow the shop and point to an https sitemap', function (): void {
-    config(['services.storefront.url' => 'https://toymartbd.com']);
+    config(['services.storefront.url' => 'https://smartjunior.com.bd']);
     expect(launchStatus('seo.robots'))->toBe('pass');
 
     Setting::put(RobotsTxt::SETTING, "User-agent: *\nDisallow: /\n", SettingGroup::Seo);
@@ -475,7 +475,7 @@ it('requires robots.txt to allow the shop and point to an https sitemap', functi
 
 it('requires a fresh, non-empty https sitemap', function (): void {
     Storage::fake('local');
-    config(['services.storefront.url' => 'https://toymartbd.com']);
+    config(['services.storefront.url' => 'https://smartjunior.com.bd']);
     expect(launchStatus('seo.sitemap'))->toBe('fail');
 
     app(SitemapBuilder::class)->build();

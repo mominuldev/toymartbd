@@ -82,7 +82,7 @@ it('answers 409 phone-already-registered for a phone that has an account, and te
     pwCustomer($attributes);
 
     pwApi('register', ['phone' => '+880 1712-345678'])->assertStatus(409)
-        ->assertJsonPath('type', 'https://toymartbd.com/problems/phone-already-registered')
+        ->assertJsonPath('type', 'https://smartjunior.com.bd/problems/phone-already-registered')
         ->assertJsonPath('status', 409)
         ->assertHeader('Content-Type', 'application/problem+json');
 
@@ -116,7 +116,7 @@ it('refuses with 409 when the phone became registered after the code was sent', 
     pwCustomer();
 
     pwApi('register/verify', ['phone' => PW_PHONE, 'code' => $code, 'name' => 'Sumaiya', 'password' => 'another-pass-1', 'password_confirmation' => 'another-pass-1'])
-        ->assertStatus(409)->assertJsonPath('type', 'https://toymartbd.com/problems/phone-already-registered');
+        ->assertStatus(409)->assertJsonPath('type', 'https://smartjunior.com.bd/problems/phone-already-registered');
 
     expect(Hash::check(PW_SECRET, (string) Customer::query()->sole()->password))->toBeTrue();
 });

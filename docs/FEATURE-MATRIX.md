@@ -1,4 +1,4 @@
-# Toy Mart BD — Feature Matrix & Gap Analysis
+# Smart Junior — Feature Matrix & Gap Analysis
 
 **Date:** 2026-11-07 · **Legend:** `Yes` observed in a fetched response · `No` **verified absent** (searched where it would have to appear) · `NV` **not verified** (client-rendered, gated or unreachable) · `—` not applicable
 
@@ -67,7 +67,7 @@ Abbreviations: **SK** SK Toy · **KR** Krystal · **TS** Toyshop · **KRe** Kids
 | Compare | NV | **No** | **No** | **No** | Yes (bundle) | Yes | Yes | Yes | NV | NV |
 | **Safety / certification info** | **No** | **No** | **No** | **No** | NV | **No** | **No** | Ad-hoc in descriptions | Seller-dependent | Dev-benefit bullets |
 
-◆ Othoba's delivery block is the single best PDP element found anywhere: `Available Delivery Area` · a location selector (`Dhaka | Dhaka City North`) with `Change` · `Delivery Time: Inside Dhaka 1–4 Working Days, Outside Dhaka 4–7 Working Days` · `Shipping Charge: Tk 60` · `Cash on Delivery Available`. **This is the pattern Toy Mart BD should match or beat.**
+◆ Othoba's delivery block is the single best PDP element found anywhere: `Available Delivery Area` · a location selector (`Dhaka | Dhaka City North`) with `Change` · `Delivery Time: Inside Dhaka 1–4 Working Days, Outside Dhaka 4–7 Working Days` · `Shipping Charge: Tk 60` · `Cash on Delivery Available`. **This is the pattern Smart Junior should match or beat.**
 
 ---
 
@@ -152,11 +152,11 @@ Abbreviations: **SK** SK Toy · **KR** Krystal · **TS** Toyshop · **KRe** Kids
 
 ---
 
-## 8. Back-office Benchmark — AppByte vs. Toy Mart BD
+## 8. Back-office Benchmark — AppByte vs. Smart Junior
 
 AppByte's column is **claimed capability recovered from its JS bundle**, not observed working software: `appbyte.net` is a single-page React site where all 16 probed paths return the same 634,483-byte shell, and no demo, documentation or independent review exists.
 
-| Capability | AppByte (claimed) | Toy Mart BD | Note |
+| Capability | AppByte (claimed) | Smart Junior | Note |
 |---|---|---|---|
 | Order statuses | 6 | 3 orthogonal dimensions (business / payment / fulfilment) | A COD order can be delivered, paid, and the cash still not remitted. One status column cannot express that |
 | Order sources + ad click IDs | Yes, 90-day retention | Yes | Parity |

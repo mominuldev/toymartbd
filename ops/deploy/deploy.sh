@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Toy Mart BD — zero-downtime release and rollback for the API + admin host.
+# Smart Junior — zero-downtime release and rollback for the API + admin host.
 # docs/ops/DEPLOYMENT.md · SYSTEM-ARCHITECTURE.md §12.
 #
 # Runs ON THE SERVER as the non-root deploy user. The GitHub deploy workflow copies this file

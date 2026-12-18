@@ -436,7 +436,7 @@ class ApiServiceProvider extends ServiceProvider
             ->setRequired(['field', 'message']);
 
         $type = (new ObjectType)
-            ->addProperty('type', (new StringType)->format('uri')->setDescription('Stable machine-readable problem type, e.g. `https://toymartbd.com/problems/validation-error`. Branch on this.'))
+            ->addProperty('type', (new StringType)->format('uri')->setDescription('Stable machine-readable problem type, e.g. `https://smartjunior.com.bd/problems/validation-error`. Branch on this.'))
             ->addProperty('title', new StringType)
             ->addProperty('status', new IntegerType)
             ->addProperty('detail', new StringType)

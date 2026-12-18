@@ -62,7 +62,7 @@ it('rejects the same key with a different body as idempotency-key-reused', funct
     $this->postJson(IDEM_URI, ['qty' => 2], $headers)
         ->assertStatus(422)
         ->assertHeader('Content-Type', 'application/problem+json')
-        ->assertJsonPath('type', 'https://toymartbd.com/problems/idempotency-key-reused');
+        ->assertJsonPath('type', 'https://smartjunior.com.bd/problems/idempotency-key-reused');
 
     expect($this->executions)->toBe(1);
 });
@@ -71,7 +71,7 @@ it('requires the header on a marked route', function (): void {
     $this->postJson(IDEM_URI, ['qty' => 1])
         ->assertStatus(400)
         ->assertHeader('Content-Type', 'application/problem+json')
-        ->assertJsonPath('type', 'https://toymartbd.com/problems/idempotency-key-missing');
+        ->assertJsonPath('type', 'https://smartjunior.com.bd/problems/idempotency-key-missing');
 
     expect($this->executions)->toBe(0);
 });
@@ -79,7 +79,7 @@ it('requires the header on a marked route', function (): void {
 it('rejects a malformed key', function (string $key): void {
     $this->postJson(IDEM_URI, [], ['Idempotency-Key' => $key])
         ->assertStatus(400)
-        ->assertJsonPath('type', 'https://toymartbd.com/problems/idempotency-key-invalid');
+        ->assertJsonPath('type', 'https://smartjunior.com.bd/problems/idempotency-key-invalid');
 
     expect($this->executions)->toBe(0);
 })->with([
@@ -103,7 +103,7 @@ it('returns request-in-progress while the same key is executing', function (): v
     $this->postJson(IDEM_URI, ['qty' => 1], ['Idempotency-Key' => $key])
         ->assertStatus(409)
         ->assertHeader('Retry-After', '1')
-        ->assertJsonPath('type', 'https://toymartbd.com/problems/request-in-progress');
+        ->assertJsonPath('type', 'https://smartjunior.com.bd/problems/request-in-progress');
 
     expect($this->executions)->toBe(0);
 

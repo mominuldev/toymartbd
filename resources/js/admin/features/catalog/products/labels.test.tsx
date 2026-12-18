@@ -200,7 +200,7 @@ describe('print labels page', () => {
     it('shows the server’s 422 against the variant', async () => {
         productApi(owner, (url, init) => {
             if (/\/products\/42$/.test(url) && (!init?.method || init.method === 'GET')) return { status: 200, body: withOneBarcode };
-            if (url.endsWith('/products/labels')) return { status: 422, body: { type: 'https://toymartbd.com/problems/validation-error', title: 'Validation failed', status: 422, errors: [{ field: 'items.0.variant_id', message: 'This variant has no barcode. Generate one first.' }] } };
+            if (url.endsWith('/products/labels')) return { status: 422, body: { type: 'https://smartjunior.com.bd/problems/validation-error', title: 'Validation failed', status: 422, errors: [{ field: 'items.0.variant_id', message: 'This variant has no barcode. Generate one first.' }] } };
             return undefined;
         });
         renderApp('/products/labels?ids=42');

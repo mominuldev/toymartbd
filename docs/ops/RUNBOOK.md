@@ -1,4 +1,4 @@
-# Toy Mart BD runbook — running the shop after launch
+# Smart Junior runbook — running the shop after launch
 
 **For:** the owner, the person on call, and the developer you call.
 
@@ -77,7 +77,7 @@
 
 **Planned downtime:** `php artisan down --retry=60` shows the branded "Back in a few minutes" page (HTTP 503) on the API host, and the **shop switches to its own maintenance page by itself**: once the storefront sees the API's `maintenance` 503, every shop page answers the maintenance page as a 503 with `Retry-After`, in the visitor's language (`DEPLOYMENT.md` §5). The first few visitors in the first minute may see the same maintenance message with an error status (a blank page if their browser has JavaScript off); nobody sees "Something broke on our side" for planned work. Bring the site back with `php artisan up`; the shop follows within a minute. For a longer closure, also set `STOREFRONT_MAINTENANCE=1` on Vercel (`DEPLOYMENT.md` §5).
 
-> If the shop shows "Something broke on our side" (the 500 page) while the API is in maintenance mode, the API is not answering with its `maintenance` problem — check `curl -si https://<api-domain>/api/v1/health` shows `"type":"https://toymartbd.com/problems/maintenance"` and a `Retry-After` header.
+> If the shop shows "Something broke on our side" (the 500 page) while the API is in maintenance mode, the API is not answering with its `maintenance` problem — check `curl -si https://<api-domain>/api/v1/health` shows `"type":"https://smartjunior.com.bd/problems/maintenance"` and a `Retry-After` header.
 
 ## 2. Checkout is failing
 

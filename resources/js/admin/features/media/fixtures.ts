@@ -50,7 +50,7 @@ export const brickBox: Media = {
     processing_status: 'ready',
     urls: { thumb: `${base}/320.webp`, medium: `${base}/480.webp`, large: `${base}/1200.webp` },
     srcset: { webp: `${base}/160.webp 160w, ${base}/320.webp 320w`, avif: `${base}/160.avif 160w, ${base}/320.avif 320w` },
-    public_url: 'https://toymartbd.com/m/42/brick-box-front.webp',
+    public_url: 'https://smartjunior.com.bd/m/42/brick-box-front.webp',
     used_in_count: 3,
     origin: 'library',
     uploaded_by: { id: 7, name: 'Nusrat Jahan' },
@@ -67,7 +67,7 @@ export const crayonSet: Media = {
     alt_text_bn: null,
     alt_status: 'missing_bn',
     used_in_count: 0,
-    public_url: 'https://toymartbd.com/m/43/crayon-set-old-03.webp',
+    public_url: 'https://smartjunior.com.bd/m/43/crayon-set-old-03.webp',
     uploaded_by: { id: 8, name: 'রাকিব হাসান' },
     created_at: '2026-08-14T05:05:00+00:00',
 };
@@ -163,7 +163,7 @@ export const bulkDeleteResult: BulkDeleteResult = {
 };
 
 export const inUseProblem = {
-    type: 'https://toymartbd.com/problems/media-in-use',
+    type: 'https://smartjunior.com.bd/problems/media-in-use',
     title: 'Media in use',
     status: 409,
     detail: 'This file is used in 3 places. Remove it from them, or replace the file instead.',
@@ -172,7 +172,7 @@ export const inUseProblem = {
 
 export const validationProblem = (field: string, message: string) => ({
     status: 422,
-    body: { type: 'https://toymartbd.com/problems/validation-error', title: 'Validation failed', status: 422, errors: [{ field, message }] },
+    body: { type: 'https://smartjunior.com.bd/problems/validation-error', title: 'Validation failed', status: 422, errors: [{ field, message }] },
 });
 
 type Reply = { status: number; body?: unknown };

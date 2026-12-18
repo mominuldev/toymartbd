@@ -33,7 +33,7 @@ function wfActingAs(Role $role): User
     return $user;
 }
 
-const CONFLICT = 'https://toymartbd.com/problems/conflict';
+const CONFLICT = 'https://smartjunior.com.bd/problems/conflict';
 
 describe('role matrix', function (): void {
     it('guards each write with its permission', function (string $path, OrderStatus $from, ?Permission $permission, array $body): void {

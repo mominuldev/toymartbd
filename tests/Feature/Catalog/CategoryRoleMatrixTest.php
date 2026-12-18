@@ -71,7 +71,7 @@ it('refuses a guest with 401 on every admin categories endpoint', function (stri
 
     $this->json($method, str_replace('{id}', (string) $category->id, $uri), ['name' => 'X', 'parent_id' => null, 'position' => 0])
         ->assertUnauthorized()
-        ->assertJsonPath('type', 'https://toymartbd.com/problems/unauthenticated');
+        ->assertJsonPath('type', 'https://smartjunior.com.bd/problems/unauthenticated');
 })->with([
     ['GET', '/api/v1/admin/categories'],
     ['POST', '/api/v1/admin/categories'],

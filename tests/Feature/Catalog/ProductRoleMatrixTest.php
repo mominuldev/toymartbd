@@ -115,7 +115,7 @@ it('refuses a guest with 401 on every admin products endpoint', function (string
 
     $this->json($method, str_replace('{id}', (string) $product->id, $uri), ['name' => 'X'])
         ->assertUnauthorized()
-        ->assertJsonPath('type', 'https://toymartbd.com/problems/unauthenticated');
+        ->assertJsonPath('type', 'https://smartjunior.com.bd/problems/unauthenticated');
 })->with([
     ['GET', '/api/v1/admin/products'],
     ['POST', '/api/v1/admin/products'],

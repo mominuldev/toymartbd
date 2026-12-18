@@ -155,7 +155,7 @@ it('refuses unlisted filters, sorting and malformed values with a 400', function
 
     $this->getJson(AUDIT_URL.'?'.$query)
         ->assertStatus(400)
-        ->assertJsonPath('type', 'https://toymartbd.com/problems/bad-request');
+        ->assertJsonPath('type', 'https://smartjunior.com.bd/problems/bad-request');
 })->with([
     'unlisted filter' => 'filter[ip]=1.2.3.4',
     'sort' => 'sort=-created_at',

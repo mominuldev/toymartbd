@@ -102,7 +102,7 @@ it('reverses an entry with its exact mirror, once only', function (): void {
         ->and(FinancialTransaction::query()->where('source_type', 'capital_entry')->sole()->occurred_on->toDateString())->toBe('2026-11-01');
 
     // A second reversal, and a reversal of the reversal, are refused; nothing more is written.
-    CapitalKit::reverse($id)->assertStatus(409)->assertJsonPath('type', 'https://toymartbd.com/problems/conflict');
+    CapitalKit::reverse($id)->assertStatus(409)->assertJsonPath('type', 'https://smartjunior.com.bd/problems/conflict');
     CapitalKit::reverse($reversal->json('id'))->assertStatus(409);
     expect(FinancialTransaction::query()->count())->toBe(2)
         ->and(CapitalEntry::query()->count())->toBe(2)
@@ -181,7 +181,7 @@ it('rolls capital into its own daily summary columns and into cash, never into r
 it('validates the amount, the Dhaka date, the kind, the method and the holder', function (array $overrides, string $field): void {
     CapitalKit::record(CapitalKit::body($this->holder, $overrides))
         ->assertUnprocessable()
-        ->assertJsonPath('type', 'https://toymartbd.com/problems/validation-error')
+        ->assertJsonPath('type', 'https://smartjunior.com.bd/problems/validation-error')
         ->assertJsonPath('errors.0.field', $field);
     expect(CapitalEntry::query()->count())->toBe(0)->and(FinancialTransaction::query()->count())->toBe(0);
 })->with([
@@ -240,10 +240,10 @@ it('replays a double submit with the same Idempotency-Key and writes once', func
 
 it('requires an Idempotency-Key on both money-moving writes', function (): void {
     $this->postJson(CapitalKit::URL.'/entries', CapitalKit::body($this->holder))
-        ->assertStatus(400)->assertJsonPath('type', 'https://toymartbd.com/problems/idempotency-key-missing');
+        ->assertStatus(400)->assertJsonPath('type', 'https://smartjunior.com.bd/problems/idempotency-key-missing');
     $id = CapitalKit::record(CapitalKit::body($this->holder))->json('id');
     $this->postJson(CapitalKit::URL."/entries/{$id}/reverse", ['reason' => 'Wrong amount'])
-        ->assertStatus(400)->assertJsonPath('type', 'https://toymartbd.com/problems/idempotency-key-missing');
+        ->assertStatus(400)->assertJsonPath('type', 'https://smartjunior.com.bd/problems/idempotency-key-missing');
 });
 
 it('audits recording and reversing', function (): void {
@@ -310,7 +310,7 @@ it('lists an empty overview with every holder at zero', function (): void {
 });
 
 it('answers an unlisted filter or sort, or a bad value, with a 400', function (string $query): void {
-    $this->getJson($query)->assertStatus(400)->assertJsonPath('type', 'https://toymartbd.com/problems/bad-request');
+    $this->getJson($query)->assertStatus(400)->assertJsonPath('type', 'https://smartjunior.com.bd/problems/bad-request');
 })->with([
     'overview: unknown filter' => [CapitalKit::URL.'?filter[amount]=1'],
     'overview: any sort' => [CapitalKit::URL.'?sort=amount'],

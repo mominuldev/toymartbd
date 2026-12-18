@@ -155,7 +155,7 @@ it('refuses with a clear problem when product details are not shared with AI, wi
 
     $this->postJson(aiCopyUrl(aiCopyProduct()), ['fields' => ['title'], 'language' => 'en', 'tone' => 'warm'])
         ->assertStatus(409)
-        ->assertJsonPath('type', 'https://toymartbd.com/problems/ai-not-shared')
+        ->assertJsonPath('type', 'https://smartjunior.com.bd/problems/ai-not-shared')
         ->assertJsonPath('detail', 'Product details are not shared with AI. Turn on “Product details” in Integrations › AI assistant to write with AI.');
     expect($this->fake->sent)->toBe([]);
 });
@@ -165,7 +165,7 @@ it('maps AI failures to RFC 9457 problems', function (): void {
     $product = aiCopyProduct();
     $this->fake->respond(new AiException(AiException::RATE_LIMITED, 'The provider is busy.'));
     $this->postJson(aiCopyUrl($product), ['fields' => ['title'], 'language' => 'en', 'tone' => 'warm'])
-        ->assertStatus(503)->assertJsonPath('type', 'https://toymartbd.com/problems/ai-unavailable');
+        ->assertStatus(503)->assertJsonPath('type', 'https://smartjunior.com.bd/problems/ai-unavailable');
 
     $this->fake->respond(['en' => ['title' => '']]);
     $this->postJson(aiCopyUrl($product), ['fields' => ['title'], 'language' => 'en', 'tone' => 'warm'])
@@ -173,7 +173,7 @@ it('maps AI failures to RFC 9457 problems', function (): void {
 
     Setting::query()->whereKey('ai.key.anthropic')->delete();
     $this->postJson(aiCopyUrl($product), ['fields' => ['title'], 'language' => 'en', 'tone' => 'warm'])
-        ->assertStatus(409)->assertJsonPath('type', 'https://toymartbd.com/problems/ai-not-configured');
+        ->assertStatus(409)->assertJsonPath('type', 'https://smartjunior.com.bd/problems/ai-not-configured');
 });
 
 it('validates the request', function (): void {
@@ -182,7 +182,7 @@ it('validates the request', function (): void {
 
     $this->postJson(aiCopyUrl($product), ['fields' => [], 'language' => 'fr', 'tone' => 'angry', 'keywords' => str_repeat('a', 121)])
         ->assertStatus(422)
-        ->assertJsonPath('type', 'https://toymartbd.com/problems/validation-error');
+        ->assertJsonPath('type', 'https://smartjunior.com.bd/problems/validation-error');
     $this->postJson(aiCopyUrl($product), ['fields' => ['price'], 'language' => 'en', 'tone' => 'warm'])->assertStatus(422);
     expect($this->fake->sent)->toBe([]);
 });

@@ -84,7 +84,7 @@ it('discards a held cart once: gone from the list, never resumable, open drawer 
 
     // Twice, or resumed after: a 409 `conflict` problem.
     $this->deleteJson("/api/v1/admin/pos/holds/{$held->json('id')}")->assertStatus(409)
-        ->assertJsonPath('type', 'https://toymartbd.com/problems/conflict')
+        ->assertJsonPath('type', 'https://smartjunior.com.bd/problems/conflict')
         ->assertJsonPath('detail', 'This held sale has been discarded.');
     $this->postJson("/api/v1/admin/pos/holds/{$held->json('id')}/resume")->assertStatus(409);
 

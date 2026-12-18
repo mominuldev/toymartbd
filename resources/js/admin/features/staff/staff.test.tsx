@@ -209,7 +209,7 @@ describe('settings → staff & roles', () => {
         staffApi(owner, {
             'PATCH /staff/2': {
                 status: 409,
-                body: { type: 'https://toymartbd.com/problems/conflict', title: 'Conflict', status: 409, detail: 'This is the last active owner. Make someone else an owner first.' },
+                body: { type: 'https://smartjunior.com.bd/problems/conflict', title: 'Conflict', status: 409, detail: 'This is the last active owner. Make someone else an owner first.' },
             },
         });
         renderApp('/staff');

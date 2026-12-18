@@ -100,7 +100,7 @@ describe('categories', () => {
         mockApi((url, init) => {
             if (url.endsWith('/auth/me')) return { status: 200, body: editor };
             if (url.endsWith('/move') && init?.method === 'POST') {
-                return { status: 409, body: { type: 'https://toymartbd.com/problems/conflict', title: 'Conflict', status: 409, detail: 'The parent category is archived.' } };
+                return { status: 409, body: { type: 'https://smartjunior.com.bd/problems/conflict', title: 'Conflict', status: 409, detail: 'The parent category is archived.' } };
             }
             if (url.includes('/categories?tree=1')) return { status: 200, body: { data: tree } };
             return { status: 404 };

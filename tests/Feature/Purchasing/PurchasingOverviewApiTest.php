@@ -182,7 +182,7 @@ it('ignores a draft or cancelled PO for the last price, and quotes without a sup
 it('refuses a quote line whose discount exceeds its value, and invalid lines', function (): void {
     $this->postJson('/api/v1/admin/purchases/quote', ['lines' => [['variant_id' => $this->v1->id, 'quantity' => 1, 'unit_cost' => '10', 'discount' => '11']]])
         ->assertUnprocessable()
-        ->assertJsonPath('type', 'https://toymartbd.com/problems/validation-error');
+        ->assertJsonPath('type', 'https://smartjunior.com.bd/problems/validation-error');
     $this->postJson('/api/v1/admin/purchases/quote', ['lines' => []])->assertUnprocessable();
     $this->postJson('/api/v1/admin/purchases/quote', ['lines' => [['variant_id' => $this->v1->id, 'quantity' => 0, 'unit_cost' => '1.12345']]])->assertUnprocessable();
 });

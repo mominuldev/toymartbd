@@ -148,7 +148,7 @@ function rtRun(): array
 
 beforeEach(function (): void {
     Http::preventStrayRequests();
-    config(['services.storefront.url' => 'https://toymartbd.com', 'services.storefront.revalidate_secret' => '', 'notifications.store_url' => 'toymartbd.com']);
+    config(['services.storefront.url' => 'https://smartjunior.com.bd', 'services.storefront.revalidate_secret' => '', 'notifications.store_url' => 'toymartbd.com']);
     // 11:00 Dhaka on a Monday — inside the default 10:00–20:00 window, outside quiet hours.
     $this->travelTo(Carbon::parse('2026-12-07 05:00:00', 'UTC'));
 });
@@ -163,7 +163,7 @@ it('saves a new campaign as a draft that sends nothing until someone schedules i
         ->assertCreated()
         ->assertJsonPath('status', 'draft')
         ->assertJsonPath('stats.clicked', null)
-        ->assertJsonPath('link', 'https://toymartbd.com/?utm_source=sms&utm_medium=retargeting&utm_campaign=winback-180');
+        ->assertJsonPath('link', 'https://smartjunior.com.bd/?utm_source=sms&utm_medium=retargeting&utm_campaign=winback-180');
 
     expect(rtRun()['queued'])->toBe(0)->and($sms->sent)->toBe([])->and(NotificationLog::query()->count())->toBe(0);
 });
@@ -188,7 +188,7 @@ it('counts reach on the server, consent-filtered, and messages only opted-in cus
     expect(rtRun()['queued'])->toBe(1)
         ->and($sms->sent)->toHaveCount(1)
         ->and($sms->sent[0]['to'])->toBe($optedIn->phone)
-        ->and($sms->sent[0]['body'])->toContain('https://toymartbd.com/en?utm_source=sms&utm_medium=retargeting&utm_campaign=winback-180')
+        ->and($sms->sent[0]['body'])->toContain('https://smartjunior.com.bd/en?utm_source=sms&utm_medium=retargeting&utm_campaign=winback-180')
         ->and(App\Domain\Notification\Support\SmsSegments::count($sms->sent[0]['body']))->toBe(1); // no coupon here: the estimate is on the high side
 
     $log = NotificationLog::query()->sole();

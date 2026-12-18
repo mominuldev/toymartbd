@@ -226,7 +226,7 @@ describe('sending a template', function (): void {
         approveWhatsApp('order.confirmed');
         $body = ['template' => 'order_confirmed', 'language' => 'bn', 'parameters' => ['TMB-26-00482', '2-3 days']];
 
-        $this->postJson(TPL_INBOX.InboxFixtures::conversation()->id.'/template', $body)->assertStatus(409)->assertJsonPath('type', 'https://toymartbd.com/problems/conflict');
+        $this->postJson(TPL_INBOX.InboxFixtures::conversation()->id.'/template', $body)->assertStatus(409)->assertJsonPath('type', 'https://smartjunior.com.bd/problems/conflict');
         $this->postJson(TPL_INBOX.messenger(30)->id.'/template', $body)->assertStatus(409);
 
         Queue::assertNothingPushed();

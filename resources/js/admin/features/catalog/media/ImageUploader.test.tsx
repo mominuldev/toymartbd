@@ -232,7 +232,7 @@ describe('ImageUploader', () => {
         act(() => {
             instances[0]!.status = 422;
             instances[0]!.responseText = JSON.stringify({
-                type: 'https://toymartbd.com/problems/validation-error',
+                type: 'https://smartjunior.com.bd/problems/validation-error',
                 title: 'Validation failed',
                 status: 422,
                 errors: [{ field: 'file', message: 'Only JPEG, PNG, WebP or AVIF images are accepted.' }],

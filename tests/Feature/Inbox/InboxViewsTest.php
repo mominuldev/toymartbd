@@ -120,7 +120,7 @@ describe('views', function (): void {
     it('refuses an unknown view with 400', function (string $view): void {
         $this->getJson(INBOX_VIEWS.'?filter[view]='.$view)
             ->assertStatus(400)
-            ->assertJsonPath('type', 'https://toymartbd.com/problems/bad-request');
+            ->assertJsonPath('type', 'https://smartjunior.com.bd/problems/bad-request');
     })->with(['ai', 'snoozed', 'WAITING']);
 });
 

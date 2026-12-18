@@ -134,7 +134,7 @@ it('refuses a second order from the same cart under a new key', function (): voi
     $body = CheckoutKit::payload($cart);
 
     checkout($cart, $body)->assertCreated();
-    checkout($cart, $body)->assertNotFound()->assertJsonPath('type', 'https://toymartbd.com/problems/not-found');
+    checkout($cart, $body)->assertNotFound()->assertJsonPath('type', 'https://smartjunior.com.bd/problems/not-found');
 
     expect(Order::query()->count())->toBe(1);
 });
@@ -146,7 +146,7 @@ it('requires an Idempotency-Key', function (): void {
     $this->withToken($this->token)
         ->postJson('/api/v1/storefront/checkout', CheckoutKit::payload($cart), [CartTestKit::HEADER => $cart])
         ->assertStatus(400)
-        ->assertJsonPath('type', 'https://toymartbd.com/problems/idempotency-key-missing');
+        ->assertJsonPath('type', 'https://smartjunior.com.bd/problems/idempotency-key-missing');
 });
 
 it('blocks a price mismatch with price-changed and writes nothing', function (): void {
@@ -157,7 +157,7 @@ it('blocks a price mismatch with price-changed and writes nothing', function ():
     checkout($cart, CheckoutKit::payload($cart, ['expected_total' => '999.00']))
         ->assertStatus(409)
         ->assertHeader('Content-Type', 'application/problem+json')
-        ->assertJsonPath('type', 'https://toymartbd.com/problems/price-changed')
+        ->assertJsonPath('type', 'https://smartjunior.com.bd/problems/price-changed')
         ->assertJsonPath('errors.0.field', 'expected_total')
         ->assertJsonPath('errors.0.message', fn (string $m): bool => str_contains($m, $real));
 
@@ -174,7 +174,7 @@ it('blocks when a price changed between viewing and placing', function (): void 
 
     $variant->update(['price' => '1100.00']);
 
-    checkout($cart, $body)->assertStatus(409)->assertJsonPath('type', 'https://toymartbd.com/problems/price-changed');
+    checkout($cart, $body)->assertStatus(409)->assertJsonPath('type', 'https://smartjunior.com.bd/problems/price-changed');
     expect(Order::query()->count())->toBe(0);
 });
 
@@ -189,7 +189,7 @@ it('refuses the whole order when stock ran out, never a partial one', function (
 
     checkout($cart, $body)
         ->assertStatus(409)
-        ->assertJsonPath('type', 'https://toymartbd.com/problems/insufficient-stock')
+        ->assertJsonPath('type', 'https://smartjunior.com.bd/problems/insufficient-stock')
         ->assertJsonPath('errors.0.field', 'items.'.$b->id);
 
     expect(Order::query()->count())->toBe(0)
@@ -209,7 +209,7 @@ it('enforces the per-phone coupon limit at checkout', function (): void {
     $second = CheckoutKit::cart([$variant->id => 1], 'EID100');
     checkout($second, CheckoutKit::payload($second, ['expected_total' => '1030.00']))
         ->assertStatus(422)
-        ->assertJsonPath('type', 'https://toymartbd.com/problems/validation-error')
+        ->assertJsonPath('type', 'https://smartjunior.com.bd/problems/validation-error')
         ->assertJsonPath('errors.0.field', 'coupon');
 
     // Another phone may still use it.
@@ -274,7 +274,7 @@ it('validates the form', function (array $override, string $field): void {
 
     checkout($cart, CheckoutKit::payload($cart, $override + ['expected_total' => '1130.00']))
         ->assertStatus(422)
-        ->assertJsonPath('type', 'https://toymartbd.com/problems/validation-error')
+        ->assertJsonPath('type', 'https://smartjunior.com.bd/problems/validation-error')
         ->assertJsonFragment(['field' => $field]);
 
     expect(Order::query()->count())->toBe(0);

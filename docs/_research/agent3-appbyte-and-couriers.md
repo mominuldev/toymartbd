@@ -1,7 +1,7 @@
 # Agent 3 — AppByte benchmark + Pathao & Steadfast courier API reference
 
 Research date: **2026-11-07**
-Target: design an equivalent-or-better admin system for **Toy Mart BD** (Bangladesh toy e-commerce).
+Target: design an equivalent-or-better admin system for **Smart Junior** (Bangladesh toy e-commerce).
 
 ---
 
@@ -185,7 +185,7 @@ Everything here is **NOT confirmed**. It is either a reasonable inference from t
 
 ## 3. Category-standard capabilities across BD order-management SaaS
 
-Verified against named competitors in the same market segment. This is the baseline Toy Mart BD must meet to be credible.
+Verified against named competitors in the same market segment. This is the baseline Smart Junior must meet to be credible.
 
 ### 3.1 The canonical BD feature set
 
@@ -273,7 +273,7 @@ Also confirmed: `https://packagist.org/packages/shahariar-ahmad/courier-fraud-ch
 
 ---
 
-## 4. What AppByte appears NOT to do (opportunities for Toy Mart BD)
+## 4. What AppByte appears NOT to do (opportunities for Smart Junior)
 
 Ordered by how exploitable each gap is. "Not claimed" = absent from the entire bundle; given the copy is exhaustive (31-row feature table + 29-item FAQ + 29-card feature grid), absence is meaningful — though not proof.
 
@@ -568,7 +568,7 @@ Success: `{message, type:"success", code, data}`. Errors: `{message, type:"error
 ```
 ⚠️ **Auth failures return HTTP 400, not 401** — observed live twice. **Do not branch on 401 for token refresh; inspect `error.source == "verify-auth-token"`.**
 
-### 5.7 Implementation notes for Toy Mart BD
+### 5.7 Implementation notes for Smart Junior
 
 1. Cache the token (5-day `expires_in`); refresh on `error.source == "verify-auth-token"`, **not** on HTTP 401.
 2. Evaluate `POST /aladdin/api/v1/external/login` to avoid storing a merchant password — but test first (first-party-code evidence only).

@@ -106,7 +106,7 @@ describe('homepage builder', () => {
             if (url.endsWith('/content/home/blocks/2') && init?.method === 'PATCH') {
                 attempts += 1;
                 return attempts === 1
-                    ? { status: 422, body: { type: 'https://toymartbd.com/problems/validation-error', title: 'Invalid', status: 422, errors: [{ field: 'content.title', message: 'The heading is required.' }] } }
+                    ? { status: 422, body: { type: 'https://smartjunior.com.bd/problems/validation-error', title: 'Invalid', status: 422, errors: [{ field: 'content.title', message: 'The heading is required.' }] } }
                     : { status: 200, body: { ...blocks[1]!, content: { ...blocks[1]!.content, title: 'Eid best sellers' } } };
             }
             return null;

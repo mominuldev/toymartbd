@@ -129,7 +129,7 @@ it('deletes an unused value but refuses one a variant uses with a 409', function
     $this->deleteJson("/api/v1/admin/attributes/{$attribute->id}/values/{$unused->id}")->assertNoContent();
     $this->deleteJson("/api/v1/admin/attributes/{$attribute->id}/values/{$used->id}")
         ->assertStatus(409)
-        ->assertJsonPath('type', 'https://toymartbd.com/problems/conflict')
+        ->assertJsonPath('type', 'https://smartjunior.com.bd/problems/conflict')
         ->assertJsonPath('detail', 'This value is used by product variants and cannot be deleted.');
 
     expect(ProductAttributeValue::query()->pluck('id')->all())->toBe([$used->id]);

@@ -10,7 +10,7 @@ All three endpoints sit in the storefront group: the Next.js server's token with
 Locale: `?locale=bn` (or `Accept-Language`) localises every `message`/`detail`. Money is a decimal
 string (`"1930.00"`), digits are Western in both locales (rule 36), timestamps ISO 8601 UTC.
 Errors are RFC 9457 `application/problem+json`; branch on `type`
-(`https://toymartbd.com/problems/<type>`), never on `title`/`detail`.
+(`https://smartjunior.com.bd/problems/<type>`), never on `title`/`detail`.
 
 | Method | Path | Guard | Rate limit |
 |---|---|---|---|

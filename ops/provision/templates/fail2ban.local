@@ -1,4 +1,4 @@
-# Toy Mart BD — fail2ban (ops/provision). /etc/fail2ban/jail.d/toymartbd.local
+# Smart Junior — fail2ban (ops/provision). /etc/fail2ban/jail.d/toymartbd.local
 [DEFAULT]
 bantime  = 1h
 findtime = 10m

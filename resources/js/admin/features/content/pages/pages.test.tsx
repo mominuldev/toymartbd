@@ -81,7 +81,7 @@ const homeSeo = {
     slug: 'home',
     path: '/',
     is_live: true,
-    urls: { en: 'https://toymartbd.com/en', bn: 'https://toymartbd.com' },
+    urls: { en: 'https://smartjunior.com.bd/en', bn: 'https://smartjunior.com.bd' },
     title: null,
     title_bn: null,
     description: null,

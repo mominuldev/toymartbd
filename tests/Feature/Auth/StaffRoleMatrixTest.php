@@ -69,5 +69,5 @@ it('lists staff as a cursor-paginated collection with no PII beyond name, email,
 it('answers /staff with 401 for a guest', function (): void {
     $this->getJson('/api/v1/admin/staff')
         ->assertUnauthorized()
-        ->assertJsonPath('type', 'https://toymartbd.com/problems/unauthenticated');
+        ->assertJsonPath('type', 'https://smartjunior.com.bd/problems/unauthenticated');
 });

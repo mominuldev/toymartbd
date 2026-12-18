@@ -24,7 +24,7 @@ test('owner edits business details once, then the invoice details on Invoices, r
     const nav = page.getByRole('navigation', { name: 'Store settings sections' });
     await expect(nav.getByRole('link', { name: 'Business' })).toHaveAttribute('aria-current', 'page');
 
-    await page.getByLabel('Store name', { exact: true }).fill('Toy Mart BD');
+    await page.getByLabel('Store name', { exact: true }).fill('Smart Junior');
     await page.getByLabel('দোকানের নাম').fill('টয় মার্ট বিডি');
     await page.getByLabel('Trade licence no.').fill('TRAD/DNCC/045512/2025');
     await page.getByLabel('BIN (VAT registration)').fill('004567891-0101');

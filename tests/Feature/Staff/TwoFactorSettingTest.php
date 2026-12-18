@@ -62,7 +62,7 @@ it('lets the owner require it, which holds the unenrolled at setup', function ()
     $this->actingAs($accountant, 'web');
     $this->getJson('/api/v1/admin/finance/expenses')
         ->assertStatus(403)
-        ->assertJsonPath('type', 'https://toymartbd.com/problems/two-factor-required');
+        ->assertJsonPath('type', 'https://smartjunior.com.bd/problems/two-factor-required');
 });
 
 it('switching it off again releases them; saving the same value writes no audit row', function (): void {

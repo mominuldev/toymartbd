@@ -221,7 +221,7 @@ describe('restock forecast', () => {
     it('shows a calm notice when AI is not set up', async () => {
         restockApi(staff, (url) =>
             url.endsWith('/inventory/restock/note')
-                ? { status: 409, body: { type: 'https://toymartbd.com/problems/ai-not-configured', title: 'AI is not set up', status: 409 } }
+                ? { status: 409, body: { type: 'https://smartjunior.com.bd/problems/ai-not-configured', title: 'AI is not set up', status: 409 } }
                 : undefined,
         );
         renderApp('/inventory/restock');

@@ -1,4 +1,4 @@
-# Toy Mart BD — Executive Summary
+# Smart Junior — Executive Summary
 
 **Date:** 2026-11-08 · **Phase:** Research & planning complete, awaiting approval · **Decision required:** approve the roadmap and MVP boundary, and resolve two blockers
 

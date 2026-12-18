@@ -220,7 +220,7 @@ describe('PUT /settings/payment-gateways/{code}', function (): void {
         gatewayAdmin();
 
         $this->putJson('/api/v1/admin/settings/payment-gateways/sslcommerz', ['credentials' => ['live' => ['api_key' => 'x']]])
-            ->assertStatus(422)->assertJsonPath('type', 'https://toymartbd.com/problems/validation-error');
+            ->assertStatus(422)->assertJsonPath('type', 'https://smartjunior.com.bd/problems/validation-error');
         $this->putJson('/api/v1/admin/settings/payment-gateways/sslcommerz', [
             'credentials' => ['live' => ['store_id' => 'x']], 'clear' => ['live' => ['store_id']],
         ])->assertStatus(422);
@@ -233,7 +233,7 @@ describe('PUT /settings/payment-gateways/{code}', function (): void {
             ->assertStatus(422)->assertJsonPath('errors.0.field', 'credentials.sandbox.store_id');
         expect(sslRow()->refresh()->credentials)->toBeNull();
         $this->putJson('/api/v1/admin/settings/payment-gateways/nagad', ['is_active' => true])
-            ->assertNotFound()->assertJsonPath('type', 'https://toymartbd.com/problems/not-found');
+            ->assertNotFound()->assertJsonPath('type', 'https://smartjunior.com.bd/problems/not-found');
         $this->postJson('/api/v1/admin/settings/payment-gateways/cod/check')->assertNotFound();
     });
 
@@ -354,7 +354,7 @@ describe('POST /settings/payment-gateways/{code}/check', function (): void {
 
         $this->postJson('/api/v1/admin/settings/payment-gateways/paystation/check')
             ->assertStatus(422)
-            ->assertJsonPath('type', 'https://toymartbd.com/problems/connection-check-unsupported');
+            ->assertJsonPath('type', 'https://smartjunior.com.bd/problems/connection-check-unsupported');
     });
 });
 

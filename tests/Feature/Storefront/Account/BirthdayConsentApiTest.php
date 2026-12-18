@@ -26,7 +26,7 @@ use Tests\Feature\Storefront\Account\AccountTestKit;
 
 beforeEach(function (): void {
     Http::preventStrayRequests();
-    config(['services.storefront.url' => 'https://toymartbd.com', 'services.storefront.revalidate_secret' => '']);
+    config(['services.storefront.url' => 'https://smartjunior.com.bd', 'services.storefront.revalidate_secret' => '']);
     $this->me = Customer::factory()->create(['name' => 'সাদিয়া ইসলাম', 'phone' => '+8801712345670', 'preferred_language' => 'en']);
     $this->them = Customer::factory()->create(['phone' => '+8801812345670']);
     $this->meToken = AccountTestKit::tokenFor($this->me);

@@ -67,11 +67,11 @@ return [
         /*
          * Description rendered on the home page of the API documentation (`/docs/api`).
          */
-        'description' => 'Toy Mart BD API v1, grouped by audience: storefront, admin, webhooks. Errors are RFC 9457 problem documents (`application/problem+json`, schema `ProblemDetails`); branch on `type`, never on `title`/`detail`. Routes marked with the `Idempotency-Key` header replay a completed 2xx response for 24h (header `Idempotent-Replayed: true`).',
+        'description' => 'Smart Junior API v1, grouped by audience: storefront, admin, webhooks. Errors are RFC 9457 problem documents (`application/problem+json`, schema `ProblemDetails`); branch on `type`, never on `title`/`detail`. Routes marked with the `Idempotency-Key` header replay a completed 2xx response for 24h (header `Idempotent-Replayed: true`).',
     ],
 
     'ui' => [
-        'title' => 'Toy Mart BD API',
+        'title' => 'Smart Junior API',
     ],
 
     /*

@@ -68,7 +68,7 @@ it('enforces the resend cooldown with Retry-After', function (): void {
     requestOtp()->assertStatus(202);
 
     requestOtp()->assertStatus(429)->assertHeader('Retry-After')
-        ->assertJsonPath('type', 'https://toymartbd.com/problems/too-many-requests');
+        ->assertJsonPath('type', 'https://smartjunior.com.bd/problems/too-many-requests');
 
     expect($this->sms->sent)->toHaveCount(1);
 });

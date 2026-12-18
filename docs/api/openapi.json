@@ -1,9 +1,9 @@
 {
     "openapi": "3.1.2",
     "info": {
-        "title": "Toy Mart BD API",
+        "title": "Smart Junior API",
         "version": "1.0.0",
-        "description": "Toy Mart BD API v1, grouped by audience: storefront, admin, webhooks. Errors are RFC 9457 problem documents (`application/problem+json`, schema `ProblemDetails`); branch on `type`, never on `title`/`detail`. Routes marked with the `Idempotency-Key` header replay a completed 2xx response for 24h (header `Idempotent-Replayed: true`)."
+        "description": "Smart Junior API v1, grouped by audience: storefront, admin, webhooks. Errors are RFC 9457 problem documents (`application/problem+json`, schema `ProblemDetails`); branch on `type`, never on `title`/`detail`. Routes marked with the `Idempotency-Key` header replay a completed 2xx response for 24h (header `Idempotent-Replayed: true`)."
     },
     "servers": [
         {
@@ -76540,7 +76540,7 @@
                     "type": {
                         "type": "string",
                         "format": "uri",
-                        "description": "Stable machine-readable problem type, e.g. `https://toymartbd.com/problems/validation-error`. Branch on this."
+                        "description": "Stable machine-readable problem type, e.g. `https://smartjunior.com.bd/problems/validation-error`. Branch on this."
                     },
                     "title": {
                         "type": "string"

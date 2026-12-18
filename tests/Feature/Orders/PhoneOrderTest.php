@@ -144,7 +144,7 @@ it('refuses with price-changed when the total moved since the quote, and writes 
 
     adminCreate(Support::body([$variant->id => 1], ['expected_total' => '1.00']))
         ->assertStatus(409)
-        ->assertJsonPath('type', 'https://toymartbd.com/problems/price-changed')
+        ->assertJsonPath('type', 'https://smartjunior.com.bd/problems/price-changed')
         ->assertJsonPath('errors.0.field', 'expected_total');
 
     expect(Order::query()->count())->toBe(0)
@@ -159,7 +159,7 @@ it('refuses with insufficient-stock per line and leaves no staff cart behind', f
 
     adminCreate(Support::body([$variant->id => 3], ['expected_total' => $total]))
         ->assertStatus(409)
-        ->assertJsonPath('type', 'https://toymartbd.com/problems/insufficient-stock')
+        ->assertJsonPath('type', 'https://smartjunior.com.bd/problems/insufficient-stock')
         ->assertJsonPath('errors.0.field', 'lines.'.$variant->id);
 
     expect(App\Domain\Cart\Models\Cart::query()->count())->toBe(0);

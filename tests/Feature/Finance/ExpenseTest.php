@@ -157,7 +157,7 @@ it('validates money, dates and the category', function (): void {
     FinanceKit::actingAs(Role::Accountant);
     $this->postJson('/api/v1/admin/finance/expenses', expenseBody(['amount' => '0', 'expense_date' => '2999-01-01', 'category_id' => 999999]))
         ->assertUnprocessable()
-        ->assertJsonPath('type', 'https://toymartbd.com/problems/validation-error');
+        ->assertJsonPath('type', 'https://smartjunior.com.bd/problems/validation-error');
 
     ExpenseCategory::query()->whereKey(rentId())->update(['is_active' => false]);
     $this->postJson('/api/v1/admin/finance/expenses', expenseBody())->assertStatus(409);

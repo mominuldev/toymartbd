@@ -133,7 +133,7 @@ describe('Integrations › AI assistant', () => {
             url.endsWith('/settings/ai/providers/openai') && init?.method === 'PUT'
                 ? {
                       status: 503,
-                      body: { type: 'https://toymartbd.com/problems/ai-unavailable', title: 'AI unavailable', status: 503, errors: [{ field: 'provider', message: 'auth_failed' }] },
+                      body: { type: 'https://smartjunior.com.bd/problems/ai-unavailable', title: 'AI unavailable', status: 503, errors: [{ field: 'provider', message: 'auth_failed' }] },
                   }
                 : undefined,
         );

@@ -47,7 +47,7 @@ it('refuses an unknown export format or locale with 400', function (string $uri)
     foreach (['format=pdf', 'format=XLSX', 'locale=fr', 'format=xlsx&locale=en-GB'] as $bad) {
         $this->get('/api/v1/admin/'.$uri.'?'.$bad, ['Accept' => 'application/json'])
             ->assertStatus(400)
-            ->assertJsonPath('type', 'https://toymartbd.com/problems/bad-request');
+            ->assertJsonPath('type', 'https://smartjunior.com.bd/problems/bad-request');
     }
     // Both formats and both locales are accepted.
     $this->get('/api/v1/admin/'.$uri.'?format=csv&locale=bn')->assertOk();

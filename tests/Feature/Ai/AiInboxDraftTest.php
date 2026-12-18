@@ -42,7 +42,7 @@ beforeEach(function (): void {
     Http::preventStrayRequests();
     Queue::fake();
     InboxFixtures::configure();
-    config(['inbox.storefront_url' => 'https://toymartbd.com']);
+    config(['inbox.storefront_url' => 'https://smartjunior.com.bd']);
     $this->fake = AiDrivers::fake();
     Setting::put('ai.key.anthropic', 'sk-ant-test-0000000000000000', SettingGroup::Ai, true);
     $this->seed(DeliverySeeder::class);

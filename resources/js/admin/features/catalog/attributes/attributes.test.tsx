@@ -141,7 +141,7 @@ describe('attributes', () => {
     it('shows the 409 when a value is used by variants', async () => {
         attributeApi((url, init) => {
             if (url.endsWith('/attributes/1/values/10') && init?.method === 'DELETE') {
-                return { status: 409, body: { type: 'https://toymartbd.com/problems/conflict', title: 'Conflict', status: 409, detail: 'This value is used by product variants and cannot be deleted.' } };
+                return { status: 409, body: { type: 'https://smartjunior.com.bd/problems/conflict', title: 'Conflict', status: 409, detail: 'This value is used by product variants and cannot be deleted.' } };
             }
             return undefined;
         });

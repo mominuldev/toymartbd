@@ -1,6 +1,6 @@
 # 05 — Content & Asset Specification
 
-**Toy Mart BD** · Design Agent 5 · **Date:** 2026-11-08 · **Status:** Ready for native-Bangla review, then Figma entry
+**Smart Junior** · Design Agent 5 · **Date:** 2026-11-08 · **Status:** Ready for native-Bangla review, then Figma entry
 
 Scope: the complete bilingual string set for the MVP storefront, the notification templates with their real SMS cost, the full icon inventory, the eleven illustrated states, and the photography brief. This document contains no Figma writes — the lead owns those. It is the content source of truth: strings go from here into `locales/en.json` and `locales/bn.json` unchanged.
 
@@ -57,7 +57,7 @@ Upstream decisions this document implements: `UI-UX-DESIGN-SPEC.md` §2 (brand d
 | key | en | bn | notes |
 |---|---|---|---|
 | `nav.skip_to_content` | Skip to content | মূল অংশে যান | Visually hidden |
-| `nav.logo.aria` | Toy Mart BD — home | টয় মার্ট বিডি — হোম | Brand name is never translated |
+| `nav.logo.aria` | Smart Junior — home | টয় মার্ট বিডি — হোম | Brand name is never translated |
 | `nav.tab.home` | Home | হোম | Tab bar, 4 chars BN — fits |
 | `nav.tab.categories` | Categories | ক্যাটাগরি | BN 9 chars at tab budget 8 — **set tab label to `ক্যাটাগরি` at 11px, not 12px** |
 | `nav.tab.search` | Search | খুঁজুন | |
@@ -579,14 +579,14 @@ Upstream decisions this document implements: `UI-UX-DESIGN-SPEC.md` §2 (brand d
 | `reviews.card.child_age` | Child's age {age} | বাচ্চার বয়স {age} | |
 | `reviews.card.helpful` | Helpful ({count}) | কাজে লেগেছে ({count}) | |
 | `reviews.card.report` | Report | রিপোর্ট করুন | |
-| `reviews.card.seller_reply` | Toy Mart BD replied | টয় মার্ট বিডি উত্তর দিয়েছে | |
+| `reviews.card.seller_reply` | Smart Junior replied | টয় মার্ট বিডি উত্তর দিয়েছে | |
 | `reviews.login_required` | Log in to write a review | রিভিউ লিখতে লগইন করুন | |
 
 ### A.12 Footer (34)
 
 | key | en | bn | notes |
 |---|---|---|---|
-| `footer.about.title` | Toy Mart BD | টয় মার্ট বিডি | |
+| `footer.about.title` | Smart Junior | টয় মার্ট বিডি | |
 | `footer.about.body` | A toy shop run by people who answer the phone. Based in Dhaka, delivering across Bangladesh. | এমন একটি খেলনার দোকান, যারা ফোন ধরে। ঢাকায় আমাদের অফিস, ডেলিভারি সারা দেশে। | Positioning against the Facebook-page seller who vanishes |
 | `footer.shop.title` | Shop | কিনুন | |
 | `footer.shop.all` | All toys | সব খেলনা | |
@@ -614,11 +614,11 @@ Upstream decisions this document implements: `UI-UX-DESIGN-SPEC.md` §2 (brand d
 | `footer.newsletter.placeholder` | Your email | আপনার ইমেইল | |
 | `footer.newsletter.submit` | Sign up | যোগ দিন | |
 | `footer.newsletter.success` | Done. Check your inbox. | হয়ে গেছে। ইনবক্স দেখুন। | |
-| `footer.social.facebook.aria` | Toy Mart BD on Facebook | ফেসবুকে টয় মার্ট বিডি | |
-| `footer.social.instagram.aria` | Toy Mart BD on Instagram | ইনস্টাগ্রামে টয় মার্ট বিডি | |
-| `footer.social.youtube.aria` | Toy Mart BD on YouTube | ইউটিউবে টয় মার্ট বিডি | |
+| `footer.social.facebook.aria` | Smart Junior on Facebook | ফেসবুকে টয় মার্ট বিডি | |
+| `footer.social.instagram.aria` | Smart Junior on Instagram | ইনস্টাগ্রামে টয় মার্ট বিডি | |
+| `footer.social.youtube.aria` | Smart Junior on YouTube | ইউটিউবে টয় মার্ট বিডি | |
 | `footer.payment.title` | Ways to pay | পেমেন্টের মাধ্যম | |
-| `footer.copyright` | © {year} Toy Mart BD. All rights reserved. | © {year} টয় মার্ট বিডি। সর্বস্বত্ব সংরক্ষিত। | |
+| `footer.copyright` | © {year} Smart Junior. All rights reserved. | © {year} টয় মার্ট বিডি। সর্বস্বত্ব সংরক্ষিত। | |
 | `footer.trade_licence` | Trade licence {number} · BIN {bin} | ট্রেড লাইসেন্স {number} · বিআইএন {bin} | Fill from PRD §7 item 6 once confirmed |
 
 ### A.13 Trust strip (10)
@@ -642,7 +642,7 @@ Shown on PDP and checkout. Four items, each a label plus a one-line proof.
 
 | key | en | bn | notes |
 |---|---|---|---|
-| `page.about.title` | About Toy Mart BD | টয় মার্ট বিডি সম্পর্কে | |
+| `page.about.title` | About Smart Junior | টয় মার্ট বিডি সম্পর্কে | |
 | `page.contact.title` | Contact us | যোগাযোগ করুন | |
 | `page.faq.title` | Common questions | সাধারণ প্রশ্ন | Not `প্রায়শই জিজ্ঞাসিত প্রশ্ন` — nobody reads that |
 | `page.delivery.title` | Delivery charges and times | ডেলিভারি চার্জ ও সময় | |
@@ -765,16 +765,16 @@ Rules that govern all of them:
 
 | key | rendered text | EN chars | EN seg | BN chars | BN seg | BN cost vs EN |
 |---|---|---|---|---|---|---|
-| `sms.otp` | **EN** Toy Mart BD verification code: 482917. Valid 5 minutes. Do not share this code.<br>**BN** টয় মার্ট বিডি কোড: 482917। 5 মিনিট কাজ করবে। কাউকে দেবেন না। | 79 | **1** | 61 | **1** | 1.0x |
-| `sms.order.placed` | **EN** Toy Mart BD: order TM10482 received. BDT 2450, cash on delivery. We will call you to confirm. tmbd.co/TM10482<br>**BN** টয় মার্ট বিডি: অর্ডার TM10482 পেয়েছি। BDT 2450, ক্যাশ অন ডেলিভারি। কনফার্ম করতে ফোন করব। tmbd.co/TM10482 | 109 | **1** | 106 | **2** | 2.0x |
-| `sms.order.confirmed` | **EN** Toy Mart BD: order TM10482 is confirmed and being packed. Delivery in 2-3 days. tmbd.co/TM10482<br>**BN** টয় মার্ট বিডি: অর্ডার TM10482 কনফার্ম হয়েছে, প্যাক করা হচ্ছে। 2-3 দিনে ডেলিভারি। tmbd.co/TM10482 | 95 | **1** | 98 | **2** | 2.0x |
-| `sms.order.shipped` | **EN** Toy Mart BD: order TM10482 handed to Pathao. Consignment PT4471920. The rider will call before delivery. tmbd.co/TM10482<br>**BN** টয় মার্ট বিডি: অর্ডার TM10482 পাঠাওকে দেওয়া হয়েছে। কনসাইনমেন্ট PT4471920। রাইডার ফোন করবে। tmbd.co/TM10482 | 120 | **1** | 109 | **2** | 2.0x |
-| `sms.order.out_for_delivery` | **EN** Toy Mart BD: order TM10482 is out for delivery today. Please keep BDT 2450 ready. Rider: 01712345678<br>**BN** টয় মার্ট বিডি: অর্ডার TM10482 আজ ডেলিভারি হবে। BDT 2450 হাতে রাখুন। রাইডার: 01712345678 | 100 | **1** | 88 | **2** | 2.0x |
-| `sms.order.out_for_delivery.short` | **EN** Toy Mart BD: TM10482 out for delivery today. Keep BDT 2450 ready.<br>**BN** টয় মার্ট: TM10482 আজ ডেলিভারি হবে। BDT 2450 হাতে রাখুন। | 65 | **1** | 56 | **1** | 1.0x |
-| `sms.order.delivered` | **EN** Toy Mart BD: order TM10482 delivered. Thank you. 7-day return applies. Problem? Call 09600123456<br>**BN** টয় মার্ট বিডি: অর্ডার TM10482 ডেলিভারি হয়েছে। ধন্যবাদ। 7 দিনের রিটার্ন সুবিধা আছে। সমস্যা হলে: 09600123456 | 96 | **1** | 108 | **2** | 2.0x |
-| `sms.order.cancelled` | **EN** Toy Mart BD: order TM10482 has been cancelled. Nothing is owed. To order again: toymartbd.com<br>**BN** টয় মার্ট বিডি: অর্ডার TM10482 বাতিল করা হয়েছে। কোনো টাকা দিতে হবে না। আবার অর্ডার: toymartbd.com | 93 | **1** | 98 | **2** | 2.0x |
-| `sms.cart.abandoned` | **EN** Toy Mart BD: your cart is still saved. 2 items, BDT 2450. Finish the order: tmbd.co/c/9FJ2K<br>**BN** টয় মার্ট বিডি: আপনার কার্টের পণ্য এখনো রাখা আছে। 2টি পণ্য, BDT 2450। অর্ডার শেষ করুন: tmbd.co/c/9FJ2K | 91 | **1** | 102 | **2** | 2.0x |
-| `sms.review.request` | **EN** Toy Mart BD: how was the toy from order TM10482? A short review helps other parents: tmbd.co/r/TM10482<br>**BN** টয় মার্ট বিডি: অর্ডার TM10482-এর খেলনাটি কেমন লাগল? আপনার রিভিউ অন্য অভিভাবকদের উপকার করবে: tmbd.co/r/TM10482 | 102 | **1** | 110 | **2** | 2.0x |
+| `sms.otp` | **EN** Smart Junior verification code: 482917. Valid 5 minutes. Do not share this code.<br>**BN** টয় মার্ট বিডি কোড: 482917। 5 মিনিট কাজ করবে। কাউকে দেবেন না। | 79 | **1** | 61 | **1** | 1.0x |
+| `sms.order.placed` | **EN** Smart Junior: order TM10482 received. BDT 2450, cash on delivery. We will call you to confirm. tmbd.co/TM10482<br>**BN** টয় মার্ট বিডি: অর্ডার TM10482 পেয়েছি। BDT 2450, ক্যাশ অন ডেলিভারি। কনফার্ম করতে ফোন করব। tmbd.co/TM10482 | 109 | **1** | 106 | **2** | 2.0x |
+| `sms.order.confirmed` | **EN** Smart Junior: order TM10482 is confirmed and being packed. Delivery in 2-3 days. tmbd.co/TM10482<br>**BN** টয় মার্ট বিডি: অর্ডার TM10482 কনফার্ম হয়েছে, প্যাক করা হচ্ছে। 2-3 দিনে ডেলিভারি। tmbd.co/TM10482 | 95 | **1** | 98 | **2** | 2.0x |
+| `sms.order.shipped` | **EN** Smart Junior: order TM10482 handed to Pathao. Consignment PT4471920. The rider will call before delivery. tmbd.co/TM10482<br>**BN** টয় মার্ট বিডি: অর্ডার TM10482 পাঠাওকে দেওয়া হয়েছে। কনসাইনমেন্ট PT4471920। রাইডার ফোন করবে। tmbd.co/TM10482 | 120 | **1** | 109 | **2** | 2.0x |
+| `sms.order.out_for_delivery` | **EN** Smart Junior: order TM10482 is out for delivery today. Please keep BDT 2450 ready. Rider: 01712345678<br>**BN** টয় মার্ট বিডি: অর্ডার TM10482 আজ ডেলিভারি হবে। BDT 2450 হাতে রাখুন। রাইডার: 01712345678 | 100 | **1** | 88 | **2** | 2.0x |
+| `sms.order.out_for_delivery.short` | **EN** Smart Junior: TM10482 out for delivery today. Keep BDT 2450 ready.<br>**BN** টয় মার্ট: TM10482 আজ ডেলিভারি হবে। BDT 2450 হাতে রাখুন। | 65 | **1** | 56 | **1** | 1.0x |
+| `sms.order.delivered` | **EN** Smart Junior: order TM10482 delivered. Thank you. 7-day return applies. Problem? Call 09600123456<br>**BN** টয় মার্ট বিডি: অর্ডার TM10482 ডেলিভারি হয়েছে। ধন্যবাদ। 7 দিনের রিটার্ন সুবিধা আছে। সমস্যা হলে: 09600123456 | 96 | **1** | 108 | **2** | 2.0x |
+| `sms.order.cancelled` | **EN** Smart Junior: order TM10482 has been cancelled. Nothing is owed. To order again: toymartbd.com<br>**BN** টয় মার্ট বিডি: অর্ডার TM10482 বাতিল করা হয়েছে। কোনো টাকা দিতে হবে না। আবার অর্ডার: toymartbd.com | 93 | **1** | 98 | **2** | 2.0x |
+| `sms.cart.abandoned` | **EN** Smart Junior: your cart is still saved. 2 items, BDT 2450. Finish the order: tmbd.co/c/9FJ2K<br>**BN** টয় মার্ট বিডি: আপনার কার্টের পণ্য এখনো রাখা আছে। 2টি পণ্য, BDT 2450। অর্ডার শেষ করুন: tmbd.co/c/9FJ2K | 91 | **1** | 102 | **2** | 2.0x |
+| `sms.review.request` | **EN** Smart Junior: how was the toy from order TM10482? A short review helps other parents: tmbd.co/r/TM10482<br>**BN** টয় মার্ট বিডি: অর্ডার TM10482-এর খেলনাটি কেমন লাগল? আপনার রিভিউ অন্য অভিভাবকদের উপকার করবে: tmbd.co/r/TM10482 | 102 | **1** | 110 | **2** | 2.0x |
 
 **Totals across the nine templates (excluding the `.short` fallback): English 9 segments, Bangla 17 segments — Bangla SMS costs 1.9x English for the identical message set.**
 
@@ -788,7 +788,7 @@ Meta requires pre-approved templates with positional variables `{{1}}`, `{{2}}`�
 
 | template name | lang | body | variables |
 |---|---|---|---|
-| `order_placed` | en | Hello {{1}}, we have your Toy Mart BD order *{{2}}*. {{3}} items, total BDT {{4}}, cash on delivery. We will call this number within 2 hours on working days to confirm. Keep BDT {{4}} ready for the rider on delivery day. | 1 name, 2 order_no, 3 item_count, 4 total |
+| `order_placed` | en | Hello {{1}}, we have your Smart Junior order *{{2}}*. {{3}} items, total BDT {{4}}, cash on delivery. We will call this number within 2 hours on working days to confirm. Keep BDT {{4}} ready for the rider on delivery day. | 1 name, 2 order_no, 3 item_count, 4 total |
 | `order_placed` | bn | {{1}}, আপনার টয় মার্ট বিডি অর্ডার *{{2}}* আমাদের কাছে পৌঁছেছে। {{3}}টি পণ্য, সর্বমোট BDT {{4}}, ক্যাশ অন ডেলিভারি। কর্মদিবসে 2 ঘণ্টার মধ্যে এই নম্বরে ফোন করে কনফার্ম করব। ডেলিভারির দিন রাইডারের জন্য BDT {{4}} হাতে রাখুন। | same |
 | `order_confirmed` | en | Your order *{{1}}* is confirmed and being packed. Expected delivery {{2}}. If you need to change the address or anything else, reply here or call 09600-123456 today. | 1 order_no, 2 date_range |
 | `order_confirmed` | bn | আপনার অর্ডার *{{1}}* কনফার্ম হয়েছে, প্যাক করা হচ্ছে। ডেলিভারি হবে {{2}}। ঠিকানা বা অন্য কিছু বদলাতে হলে আজই এখানে উত্তর দিন বা 09600-123456 নম্বরে ফোন করুন। | same |
@@ -800,7 +800,7 @@ Meta requires pre-approved templates with positional variables `{{1}}`, `{{2}}`�
 | `order_delivered` | bn | অর্ডার *{{1}}* {{2}}-এ ডেলিভারি হয়েছে। ধন্যবাদ। কিছু ভুল হলে — ভুল পণ্য, ভাঙা, অংশ কম — 7 দিনের মধ্যে জানান, আমরা ফেরত নেব। | same |
 | `order_cancelled` | en | Order *{{1}}* has been cancelled. Nothing is owed. {{2}} If this was not you, call 09600-123456 today. | 1 order_no, 2 refund_sentence (empty when nothing was paid) |
 | `order_cancelled` | bn | অর্ডার *{{1}}* বাতিল করা হয়েছে। কোনো টাকা দিতে হবে না। {{2}} আপনি না করলে আজই 09600-123456 নম্বরে ফোন করুন। | same |
-| `cart_reminder` | en | Hello {{1}}, the {{2}} toys in your Toy Mart BD cart are still saved, total BDT {{3}}. They are not reserved — stock moves. Open your cart to finish. | 1 name, 2 item_count, 3 total |
+| `cart_reminder` | en | Hello {{1}}, the {{2}} toys in your Smart Junior cart are still saved, total BDT {{3}}. They are not reserved — stock moves. Open your cart to finish. | 1 name, 2 item_count, 3 total |
 | `cart_reminder` | bn | {{1}}, আপনার টয় মার্ট বিডি কার্টে {{2}}টি খেলনা এখনো রাখা আছে, সর্বমোট BDT {{3}}। এগুলো আটকে রাখা নেই — স্টক শেষ হয়ে যেতে পারে। কার্ট খুলে অর্ডার শেষ করুন। | same |
 | `review_request` | en | How was the {{1}} from order *{{2}}*? Two lines from you helps the next parent decide — especially the age it actually suited. | 1 product, 2 order_no |
 | `review_request` | bn | অর্ডার *{{2}}*-এর {{1}} কেমন লাগল? আপনার দুই লাইন পরের অভিভাবককে সিদ্ধান্ত নিতে সাহায্য করবে — বিশেষ করে কত বছরের বাচ্চার জন্য ঠিক হলো সেটা। | same |
@@ -813,7 +813,7 @@ Email is secondary (the field is optional) and carries the invoice. Subject budg
 
 | key | lang | subject | preheader |
 |---|---|---|---|
-| `email.order_placed` | en | Order TM10482 received — Toy Mart BD | We will call {phone} within 2 hours to confirm. Invoice attached. |
+| `email.order_placed` | en | Order TM10482 received — Smart Junior | We will call {phone} within 2 hours to confirm. Invoice attached. |
 | `email.order_placed` | bn | অর্ডার TM10482 পেয়েছি — টয় মার্ট বিডি | কনফার্ম করতে 2 ঘণ্টার মধ্যে {phone} নম্বরে ফোন করব। ইনভয়েস সঙ্গে আছে। |
 | `email.order_confirmed` | en | Order TM10482 confirmed | Packed and ready. Expected delivery {date_range}. |
 | `email.order_confirmed` | bn | অর্ডার TM10482 কনফার্ম হয়েছে | প্যাক করা হয়ে গেছে। ডেলিভারি হবে {date_range}। |
@@ -825,7 +825,7 @@ Email is secondary (the field is optional) and carries the invoice. Subject budg
 | `email.order_delivered` | bn | ডেলিভারি হয়েছে — অর্ডার TM10482 | ধন্যবাদ। কিছু ভুল হলে 7 দিনের মধ্যে জানান, আমরা ফেরত নেব। |
 | `email.order_cancelled` | en | Order TM10482 cancelled | Nothing is owed. Call 09600-123456 if this was not you. |
 | `email.order_cancelled` | bn | অর্ডার TM10482 বাতিল হয়েছে | কোনো টাকা দিতে হবে না। আপনি না করলে 09600-123456-এ ফোন করুন। |
-| `email.otp` | en | Your Toy Mart BD code is 482917 | Valid 5 minutes. We never ask for this code on a call. |
+| `email.otp` | en | Your Smart Junior code is 482917 | Valid 5 minutes. We never ask for this code on a call. |
 | `email.otp` | bn | আপনার টয় মার্ট বিডি কোড 482917 | 5 মিনিট কাজ করবে। ফোনে আমরা কখনো এই কোড চাই না। |
 | `email.cart_reminder` | en | Your cart is still saved | 2 toys, BDT 2450. Stock is not reserved. |
 | `email.cart_reminder` | bn | আপনার কার্ট এখনো রাখা আছে | 2টি খেলনা, BDT 2450। স্টক আটকে রাখা নেই। |

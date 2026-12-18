@@ -30,7 +30,7 @@ const BRANDING_STORE_INFO_URL = '/api/v1/storefront/store-info';
 
 beforeEach(function (): void {
     Queue::fake();
-    config(['services.storefront.url' => 'https://toymartbd.com']);
+    config(['services.storefront.url' => 'https://smartjunior.com.bd']);
 });
 
 function brandingImage(int $width, int $height, array $overrides = []): Media

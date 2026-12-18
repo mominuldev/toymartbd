@@ -28,7 +28,7 @@ use Tests\Feature\Content\Blog\BlogKit;
 
 beforeEach(function (): void {
     Http::preventStrayRequests();
-    config(['services.storefront.url' => 'https://toymartbd.com', 'services.storefront.revalidate_secret' => '', 'media.cdn_url' => null]);
+    config(['services.storefront.url' => 'https://smartjunior.com.bd', 'services.storefront.revalidate_secret' => '', 'media.cdn_url' => null]);
     Storage::fake('local');
     RedirectMap::forget();
     $this->seed(RolesAndPermissionsSeeder::class);
@@ -164,10 +164,10 @@ it('lists live blog archives in the locale-partitioned sitemaps with hreflang', 
     $bn = (string) SitemapBuilder::read('sitemap-blog-bn-1.xml');
 
     foreach (['/blog/category/stem', '/blog/tag/wooden', '/blog/author/rina'] as $path) {
-        expect($en)->toContain('<loc>https://toymartbd.com/en'.$path.'</loc>')
-            ->and($en)->toContain('hreflang="bn" href="https://toymartbd.com'.$path.'"')
-            ->and($en)->toContain('hreflang="x-default" href="https://toymartbd.com'.$path.'"')
-            ->and($bn)->toContain('<loc>https://toymartbd.com'.$path.'</loc>');
+        expect($en)->toContain('<loc>https://smartjunior.com.bd/en'.$path.'</loc>')
+            ->and($en)->toContain('hreflang="bn" href="https://smartjunior.com.bd'.$path.'"')
+            ->and($en)->toContain('hreflang="x-default" href="https://smartjunior.com.bd'.$path.'"')
+            ->and($bn)->toContain('<loc>https://smartjunior.com.bd'.$path.'</loc>');
     }
     expect($en)->not->toContain('/blog/category/empty');
 });

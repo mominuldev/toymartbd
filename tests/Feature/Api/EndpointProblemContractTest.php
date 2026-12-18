@@ -26,7 +26,7 @@ use Laravel\Sanctum\PersonalAccessToken;
  * authorisation never masks the status under test. Agent 2's role matrix owns the 403s.
  */
 
-const ENDPOINT_CONTRACT_PROBLEM_BASE = 'https://toymartbd.com/problems/';
+const ENDPOINT_CONTRACT_PROBLEM_BASE = 'https://smartjunior.com.bd/problems/';
 
 /** Routes whose required query parameters must be present for the unlisted one to be what fails. */
 const ENDPOINT_CONTRACT_BASELINE_QUERY = [

@@ -65,7 +65,7 @@ afterEach(fn () => CarbonImmutable::setTestNow());
 
 function liveTeddyItem(string $sku, int $quantity = 1): array
 {
-    return ['items' => [['item_id' => $sku, 'item_name' => 'Plush Teddy Bear', 'price' => '1450.00', 'quantity' => $quantity]], 'event_source_url' => 'https://toymartbd.com/products/plush-teddy-bear'];
+    return ['items' => [['item_id' => $sku, 'item_name' => 'Plush Teddy Bear', 'price' => '1450.00', 'quantity' => $quantity]], 'event_source_url' => 'https://smartjunior.com.bd/products/plush-teddy-bear'];
 }
 
 it('counts active and at-checkout sessions over the last 30 minutes of the server clock', function (): void {

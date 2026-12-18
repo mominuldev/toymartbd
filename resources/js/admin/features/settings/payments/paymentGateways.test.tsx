@@ -251,7 +251,7 @@ describe('integrations → payments', () => {
     it("shows the server's refusal to switch to live without live keys on the Environment section", async () => {
         gatewaysApi(owner, () => ({
             status: 422,
-            body: { type: 'https://toymartbd.com/problems/validation-error', title: 'Validation failed', status: 422, errors: [{ field: 'mode', message: 'Enter every live key before switching to live mode.' }] },
+            body: { type: 'https://smartjunior.com.bd/problems/validation-error', title: 'Validation failed', status: 422, errors: [{ field: 'mode', message: 'Enter every live key before switching to live mode.' }] },
         }));
         renderApp('/integrations/payments');
 

@@ -213,7 +213,7 @@ it('exports XLSX, and 400s on an unknown format or an unlisted filter', function
     $this->get(RPL_API.'/stock/export?format=xlsx')->assertOk()
         ->assertHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
 
-    $this->getJson(RPL_API.'/stock/export?format=pdf')->assertStatus(400)->assertJsonPath('type', 'https://toymartbd.com/problems/bad-request');
+    $this->getJson(RPL_API.'/stock/export?format=pdf')->assertStatus(400)->assertJsonPath('type', 'https://smartjunior.com.bd/problems/bad-request');
     $this->getJson(RPL_API.'/stock/export?filter[brand_id]=1')->assertStatus(400);
     $this->getJson(RPL_API.'/stock/export?sort=sku')->assertStatus(400);
 });

@@ -88,7 +88,7 @@ it('refuses a guest with 401 on every admin attribute endpoint', function (strin
 
     $this->json($method, $uri, ['name' => 'X', 'value' => 'X', 'ids' => [$value->id]])
         ->assertUnauthorized()
-        ->assertJsonPath('type', 'https://toymartbd.com/problems/unauthenticated');
+        ->assertJsonPath('type', 'https://smartjunior.com.bd/problems/unauthenticated');
 })->with([
     ['GET', '/api/v1/admin/attributes'],
     ['POST', '/api/v1/admin/attributes'],

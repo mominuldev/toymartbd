@@ -413,7 +413,7 @@ describe('branch setup', () => {
             'PUT /settings/branch-mode': {
                 status: 409,
                 body: {
-                    type: 'https://toymartbd.com/problems/branch-mode-blocked',
+                    type: 'https://smartjunior.com.bd/problems/branch-mode-blocked',
                     title: 'Other branches are still active',
                     status: 409,
                     detail: 'Switch the other active branch off before running the store as a single shop.',

@@ -190,7 +190,7 @@ describe('role matrix', function (): void {
         $allowed = RoleMatrix::allows($role, Permission::ReportsView) && RoleMatrix::allows($role, Permission::ShipmentsView) && RoleMatrix::allows($role, Permission::ReportsExport);
         RoleMatrix::assertFor($this, $role, $allowed, fn () => $this->get('/api/v1/admin/reports/couriers/export?format=xlsx', ['Accept' => 'application/json']));
         if ($allowed) {
-            $this->get('/api/v1/admin/reports/couriers/export?format=pdf', ['Accept' => 'application/json'])->assertStatus(400)->assertJsonPath('type', 'https://toymartbd.com/problems/bad-request');
+            $this->get('/api/v1/admin/reports/couriers/export?format=pdf', ['Accept' => 'application/json'])->assertStatus(400)->assertJsonPath('type', 'https://smartjunior.com.bd/problems/bad-request');
             $this->get('/api/v1/admin/reports/couriers/export?locale=fr', ['Accept' => 'application/json'])->assertStatus(400);
         }
     })->with(array_map(static fn (Role $r): array => [$r], Role::cases()));

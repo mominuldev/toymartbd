@@ -1,4 +1,4 @@
-# Toy Mart BD — Bangladesh Market, Payments & Operational Constraints
+# Smart Junior — Bangladesh Market, Payments & Operational Constraints
 
 **Research Agent 4** · Observation date for all pricing unless otherwise stated: **2026-11-07**
 Stack context: Laravel API + React admin + Next.js-style storefront. COD is expected to dominate.
@@ -1040,7 +1040,7 @@ From <https://developers.facebook.com/docs/whatsapp/business-management-api/mess
 | **Raw Graph API via `Http::`** | Entirely reasonable: Cloud API is a handful of JSON POSTs to `https://graph.facebook.com/v*/<PHONE_NUMBER_ID>/messages`. Avoids a dependency that lags Meta's versioned API. |
 | Webhooks | Verify the `hub.verify_token` challenge and validate **`X-Hub-Signature-256`**; subscribe to `messages`, `message_template_status_update`, `account_alerts`, `phone_number_name_update` (<https://developers.facebook.com/docs/whatsapp/cloud-api/guides/set-up-webhooks>). |
 
-### 4.13 Recommendation for Toy Mart BD
+### 4.13 Recommendation for Smart Junior
 
 | Use case | Recommendation | Unit cost |
 |---|---|---|
@@ -1742,7 +1742,7 @@ position from a marketplace earning commission**, and most news coverage is abou
 - **Good news for the marketing budget:** Parliament amended the FY2026-27 budget to cut
   **VAT on digital advertising from 15% → 5%** ([bdnews24](https://bdnews24.com/budget2026-27/af480897762f)).
 
-**The rate that probably applies to Toy Mart BD: standard goods-trading VAT on retail sales of
+**The rate that probably applies to Smart Junior: standard goods-trading VAT on retail sales of
 physical toys, NOT the 5%/15% "e-commerce service" rate** — because the "online product sales
 commission" line is a *service* code aimed at marketplaces taking a cut, which a single-brand
 own-inventory toy store does not do. The candidate figure is **7.5% at the trading (ব্যবসায়ী) stage**

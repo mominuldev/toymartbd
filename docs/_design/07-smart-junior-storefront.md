@@ -670,7 +670,7 @@ Code follows the plan in §5, with one change: the storefront keeps its existing
   | `deco-*` | the palette 400/500 colours |
   | `danger` | a red ramp, kept apart from sale pink |
 - **Fonts.** The storefront uses Fredoka for Latin text and digits, Anek Bangla for Bangla text and Hind Siliguri for Bangla titles (§7.2). Hanken Grotesk and Baloo Da 2 are gone. Hind Siliguri stops at 700, so the two 800 styles render at 700.
-- **Name.** The storefront fallback copy, SEO titles and the logo say Smart Junior. Invoices, emails, the admin and the legal name in `lib/site-config.ts` still say Toy Mart BD (owner, 2026-11-24). The site name a visitor sees comes from Admin › Settings › Site & branding. If that is blank, the storefront shows the business name (Toy Mart BD), so the owner must set Site name = Smart Junior there.
+- **Name.** The storefront fallback copy, SEO titles and the logo say Smart Junior. Invoices, emails, the admin and the legal name in `lib/site-config.ts` still say Smart Junior (owner, 2026-11-24). The site name a visitor sees comes from Admin › Settings › Site & branding. If that is blank, the storefront shows the business name (Smart Junior), so the owner must set Site name = Smart Junior there.
 - **Built so far (storefront repo).**
   - The theme and fonts.
   - The header: ink announcement strip with track, help and the EN | বাংলা switch; the logo; the search pill with an orange button; hotline; wishlist and account; and the cart pill, which shows the API's `totals.grand_total` from a readable `tm_cart_total` cookie the cart handlers keep current.

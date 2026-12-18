@@ -187,7 +187,7 @@ export function sampleRate(raw, fallback) {
 }
 
 /**
- * The options every Toy Mart BD Sentry.init() shares. `enabled` is false without a DSN, so the
+ * The options every Smart Junior Sentry.init() shares. `enabled` is false without a DSN, so the
  * SDK is a no-op (no network, no global handlers' reports) until the owner adds one.
  *
  * @param {{ dsn?: string, release?: string, environment?: string, sampleRate?: string, tracesSampleRate?: string }} env

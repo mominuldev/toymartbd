@@ -25,7 +25,7 @@ use Tests\Support\RoleMatrix;
 
 beforeEach(function (): void {
     Http::preventStrayRequests();
-    config(['services.storefront.url' => 'https://toymartbd.com', 'services.storefront.revalidate_secret' => '']);
+    config(['services.storefront.url' => 'https://smartjunior.com.bd', 'services.storefront.revalidate_secret' => '']);
 });
 
 function bdayStaff(Role $role): User

@@ -220,7 +220,7 @@ const threadMessages = [
         id: 20,
         direction: 'out',
         kind: 'text',
-        body: 'স্বাগতম Toy Mart BD-তে! কীভাবে সাহায্য করতে পারি?',
+        body: 'স্বাগতম Smart Junior-তে! কীভাবে সাহায্য করতে পারি?',
         author: 'welcome',
         ai: null,
         auto: null,

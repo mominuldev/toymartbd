@@ -34,7 +34,7 @@ it('creates a supplier with its phone stored E.164, and refuses an 011 number (r
 
     $this->postJson('/api/v1/admin/suppliers', ['name' => 'Citycell Toys', 'phone' => '01112345678'])
         ->assertUnprocessable()
-        ->assertJsonPath('type', 'https://toymartbd.com/problems/validation-error');
+        ->assertJsonPath('type', 'https://smartjunior.com.bd/problems/validation-error');
 });
 
 it('lists suppliers with allowlisted filters only', function (): void {
@@ -83,7 +83,7 @@ it('raises a draft PO with server-computed totals, then places it', function ():
     $id = $response->json('id');
 
     $this->postJson("/api/v1/admin/purchases/{$id}/order")->assertOk()->assertJsonPath('status', 'ordered')->assertJsonPath('can.receive', true);
-    $this->postJson("/api/v1/admin/purchases/{$id}/order")->assertStatus(409)->assertJsonPath('type', 'https://toymartbd.com/problems/conflict');
+    $this->postJson("/api/v1/admin/purchases/{$id}/order")->assertStatus(409)->assertJsonPath('type', 'https://smartjunior.com.bd/problems/conflict');
     $this->putJson("/api/v1/admin/purchases/{$id}", ['supplier_id' => $supplier->id, 'order_date' => '2026-11-12', 'lines' => [['variant_id' => $this->variant->id, 'quantity' => 1, 'unit_cost' => '1']]])
         ->assertStatus(409);
     $this->getJson('/api/v1/admin/purchases/counts')->assertOk()->assertJsonPath('ordered', 1)->assertJsonPath('draft', 0);

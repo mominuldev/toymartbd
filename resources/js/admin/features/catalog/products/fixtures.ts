@@ -163,7 +163,7 @@ export const product: Product = {
         schema_override: null,
         focus_keyword: null,
         defaults: { title: 'Brick Box 500 | Smart Junior', title_bn: 'ব্রিক বক্স 500 | Smart Junior', description: '500 colourful bricks.', description_bn: '500টি রঙিন ব্রিক।', og_image: null },
-        url: 'https://toymartbd.com/products/brick-box-500',
+        url: 'https://smartjunior.com.bd/products/brick-box-500',
         measure: { title: { px: 280, chars: 27, max: 580, fits: true }, description: { px: 150, chars: 21, max: 920, fits: true, fits_mobile: true } },
         checklist: {
             passed: 6,
@@ -202,7 +202,7 @@ export const page = <T,>(data: T[], next: string | null = null) => ({ data, link
 
 export const unprocessable = (errors: { field: string; message: string }[]) => ({
     status: 422,
-    body: { type: 'https://toymartbd.com/problems/validation-error', title: 'Validation failed', status: 422, errors },
+    body: { type: 'https://smartjunior.com.bd/problems/validation-error', title: 'Validation failed', status: 422, errors },
 });
 
 type Reply = { status: number; body?: unknown };

@@ -78,7 +78,7 @@ it('refuses a reply with 409 and queues nothing', function (): void {
 
     $this->postJson(WEB_INBOX.$c->id.'/messages', ['body' => 'Hello, we will call you.'])
         ->assertStatus(409)
-        ->assertJsonPath('type', 'https://toymartbd.com/problems/conflict');
+        ->assertJsonPath('type', 'https://smartjunior.com.bd/problems/conflict');
 
     Queue::assertNothingPushed();
     expect(ConversationMessage::query()->count())->toBe(0)

@@ -153,7 +153,7 @@ it('answers 409 without a Business Account id or when Meta refuses it, 503 when 
     [$placed] = syncTemplates();
 
     config(['inbox.whatsapp.business_account_id' => null]);
-    $this->postJson(SYNC_URL)->assertStatus(409)->assertJsonPath('type', 'https://toymartbd.com/problems/conflict');
+    $this->postJson(SYNC_URL)->assertStatus(409)->assertJsonPath('type', 'https://smartjunior.com.bd/problems/conflict');
     Http::assertNothingSent();
 
     config(['inbox.whatsapp.business_account_id' => SYNC_WABA]);
@@ -164,7 +164,7 @@ it('answers 409 without a Business Account id or when Meta refuses it, 503 when 
         ->and($placed->refresh()->whatsapp_status)->toBe(WhatsAppApprovalStatus::Submitted);
 
     Http::fake(fn () => throw new Illuminate\Http\Client\ConnectionException('cURL error 28'));
-    $this->postJson(SYNC_URL)->assertStatus(503)->assertJsonPath('type', 'https://toymartbd.com/problems/service-unavailable');
+    $this->postJson(SYNC_URL)->assertStatus(503)->assertJsonPath('type', 'https://smartjunior.com.bd/problems/service-unavailable');
 });
 
 it('lets staff record Meta\'s rejected / paused / disabled by hand too', function (): void {

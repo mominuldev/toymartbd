@@ -74,7 +74,7 @@ it('refuses a duplicate email (any case), an unknown role and a short password',
 
     $this->postJson(STAFF_URL, newStaff(['email' => 'RINA@toymartbd.test', 'role' => 'cashier', 'password' => 'short']))
         ->assertStatus(422)
-        ->assertJsonPath('type', 'https://toymartbd.com/problems/validation-error')
+        ->assertJsonPath('type', 'https://smartjunior.com.bd/problems/validation-error')
         ->assertJsonFragment(['field' => 'email'])
         ->assertJsonFragment(['field' => 'role'])
         ->assertJsonFragment(['field' => 'password']);
@@ -112,7 +112,7 @@ it('refuses to change your own role with a 409', function (): void {
 
     $this->patchJson(STAFF_URL.'/'.$owner->id, ['role' => 'viewer'])
         ->assertStatus(409)
-        ->assertJsonPath('type', 'https://toymartbd.com/problems/conflict');
+        ->assertJsonPath('type', 'https://smartjunior.com.bd/problems/conflict');
 
     expect($owner->refresh()->hasRole(Role::SuperAdmin->value))->toBeTrue();
 });

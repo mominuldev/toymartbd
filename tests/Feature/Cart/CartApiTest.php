@@ -91,7 +91,7 @@ it('rejects a quantity beyond available stock with a clear problem message', fun
         ->assertUnprocessable()
         ->assertHeader('Content-Type', 'application/problem+json');
 
-    expect($response->json('type'))->toBe('https://toymartbd.com/problems/validation-error')
+    expect($response->json('type'))->toBe('https://smartjunior.com.bd/problems/validation-error')
         ->and($response->json('errors'))->toBe([['field' => 'quantity', 'message' => 'Only 3 left in stock.']]);
 
     // Bangla, Western numerals (rule 36).
@@ -154,7 +154,7 @@ it('returns 404 for an unknown, malformed, expired or converted cart token', fun
             $request = $request->withHeader(CartTestKit::HEADER, $token);
         }
         $request->getJson('/api/v1/storefront/cart')->assertNotFound()
-            ->assertJsonPath('type', 'https://toymartbd.com/problems/not-found');
+            ->assertJsonPath('type', 'https://smartjunior.com.bd/problems/not-found');
     }
 });
 

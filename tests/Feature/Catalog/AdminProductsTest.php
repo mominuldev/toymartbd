@@ -217,7 +217,7 @@ it('shows a product with variants, attribute values, images, categories and rela
 it('returns a not-found problem for an unknown product', function (): void {
     $this->getJson('/api/v1/admin/products/999999')
         ->assertNotFound()
-        ->assertJsonPath('type', 'https://toymartbd.com/problems/not-found');
+        ->assertJsonPath('type', 'https://smartjunior.com.bd/problems/not-found');
 });
 
 it('rejects invalid documents with a validation-error problem', function (array $overrides, string $field): void {
@@ -225,7 +225,7 @@ it('rejects invalid documents with a validation-error problem', function (array 
 
     $response = $this->postJson('/api/v1/admin/products', adminProductPayload($overrides))
         ->assertUnprocessable()
-        ->assertJsonPath('type', 'https://toymartbd.com/problems/validation-error');
+        ->assertJsonPath('type', 'https://smartjunior.com.bd/problems/validation-error');
 
     expect(adminProductErrorFields($response))->toContain($field);
 })->with([
@@ -273,7 +273,7 @@ it('lets a content editor save copy with unchanged prices, but not change a pric
 
     $reprice = $document;
     $reprice['variants'][0]['price'] = '1999';
-    $this->putJson("/api/v1/admin/products/{$id}", $reprice)->assertForbidden()->assertJsonPath('type', 'https://toymartbd.com/problems/forbidden');
+    $this->putJson("/api/v1/admin/products/{$id}", $reprice)->assertForbidden()->assertJsonPath('type', 'https://smartjunior.com.bd/problems/forbidden');
 
     $cost = $document;
     $cost['variants'][0]['cost_price'] = '1';
@@ -332,7 +332,7 @@ it('rejects an unlisted filter or sort with a bad-request problem', function (st
     $this->getJson('/api/v1/admin/products?'.$query)
         ->assertStatus(400)
         ->assertHeader('Content-Type', 'application/problem+json')
-        ->assertJsonPath('type', 'https://toymartbd.com/problems/bad-request');
+        ->assertJsonPath('type', 'https://smartjunior.com.bd/problems/bad-request');
 })->with([
     'unknown filter' => ['filter[price]=100'],
     'unknown sort' => ['sort=price'],
@@ -377,7 +377,7 @@ it('names both prices, in the admin language, when an upsell is not more expensi
         ],
     ]))
         ->assertUnprocessable()
-        ->assertJsonPath('type', 'https://toymartbd.com/problems/validation-error');
+        ->assertJsonPath('type', 'https://smartjunior.com.bd/problems/validation-error');
 
     expect(collect($response->json('errors'))->firstWhere('field', 'relations.1.related_product_id')['message'] ?? null)->toBe($message)
         ->and(adminProductErrorFields($response))->not->toContain('relations.0.related_product_id');

@@ -82,5 +82,5 @@ it('refuses a bearer token on the admin API even when its owner is active staff'
 
     $this->withToken($token)->getJson('/api/v1/admin/staff')
         ->assertForbidden()
-        ->assertJsonPath('type', 'https://toymartbd.com/problems/forbidden');
+        ->assertJsonPath('type', 'https://smartjunior.com.bd/problems/forbidden');
 });

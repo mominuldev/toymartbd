@@ -20,7 +20,7 @@ it('answers `maintenance` with the Retry-After from `artisan down --retry`', fun
         $response->assertStatus(503)
             ->assertHeader('Content-Type', 'application/problem+json')
             ->assertHeader('Retry-After', '120')
-            ->assertJsonPath('type', 'https://toymartbd.com/problems/maintenance')
+            ->assertJsonPath('type', 'https://smartjunior.com.bd/problems/maintenance')
             ->assertJsonPath('status', 503);
     } finally {
         $this->app->maintenanceMode()->deactivate();
@@ -32,5 +32,5 @@ it('keeps a feature-level 503 as `service-unavailable`, never `maintenance`', fu
 
     $this->getJson('/api/v1/storefront/_test/no-quote')
         ->assertStatus(503)
-        ->assertJsonPath('type', 'https://toymartbd.com/problems/service-unavailable');
+        ->assertJsonPath('type', 'https://smartjunior.com.bd/problems/service-unavailable');
 });

@@ -58,7 +58,7 @@ enum ProblemType: string
     /** Any other 4xx/5xx HttpException without a dedicated type. */
     case HttpError = 'http-error';
 
-    public const string BASE_URI = 'https://toymartbd.com/problems/';
+    public const string BASE_URI = 'https://smartjunior.com.bd/problems/';
 
     public function uri(): string
     {

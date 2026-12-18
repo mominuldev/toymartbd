@@ -132,7 +132,7 @@ it('refuses a guest with 401 on every purchasing endpoint', function (string $me
 
     $this->json($method, '/api/v1/admin/'.str_replace(['{s}', '{p}'], [(string) $this->supplier->id, (string) $po->id], $uri), [], ['Idempotency-Key' => (string) Str::uuid()])
         ->assertUnauthorized()
-        ->assertJsonPath('type', 'https://toymartbd.com/problems/unauthenticated');
+        ->assertJsonPath('type', 'https://smartjunior.com.bd/problems/unauthenticated');
 })->with([
     ['GET', 'suppliers'], ['POST', 'suppliers'], ['GET', 'suppliers/{s}'], ['PATCH', 'suppliers/{s}'], ['DELETE', 'suppliers/{s}'],
     ['GET', 'suppliers/{s}/payments'], ['POST', 'suppliers/{s}/payments'], ['POST', 'suppliers/{s}/payments/1/reverse'],

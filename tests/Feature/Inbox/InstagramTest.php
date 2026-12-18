@@ -420,7 +420,7 @@ describe('connection', function (): void {
     it('says what is missing: Facebook first, then the account', function (): void {
         igAdmin();
         $this->getJson(IG_SETTINGS)->assertOk()->assertJsonPath('instagram.state', 'needs_facebook');
-        $this->putJson(IG_SETTINGS.'/instagram', ['enabled' => true])->assertStatus(409)->assertJsonPath('type', 'https://toymartbd.com/problems/conflict');
+        $this->putJson(IG_SETTINGS.'/instagram', ['enabled' => true])->assertStatus(409)->assertJsonPath('type', 'https://smartjunior.com.bd/problems/conflict');
 
         config(['inbox.messenger.page_id' => IG_PAGE_ID, 'inbox.messenger.page_access_token' => IG_PAGE_TOKEN]);
         $this->getJson(IG_SETTINGS)->assertJsonPath('instagram.state', 'not_connected');

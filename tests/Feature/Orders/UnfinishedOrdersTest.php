@@ -183,7 +183,7 @@ it('turns an unfinished order into a phone order that closes the customer cart, 
     // The same cart cannot become a second order, nor take another call.
     test()->postJson('/api/v1/admin/orders', $body, ['Idempotency-Key' => (string) Str::uuid()])
         ->assertStatus(409)
-        ->assertJsonPath('type', 'https://toymartbd.com/problems/conflict')
+        ->assertJsonPath('type', 'https://smartjunior.com.bd/problems/conflict')
         ->assertJsonPath('errors.0.field', 'source_cart_id');
     logCall($cart, 'no_answer')->assertStatus(409);
     expect(Order::query()->count())->toBe(1);

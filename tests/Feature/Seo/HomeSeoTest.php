@@ -24,7 +24,7 @@ use Illuminate\Support\Facades\Queue;
 
 beforeEach(function (): void {
     Http::preventStrayRequests();
-    config(['services.storefront.url' => 'https://toymartbd.com', 'services.storefront.revalidate_secret' => '']);
+    config(['services.storefront.url' => 'https://smartjunior.com.bd', 'services.storefront.revalidate_secret' => '']);
     $this->seed(RolesAndPermissionsSeeder::class);
     $this->actingAs(User::factory()->withRole(Role::ContentEditor)->create()->refresh(), 'web');
 });

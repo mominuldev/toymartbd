@@ -45,7 +45,7 @@ const doc: SeoDocument = {
     slug: 'lego',
     path: '/brands/lego',
     is_live: true,
-    urls: { en: 'https://toymartbd.com/en/brands/lego', bn: 'https://toymartbd.com/brands/lego' },
+    urls: { en: 'https://smartjunior.com.bd/en/brands/lego', bn: 'https://smartjunior.com.bd/brands/lego' },
     title: 'A very long LEGO brand title that Google will certainly cut',
     title_bn: null,
     description: null,
@@ -165,7 +165,7 @@ describe('SeoPanel', () => {
     it('puts a 422 on the matching field', async () => {
         brandApi(editor, () => ({
             status: 422,
-            body: { type: 'https://toymartbd.com/problems/validation-error', title: 'Validation failed', status: 422, errors: [{ field: 'title', message: 'Too long for the server.' }] },
+            body: { type: 'https://smartjunior.com.bd/problems/validation-error', title: 'Validation failed', status: 422, errors: [{ field: 'title', message: 'Too long for the server.' }] },
         }));
         renderApp('/products/brands/1');
         fireEvent.click(await screen.findByRole('button', { name: 'Save SEO' }));
@@ -240,7 +240,7 @@ describe('RedirectsPage', () => {
                 ? {
                       status: 422,
                       body: {
-                          type: 'https://toymartbd.com/problems/validation-error',
+                          type: 'https://smartjunior.com.bd/problems/validation-error',
                           title: 'Validation failed',
                           status: 422,
                           errors: [{ field: 'to_path', message: 'This redirect would create a loop: /b → /a → … → /b.' }],
@@ -304,17 +304,17 @@ const robots: RobotsTxt = {
     content: 'User-agent: *\nDisallow: /cart\n',
     is_default: true,
     default_content: 'User-agent: *\nAllow: /\n',
-    sitemap_url: 'https://toymartbd.com/sitemap.xml',
-    served: 'User-agent: *\nDisallow: /cart\n\nSitemap: https://toymartbd.com/sitemap.xml\n',
+    sitemap_url: 'https://smartjunior.com.bd/sitemap.xml',
+    served: 'User-agent: *\nDisallow: /cart\n\nSitemap: https://smartjunior.com.bd/sitemap.xml\n',
 };
 const status: SitemapStatus = {
-    sitemap_url: 'https://toymartbd.com/sitemap.xml',
+    sitemap_url: 'https://smartjunior.com.bd/sitemap.xml',
     generated_at: '2026-11-12T21:00:00Z',
     total_urls: 372,
     duration_ms: 420,
     files: [
-        { file: 'sitemap-products-en-1.xml', partition: 'products', locale: 'en', part: 1, urls: 186, url: 'https://toymartbd.com/sitemaps/sitemap-products-en-1.xml' },
-        { file: 'sitemap-products-bn-1.xml', partition: 'products', locale: 'bn', part: 1, urls: 186, url: 'https://toymartbd.com/sitemaps/sitemap-products-bn-1.xml' },
+        { file: 'sitemap-products-en-1.xml', partition: 'products', locale: 'en', part: 1, urls: 186, url: 'https://smartjunior.com.bd/sitemaps/sitemap-products-en-1.xml' },
+        { file: 'sitemap-products-bn-1.xml', partition: 'products', locale: 'bn', part: 1, urls: 186, url: 'https://smartjunior.com.bd/sitemaps/sitemap-products-bn-1.xml' },
     ],
 };
 
@@ -328,7 +328,7 @@ describe('Sitemap & robots.txt', () => {
                 return {
                     status: 422,
                     body: {
-                        type: 'https://toymartbd.com/problems/validation-error',
+                        type: 'https://smartjunior.com.bd/problems/validation-error',
                         title: 'Validation failed',
                         status: 422,
                         errors: [
@@ -343,7 +343,7 @@ describe('Sitemap & robots.txt', () => {
         renderApp('/seo/sitemap');
 
         expect(await screen.findByText('sitemap-products-bn-1.xml')).toBeTruthy();
-        expect(screen.getByTestId('robots-served').textContent).toContain('Sitemap: https://toymartbd.com/sitemap.xml');
+        expect(screen.getByTestId('robots-served').textContent).toContain('Sitemap: https://smartjunior.com.bd/sitemap.xml');
 
         fireEvent.click(screen.getByRole('button', { name: 'Rebuild now' }));
         expect(await screen.findByText('Rebuild queued — the files update in a minute or two.')).toBeTruthy();

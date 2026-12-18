@@ -209,7 +209,7 @@ function settingsApi(me: Me, providers: CourierProvider[] = [steadfast, pathao])
             return { status: 200, body: { ok: true, reason: 'connected', checked_at: '2026-11-17T08:18:00Z', balance: '-10.00', store_name: null, sandbox: false } };
         if (url.endsWith('/settings/couriers/2/check'))
             return { status: 200, body: { ok: false, reason: 'credentials_rejected', checked_at: '2026-11-17T08:18:00Z', balance: null, store_name: null, sandbox: true } };
-        return { status: 404, body: { type: 'https://toymartbd.com/problems/not-found', title: 'Not found', status: 404 } };
+        return { status: 404, body: { type: 'https://smartjunior.com.bd/problems/not-found', title: 'Not found', status: 404 } };
     });
 }
 
@@ -451,7 +451,7 @@ describe('shipment rider (owner decision 2026-11-13)', () => {
             if (url.endsWith('/shipments/40/rider') && init?.method === 'PATCH') {
                 const sent = JSON.parse(String(init.body)) as { rider_name: string | null; rider_phone: string | null };
                 if (sent.rider_phone === '01112345678') {
-                    return { status: 422, body: { type: 'https://toymartbd.com/problems/validation', title: 'Invalid', status: 422, errors: [{ field: 'rider_phone', message: 'invalid' }] } };
+                    return { status: 422, body: { type: 'https://smartjunior.com.bd/problems/validation', title: 'Invalid', status: 422, errors: [{ field: 'rider_phone', message: 'invalid' }] } };
                 }
                 current = { ...current, rider: sent.rider_name || sent.rider_phone ? { name: sent.rider_name, phone: sent.rider_phone ? '+8801812345678' : null, phone_masked: false, source: 'manual', recorded_at: '2026-11-13T06:00:00Z' } : null };
                 return { status: 200, body: current };

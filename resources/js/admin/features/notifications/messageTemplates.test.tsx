@@ -182,7 +182,7 @@ describe('message templates library', () => {
         libraryApi(manager, undefined, {
             status: 409,
             body: {
-                type: 'https://toymartbd.com/problems/conflict',
+                type: 'https://smartjunior.com.bd/problems/conflict',
                 title: 'Conflict',
                 status: 409,
                 detail: 'Enter the WhatsApp Business Account ID and access token on the Inbox channels card first.',

@@ -137,7 +137,7 @@ function inboxApi(me: Me, overrides: Partial<Record<string, Reply | ((init?: Req
         }
         if (path === '/inbox/assignees') return { status: 200, body: { data: [{ id: 3, name: 'Rina Akter' }] } };
         if (path === '/products') return { status: 200, body: { data: [{ id: 5, name: 'Baby Activity Gym Mat', name_bn: null, image_url: null }] } };
-        return { status: 404, body: { type: 'https://toymartbd.com/problems/not-found', title: 'Not found', status: 404 } };
+        return { status: 404, body: { type: 'https://smartjunior.com.bd/problems/not-found', title: 'Not found', status: 404 } };
     });
 }
 

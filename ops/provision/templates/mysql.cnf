@@ -1,4 +1,4 @@
-# Toy Mart BD — MySQL 8.4 (ops/provision). /etc/mysql/mysql.conf.d/zz-toymartbd.cnf
+# Smart Junior — MySQL 8.4 (ops/provision). /etc/mysql/mysql.conf.d/zz-toymartbd.cnf
 [mysqld]
 # CLAUDE.md rule 34: utf8mb4_0900_ai_ci throughout — Bangla text.
 character-set-server = utf8mb4

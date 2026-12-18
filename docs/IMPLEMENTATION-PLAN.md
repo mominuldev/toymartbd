@@ -1,4 +1,4 @@
-# Toy Mart BD — Implementation Plan
+# Smart Junior — Implementation Plan
 
 **Status:** Active — Phase 3 in progress · **Date:** 2026-11-07 · **Updated:** 2026-11-11
 **Scope note:** Phases 3 and 4 are broken down to task level because they start first and the detail is actionable now. Phases 5–10 are broken to feature level; each is expanded to task level at the start of its own phase, when the preceding phase's reality is known. Writing task-level detail for Phase 8 today would be guesswork dressed as a plan.

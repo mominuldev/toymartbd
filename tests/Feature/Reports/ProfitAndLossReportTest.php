@@ -290,7 +290,7 @@ it('serves the statement, the series and both CSVs over the API with Money as st
 it('refuses unlisted parameters, filters, values and too many buckets with 400', function (string $query): void {
     $this->actingAs(pnlStaff())->getJson('/api/v1/admin/finance/reports/pnl/series?'.$query)
         ->assertStatus(400)
-        ->assertJsonPath('type', 'https://toymartbd.com/problems/bad-request');
+        ->assertJsonPath('type', 'https://smartjunior.com.bd/problems/bad-request');
 })->with([
     'unknown param' => ['sort=net_profit'],
     'unknown filter' => ['filter[type]=cogs'],

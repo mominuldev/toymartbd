@@ -1,4 +1,4 @@
-# Toy Mart BD — Competitor Analysis
+# Smart Junior — Competitor Analysis
 
 **Date of audit:** 2026-11-07 · **Method:** direct HTTP fetches with a desktop Chrome user-agent, redirects followed, raw HTML and JS bundles inspected. Homepage, a category listing, a product detail page, cart, checkout, `/sitemap.xml`, `/robots.txt` and a blog page were fetched per site where reachable.
 
@@ -26,7 +26,7 @@
 | 8 | **edutoyzone.com** | **nopCommerce** + custom front-end | 510 | **The site to beat** |
 | 9 | ~~kidszone.com~~ | Parked ad domain | — | Not a competitor |
 
-**Platform conclusion.** Six of eight real competitors run WooCommerce, directly or headless. One runs nopCommerce. One runs an unnamed Angular SaaS. **Nobody in this market has a purpose-built operational back end** — which is where half of Toy Mart BD's value sits, and why no competitor can match it by installing a plugin.
+**Platform conclusion.** Six of eight real competitors run WooCommerce, directly or headless. One runs nopCommerce. One runs an unnamed Angular SaaS. **Nobody in this market has a purpose-built operational back end** — which is where half of Smart Junior's value sits, and why no competitor can match it by installing a plugin.
 
 ---
 
@@ -34,7 +34,7 @@
 
 As requested: feature → who does it → how → what works → what doesn't → our opening. Only the findings that change a decision are listed; the exhaustive 60-row checklist is in `FEATURE-MATRIX.md`.
 
-| Feature | Competitor | Implementation observed | Strengths | Weaknesses | Toy Mart BD opportunity |
+| Feature | Competitor | Implementation observed | Strengths | Weaknesses | Smart Junior opportunity |
 |---|---|---|---|---|---|
 | **Age-based browsing** | SK Toy, Kids Republic, EduToyZone, Baby Bazar | SK Toy: homepage age tiles. Kids Republic: age taxonomy. **EduToyZone: 7 age bands as a real PLP filter with result counts.** Baby Bazar: age categories | EduToyZone proves parents use it — it is the only one that made it a *filter* | **Zero of nine let you combine age with price, brand or gender.** SK Toy and Kids Republic only navigate by age; they cannot filter a listing | Age stored **in months**, combinable with every other facet, URL-addressable and shareable. Nobody has this |
 | **Brand filter** | **None** | — | — | **0 of 9 — verified absent on all 7 auditable PLPs** | Trivial to build, immediately differentiating for parents buying a known brand |
@@ -137,7 +137,7 @@ Lookup is **by phone number**, returning per-courier signals rendered beside eac
 
 **The important exception:** **Steadfast publishes an official fraud endpoint.** `GET /fraud_check/{phone}` appears in its own Postman collection, returning `total_parcels` / `total_delivered` / `total_cancelled` / `total_fraud_reports`. A newer `/fraud_check/score/{phone}` exists but currently returns `score` and `level` as `null` with `scoring_disabled: true`.
 
-**Our decision:** official APIs only. Toy Mart BD will not store a merchant's courier portal password to scrape unsupported endpoints, and accepts thinner signal on a genuinely first-time customer as the price. Reasoning in `PRODUCT-REQUIREMENTS.md` §6.
+**Our decision:** official APIs only. Smart Junior will not store a merchant's courier portal password to scrape unsupported endpoints, and accepts thinner signal on a genuinely first-time customer as the price. Reasoning in `PRODUCT-REQUIREMENTS.md` §6.
 
 ### Separating confirmed from recommended
 **Confirmed on AppByte** — everything in the capability table above, as a claim in its own bundle.

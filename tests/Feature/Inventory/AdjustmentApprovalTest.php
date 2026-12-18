@@ -122,7 +122,7 @@ it('refuses a second decision with 409 and never moves stock twice', function ()
 
     Kit::actAs($this->manager);
     approvalPost(ADJ_API."/{$id}/approve")->assertOk();
-    approvalPost(ADJ_API."/{$id}/approve")->assertStatus(409)->assertJsonPath('type', 'https://toymartbd.com/problems/conflict');
+    approvalPost(ADJ_API."/{$id}/approve")->assertStatus(409)->assertJsonPath('type', 'https://smartjunior.com.bd/problems/conflict');
     approvalPost(ADJ_API."/{$id}/reject", ['note' => 'late'])->assertStatus(409);
 
     expect(Kit::onHand($this->puzzle->id))->toBe(28);

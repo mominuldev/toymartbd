@@ -107,7 +107,7 @@ final class RoleMatrix
 
         \PHPUnit\Framework\Assert::assertSame(403, $status, trim("{$message} (got {$status})"));
         $response->assertHeader('Content-Type', 'application/problem+json')
-            ->assertJsonPath('type', 'https://toymartbd.com/problems/forbidden')
+            ->assertJsonPath('type', 'https://smartjunior.com.bd/problems/forbidden')
             ->assertJsonPath('status', 403);
     }
 

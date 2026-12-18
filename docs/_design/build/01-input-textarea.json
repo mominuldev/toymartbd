@@ -4,7 +4,7 @@
     "author": "Build Agent 1",
     "date": "2026-11-08",
     "source": "docs/_design/02-primitives-spec.md 0, 3, 4 (plus 0.7, 0.8)",
-    "figmaPage": "Toy Mart BD — Design System › 02 Primitives",
+    "figmaPage": "Smart Junior — Design System › 02 Primitives",
     "executionOrder": [
       "1. Create the two new text styles in newTextStyles FIRST (Latin/Field/Label, Bangla/Field/Label). Nothing below can bind until they exist.",
       "2. Build Input: create the 8 variant frames bottom-up (Field children, then Field, then FieldGroup, then root), combine as variants, then add properties.",

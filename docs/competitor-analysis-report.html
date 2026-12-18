@@ -1,4 +1,4 @@
-<title>Toy Mart BD Competitor Dossier</title>
+<title>Smart Junior Competitor Dossier</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700;800&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
 <style>
@@ -219,7 +219,7 @@ footer .wrap{padding-block:34px 44px;display:flex;flex-direction:column;gap:10px
     <div class="stack g16 col">
       <div class="rule-dot">
         <span class="dot"></span>
-        <span class="eyebrow">Toy Mart BD &middot; Phase 1 research</span>
+        <span class="eyebrow">Smart Junior &middot; Phase 1 research</span>
       </div>
       <h1>Competitor Dossier</h1>
       <p class="lede">Nine Bangladeshi toy retailers and two marketplaces, audited by direct fetch. What they actually ship &mdash; and the four things none of them do.</p>
@@ -713,7 +713,7 @@ footer .wrap{padding-block:34px 44px;display:flex;flex-direction:column;gap:10px
       <h4>The fake-order check, and why we will build it differently</h4>
       <p>Lookup is by phone number, returning per-courier signals beside each courier's logo: parcel and delivery counts, success ratio, number age, address verification, <em class="q">&ldquo;4 names at one address&rdquo;</em>, <em class="q">&ldquo;3 COD payments not taken&rdquo;</em>. Three tiers map to auto-confirm, phone-verify and block, with an explicit stated rule: <span class="mono">স্কোর ৭০% ছাড়ালে অর্ডার নিজে থেকেই আটকে যায়</span> &mdash; above a 70% risk score the order is held automatically.</p>
       <p><strong>AppByte never discloses its data source.</strong> The category mechanism was confirmed from working open-source code: vendors <strong>store the merchant's courier-portal email and password</strong> and call reverse-engineered internal endpoints on Pathao, Steadfast, RedX and Carrybee. Undocumented, unsupported, and requiring stored passwords.</p>
-      <p><strong>Toy Mart BD will not do that.</strong> Steadfast publishes an official <code>GET /fraud_check/{phone}</code> endpoint in its own Postman collection. We use that plus our own order history, and accept thinner signal on a genuinely first-time customer as the price of not holding credentials we have no right to. We agree with the auto-<em>hold</em>; we will never auto-<em>cancel</em>, because a false positive on a real parent costs a customer and a public review, while a held order costs one phone call.</p>
+      <p><strong>Smart Junior will not do that.</strong> Steadfast publishes an official <code>GET /fraud_check/{phone}</code> endpoint in its own Postman collection. We use that plus our own order history, and accept thinner signal on a genuinely first-time customer as the price of not holding credentials we have no right to. We agree with the auto-<em>hold</em>; we will never auto-<em>cancel</em>, because a false positive on a real parent costs a customer and a public review, while a held order costs one phone call.</p>
     </div>
 
     <div class="col stack g12">
@@ -842,7 +842,7 @@ footer .wrap{padding-block:34px 44px;display:flex;flex-direction:column;gap:10px
 
 <footer>
   <div class="wrap">
-    <p class="tiny">Toy Mart BD &middot; Phase 1 competitor research &middot; audited 2026-11-07, compiled 2026-11-08.</p>
+    <p class="tiny">Smart Junior &middot; Phase 1 competitor research &middot; audited 2026-11-07, compiled 2026-11-08.</p>
     <p class="tiny">Every claim here was observed in a fetched response. &ldquo;Verified absent&rdquo; is kept strictly distinct from &ldquo;not verified&rdquo;, and nothing is inferred from what e-commerce sites usually do. Per-site captures with quoted evidence are in <code>docs/_research/</code>; the synthesis is in <code>docs/COMPETITOR-ANALYSIS.md</code>.</p>
   </div>
 </footer>

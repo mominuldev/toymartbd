@@ -135,7 +135,7 @@ it('refuses unpublished products, and an unknown, malformed or expired token', f
     foreach (['', 'not-a-token', str_repeat('a', 40)] as $bad) {
         app('auth')->forgetGuards();
         gw($bad === '' ? null : $bad)->getJson('/api/v1/storefront/wishlist')->assertNotFound()
-            ->assertJsonPath('type', 'https://toymartbd.com/problems/not-found');
+            ->assertJsonPath('type', 'https://smartjunior.com.bd/problems/not-found');
         if ($bad !== '') {
             app('auth')->forgetGuards();
             // An unknown token never silently starts a new list.
@@ -156,7 +156,7 @@ it('answers an unlisted query parameter with a 400 (rule 16)', function (): void
 
     app('auth')->forgetGuards();
     gw($token)->getJson('/api/v1/storefront/wishlist?sort=price')->assertStatus(400)
-        ->assertJsonPath('type', 'https://toymartbd.com/problems/bad-request');
+        ->assertJsonPath('type', 'https://smartjunior.com.bd/problems/bad-request');
     app('auth')->forgetGuards();
     gw($token)->getJson('/api/v1/storefront/wishlist?locale=en')->assertOk();
 });

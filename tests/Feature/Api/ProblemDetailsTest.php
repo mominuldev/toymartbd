@@ -31,7 +31,7 @@ function assertProblem(TestResponse $response, ProblemType $type, int $status): 
 {
     $response->assertStatus($status)
         ->assertHeader('Content-Type', 'application/problem+json')
-        ->assertJsonPath('type', 'https://toymartbd.com/problems/'.$type->value)
+        ->assertJsonPath('type', 'https://smartjunior.com.bd/problems/'.$type->value)
         ->assertJsonPath('title', $type->title())
         ->assertJsonPath('status', $status);
 

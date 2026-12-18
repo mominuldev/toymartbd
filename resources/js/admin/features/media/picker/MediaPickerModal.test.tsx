@@ -34,7 +34,7 @@ const media = (id: number, overrides: Partial<Media> = {}): Media => ({
     processing_status: 'ready',
     urls: { thumb: `/storage/media/${id}/320.webp`, medium: `/storage/media/${id}/480.webp`, large: `/storage/media/${id}/1200.webp` },
     srcset: { webp: `/storage/media/${id}/160.webp 160w`, avif: `/storage/media/${id}/160.avif 160w` },
-    public_url: `https://toymartbd.com/m/${id}/toy-${id}.webp`,
+    public_url: `https://smartjunior.com.bd/m/${id}/toy-${id}.webp`,
     used_in_count: 0,
     origin: 'library',
     uploaded_by: { id: 7, name: 'Nusrat Jahan' },
@@ -216,7 +216,7 @@ describe('MediaPickerModal', () => {
             xhrs[0]!.onload?.();
             xhrs[1]!.status = 422;
             xhrs[1]!.responseText = JSON.stringify({
-                type: 'https://toymartbd.com/problems/validation-error',
+                type: 'https://smartjunior.com.bd/problems/validation-error',
                 title: 'Validation failed',
                 status: 422,
                 errors: [{ field: 'file', message: 'Not a real image or PDF — the content is not JPG, PNG, WebP, AVIF or PDF.' }],
