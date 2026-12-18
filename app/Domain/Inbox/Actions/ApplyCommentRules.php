@@ -8,6 +8,7 @@ use App\Domain\Customer\Models\Customer;
 use App\Domain\Inbox\Enums\CommentAction;
 use App\Domain\Inbox\Enums\CommentKind;
 use App\Domain\Inbox\Enums\CommentOperation;
+use App\Domain\Inbox\Enums\CommentPlatform;
 use App\Domain\Inbox\Enums\CommentStatus;
 use App\Domain\Inbox\Jobs\RunCommentOperation;
 use App\Domain\Inbox\Models\InboxComment;
@@ -34,7 +35,8 @@ use Illuminate\Support\Facades\DB;
  *  5. only praise or a blessing, with the thank-you switch on → a short public thank-you, rotated;
  *  6. anything else → Needs you.
  *
- * "Like every normal comment" adds a like to anything not blocked, complaining or holding a phone.
+ * "Like every normal comment" adds a like to anything not blocked, complaining or holding a phone — on
+ * Facebook only (Instagram has no endpoint to like a comment).
  * Graph calls are queued after commit ({@see RunCommentOperation}, rule 4); the status stays `to_check`
  * until Facebook confirms, so with no Page connected nothing is sent and nothing claims it was.
  */
@@ -125,7 +127,8 @@ final readonly class ApplyCommentRules
             if ($c->action === null) {
                 $c->status = CommentStatus::NeedsYou;
             }
-            if ($normal && $rules['like_comments'] && $c->kind !== CommentKind::Junk) {
+            // Instagram has no like endpoint for comments: never queued there, whatever the switch says.
+            if ($normal && $rules['like_comments'] && $c->kind !== CommentKind::Junk && $c->post->platform !== CommentPlatform::Instagram) {
                 $ops[] = CommentOperation::Like;
             }
             $c->save();

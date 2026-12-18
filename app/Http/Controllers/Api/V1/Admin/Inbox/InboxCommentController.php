@@ -10,6 +10,7 @@ use App\Domain\Inbox\Actions\ModerateComment;
 use App\Domain\Inbox\Actions\ReplyToComment;
 use App\Domain\Inbox\Actions\UpdateCommentRules;
 use App\Domain\Inbox\Enums\CommentOperation;
+use App\Domain\Inbox\Enums\CommentPlatform;
 use App\Domain\Inbox\Models\InboxComment;
 use App\Domain\Inbox\Models\InboxPost;
 use App\Domain\Inbox\Queries\CommentList;
@@ -41,10 +42,11 @@ final class InboxCommentController extends ApiController
 
     /**
      * `GET /inbox/comments` — cursor-paginated, newest first. `filter[tab]`: `to_check` (default),
-     * `needs_you`, `complaints`, `removed`, `all`. `meta.counts` has every tab's count. Any other
-     * parameter is a 400 (rule 16).
+     * `needs_you`, `complaints`, `removed`, `all`. `filter[platform]`: `facebook` or `instagram` (absent =
+     * both); `meta.counts` has every tab's count for that platform. Any other parameter is a 400 (rule 16).
      */
     #[QueryParameter('filter[tab]', 'to_check, needs_you, complaints, removed or all.', type: "'to_check'|'needs_you'|'complaints'|'removed'|'all'")]
+    #[QueryParameter('filter[platform]', 'facebook or instagram; absent = both.', type: "'facebook'|'instagram'")]
     #[QueryParameter('cursor', 'Opaque cursor from `meta.next_cursor`.', type: 'string')]
     #[OpenApiResponse(400, 'Unlisted parameter or tab (`bad-request`)')]
     #[OpenApiResponse(403, 'Missing inbox.view (`forbidden`)')]
@@ -57,19 +59,23 @@ final class InboxCommentController extends ApiController
             }
         }
         $filter = $request->query('filter');
-        if ($filter !== null && (! is_array($filter) || array_diff(array_keys($filter), ['tab']) !== [])) {
-            throw new BadRequestHttpException('Only filter[tab] is allowed.');
+        if ($filter !== null && (! is_array($filter) || array_diff(array_keys($filter), ['tab', 'platform']) !== [])) {
+            throw new BadRequestHttpException('Only filter[tab] and filter[platform] are allowed.');
         }
         $tab = is_array($filter) ? ($filter['tab'] ?? 'to_check') : 'to_check';
         if (! is_string($tab) || ! in_array($tab, CommentList::TABS, true)) {
             throw new BadRequestHttpException('filter[tab] must be one of: '.implode(', ', CommentList::TABS).'.');
         }
+        $platform = is_array($filter) ? ($filter['platform'] ?? null) : null;
+        if ($platform !== null && (! is_string($platform) || ! in_array($platform, CommentPlatform::values(), true))) {
+            throw new BadRequestHttpException('filter[platform] must be one of: '.implode(', ', CommentPlatform::values()).'.');
+        }
         /** @var User $user */
         $user = $request->user();
 
-        return InboxCommentResource::collection($list->query($tab)->cursorPaginate(self::PER_PAGE)->withQueryString())
+        return InboxCommentResource::collection($list->query($tab, $platform)->cursorPaginate(self::PER_PAGE)->withQueryString())
             ->additional(['meta' => [
-                'counts' => $list->counts(),
+                'counts' => $list->counts($platform),
                 'can_act' => $user->can(Permission::InboxReply->value),
                 'can_manage_rules' => $user->can('manageRules', InboxComment::class),
             ]]);

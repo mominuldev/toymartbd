@@ -357,7 +357,7 @@ describe('free rules', function (): void {
         $this->driver->refuse = false;
         cmWebhook('Masha Allah', comment: '2', from: '2');
         $count = count($this->driver->ops());
-        (new RunCommentOperation(cmComment('2')->id, CommentOperation::ReplyPublic))->handle($this->driver);
+        (new RunCommentOperation(cmComment('2')->id, CommentOperation::ReplyPublic))->handle(app(App\Domain\Inbox\Services\CommentsDrivers::class));
         expect(count($this->driver->ops()))->toBe($count);
     });
 

@@ -38,6 +38,8 @@ final class InboxCommentResource extends ApiResource
 
         return [
             'id' => $c->id,
+            /** Where the comment was written. */
+            'platform' => $post->platform->value,
             /** @var array{id: int, caption: string|null, permalink: string|null, product: array{id: int, name: string}|null, product_source: 'caption'|'staff'|null} */
             'post' => [
                 'id' => $post->id,

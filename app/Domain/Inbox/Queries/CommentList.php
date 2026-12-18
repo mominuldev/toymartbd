@@ -23,25 +23,35 @@ final class CommentList
     public const array TABS = ['to_check', 'needs_you', 'complaints', 'removed', 'all'];
 
     /** @return Builder<InboxComment> */
-    public function query(string $tab): Builder
+    public function query(string $tab, ?string $platform = null): Builder
     {
         $query = InboxComment::query()->with(['post.product', 'savedReply:id,shortcut', 'replier:id,name', 'checker:id,name']);
         self::scope($query, $tab);
+        self::platform($query, $platform);
 
         return $query->orderByDesc('id');
     }
 
     /** @return array<string, int> */
-    public function counts(): array
+    public function counts(?string $platform = null): array
     {
         $out = [];
         foreach (self::TABS as $tab) {
             $query = InboxComment::query();
             self::scope($query, $tab);
+            self::platform($query, $platform);
             $out[$tab] = $query->count();
         }
 
         return $out;
+    }
+
+    /** @param  Builder<InboxComment>  $query */
+    private static function platform(Builder $query, ?string $platform): void
+    {
+        if ($platform !== null) {
+            $query->whereHas('post', static fn (Builder $q) => $q->where('platform', $platform));
+        }
     }
 
     /** @param  Builder<InboxComment>  $query */

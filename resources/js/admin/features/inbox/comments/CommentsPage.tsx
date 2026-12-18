@@ -1,6 +1,6 @@
 import { useId, useState } from 'react';
 import { Link } from 'react-router';
-import { ArrowSquareOutIcon, CheckIcon, EyeIcon, EyeSlashIcon, PackageIcon, TrashIcon, ChatTextIcon, XIcon } from '@phosphor-icons/react';
+import { ArrowSquareOutIcon, CheckIcon, EyeIcon, EyeSlashIcon, FacebookLogoIcon, InstagramLogoIcon, PackageIcon, TrashIcon, ChatTextIcon, XIcon } from '@phosphor-icons/react';
 import { useI18n } from '@/i18n/I18nProvider';
 import type { MessageKey } from '@/i18n/messages';
 import { ContentHeader } from '@/components/shell/ContentHeader';
@@ -9,14 +9,26 @@ import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { IconButton } from '@/components/ui/IconButton';
 import { QueryError } from '@/components/ui/QueryError';
 import { SearchField } from '@/components/ui/SearchField';
+import { SegmentedControl } from '@/components/ui/SegmentedControl';
 import { StatusChip } from '@/components/ui/StatusChip';
 import { TabButton, TabList } from '@/components/ui/Tabs';
 import { useToast } from '@/components/ui/Toast';
 import { ApiError } from '@/lib/api';
 import { useProductOptions } from '../api';
-import { dhakaDayTime, langProps } from '../parts';
+import { Chip, dhakaDayTime, langProps } from '../parts';
 import { CommentRulesCard } from './CommentRulesCard';
-import { commentTabs, useCommentAction, useComments, useSetPostProduct, type CommentAction, type CommentTab, type InboxComment } from './api';
+import {
+    commentPlatformFilters,
+    commentTabs,
+    useCommentAction,
+    useComments,
+    useSetPostProduct,
+    type CommentAction,
+    type CommentPlatform,
+    type CommentPlatformFilter,
+    type CommentTab,
+    type InboxComment,
+} from './api';
 
 type Tone = 'success' | 'warning' | 'danger' | 'info' | 'neutral' | 'brand';
 
@@ -38,15 +50,46 @@ const outcomeTone: Record<InboxComment['outcome'], Tone> = {
     checking: 'info',
 };
 
+/** Copy that names the platform: the Facebook key, or its `…Instagram` twin for an Instagram comment. */
+type PlatformCopy =
+    | 'inboxComments.empty.all'
+    | 'inboxComments.post.untitled'
+    | 'inboxComments.post.open'
+    | 'inboxComments.outcome.waiting'
+    | 'inboxComments.row.private'
+    | 'inboxComments.delete.body'
+    | 'inboxComments.toast.reply'
+    | 'inboxComments.toast.hide'
+    | 'inboxComments.toast.unhide'
+    | 'inboxComments.toast.delete';
+const onPlatform = (key: PlatformCopy, platform: CommentPlatform | CommentPlatformFilter): MessageKey => (platform === 'instagram' ? (`${key}Instagram` as MessageKey) : key);
+
+/** The platform chip — icon plus word, never colour alone. */
+const platformLook: Record<CommentPlatform, { icon: typeof FacebookLogoIcon; tile: string; tint: string }> = {
+    facebook: { icon: FacebookLogoIcon, tile: 'bg-tile-sky', tint: 'text-feedback-info' },
+    instagram: { icon: InstagramLogoIcon, tile: 'bg-tile-pink', tint: 'text-fg-ink-pink' },
+};
+
+function PlatformChip({ platform }: { platform: CommentPlatform }) {
+    const { t } = useI18n();
+    const look = platformLook[platform];
+    return (
+        <Chip icon={look.icon} tile={look.tile} tint={look.tint}>
+            {t(`inboxComments.platform.${platform}`)}
+        </Chip>
+    );
+}
+
 /**
- * Inbox › Comments (F6): every comment under the Facebook Page's posts, what the free rules answered or
+ * Inbox › Comments (F6): every comment under the Facebook Page's and the linked Instagram account's posts, what the free rules answered or
  * hid, and what needs a person. The server decides every rule and every outcome; this page shows them,
  * and sends Done / Reply publicly / Hide / Unhide / Delete, each queued by the server.
  */
 export function CommentsPage() {
     const { t } = useI18n();
     const [tab, setTab] = useState<CommentTab>('to_check');
-    const list = useComments(tab);
+    const [platform, setPlatform] = useState<CommentPlatformFilter>('all');
+    const list = useComments(tab, platform);
     const rows = list.data?.pages.flatMap((p) => p.data) ?? [];
     const counts = list.data?.pages[0]?.meta.counts;
     const [rulesOpen, setRulesOpen] = useState(false);
@@ -71,17 +114,25 @@ export function CommentsPage() {
             {/* Figma 748:67256: the comments full width; the rules in a drawer (748:69100). */}
             <div className="flex flex-col gap-6">
                 <section aria-label={t('inboxComments.title')} className="flex flex-col gap-3 rounded-lg border border-line-default bg-surface px-5 py-4 shadow-e1">
-                    <TabList label={t('inboxComments.tabs')}>
-                        {commentTabs.map((key) => (
-                            <TabButton key={key} active={tab === key} label={t(`inboxComments.tab.${key}` as MessageKey)} count={counts?.[key]} onClick={() => setTab(key)} />
-                        ))}
-                    </TabList>
+                    <div className="flex flex-wrap items-end justify-between gap-3">
+                        <TabList label={t('inboxComments.tabs')}>
+                            {commentTabs.map((key) => (
+                                <TabButton key={key} active={tab === key} label={t(`inboxComments.tab.${key}` as MessageKey)} count={counts?.[key]} onClick={() => setTab(key)} />
+                            ))}
+                        </TabList>
+                        <SegmentedControl
+                            label={t('inboxComments.platform.label')}
+                            options={commentPlatformFilters.map((value) => ({ value, label: t(`inboxComments.platform.${value}`) }))}
+                            value={platform}
+                            onChange={setPlatform}
+                        />
+                    </div>
                     {list.isError ? (
                         <QueryError error={list.error} onRetry={() => void list.refetch()} />
                     ) : list.isPending ? (
                         <div className="h-40 animate-pulse rounded-md bg-subtle" aria-busy="true" />
                     ) : rows.length === 0 ? (
-                        <p className="py-6 text-center t-admin-body text-fg-secondary">{t(`inboxComments.empty.${tab}` as MessageKey)}</p>
+                        <p className="py-6 text-center t-admin-body text-fg-secondary">{t(tab === 'all' ? onPlatform('inboxComments.empty.all', platform) : (`inboxComments.empty.${tab}` as MessageKey))}</p>
                     ) : (
                         <ul className="flex flex-col divide-y divide-line-default">
                             {rows.map((row) => (
@@ -143,7 +194,9 @@ export function OutcomeChip({ row }: { row: InboxComment }) {
               ? row.public_reply?.by
                   ? t('inboxComments.outcome.answered_by_staff', { name: row.public_reply.by })
                   : t('inboxComments.outcome.answered_by_staffPlain')
-              : t(`inboxComments.outcome.${row.outcome}` as MessageKey);
+              : row.outcome === 'waiting'
+                ? t(onPlatform('inboxComments.outcome.waiting', row.platform))
+                : t(`inboxComments.outcome.${row.outcome}` as MessageKey);
 
     return <StatusChip tone={outcomeTone[row.outcome]} label={label} />;
 }
@@ -157,15 +210,17 @@ function CommentRow({ row }: { row: InboxComment }) {
     const [confirmDelete, setConfirmDelete] = useState(false);
     const [fixing, setFixing] = useState(false);
     const replyId = useId();
-    const name = row.commenter_name ?? t('inboxComments.facebookUser');
+    const instagram = row.platform === 'instagram';
+    // Instagram commenters are usernames; Facebook's are display names.
+    const name = instagram ? (row.commenter_name ? `@${row.commenter_name.replace(/^@/, '')}` : t('inboxComments.instagramUser')) : (row.commenter_name ?? t('inboxComments.facebookUser'));
     const caption = row.post.caption;
 
-    const run = (action: CommentAction, done: MessageKey) =>
+    const run = (action: CommentAction, done: PlatformCopy | 'inboxComments.toast.done') =>
         act.mutate(
             { id: row.id, action },
             {
                 onSuccess: () => {
-                    notify(t(done));
+                    notify(t(done === 'inboxComments.toast.done' ? done : onPlatform(done, row.platform)));
                     if (action.kind === 'reply') {
                         setReplying(false);
                         setText('');
@@ -179,11 +234,12 @@ function CommentRow({ row }: { row: InboxComment }) {
     return (
         <li className="flex flex-col gap-2 py-4" data-comment={row.id}>
             <div className="flex items-start gap-2">
+                <PlatformChip platform={row.platform} />
                 <p {...langProps(caption)} className={`line-clamp-2 min-w-0 flex-1 t-admin-caption text-fg-secondary ${langProps(caption).className}`}>
-                    {caption ?? t('inboxComments.post.untitled')}
+                    {caption ?? t(onPlatform('inboxComments.post.untitled', row.platform))}
                 </p>
                 {row.post.permalink && (
-                    <a href={row.post.permalink} target="_blank" rel="noreferrer" aria-label={t('inboxComments.post.open')} title={t('inboxComments.post.open')} className="text-fg-tertiary hover:text-fg-primary">
+                    <a href={row.post.permalink} target="_blank" rel="noreferrer" aria-label={t(onPlatform('inboxComments.post.open', row.platform))} title={t(onPlatform('inboxComments.post.open', row.platform))} className="text-fg-tertiary hover:text-fg-primary">
                         <ArrowSquareOutIcon size={16} aria-hidden />
                     </a>
                 )}
@@ -214,7 +270,7 @@ function CommentRow({ row }: { row: InboxComment }) {
             {(row.public_reply || row.private_replied || row.phone_masked) && (
                 <div className="flex flex-col gap-1 rounded-xs bg-subtle px-3 py-2 t-admin-caption text-fg-secondary">
                     {row.public_reply && <span {...langProps(row.public_reply.text)}>{t('inboxComments.row.ourReply', { text: row.public_reply.text })}</span>}
-                    {row.private_replied && <span>{t('inboxComments.row.private')}</span>}
+                    {row.private_replied && <span>{t(onPlatform('inboxComments.row.private', row.platform))}</span>}
                     {row.phone_masked && <span className="tabular">{t('inboxComments.row.phone', { phone: row.phone_masked })}</span>}
                 </div>
             )}
@@ -284,7 +340,7 @@ function CommentRow({ row }: { row: InboxComment }) {
             <ConfirmDialog
                 open={confirmDelete}
                 title={t('inboxComments.delete.title')}
-                body={t('inboxComments.delete.body')}
+                body={t(onPlatform('inboxComments.delete.body', row.platform))}
                 confirmLabel={t('inboxComments.delete.confirm')}
                 pending={act.isPending}
                 onConfirm={() => run({ kind: 'delete' }, 'inboxComments.toast.delete')}

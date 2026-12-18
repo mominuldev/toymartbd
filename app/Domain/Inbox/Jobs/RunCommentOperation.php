@@ -9,6 +9,7 @@ use App\Domain\Inbox\DTOs\CommentSendResult;
 use App\Domain\Inbox\Enums\CommentOperation;
 use App\Domain\Inbox\Enums\CommentStatus;
 use App\Domain\Inbox\Models\InboxComment;
+use App\Domain\Inbox\Services\CommentsDrivers;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
@@ -16,9 +17,9 @@ use Illuminate\Queue\InteractsWithQueue;
 use Throwable;
 
 /**
- * One Graph call on one Facebook comment (F6) — after commit, on the inbox queue, outside any
- * transaction (rule 4), through the {@see CommentsDriver} (rule 5). The payload is the row id and the
- * operation; the text is re-read from the row (rule 20). Idempotent: an operation already confirmed
+ * One Graph call on one Facebook or Instagram comment (F6) — after commit, on the inbox queue, outside
+ * any transaction (rule 4), through its post platform's {@see CommentsDriver} (rule 5, picked by
+ * {@see CommentsDrivers}). The payload is the row id and the operation; the text is re-read from the row (rule 20). Idempotent: an operation already confirmed
  * (`public_reply_id`, `private_replied_at`, `is_hidden`, `removed_at`, `liked_at`) is not repeated.
  *
  *  - Not connected: nothing is sent and nothing changes — the comment stays `to_check`.
@@ -53,12 +54,13 @@ final class RunCommentOperation implements ShouldQueue
         $this->backoff = is_array($backoff) ? array_values(array_filter($backoff, 'is_int')) : [30, 120];
     }
 
-    public function handle(CommentsDriver $driver): void
+    public function handle(CommentsDrivers $drivers): void
     {
-        $c = InboxComment::query()->find($this->commentId);
+        $c = InboxComment::query()->with('post')->find($this->commentId);
         if ($c === null || $this->alreadyDone($c)) {
             return;
         }
+        $driver = $drivers->for($c->post->platform);
 
         $id = $c->external_id;
         $result = match ($this->operation) {

@@ -403,7 +403,7 @@ A fifth channel, additive everywhere a channel is listed (`channel` enums, `filt
 | `GET /settings/inbox-channels` | settings.manage_integrations | Adds `instagram`: `{state: connected\|not_connected\|needs_facebook, account_id, username, connected_at, enabled, driver: log\|instagram, webhook_url, webhook_ready, send_ready, verified, last_check}`. |
 | `PUT /settings/inbox-channels/instagram` | settings.manage_integrations | `{enabled: bool}` → driver `instagram`/`log`; 409 `conflict` without a connected Page or a saved Instagram account; `throttle:10,1`; audited `credential_changed` scope `inbox_instagram` when it changes. Returns the channel settings. |
 | `POST /settings/inbox-channels/instagram/test` | settings.manage_integrations | `GET /{page-id}?fields=instagram_business_account{id,username}` with the Page token; `display_name` = `@username`; extra error codes `no_instagram_account`, `account_changed`. |
-| `POST /settings/inbox-channels/messenger/login` | settings.manage_integrations | Optional body `{instagram: bool}` adds `instagram_basic,instagram_manage_messages,pages_read_engagement` to `scope`; the connect step then saves the Page's Instagram account. Disconnecting Messenger removes it. |
+| `POST /settings/inbox-channels/messenger/login` | settings.manage_integrations | Optional body `{instagram: bool}` adds `instagram_basic,instagram_manage_messages,instagram_manage_comments,pages_read_engagement` to `scope` (`instagram_manage_comments` since 2026-12-18, for Instagram comments); the connect step then saves the Page's Instagram account. Disconnecting Messenger removes it. |
 | `GET\|POST /api/v1/webhooks/inbox/instagram` | public, signed | Messenger's verify token / app secret. An `object: instagram` body posted to `/inbox/messenger` is also stored as Instagram (after the signature check). |
 
 Messages: proactive in-window sends (follow-ups, and any message with `meta.messaging_type = UPDATE`, e.g. F9 broadcasts) go with `messaging_type: UPDATE` on Messenger and Instagram; replies stay `RESPONSE` (F0).
@@ -471,6 +471,45 @@ Medium confidence / assumed:
 - The Bearer header for the Page token (as `MessengerDriver`).
 
 **Not built yet:** the Facebook login (`MetaPageLogin`) still subscribes only Messenger fields and asks only `pages_show_list`, `pages_manage_metadata`, `pages_messaging` — `feed` and `pages_manage_engagement` / `pages_read_user_content` / `pages_read_engagement` must be added (and pass App Review) before a real comment can arrive or be answered.
+
+### Instagram comments (owner decision 2026-12-18)
+
+Comments on the Instagram professional account linked to the connected Page land in the same Comments inbox, with the same free rules, through the same "Continue with Facebook" connection (Instagram API with **Facebook Login**, Page token, `graph.facebook.com`). Instagram Login (`instagram_business_*`, `graph.instagram.com`) is deliberately not built. **UNVERIFIED**: no Instagram account, Page or Meta app exists; tested only against hand-authored fixtures (`tests/Feature/Inbox/fixtures/instagram-comment.json`, `tests/Feature/Inbox/InstagramCommentsTest.php`).
+
+- **Webhook:** the app's Instagram webhook (`POST /api/v1/webhooks/inbox/instagram`, or the Messenger URL — an `object: instagram` body is stored as Instagram's after the signature check). Same `X-Hub-Signature-256` check first (401, nothing written). `entry[].changes[]` with `field: comments` is parsed by `InstagramCommentParser`; `live_comments` is ignored. Shape (Meta's Webhooks › Examples, Facebook Login for Business):
+
+  ```json
+  {"object":"instagram","entry":[{"id":"<ig-account-id>","time":1766052000,"changes":[{"field":"comments","value":{
+    "from":{"id":"<igsid>","username":"nusrat.jahan"},"comment_id":"<comment-id>","parent_id":"<comment replied to>",
+    "text":"Dam koto?","media":{"id":"<media-id>","media_product_type":"FEED"}}}]}]}
+  ```
+
+  The comment is stored once per comment id (`id` is read too — the Instagram Login form); the media id is the post's `external_id` with `platform = instagram`; `commenter_name` is the @username. A comment by the account itself (`from.id` = the entry id or the saved `inbox.instagram.account_id`) is ignored. Meta documents no edit or delete event for comments, so every change is an add.
+- **Rules:** the same as Facebook, except **like is never queued** (Instagram has no endpoint to like a comment; a like reaching the driver is refused `unsupported_on_instagram`). Private replies keep the 7-day / one-per-person rule; the 750-per-hour cap counts Facebook and Instagram private replies together (conservative).
+- **Graph calls** (`InstagramCommentsDriver`, picked per post by `CommentsDrivers`, queued after commit, Bearer Page token): `GET /{media-id}?fields=caption,permalink`; `POST /{ig-comment-id}/replies {message}`; `POST /{ig-account-id}/messages {recipient: {comment_id}, message: {text}}`; `POST /{ig-comment-id} {hide: true|false}`; `DELETE /{ig-comment-id}`. Active only when Messenger's driver is `messenger` **and** Instagram's driver is `instagram` with an account id saved; otherwise the `log` driver (nothing sent, the comment stays `to_check`).
+- **List:** `GET /inbox/comments?filter[platform]=facebook|instagram` (absent = both); `meta.counts` are for that platform; any other value → 400. Each row and post carries `platform`.
+
+**Go-live steps (owner, not automatable):**
+1. App Dashboard › Webhooks › **Instagram** object: callback URL `https://<api>/api/v1/webhooks/inbox/instagram`, the Messenger verify token, and subscribe the **`comments`** field. Meta's setup page also says to `POST /{page-id}/subscribed_apps` with "the fields selected in the App Dashboard"; we do **not** add `comments` to the Page subscription (`MetaPageLogin::FIELDS`) because it is not a Page field and an unknown field could fail the whole connect — UNVERIFIED whether the Page subscription is needed for Instagram comments to arrive.
+2. Reconnect with **Continue with Facebook** and tick "Also ask for Instagram permissions", so the Page token carries `instagram_manage_comments`. With a Facebook Login for Business `config_id`, the configuration must include it.
+3. App Review: Advanced Access for `instagram_basic`, `instagram_manage_comments` and `instagram_manage_messages` (private replies).
+
+#### Verified vs assumed — Instagram comments (Meta docs read 2026-12-18)
+
+| Point | Status | Source |
+|---|---|---|
+| `comments` value keys `from{id,username}`, `comment_id`, `parent_id`, `text`, `media{id, media_product_type, …}` (Facebook Login); `id` instead of `comment_id` (Instagram Login) | Verified (docs) | instagram-platform/webhooks/examples |
+| No edit/delete webhook event for comments | Verified (none documented) | webhooks/examples |
+| `comments` field needs `instagram_basic`, `instagram_manage_comments`, `pages_manage_metadata`, `pages_read_engagement`, `pages_show_list`; Advanced Access | Verified (docs) | webhooks/fields, webhooks/setup |
+| Reply `POST /{ig-comment-id}/replies {message}`; hide `POST /{ig-comment-id}` `hide=true\|false`; `DELETE /{ig-comment-id}` (media owner only); host `graph.facebook.com` | Verified (docs) | comment-moderation, IG Comment reference |
+| No endpoint to like a comment | Verified (none documented; only `like_count`) | IG Comment reference |
+| Private reply `POST /{ig-account-id}/messages {recipient:{comment_id}, message:{text}}`, within 7 days, one message until they answer | Verified (docs) | private-replies |
+| `entry.id` is the Instagram account id; `entry.time` is Unix seconds (the value has no comment time) | Assumed | examples show placeholders only |
+| `GET /{media-id}?fields=caption,permalink` | Assumed (IG Media fields, not re-read) | IG Media reference |
+| Reply text length limit | UNVERIFIED — not documented; our 1,000-character cap applies | — |
+| Whether `/{page-id}/subscribed_apps` must also list something for Instagram comments | UNVERIFIED | webhooks/setup is ambiguous |
+| Whether the shared 750/hour private-reply rate applies to Instagram | UNVERIFIED — counted together, conservative | — |
+| Bearer header for the Page token | Assumed (as every other Meta driver) | — |
 
 ## Customers' files and one-off files (F1c, 2026-11-29)
 

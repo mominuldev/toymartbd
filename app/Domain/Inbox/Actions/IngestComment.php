@@ -12,7 +12,8 @@ use App\Domain\Inbox\Models\InboxPost;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Records one Page `feed` comment change (F6), from {@see \App\Domain\Inbox\Jobs\ProcessInboxWebhook} —
+ * Records one Page `feed` comment change (F6) or Instagram `comments` change (the post row keeps its
+ * `platform`; an Instagram media id is the post's `external_id`), from {@see \App\Domain\Inbox\Jobs\ProcessInboxWebhook} —
  * only ever for a body whose signature was verified first (rule 19). Idempotent per comment id:
  *
  *  - `add`: the post row (once per post) and the comment row (unique `external_id`); then
@@ -89,6 +90,7 @@ final readonly class IngestComment
     {
         InboxPost::query()->insertOrIgnore([[
             'external_id' => $change->postId,
+            'platform' => $change->platform->value,
             'permalink' => $change->permalink,
             'created_at' => now(),
             'updated_at' => now(),

@@ -1,5 +1,5 @@
 /**
- * Facebook Page comments (F6; docs/_design/10-inbox-free-replies.md §13), spread into `en` / `bn` in messages.ts.
+ * Facebook Page and Instagram comments (F6; docs/_design/10-inbox-free-replies.md §13), spread into `en` / `bn` in messages.ts.
  *
  * NEEDS NATIVE-SPEAKER REVIEW, like the rest of the Bangla UI copy. Digits stay Western (rule 36).
  */
@@ -22,6 +22,21 @@ export const inboxCommentsEn = {
     'inboxComments.loadMore': 'Load more',
     'inboxComments.facebookUser': 'Facebook user',
     'inboxComments.replyToComment': 'Reply to a comment',
+    'inboxComments.instagramUser': 'Instagram user',
+    'inboxComments.platform.label': 'Platform',
+    'inboxComments.platform.all': 'All',
+    'inboxComments.platform.facebook': 'Facebook',
+    'inboxComments.platform.instagram': 'Instagram',
+    'inboxComments.empty.allInstagram': 'No Instagram comments yet. They arrive here once your Instagram account is connected.',
+    'inboxComments.post.untitledInstagram': 'An Instagram post or reel',
+    'inboxComments.post.openInstagram': 'Open the post on Instagram',
+    'inboxComments.outcome.waitingInstagram': 'Waiting for Instagram',
+    'inboxComments.row.privateInstagram': 'Private reply sent as an Instagram message',
+    'inboxComments.delete.bodyInstagram': 'It is removed from Instagram for everyone and cannot be brought back. Hiding keeps it visible to the person who wrote it.',
+    'inboxComments.toast.replyInstagram': 'Reply sent to Instagram — it goes up under the comment.',
+    'inboxComments.toast.hideInstagram': 'Hiding it on Instagram…',
+    'inboxComments.toast.unhideInstagram': 'Unhiding it on Instagram…',
+    'inboxComments.toast.deleteInstagram': 'Deleting it on Instagram…',
 
     'inboxComments.post.untitled': 'A Facebook post',
     'inboxComments.post.open': 'Open the post on Facebook',
@@ -126,6 +141,21 @@ export const inboxCommentsBn: Record<keyof typeof inboxCommentsEn, string> = {
     'inboxComments.loadMore': 'আরও দেখুন',
     'inboxComments.facebookUser': 'ফেসবুক ব্যবহারকারী',
     'inboxComments.replyToComment': 'একটি কমেন্টের উত্তর',
+    'inboxComments.instagramUser': 'ইনস্টাগ্রাম ব্যবহারকারী',
+    'inboxComments.platform.label': 'প্ল্যাটফর্ম',
+    'inboxComments.platform.all': 'সব',
+    'inboxComments.platform.facebook': 'ফেসবুক',
+    'inboxComments.platform.instagram': 'ইনস্টাগ্রাম',
+    'inboxComments.empty.allInstagram': 'এখনও কোনো ইনস্টাগ্রাম কমেন্ট নেই। ইনস্টাগ্রাম অ্যাকাউন্ট যুক্ত হলে এখানে আসবে।',
+    'inboxComments.post.untitledInstagram': 'একটি ইনস্টাগ্রাম পোস্ট বা রিল',
+    'inboxComments.post.openInstagram': 'পোস্টটি ইনস্টাগ্রামে খুলুন',
+    'inboxComments.outcome.waitingInstagram': 'ইনস্টাগ্রামের অপেক্ষায়',
+    'inboxComments.row.privateInstagram': 'প্রাইভেট উত্তর ইনস্টাগ্রাম মেসেজে গেছে',
+    'inboxComments.delete.bodyInstagram': 'এটি সবার জন্য ইনস্টাগ্রাম থেকে মুছে যাবে, আর ফেরত আনা যাবে না। লুকালে যিনি লিখেছেন তিনি তখনও দেখতে পান।',
+    'inboxComments.toast.replyInstagram': 'উত্তর ইনস্টাগ্রামে পাঠানো হয়েছে — কমেন্টের নিচে যাবে।',
+    'inboxComments.toast.hideInstagram': 'ইনস্টাগ্রামে লুকানো হচ্ছে…',
+    'inboxComments.toast.unhideInstagram': 'ইনস্টাগ্রামে দেখানো হচ্ছে…',
+    'inboxComments.toast.deleteInstagram': 'ইনস্টাগ্রাম থেকে মোছা হচ্ছে…',
 
     'inboxComments.post.untitled': 'একটি ফেসবুক পোস্ট',
     'inboxComments.post.open': 'পোস্টটি ফেসবুকে খুলুন',

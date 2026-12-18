@@ -24,6 +24,7 @@ final class InboxCommentPostResource extends ApiResource
 
         return [
             'id' => $p->id,
+            'platform' => $p->platform->value,
             /** @var string|null */
             'caption' => $p->caption,
             /** @var string|null */

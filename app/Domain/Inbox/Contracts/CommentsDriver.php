@@ -8,7 +8,8 @@ use App\Domain\Inbox\DTOs\CommentPostData;
 use App\Domain\Inbox\DTOs\CommentSendResult;
 
 /**
- * Acts on Facebook Page comments (F6; rule 5: a provider is a driver). Called ONLY from queued jobs
+ * Acts on Facebook Page or Instagram comments (F6; rule 5: a provider is a driver, one per platform —
+ * {@see \App\Domain\Inbox\Services\CommentsDrivers}). Called ONLY from queued jobs
  * after commit, never inside a transaction (rule 4). A provider refusal is returned as a rejection, a
  * transport error is thrown so the job retries; a Page that is not connected answers
  * {@see CommentSendResult::notConnected()} and nothing is sent. Never logs a comment's text, a name, a

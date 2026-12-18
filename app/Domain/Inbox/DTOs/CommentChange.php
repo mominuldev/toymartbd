@@ -4,11 +4,14 @@ declare(strict_types=1);
 
 namespace App\Domain\Inbox\DTOs;
 
+use App\Domain\Inbox\Enums\CommentPlatform;
 use Illuminate\Support\Carbon;
 
 /**
- * One Page `feed` webhook change with `item = comment` (F6), as parsed by
- * {@see \App\Domain\Inbox\Support\FeedCommentParser}. `fromPage`: the Page wrote it itself.
+ * One comment change from a verified webhook: a Page `feed` change with `item = comment` (F6,
+ * {@see \App\Domain\Inbox\Support\FeedCommentParser}) or an Instagram `comments` change
+ * ({@see \App\Domain\Inbox\Support\InstagramCommentParser}, `platform` instagram). `fromPage`: the
+ * Page (or its Instagram account) wrote it itself.
  */
 final readonly class CommentChange
 {
@@ -24,5 +27,6 @@ final readonly class CommentChange
         public Carbon $createdAt,
         public ?string $permalink,
         public bool $fromPage,
+        public CommentPlatform $platform = CommentPlatform::Facebook,
     ) {}
 }

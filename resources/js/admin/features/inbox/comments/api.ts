@@ -3,13 +3,17 @@ import type { Schema } from '@toymart/api-types';
 import type { UpdateCommentRulesRequestInput } from '@toymart/api-types/zod';
 import { api } from '@/lib/api';
 
-/** One Facebook comment (F6). The server decided `outcome`; the phone only ever arrives masked. */
+/** One Facebook or Instagram comment (F6). The server decided `outcome`; the phone only ever arrives masked. */
 export type InboxComment = Schema<'InboxComment'>;
 export type CommentOutcome = InboxComment['outcome'];
 export type CommentRules = Schema<'InboxCommentRules'>;
 /** The PUT body — generated from the FormRequest (rule 27). */
 export type CommentRulesInput = UpdateCommentRulesRequestInput;
 export type CommentPost = Schema<'InboxCommentPost'>;
+export type CommentPlatform = InboxComment['platform'];
+/** The platform filter: one platform, or both (`all` sends no `filter[platform]`). */
+export type CommentPlatformFilter = CommentPlatform | 'all';
+export const commentPlatformFilters: CommentPlatformFilter[] = ['all', 'facebook', 'instagram'];
 export type CommentTab = 'to_check' | 'needs_you' | 'complaints' | 'removed' | 'all';
 export const commentTabs: CommentTab[] = ['to_check', 'needs_you', 'complaints', 'removed', 'all'];
 type CommentPage = {
@@ -19,16 +23,20 @@ type CommentPage = {
 
 export const commentKeys = {
     all: ['inbox', 'comments'] as const,
-    list: (tab: CommentTab) => ['inbox', 'comments', 'list', tab] as const,
+    list: (tab: CommentTab, platform: CommentPlatformFilter) => ['inbox', 'comments', 'list', tab, platform] as const,
     rules: ['inbox', 'comments', 'rules'] as const,
 };
 
-/** One tab of the list, cursor-paginated by the server; `meta.counts` holds every tab's count. */
-export function useComments(tab: CommentTab) {
+/**
+ * One tab of the list, cursor-paginated by the server; `meta.counts` holds every tab's count —
+ * for the chosen platform only when one is chosen.
+ */
+export function useComments(tab: CommentTab, platform: CommentPlatformFilter = 'all') {
     return useInfiniteQuery({
-        queryKey: commentKeys.list(tab),
+        queryKey: commentKeys.list(tab, platform),
         queryFn: ({ pageParam }) => {
             const params = new URLSearchParams({ 'filter[tab]': tab });
+            if (platform !== 'all') params.set('filter[platform]', platform);
             if (pageParam) params.set('cursor', pageParam);
             return api<CommentPage>(`/inbox/comments?${params.toString()}`);
         },

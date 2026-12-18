@@ -23,7 +23,7 @@ final class StartMessengerLoginRequest extends ApiFormRequest
     public function rules(): array
     {
         return [
-            /** Also ask for the Instagram permissions (`instagram_basic`, `instagram_manage_messages`). Default false. */
+            /** Also ask for the Instagram permissions (`instagram_basic`, `instagram_manage_messages`, `instagram_manage_comments`). Default false. */
             'instagram' => ['sometimes', 'boolean'],
         ];
     }

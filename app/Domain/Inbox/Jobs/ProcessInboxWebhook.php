@@ -12,7 +12,9 @@ use App\Domain\Inbox\DTOs\StatusUpdate;
 use App\Domain\Inbox\Enums\InboxChannel;
 use App\Domain\Inbox\Models\InboxWebhookReceipt;
 use App\Domain\Inbox\Services\InboxChannels;
+use App\Domain\Inbox\Services\InboxChannelSettings;
 use App\Domain\Inbox\Support\FeedCommentParser;
+use App\Domain\Inbox\Support\InstagramCommentParser;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
@@ -55,8 +57,14 @@ final class ProcessInboxWebhook implements ShouldQueue
             };
         }
 
-        // F6: the Page's `feed` comment changes ride the same verified Messenger app webhook.
-        $comments = $receipt->channel === InboxChannel::Messenger ? FeedCommentParser::parse($receipt->payload) : [];
+        // F6: the Page's `feed` comment changes ride the same verified Messenger app webhook; Instagram
+        // `comments` changes ride the verified Instagram webhook (an `object: instagram` body posted to the
+        // Messenger URL is already stored as Instagram's by ReceiveInboxWebhook).
+        $comments = match ($receipt->channel) {
+            InboxChannel::Messenger => FeedCommentParser::parse($receipt->payload),
+            InboxChannel::Instagram => InstagramCommentParser::parse($receipt->payload, app(InboxChannelSettings::class)->get(InboxChannel::Instagram, 'account_id')),
+            default => [],
+        };
         foreach ($comments as $change) {
             app(IngestComment::class)->handle($change);
         }

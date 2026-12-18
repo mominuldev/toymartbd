@@ -32055,7 +32055,7 @@
         "/admin/inbox/comments": {
             "get": {
                 "operationId": "v1.admin.inbox.comments.index",
-                "summary": "`GET /inbox/comments` \u2014 cursor-paginated, newest first. `filter[tab]`: `to_check` (default),\n`needs_you`, `complaints`, `removed`, `all`. `meta.counts` has every tab's count. Any other\nparameter is a 400 (rule 16)",
+                "summary": "`GET /inbox/comments` \u2014 cursor-paginated, newest first. `filter[tab]`: `to_check` (default),\n`needs_you`, `complaints`, `removed`, `all`. `filter[platform]`: `facebook` or `instagram` (absent =\nboth); `meta.counts` has every tab's count for that platform. Any other parameter is a 400 (rule 16)",
                 "tags": [
                     "Admin"
                 ],
@@ -32079,6 +32079,18 @@
                                 "complaints",
                                 "removed",
                                 "all"
+                            ]
+                        }
+                    },
+                    {
+                        "name": "filter[platform]",
+                        "in": "query",
+                        "description": "facebook or instagram; absent = both.",
+                        "schema": {
+                            "type": "string",
+                            "enum": [
+                                "facebook",
+                                "instagram"
                             ]
                         }
                     },
@@ -62588,6 +62600,14 @@
                     "id": {
                         "type": "integer"
                     },
+                    "platform": {
+                        "type": "string",
+                        "description": "Where the comment was written.",
+                        "enum": [
+                            "facebook",
+                            "instagram"
+                        ]
+                    },
                     "post": {
                         "type": "object",
                         "properties": {
@@ -62801,6 +62821,7 @@
                 },
                 "required": [
                     "id",
+                    "platform",
                     "post",
                     "is_reply",
                     "commenter_name",
@@ -62827,6 +62848,13 @@
                 "properties": {
                     "id": {
                         "type": "integer"
+                    },
+                    "platform": {
+                        "type": "string",
+                        "enum": [
+                            "facebook",
+                            "instagram"
+                        ]
                     },
                     "caption": {
                         "type": [
@@ -62872,6 +62900,7 @@
                 },
                 "required": [
                     "id",
+                    "platform",
                     "caption",
                     "permalink",
                     "product",
@@ -88045,7 +88074,7 @@
                 "properties": {
                     "instagram": {
                         "type": "boolean",
-                        "description": "Also ask for the Instagram permissions (`instagram_basic`, `instagram_manage_messages`). Default false."
+                        "description": "Also ask for the Instagram permissions (`instagram_basic`, `instagram_manage_messages`, `instagram_manage_comments`). Default false."
                     }
                 },
                 "title": "StartMessengerLoginRequest"

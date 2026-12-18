@@ -14,6 +14,7 @@ const manager: Me = { ...viewer, id: 2, name: 'Mominul Islam', roles: ['manager'
 const viewerOnly: Me = { ...viewer, id: 4, name: 'Sadia Rahman', roles: ['viewer'], permissions: ['dashboard.view', 'inbox.view'] };
 
 const comment = (c: Partial<InboxComment> & Pick<InboxComment, 'id' | 'outcome'>): InboxComment => ({
+    platform: 'facebook',
     post: { id: 7, caption: 'নতুন এসেছে! LEGO Classic — কোড SJ-LEGO-11005 🧱 সীমিত স্টক, আজই অর্ডার করুন।', permalink: 'https://www.facebook.com/smartjuniorbd/posts/1', product: { id: 3, name: 'LEGO Classic 11005' }, product_source: 'caption' },
     is_reply: false,
     commenter_name: 'Nusrat Jahan',
@@ -48,6 +49,21 @@ const lists: Record<CommentTab, InboxComment[]> = {
 };
 const counts = { to_check: 4, needs_you: 1, complaints: 1, removed: 3, all: 6 };
 
+/** Instagram commenters are usernames; the private reply goes as an Instagram message; Instagram has no like. */
+const instagramComments: InboxComment[] = [
+    comment({
+        id: 11,
+        platform: 'instagram',
+        post: { id: 9, caption: null, permalink: 'https://www.instagram.com/p/C0abc/', product: null, product_source: null },
+        commenter_name: 'nusrat.jahan',
+        outcome: 'answered_free',
+        saved_reply: { id: 5, shortcut: 'delivery' },
+        public_reply: { text: '@nusrat.jahan ইনবক্স দেখুন', by: null, sent: true },
+        private_replied: true,
+    }),
+    comment({ id: 12, platform: 'instagram', post: { id: 9, caption: null, permalink: null, product: null, product_source: null }, commenter_name: null, outcome: 'waiting', status: 'to_check', message: 'price?' }),
+];
+
 const rules: CommentRules = { thank_praise: true, hide_phone: true, blocked_words: ['spam'], blocked_action: 'hide', complaints: 'hide', like_comments: false, can_update: true };
 
 function commentsApi(me: Me) {
@@ -58,8 +74,10 @@ function commentsApi(me: Me) {
         if (path === '/auth/me') return { status: 200, body: me };
         if (path === '/inbox/comments' && method === 'GET') {
             const tab = (parsed.searchParams.get('filter[tab]') ?? 'to_check') as CommentTab;
+            const platform = parsed.searchParams.get('filter[platform]');
             const can = me.permissions.includes('inbox.reply');
-            return { status: 200, body: { data: lists[tab].map((c) => ({ ...c, can_act: can })), meta: { per_page: 25, next_cursor: null, counts, can_act: can, can_manage_rules: can } } };
+            const rows = platform === 'instagram' ? (tab === 'to_check' ? instagramComments : []) : lists[tab];
+            return { status: 200, body: { data: rows.map((c) => ({ ...c, can_act: can })), meta: { per_page: 25, next_cursor: null, counts, can_act: can, can_manage_rules: can } } };
         }
         if (path === '/inbox/comments/settings' && method === 'GET') return { status: 200, body: { ...rules, can_update: me.permissions.includes('inbox.manage_saved_replies') } };
         if (path === '/inbox/comments/settings' && method === 'PUT') return { status: 200, body: { ...rules, ...(JSON.parse(String(init?.body)) as object) } };
@@ -92,11 +110,46 @@ describe('Comments page (F6)', () => {
         // Bangla text is marked for the Bangla line-height (rule 38).
         expect(within(row(1)).getByText('ডেলিভারি চার্জ কত?').className).toContain('lang-bn');
         expect(within(row(1)).getByRole('button', { name: 'Fix product' })).toBeTruthy();
+        // Facebook rows keep their Facebook copy.
+        expect(within(row(1)).getByText('Facebook')).toBeTruthy();
+        expect(within(row(1)).getByText('Nusrat Jahan')).toBeTruthy();
+        expect(within(row(1)).getByRole('link', { name: 'Open the post on Facebook' })).toBeTruthy();
 
         fireEvent.click(within(tabs).getByRole('button', { name: /^Removed/ }));
         expect(await screen.findByText('Hidden · blocked word')).toBeTruthy();
         fireEvent.click(within(tabs).getByRole('button', { name: /^Complaints/ }));
         expect(await screen.findByText('Hidden · complaint')).toBeTruthy();
+    });
+
+    it('filters to Instagram and words an Instagram comment for Instagram', async () => {
+        const fetchMock = commentsApi(manager);
+        renderApp('/inbox/comments');
+        await screen.findByText('Answered free · /delivery');
+        const filter = screen.getByRole('group', { name: 'Platform' });
+        expect(within(filter).getByRole('button', { name: 'All' }).getAttribute('aria-pressed')).toBe('true');
+        // Both platforms by default: no platform filter is sent.
+        expect(fetchMock.mock.calls.some(([u]) => String(u).includes('filter%5Bplatform%5D') || String(u).includes('filter[platform]'))).toBe(false);
+
+        fireEvent.click(within(filter).getByRole('button', { name: 'Instagram' }));
+        await screen.findByText('@nusrat.jahan');
+        const sent = fetchMock.mock.calls.map(([u]) => new URL(String(u), 'http://x')).filter((u) => u.pathname.endsWith('/inbox/comments'));
+        expect(sent.some((u) => u.searchParams.get('filter[platform]') === 'instagram' && u.searchParams.get('filter[tab]') === 'to_check')).toBe(true);
+
+        expect(within(row(11)).getByText('Instagram')).toBeTruthy();
+        expect(within(row(11)).getByText('An Instagram post or reel')).toBeTruthy();
+        expect(within(row(11)).getByRole('link', { name: 'Open the post on Instagram' }).getAttribute('href')).toBe('https://www.instagram.com/p/C0abc/');
+        expect(within(row(11)).getByText('Private reply sent as an Instagram message')).toBeTruthy();
+        expect(within(row(11)).queryByText(/Facebook|Messenger/)).toBeNull();
+        expect(within(row(11)).queryByRole('button', { name: /like/i })).toBeNull();
+        expect(within(row(12)).getByText('Instagram user')).toBeTruthy();
+        expect(within(row(12)).getByText('Waiting for Instagram')).toBeTruthy();
+        expect(row(1)).toBeNull();
+
+        fireEvent.click(within(row(11)).getByRole('button', { name: 'Reply publicly' }));
+        expect(within(row(11)).getByLabelText('Public reply to @nusrat.jahan')).toBeTruthy();
+        fireEvent.click(within(row(11)).getByRole('button', { name: 'Delete' }));
+        const confirm = await screen.findByRole('dialog', { name: 'Delete this comment?' });
+        expect(within(confirm).getByText('It is removed from Instagram for everyone and cannot be brought back. Hiding keeps it visible to the person who wrote it.')).toBeTruthy();
     });
 
     it('marks done, replies publicly, hides and deletes after a confirmation', async () => {

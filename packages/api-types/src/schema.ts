@@ -7173,8 +7173,8 @@ export interface paths {
         };
         /**
          * `GET /inbox/comments` — cursor-paginated, newest first. `filter[tab]`: `to_check` (default),
-         *     `needs_you`, `complaints`, `removed`, `all`. `meta.counts` has every tab's count. Any other
-         *     parameter is a 400 (rule 16)
+         *     `needs_you`, `complaints`, `removed`, `all`. `filter[platform]`: `facebook` or `instagram` (absent =
+         *     both); `meta.counts` has every tab's count for that platform. Any other parameter is a 400 (rule 16)
          */
         get: operations["v1.admin.inbox.comments.index"];
         put?: never;
@@ -14359,6 +14359,11 @@ export interface components {
         /** InboxComment */
         InboxComment: {
             id: number;
+            /**
+             * @description Where the comment was written.
+             * @enum {string}
+             */
+            platform: "facebook" | "instagram";
             post: {
                 id: number;
                 caption: string | null;
@@ -14409,6 +14414,8 @@ export interface components {
         /** InboxCommentPost */
         InboxCommentPost: {
             id: number;
+            /** @enum {string} */
+            platform: "facebook" | "instagram";
             caption: string | null;
             permalink: string | null;
             product: {
@@ -21024,7 +21031,7 @@ export interface components {
          *     Instagram messaging permissions.
          */
         StartMessengerLoginRequest: {
-            /** @description Also ask for the Instagram permissions (`instagram_basic`, `instagram_manage_messages`). Default false. */
+            /** @description Also ask for the Instagram permissions (`instagram_basic`, `instagram_manage_messages`, `instagram_manage_comments`). Default false. */
             instagram?: boolean;
         };
         /**
@@ -42736,6 +42743,8 @@ export interface operations {
                 filter?: string;
                 /** @description to_check, needs_you, complaints, removed or all. */
                 "filter[tab]"?: "to_check" | "needs_you" | "complaints" | "removed" | "all";
+                /** @description facebook or instagram; absent = both. */
+                "filter[platform]"?: "facebook" | "instagram";
                 /** @description Opaque cursor from `meta.next_cursor`. */
                 cursor?: string;
             };

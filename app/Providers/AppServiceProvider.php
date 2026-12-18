@@ -76,6 +76,17 @@ class AppServiceProvider extends ServiceProvider
         $this->app->bind(\App\Domain\Inbox\Contracts\CommentsDriver::class, static fn ($app): \App\Domain\Inbox\Contracts\CommentsDriver => $app->make(\App\Domain\Inbox\Services\InboxChannelSettings::class)->driver(\App\Domain\Inbox\Enums\InboxChannel::Messenger) === 'messenger'
             ? new \App\Domain\Inbox\Drivers\MessengerCommentsDriver($app->make(\App\Domain\Inbox\Services\InboxChannelSettings::class))
             : new \App\Domain\Inbox\Drivers\LogCommentsDriver);
+        // Instagram comments (2026-12-18): the same Page token, only when the Page is connected AND the Instagram
+        // channel is on with its account id saved; else the log driver. Picked per post by CommentsDrivers.
+        $this->app->bind(\App\Domain\Inbox\Services\CommentsDrivers::INSTAGRAM, static function ($app): \App\Domain\Inbox\Contracts\CommentsDriver {
+            $settings = $app->make(\App\Domain\Inbox\Services\InboxChannelSettings::class);
+
+            return $settings->driver(\App\Domain\Inbox\Enums\InboxChannel::Messenger) === 'messenger'
+                && $settings->driver(\App\Domain\Inbox\Enums\InboxChannel::Instagram) === 'instagram'
+                && $settings->isSet(\App\Domain\Inbox\Enums\InboxChannel::Instagram, 'account_id')
+                ? new \App\Domain\Inbox\Drivers\InstagramCommentsDriver($settings)
+                : new \App\Domain\Inbox\Drivers\LogCommentsDriver;
+        });
 
         // Media usage resolver (docs/api/media-library.md): every place a media row can be
         // referenced is a tagged provider. Blog covers, pages and banners add a line here.

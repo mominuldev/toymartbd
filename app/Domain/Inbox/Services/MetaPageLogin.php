@@ -51,9 +51,15 @@ final readonly class MetaPageLogin
      * (developers.facebook.com/documentation/business-messaging/instagram-messaging/get-started);
      * F0's "Set B" (docs/_research/meta-messaging-policy-2026.md) adds `pages_read_engagement`.
      * With a Facebook Login for Business `config_id` the permissions come from that configuration
-     * instead: it must include these two (UNVERIFIED — the manual dialog may ignore `scope` then).
+     * instead: it must include these (UNVERIFIED — the manual dialog may ignore `scope` then).
+     * Instagram comments (2026-12-18) add `instagram_manage_comments`: Meta's Instagram webhook fields
+     * matrix lists `instagram_basic`, `instagram_manage_comments`, `pages_manage_metadata`,
+     * `pages_read_engagement` and `pages_show_list` for the `comments` field on the Facebook Login path
+     * (developers.facebook.com/documentation/instagram-platform/webhooks/fields, read 2026-12-18); reply,
+     * hide and delete need the same (comment-moderation guide). The `comments` field itself is subscribed
+     * on the app's Instagram webhook object in the App Dashboard — not by this login.
      */
-    public const array INSTAGRAM_SCOPES = ['instagram_basic', 'instagram_manage_messages', 'pages_read_engagement'];
+    public const array INSTAGRAM_SCOPES = ['instagram_basic', 'instagram_manage_messages', 'instagram_manage_comments', 'pages_read_engagement'];
 
     /**
      * Messenger utility messages (order updates on the Page, docs/api/inbox.md). Asked for

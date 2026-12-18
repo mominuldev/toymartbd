@@ -388,7 +388,7 @@ describe('connection', function (): void {
 
         // F6 added the comment permissions; pages_read_engagement is asked once.
         expect($query([])['scope'])->toBe('pages_show_list,pages_manage_metadata,pages_messaging,pages_read_engagement,pages_read_user_content,pages_manage_engagement')
-            ->and($query(['instagram' => true])['scope'])->toBe('pages_show_list,pages_manage_metadata,pages_messaging,pages_read_engagement,pages_read_user_content,pages_manage_engagement,instagram_basic,instagram_manage_messages');
+            ->and($query(['instagram' => true])['scope'])->toBe('pages_show_list,pages_manage_metadata,pages_messaging,pages_read_engagement,pages_read_user_content,pages_manage_engagement,instagram_basic,instagram_manage_messages,instagram_manage_comments');
     });
 
     it('saves the Page’s Instagram account at connect when asked, without turning replies on', function (): void {
