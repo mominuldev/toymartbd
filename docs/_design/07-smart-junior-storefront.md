@@ -1479,3 +1479,20 @@ A first, dark navy version was rejected (owner: "don't use the dark background")
 - **Mobile:** a stacked list with dashed rules (title 16, subtitle 13) and no hover.
 
 Numerals stay Western (rule 36). The reference's ১০০% and ৭ are not copied.
+
+### 20.2 Category menu: each pill hovers in its own icon's colour (owner, 2026-12-19)
+
+The owner asked for a different hover colour on the header menu. The pills used to share one hover (`bg/subtle`), and an open pill turned `brand-subtle` with brand-coloured text. Now each pill's hover and open tint is the pastel of its own icon, which matches the trust card's hover (§20.1).
+
+| Icon colour | Hover / open tint |
+|---|---|
+| link blue | `bg-tile-sky` |
+| discount red | `bg-tile-pink` |
+| grape | `bg-tile-lavender` |
+| success green | `bg-tile-mint` |
+| brand pink | `bg-brand-subtle` |
+| ink pink | `bg-tile-peach` |
+
+The label stays navy (`text/primary`), so text contrast is unchanged. The icon keeps its colour in every state. An open pill's caret rotates and takes the icon's colour.
+
+Code: `pillHover` and `pillOpen` beside `pillInk` in `components/layout/MegaMenu.tsx`. Figma: the Header component (`10:289`) has no hover state, so this lives in code and in this note.
