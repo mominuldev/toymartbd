@@ -1042,6 +1042,7 @@ All 126 card instances follow, with no height mismatch. Code: `CART_SQUARE` is `
   - Pressing squashes the button onto its ledge. Keyboard focus gets the lift and the ledge.
   - Reduced motion keeps only the colour change.
 - **Code:** `components/ui/button-fx.css`, loaded with the footer. It selects `bg-brand`, `bg-accent` and `border-line-cart` buttons and uses token colours only (`color-mix` over `--tm-*`).
+- **Every button (owner, 2026-12-19: "add same interaction all button").** Other buttons opt in with `sj-btn-fx`: the white and outline buttons (hero outline, listing reset and load more, product-page outline, section and account outlines, chat outline, the promo banner's white CTA, notify me) and the candy `buttonClass` primary, secondary and outline. They take the brand pink ledge; a navy face takes a navy ledge. The glint stays on the solid faces only, so the gradient primary keeps its image. A link that already uses its `::after` (the hero cards stretch theirs over the card) wraps a `sj-btn-face` span instead, and the link's hover, focus and press drive it, so hovering the card pops its button. Ghost and text links, chips, toggles and pagination keep their own states.
 - **Figma:**
   - Button and Icon Button have a `State` property. Hover exists for `Primary`, `Secondary`, `Soft` and `Cart`.
   - Each Hover variant has two drop shadows, both bound to variables: the ledge (y 4, blur 0) and the glow (y 14, blur 22, spread −8).
