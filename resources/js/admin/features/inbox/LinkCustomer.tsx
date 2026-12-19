@@ -68,7 +68,7 @@ export function LinkCustomer({ detail }: { detail: ConversationDetail }) {
                             size="sm"
                             inputMode="tel"
                             autoComplete="off"
-                            placeholder="01XXXXXXXXX"
+                            placeholder={t('inbox.link.placeholder')}
                             value={phone}
                             onChange={(e) => setPhone(e.target.value)}
                             aria-invalid={invalid}
