@@ -1657,3 +1657,26 @@ Owner: "improve the footer social link and contact info icon", then "update the 
 - **Motion (code, `footer/footer.css` `.sj-foot-tile`).** A social link lifts 2 px on hover or focus while its edge grows to 5 px, and presses flat on click. The edge is `currentColor`, so it always follows the ink. Under reduced motion there is no movement.
 - **Facebook "f".** This is a new component, `Icon/FacebookF` (`407:34937`), with no ring. It is built from Phosphor FacebookLogo's own stroke geometry (the arm `M168,88H152a24,24,0,0,0-24,24V224` and the bar `M96,144h64`), outlined at stroke 26 with round caps, centred and scaled 1.2. In code it is `facebookF`, a derived entry in `scripts/extract-icons.mjs` (storefront).
 - **Light logo.** A new Logo variant, `Type=Full, Theme=On dark` (`407:212`), made from Foundations › Logo And Branding color (`298:58593`): cream "Smart" over the full-colour "Junior". The footer shows it bare, 56 px tall, with no white plate. In code it is `Wordmark tone="onDark"`, using `public/images/brand/smart-junior-logo-light.svg`, which was exported from that node.
+
+### 20.10 Home, tablet 834 and mobile 390: aligned with the desktop sections (owner, 2026-12-19)
+
+Owner: "update the home page responsive pages like desktop version all section", then "update hero section also", then "check also the spacing tablet and mobile version for home page". Both screens now carry the desktop's sections, in the desktop's order. Replaced frames are hidden and renamed "(previous, hidden)", not deleted.
+
+| Section | Tablet `34:6013` | Mobile `34:5882` |
+|---|---|---|
+| Hero V7 + trust | `409:53675`: the slider runs full width (400 tall) with the two promo cards side by side under it; the trust card wraps its 5 items onto two centred rows | `410:51756`: slider 260 tall, the promo cards stacked, the trust items a sideways scroller of white tiles |
+| Promo P2 | `409:52983`: both cards stacked full width, disc and sticker re-anchored right, copy 380 wide | already placed (`390:50614`) |
+| New arrivals | `409:52466`: 3 cards | `410:52774`: Mobile header and cards, a card scroller |
+| Gifts & combos | `409:52660`: 3 cards in the band | already there |
+| Video reel | `409:52851`: a scroller of 282 wide reels, the third peeking | already there |
+| Play & learn journal | `409:52954`: a scroller of 384 wide posts | `410:53151`: a scroller, posts scaled 0.78 |
+| Help CTA C2 | `409:53033`: the mobile C2 widened | already placed |
+
+- **Why the scrollers.** Anek Bangla cannot be loaded by the plugin, so Figma will not re-wrap Bangla text at a new width. The reels and posts keep their desktop widths and scroll sideways, which is how the storefront rails behave anyway. The tablet hero cards scale their product disc down instead of narrowing the copy.
+- **Spacing rhythm.**
+  - A plain section has top padding only: 48 px on tablet, 36 px on mobile. Header-to-content gaps are 24 px on tablet and 20 px on mobile.
+  - A section directly above a full-bleed colour band (Flash deals) also has that padding at the bottom.
+  - Bands (Flash, the Gifts band, the Video band) carry their own inside padding.
+  - The Help CTA is padded top and bottom (48 / 36) before the footer.
+  - Tablet P2's top padding is 88: 48 plus the disc's 40 px overhang.
+- **Layout.** The tablet screen is 9,214 tall and the mobile screen 8,177. There is no overlap with the category screens below, which start at y 9,487.
