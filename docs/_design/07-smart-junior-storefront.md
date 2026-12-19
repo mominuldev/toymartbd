@@ -1503,6 +1503,11 @@ The owner asked for a more creative, attractive version of the promo banners. It
 
 **Where:** page `34:5658`: `Promo banners — P2 Sticker pop · Desktop 1440` (`389:49918`, x 9780, y 9300) and `· Mobile 390` (`389:50123`, x 11380). Both use Vivid modes. The overlap audit is clean.
 
+**Placed in the home screens (owner, 2026-12-19).** P2 now sits in `Home — Vivid · বাংলা` in place of the previous promo section, at the same position after Bestsellers: Desktop (`390:50564`) and Mobile (`390:50614`).
+- The previous sections are hidden, not deleted (`34:5763` and `34:5966`, renamed "(previous, hidden)"). To revert, show them and delete the P2 copies.
+- The home frames grew by 62 px (desktop) and 170 px (mobile). The overlap audit is still clean.
+- The code is not built yet: the live storefront still renders the previous design.
+
 **Design:**
 - **Cards:** saturated, never dark (the owner rejected dark for the trust card). Gift shop is `action/primary` pink with white text; Montessori corner is `action/secondary` sunshine with navy text. Radius 32, `SJ/Elevation/e2`.
 - **Photo:** inside a white disc (`bg/surface`, `SJ/Elevation/e3`) that breaks out over the card's top edge by 40 px. The card does not clip.
