@@ -1520,3 +1520,10 @@ The owner asked for a more creative, attractive version of the promo banners. It
 **Build notes:**
 - The disc and sticker frames must not clip (rule 17). Clipping cut the disc's shadow into a visible square.
 - The sticker figures come from the banner data. In code they would be a new optional block field; the price stays a server-supplied value (rule 1).
+
+### 20.4 Hero mini promo cards: confetti and solid buttons (owner, 2026-12-19)
+
+The two small cards beside the hero (Flash sale, STEM week) now carry the brand confetti and a coloured button.
+
+- **Confetti:** `Pattern / Confetti` in a clipped `Pattern layer` behind the copy. Figma: `34:5687`, `34:5693` (desktop), `34:6026`, `34:6031` (tablet) and `34:5900`, `34:5904` (mobile). On the pale pastel the pieces' 10–28% opacity barely showed, so these copies run at twice that (capped at 50%). In code, `HeroPromoCard` stacks two `ConfettiPattern` layers for the same effect.
+- **Button (desktop only):** the white outline button becomes solid in the card's own deep ink, with a white label and arrow and no border. Hover goes to navy. Tones: pink → `fg-ink-pink`, green → `fg-ink-mint`, blue → `fg-ink-sky`, yellow → `fg-ink-butter`, purple → `grape`, orange → `fg-ink-coral`. White on each is 5.6–7.4:1. Code: `PROMO_TONE.button` in `HeroBlock.tsx`.
