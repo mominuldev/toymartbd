@@ -1534,6 +1534,11 @@ The owner asked for another version of the call to action ("Ask a play expert").
 
 **Where:** page `34:5658`: `Help CTA — C2 Expert chat · Desktop 1440` (`394:51509`, x 9780, y 9900) and `· Mobile 390` (`394:51810`, x 11380). Both use Vivid modes. The overlap audit is clean.
 
+**Placed in the home screens (owner, 2026-12-19).** C2 replaces the Help CTA in `Home — Vivid · বাংলা`, at the same position after the journal: Desktop (`395:51859`) and Mobile (`395:51905`).
+- The previous sections are hidden, not deleted (`34:5872` and `34:6004`, renamed "(previous, hidden)").
+- The frames grew by 137 px (desktop) and 390 px (mobile). The overlap audit is still clean.
+- The code is not built yet.
+
 **Idea:** show the service instead of describing it. Next to the pitch sits a small chat in which a parent asks and the expert answers with three toys.
 
 **Design:**
