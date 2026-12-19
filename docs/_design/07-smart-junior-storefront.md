@@ -1646,3 +1646,14 @@ V7 has the same layout as V6: image-only slider, two offer cards, and the trust 
 - The frame grew by 64 px. The overlap audit is clean.
 - Desktop only: the tablet and mobile home screens still show the previous hero until V7 has mobile layouts.
 - The code is not built yet.
+
+### 20.9 Footer: candy-tile icons, the "f" mark and the light logo (owner, 2026-12-19)
+
+Owner: "improve the footer social link and contact info icon", then "update the facebook icon without circle shape" and "use the light logo for the dark background in footer". Done in the footer component set `201:2882` (both sizes), so every placed footer picks it up.
+
+- **Candy tiles.** Social buttons are 44 × 44, radius 14 (`rounded-md-minus`). Contact icons are 40 × 40, radius 12 in Figma and `rounded-sm` (10) in code. Each sits on a `pastel/*-strong` tile with its glyph in the matching `pastel/*-ink` and a solid 3 px "sticker" edge below it in the same ink: a drop shadow with no blur, colour bound to the ink variable. Glyph against tile contrast is 5.2–6.5 : 1.
+  - Social: Facebook sky, Instagram blush, YouTube coral, WhatsApp mint. In code TikTok is lavender/grape (code shows TikTok where Figma shows WhatsApp).
+  - Contact: hotline coral, WhatsApp mint, email sky, address butter, and Messenger lavender in code.
+- **Motion (code, `footer/footer.css` `.sj-foot-tile`).** A social link lifts 2 px on hover or focus while its edge grows to 5 px, and presses flat on click. The edge is `currentColor`, so it always follows the ink. Under reduced motion there is no movement.
+- **Facebook "f".** This is a new component, `Icon/FacebookF` (`407:34937`), with no ring. It is built from Phosphor FacebookLogo's own stroke geometry (the arm `M168,88H152a24,24,0,0,0-24,24V224` and the bar `M96,144h64`), outlined at stroke 26 with round caps, centred and scaled 1.2. In code it is `facebookF`, a derived entry in `scripts/extract-icons.mjs` (storefront).
+- **Light logo.** A new Logo variant, `Type=Full, Theme=On dark` (`407:212`), made from Foundations › Logo And Branding color (`298:58593`): cream "Smart" over the full-colour "Junior". The footer shows it bare, 56 px tall, with no white plate. In code it is `Wordmark tone="onDark"`, using `public/images/brand/smart-junior-logo-light.svg`, which was exported from that node.
