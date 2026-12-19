@@ -1680,4 +1680,4 @@ Owner: "update the home page responsive pages like desktop version all section",
   - The Help CTA is padded top and bottom (48 / 36) before the footer.
   - Tablet P2's top padding is 88: 48 plus the disc's 40 px overhang.
 - **Layout.** The tablet screen is 9,214 tall and the mobile screen 8,177. There is no overlap with the category screens below, which start at y 9,487.
-- **Mobile trust row, fixed (owner: "fix also the trust card for the mobile version").** The five items are now separate white tiles (`bg/surface`, a 1 px `border/subtle` edge, radius 16, `SJ/Elevation/e1`), scaled to 0.85 (67 px tall) with a 10 px gap. The second tile has lost the leftover desktop hover fill. The row scrolls sideways with the next tile peeking in, and the hero's bottom padding is 28.
+- **Mobile trust card: vertical (owner: "it should be show with vertical layout each item").** One white card (`bg/surface`, a 1 px `border/subtle` edge, radius 20, `SJ/Elevation/e1`), 358 wide and full width under the promo cards. Its five items stack as full-width rows, 68 px each, split by 1 px `border/subtle` dividers. There is no scroller and no hover fill.
