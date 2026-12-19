@@ -703,6 +703,7 @@ function HeroExtras({
                             path={`promos.${i}.tone`}
                             ctx={ctx}
                         />
+                        <SwitchRow label={t('homeBuilder.f.promoCountdown')} checked={bool(promo.countdown, false)} onChange={(v) => setPromo('countdown', v)} disabled={ctx.disabled} />
                         <MediaField
                             label={t('homeBuilder.f.promoImage')}
                             pickerTitle="homeBuilder.f.pickImage"

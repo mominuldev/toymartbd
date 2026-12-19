@@ -55,6 +55,7 @@ it('rejects invalid content per type', function (string $type, array $content, s
     'hero second label without link' => ['hero', ['slides' => [['headline' => 'x', 'cta2_label' => 'Ages']]], 'slides.0.cta2_href'],
     'hero three promos' => ['hero', ['slides' => [['headline' => 'x']], 'promos' => array_fill(0, 3, ['title' => 'Sale'])], 'promos'],
     'hero promo without title' => ['hero', ['slides' => [['headline' => 'x']], 'promos' => [['overline' => 'Sale']]], 'promos.0.title'],
+    'hero promo countdown not a boolean' => ['hero', ['slides' => [['headline' => 'x']], 'promos' => [['title' => 'Sale', 'countdown' => 'soon']]], 'promos.0.countdown'],
     'hero promo bad tone' => ['hero', ['slides' => [['headline' => 'x']], 'promos' => [['title' => 'Sale', 'tone' => 'neon']]], 'promos.0.tone'],
     'hero promo javascript link' => ['hero', ['slides' => [['headline' => 'x']], 'promos' => [['title' => 'Sale', 'cta_label' => 'Go', 'cta_href' => 'javascript:alert(1)']]], 'promos.0.cta_href'],
     'hero proof rating above five' => ['hero', ['slides' => [['headline' => 'x']], 'proof' => ['rating' => 6]], 'proof.rating'],

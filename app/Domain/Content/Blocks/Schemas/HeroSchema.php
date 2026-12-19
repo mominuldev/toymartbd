@@ -11,7 +11,8 @@ namespace App\Domain\Content\Blocks\Schemas;
  * headline drawn in the sun colour) and an optional second, outline button (`cta2_*`).
  *
  * Beside the slides: up to two `promos` (the mini promo cards — overline, title, button, image on a
- * pastel `tone`), and an optional `proof` row under the first slide's copy (up to three avatar
+ * pastel `tone`; `countdown` adds the running flash sale's countdown, its end time Marketing's own,
+ * never the editor's), and an optional `proof` row under the first slide's copy (up to three avatar
  * images, a star `rating` and a `label`). Both are editor-entered: the storefront draws nothing
  * the block does not carry, so no business figure is ever invented. `show_age_pills` adds the age
  * chooser under the first slide's copy when there is no proof row.
@@ -71,6 +72,7 @@ final class HeroSchema extends BlockSchema
         $rules[$p.'cta_href'] = [...self::href(), 'required_with:'.$p.'cta_label'];
         $rules[$p.'media_id'] = ['nullable', 'integer', self::imageMedia()];
         $rules[$p.'tone'] = ['sometimes', 'nullable', 'string', 'in:'.implode(',', self::TONES)];
+        $rules[$p.'countdown'] = ['sometimes', 'boolean'];
 
         return $rules;
     }
@@ -124,6 +126,7 @@ final class HeroSchema extends BlockSchema
             self::copyText($promo, $out, 'alt');
             $tone = self::str($promo['tone'] ?? null);
             $out['tone'] = in_array($tone, self::TONES, true) ? $tone : self::TONES[count($promos) % count(self::TONES)];
+            $out['countdown'] = self::bool($promo['countdown'] ?? null, false);
             $promos[] = $out;
         }
 

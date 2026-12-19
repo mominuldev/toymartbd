@@ -340,7 +340,7 @@ it('renders the hero promos and proof row with their images, in the locale (Smar
     CmsKit::block('hero', [
         'slides' => [['headline' => 'Toys that grow with every age', 'accent' => 'every age', 'headline_bn' => 'প্রতিটি বয়সের সাথে বেড়ে ওঠা খেলনা', 'accent_bn' => 'খেলনা', 'cta_label' => 'New in', 'cta_href' => '/toys', 'cta2_label' => 'Shop by age', 'cta2_href' => '/toys?age=2-4', 'media_id' => $photo->id]],
         'promos' => [
-            ['overline' => 'Flash sale', 'title' => 'Soft toys on sale', 'title_bn' => 'সফট টয়ে ছাড়', 'cta_label' => 'Shop the sale', 'cta_href' => '/flash-sale', 'media_id' => $bear->id, 'tone' => 'pink'],
+            ['overline' => 'Flash sale', 'title' => 'Soft toys on sale', 'title_bn' => 'সফট টয়ে ছাড়', 'cta_label' => 'Shop the sale', 'cta_href' => '/flash-sale', 'media_id' => $bear->id, 'tone' => 'pink', 'countdown' => true],
             ['title' => 'Science kits', 'tone' => 'unknown-is-dropped-by-validation-only'],
         ],
         'proof' => ['rating' => 4.94, 'label' => 'parents', 'label_bn' => 'অভিভাবক', 'media_ids' => [$face->id, 999999]],
@@ -355,6 +355,8 @@ it('renders the hero promos and proof row with their images, in the locale (Smar
         ->and($en->json('blocks.0.content.promos'))->toHaveCount(2)
         ->and($en->json('blocks.0.content.promos.0.image.alt'))->toBe('Teddy')
         ->and($en->json('blocks.0.content.promos.0.tone'))->toBe('pink')
+        ->and($en->json('blocks.0.content.promos.0.countdown'))->toBeTrue()
+        ->and($en->json('blocks.0.content.promos.1.countdown'))->toBeFalse()
         ->and($en->json('blocks.0.content.promos.0'))->not->toHaveKey('media_id')
         ->and($bn->json('blocks.0.content.promos.0.title'))->toBe('সফট টয়ে ছাড়')
         ->and($en->json('blocks.0.content.promos.1.image'))->toBeNull()
