@@ -1615,3 +1615,9 @@ V6 is V5 (§20.6) with a gradient section background and colour-filled offer car
   - **STEM week:** stays `action/secondary` (sunshine).
   - **Both photo discs:** a soft halo (`bg/surface` at 35%) around the disc so the toy stands out against the colour.
 - **Contrast:** white on `action/primary` is the same pairing as the primary button, which the token contrast gate checks. The small subtitle is kept at full opacity.
+
+**Trust card on the same background (owner, 2026-12-19).** The trust card now sits inside V6's gradient, so the hero and the trust card read as one section.
+- V6 (`400:51970`, now 1440×670) is a vertical stack: `Hero row` (slider and the two cards, `401:52025`), then a gap of 24, then the `Trust card` (T2 soft tiles, §20.1, `401:52026`).
+- The gradient runs top to bottom across both and ends on `bg/canvas` beneath the trust card. The animated decor layer was stretched to cover the full height.
+- In code, the gradient belongs on one wrapper around the hero block and the trust block, not on either block alone.
+- The overlap audit is clean.
