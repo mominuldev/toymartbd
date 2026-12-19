@@ -1621,3 +1621,20 @@ V6 is V5 (§20.6) with a gradient section background and colour-filled offer car
 - The gradient runs top to bottom across both and ends on `bg/canvas` beneath the trust card. The animated decor layer was stretched to cover the full height.
 - In code, the gradient belongs on one wrapper around the hero block and the trust block, not on either block alone.
 - The overlap audit is clean.
+
+### 20.8 Hero V7 "Playroom scrapbook", an alternative (owner request, 2026-12-19)
+
+V7 has the same layout as V6: image-only slider, two offer cards, and the trust card, all on one gradient. The difference is a playful scrapbook treatment. The live hero and the code are unchanged.
+
+**Where:** `Hero — V7 Playroom scrapbook · Desktop 1440` (`402:51993`, x 9780, y 11970, 1440×670), directly below V6. The overlap audit is clean.
+
+- **Background:**
+  - a top-to-bottom gradient: `pastel/butter` at 0%, `pastel/blush` at 55%, `bg/canvas` at 100%;
+  - three large blurred blobs (`pastel/sky-strong`, `pastel/lilac-strong` and `pastel/mint-strong` at 75%, with a 90 px layer blur) that drift slowly (12–16 s), behind V5's twinkling and floating shapes.
+- **Slider as a pinned photo:**
+  - a 10 px white frame;
+  - two washi-tape strips (lilac and sky, 95%) on its left corners;
+  - a sun-yellow round stamp, "বাচ্চাদের পছন্দ", overlapping the top-right corner at −12°, with a 20 s slow spin. If the stamp moves into code, its claim needs a real basis (for example, best-sellers), or the copy changes.
+- **Flash sale as a ticket:** a dashed white perforation (50%) separates the offer from the photo.
+- **STEM week as a blueprint:** a 24 px white grid (45%) in a clipped pattern layer behind the content of the sunshine card.
+- **Fix in V6 and V7:** `createAutoLayout` frames were clipping their content. The hero row, cards and trust frames are now unclipped (rule 17), so the tape, stamp and shadows can overhang the edges. Only the image slider, the pattern layers and the decor layer clip.
