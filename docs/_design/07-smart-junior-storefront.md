@@ -1496,3 +1496,21 @@ The owner asked for a different hover colour on the header menu. The pills used 
 The label stays navy (`text/primary`), so text contrast is unchanged. The icon keeps its colour in every state. An open pill's caret rotates and takes the icon's colour.
 
 Code: `pillHover` and `pillOpen` beside `pillInk` in `components/layout/MegaMenu.tsx`. Figma: the Header component (`10:289`) has no hover state, so this lives in code and in this note.
+
+### 20.3 Promo banners: P2 "Sticker pop", an alternative (owner request, 2026-12-19)
+
+The owner asked for a more creative, attractive version of the promo banners. It is a design alternative for the owner to choose. The live section (`34:5763` desktop, `34:5966` mobile gift banner) and the code are unchanged.
+
+**Where:** page `34:5658`: `Promo banners — P2 Sticker pop · Desktop 1440` (`389:49918`, x 9780, y 9300) and `· Mobile 390` (`389:50123`, x 11380). Both use Vivid modes. The overlap audit is clean.
+
+**Design:**
+- **Cards:** saturated, never dark (the owner rejected dark for the trust card). Gift shop is `action/primary` pink with white text; Montessori corner is `action/secondary` sunshine with navy text. Radius 32, `SJ/Elevation/e2`.
+- **Photo:** inside a white disc (`bg/surface`, `SJ/Elevation/e3`) that breaks out over the card's top edge by 40 px. The card does not clip.
+- **Price sticker:** a 14-point starburst rotated −12° with a white outline. Gift shows "৳990 থেকে" on `brand/sun`; Montessori shows "1–5 বছর" on `action/primary`. Western numerals (rule 36).
+- **Confetti:** `Pattern / Confetti` inside a clipped pattern layer. Its pieces keep their own low opacity.
+- **Copy:** a white eyebrow chip, an ExtraBold 28 headline, the body text, and a white CTA (pink on the yellow card) with a trailing arrow.
+- **Mobile:** the gift card alone, as live. The disc sits at the bottom right and the sticker overlaps its left edge.
+
+**Build notes:**
+- The disc and sticker frames must not clip (rule 17). Clipping cut the disc's shadow into a visible square.
+- The sticker figures come from the banner data. In code they would be a new optional block field; the price stays a server-supplied value (rule 1).
