@@ -1633,7 +1633,7 @@ V7 has the same layout as V6: image-only slider, two offer cards, and the trust 
   - three large blurred blobs (`pastel/sky-strong`, `pastel/lilac-strong` and `pastel/mint-strong` at 75%, with a 90 px layer blur) that drift slowly (12–16 s), behind V5's twinkling and floating shapes.
 - **Slider as a pinned photo:**
   - a 10 px white frame;
-  - two washi-tape strips (lilac and sky, 95%) on its left corners;
+  - no tape on the corners (owner removed the washi-tape strips, 2026-12-19);
   - a sun-yellow round stamp, "বাচ্চাদের পছন্দ", overlapping the top-right corner at −12°, with a 20 s slow spin. If the stamp moves into code, its claim needs a real basis (for example, best-sellers), or the copy changes.
 - **Offer cards with small patterns** (owner, 2026-12-19; these replaced a ticket perforation and a blueprint grid that did not work). Each pattern is a clipped layer behind the card's content:
   - Flash sale: staggered 4 px white polka dots on a 16 px grid, layer opacity 18%.
