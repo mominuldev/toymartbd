@@ -1635,6 +1635,8 @@ V7 has the same layout as V6: image-only slider, two offer cards, and the trust 
   - a 10 px white frame;
   - two washi-tape strips (lilac and sky, 95%) on its left corners;
   - a sun-yellow round stamp, "বাচ্চাদের পছন্দ", overlapping the top-right corner at −12°, with a 20 s slow spin. If the stamp moves into code, its claim needs a real basis (for example, best-sellers), or the copy changes.
-- **Flash sale as a ticket:** a dashed white perforation (50%) separates the offer from the photo.
-- **STEM week as a blueprint:** a 24 px white grid (45%) in a clipped pattern layer behind the content of the sunshine card.
+- **Offer cards with small patterns** (owner, 2026-12-19; these replaced a ticket perforation and a blueprint grid that did not work). Each pattern is a clipped layer behind the card's content:
+  - Flash sale: staggered 4 px white polka dots on a 16 px grid, layer opacity 18%.
+  - STEM week: tiny 8 px navy plus marks on a staggered 22 px grid, layer opacity 14%.
+  - The opacity is set on the layer, not on each paint, because Figma dropped a bound paint's opacity.
 - **Fix in V6 and V7:** `createAutoLayout` frames were clipping their content. The hero row, cards and trust frames are now unclipped (rule 17), so the tape, stamp and shadows can overhang the edges. Only the image slider, the pattern layers and the decor layer clip.
