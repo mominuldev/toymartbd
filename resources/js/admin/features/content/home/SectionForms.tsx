@@ -165,6 +165,7 @@ export function PromoBannersForm({ kit }: { kit: FormKit }) {
                         <Bilingual content={item} prefix={`items.${i}.`} keyName="overline" set={setItem} ctx={ctx} />
                         <Bilingual content={item} prefix={`items.${i}.`} keyName="body" set={setItem} ctx={ctx} multiline />
                         <Bilingual content={item} prefix={`items.${i}.`} keyName="cta_label" set={setItem} ctx={ctx} />
+                        <Bilingual content={item} prefix={`items.${i}.`} keyName="sticker" set={setItem} ctx={ctx} />
                         <TextField label={t('homeBuilder.f.cta_href')} hint={t('homeBuilder.f.cta_hrefHint')} value={str(item.cta_href)} onChange={(v) => setItem('cta_href', v)} path={`items.${i}.cta_href`} ctx={ctx} mono />
                         <ToneField label={t('homeBuilder.f.promoTone')} value={item.tone} fallback={i === 0 ? 'purple' : 'green'} onChange={(v) => setItem('tone', v)} path={`items.${i}.tone`} ctx={ctx} />
                         <MediaField label={t('homeBuilder.f.image')} pickerTitle="homeBuilder.f.pickImage" value={imageOf(item)} onChange={pickImage((id) => setItem('media_id', id))} disabled={ctx.disabled} error={ctx.errors[`content.items.${i}.media_id`]} />

@@ -23,6 +23,7 @@ final class PromoBannersSchema extends BlockSchema
                 ...self::text('title', 120),
                 ...self::text('body', 240, false),
                 ...self::text('cta_label', 40, false),
+                ...self::text('sticker', 24, false),
                 ...self::text('alt', 200, false),
                 'cta_href' => [...self::href(), 'required_with:items.*.cta_label'],
                 'media_id' => ['nullable', 'integer', self::imageMedia()],
@@ -39,6 +40,7 @@ final class PromoBannersSchema extends BlockSchema
                 'title' => 'Birthday boxes, wrapped and ready', 'title_bn' => 'জন্মদিনের বক্স, র‍্যাপ করা ও প্রস্তুত',
                 'body' => null, 'body_bn' => null,
                 'cta_label' => 'Shop gift combos', 'cta_label_bn' => 'গিফট কম্বো কিনুন', 'cta_href' => '/toys',
+                'sticker' => null, 'sticker_bn' => null,
                 'media_id' => null, 'alt' => null, 'alt_bn' => null, 'tone' => 'purple',
             ],
         ]];
@@ -49,7 +51,7 @@ final class PromoBannersSchema extends BlockSchema
         $items = [];
         foreach (self::items($content, 'items', self::MAX_ITEMS) as $i => $item) {
             $row = [];
-            self::copyText($item, $row, 'overline', 'title', 'body', 'cta_label');
+            self::copyText($item, $row, 'overline', 'title', 'body', 'cta_label', 'sticker');
             $row['cta_href'] = self::str($item['cta_href'] ?? null);
             $row['media_id'] = self::mediaId($item['media_id'] ?? null);
             self::copyText($item, $row, 'alt');

@@ -132,6 +132,24 @@ it('renders promo banners with their images and tones, and drops nothing the edi
         ->and($bn->json('blocks.0.content.items.1'))->toMatchArray(['title' => 'Montessori corner', 'tone' => 'green', 'image' => null]);
 });
 
+it('carries a promo banner\'s optional sticker in its own language, and none when blank (P2 Sticker pop)', function (): void {
+    CmsKit::block('promo_banners', ['items' => [
+        ['title' => 'Gift shop', 'sticker' => 'From ৳990', 'sticker_bn' => '৳990 থেকে'],
+        ['title' => 'Montessori corner', 'sticker' => '   '],
+    ]]);
+    sjPublish();
+
+    expect(CmsKit::home('bn')->json('blocks.0.content.items.0.sticker'))->toBe('৳990 থেকে')
+        ->and(CmsKit::home('en')->json('blocks.0.content.items.0.sticker'))->toBe('From ৳990')
+        ->and(CmsKit::home('en')->json('blocks.0.content.items.1.sticker'))->toBeNull();
+});
+
+it('rejects a promo banner sticker longer than a sticker can hold', function (): void {
+    expect(BlockType::PromoBanners->schema()->rules())->toHaveKey('items.*.sticker')
+        ->and(validator(['items' => [['title' => 'Gifts', 'sticker' => str_repeat('a', 25)]]], BlockType::PromoBanners->schema()->rules())->fails())->toBeTrue()
+        ->and(validator(['items' => [['title' => 'Gifts', 'sticker' => '1–5 বছর']]], BlockType::PromoBanners->schema()->rules())->fails())->toBeFalse();
+});
+
 it('shows the owner-typed figures of the why band exactly as typed, never defaulted (34:5786)', function (): void {
     $photo = Media::factory()->create();
     expect(BlockType::WhyBand->schema()->defaults()['stats'])->toBe([]);

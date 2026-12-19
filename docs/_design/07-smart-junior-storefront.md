@@ -1683,3 +1683,25 @@ Owner: "update the home page responsive pages like desktop version all section",
 - **Mobile trust card: vertical (owner: "it should be show with vertical layout each item").** One white card (`bg/surface`, a 1 px `border/subtle` edge, radius 20, `SJ/Elevation/e1`), 358 wide and full width under the promo cards. Its five items stack as full-width rows, 68 px each, split by 1 px `border/subtle` dividers. There is no scroller and no hover fill.
 - **Mobile rail pagination (owner: "flash sell, latest product and the gift product slider in mobile add pagination to bottom").** There's a new component, `Pagination / Dots` (`413:54881`, Components page): the active dot is a 24 × 8 pill in `action/primary`, and the inactive dots are 8 × 8 in `text/primary` at 22% layer opacity, 6 px apart. There is one dot per card (4); hide the extra dots. It sits centred on the 358 content column, 20 px under the card scroller, in Flash deals (`413:54888`), New arrivals (`413:54896`) and Gifts & combos (`413:54904`). In code, the active pill should slide and widen with `--tm-duration-fast`.
 - **Header font fix.** Switching the New arrivals and journal Section Headers to `Size=Mobile` had reset their text to the variant's Latin fonts, which left the Bangla heading blank. They now use Hind Siliguri Bold for the heading and Anek Bangla for the labels, matching the other mobile headers. New arrivals hides its subheading, like Gifts.
+
+### 20.11 Built in the storefront (2026-12-19)
+
+The placed home designs are now code (storefront repo, `phase-10/deep-surfaces`). Where the Figma and the code differ, the reason is below.
+
+- **Hero V7** (`components/content/blocks/HeroBlock.tsx`, `hero.css`). It is full-bleed and starts flush under the menu bar: the home `<main>` drops its top padding when the page opens on a hero (`PageShell top="none"`).
+  - The gradient runs butter → blush at 55% → canvas, behind blurred blobs and twinkling, floating and turning shapes. They animate transform and opacity only, and rest under reduced motion.
+  - The slides are image-only. The photo is the slide's link, and its alt text is the headline unless the editor gave one. The first headline is the page's H1, visually hidden; under a page title it is a hidden h2.
+  - Slider controls (`SwiperCarousel controls="overlay"`): prev and next sit over the photo's sides. A frosted pill at its foot holds the dots, the "1 / 4" counter and pause/play.
+  - Offer cards: pink is the brand pink with white dots, yellow is the sunshine with navy plus marks, and any other tone keeps its pastel tile.
+  - The countdown, the proof row and the age chooser are not drawn. There is no countdown data on the block, and a rating is never invented.
+- **Trust card T2** (`UspBandBlock.tsx`). It follows the hero 24 px below its row, on the gradient's fade (`HomeBlocks`).
+  - From 1024: dashed dividers, and a pastel fill on hover.
+  - 768–1024: centred wrapping rows.
+  - Below 768: one vertical card with ruled rows.
+- **Promo banners P2** (`PromoBannersBlock.tsx`). The new optional `sticker` field (≤ 24 characters, bilingual) runs end to end: the `PromoBannersSchema`, the admin form, the storefront parser, and `docs/api/cms-blocks.md`.
+  - Without a photo, the sticker takes the card's top corner.
+  - The saturated looks follow the banner's `tone`: set the first banner to pink and the second to yellow to match Figma. Other tones fall back to their pastel tile.
+- **Help CTA C2** (`ChatBandBlock.tsx`, yellow tone). The chat is static illustrative copy (`home.expertChat`) and hidden from assistive technology.
+  - The chip reads "Ask a play expert" rather than "online": the store keeps no opening hours to check availability against.
+  - The thumbnails are pastel icon tiles, not product photos.
+- **Phone rail dots** (`SwiperCarousel scrollDots`): Flash deals and product rails (New arrivals, Gifts). There is one dot per screenful of the native scroll row, the active one a 24 × 8 brand pill that follows the scroll. A dot scrolls the row to its screenful.
