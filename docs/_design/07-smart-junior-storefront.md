@@ -1508,6 +1508,7 @@ The owner asked for a more creative, attractive version of the promo banners. It
 - **Photo:** inside a white disc (`bg/surface`, `SJ/Elevation/e3`) that breaks out over the card's top edge by 40 px. The card does not clip.
 - **Price sticker:** a 14-point starburst rotated −12° with a white outline. Gift shows "৳990 থেকে" on `brand/sun`; Montessori shows "1–5 বছর" on `action/primary`. Western numerals (rule 36).
 - **Confetti:** `Pattern / Confetti` inside a clipped pattern layer. Its pieces keep their own low opacity.
+- **Section background (owner, 2026-12-19):** the same pattern also fills the whole section around the cards. `Section pattern` is a clipped layer behind the cards, with 480 px confetti tiles on `bg/canvas` at the pieces' own 10–28% opacity.
 - **Copy:** a white eyebrow chip, an ExtraBold 28 headline, the body text, and a white CTA (pink on the yellow card) with a trailing arrow.
 - **Mobile:** the gift card alone, as live. The disc sits at the bottom right and the sticker overlaps its left edge.
 
