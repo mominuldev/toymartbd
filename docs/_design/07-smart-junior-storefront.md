@@ -1462,19 +1462,21 @@ The logo's purple "Smart" also fails on navy, so the footer logo sits on a white
 
 **Figma.** Header (`10:289`), Footer Concept E (`200:2724`, `201:2753`) and every Vivid hero card, including the V2–V4 alternatives. The screens inherit through instances.
 
-### 20.1 Trust card: T2 "Premium navy", an alternative (owner request, 2026-12-19)
+### 20.1 Trust card: T2 "Soft tiles", an alternative (owner request, 2026-12-19)
 
-The owner asked for a more premium version of the trust section (the five promises under the hero). It is a design alternative for the owner to choose. The live section (`34:5699`, the white card with pastel chips) and the code are unchanged.
+The owner asked for a more premium version of the trust section (the five promises under the hero). It is a design alternative for the owner to choose. The live section (`34:5699`) and the code are unchanged.
 
-**Where:** page `34:5658`, below the hero alternatives: `Trust — T2 Premium navy · Desktop 1440` (`383:49921`, x 9780, y 8700) and `· Mobile 390` (`383:49967`, x 11380). Both use Vivid modes. The overlap audit is clean.
+A first, dark navy version was rejected (owner: "don't use the dark background"). This version follows the owner's reference: a light card with pastel icon tiles and a tinted hover.
 
-**What changes from the live section:**
-- **Card:** `bg/brand-strong` (navy), radius 28 (24 on mobile), `SJ/Elevation/e2`. The card clips only the ribbon to its corners.
-- **Top edge:** the footer's logo-colour ribbon (`brand/sun`, `brand/play`, `brand/lagoon`), as a 4 px band.
-- **Icons:** each icon in `brand/sun` inside a medallion: white at 8% with a 1.5 px `brand/sun` ring at 45%. It replaces the pastel chip.
-- **Text:** titles in `text/on-brand-strong`, subtitles in the same white at 72%.
-- **Dividers:** white at 12% between items, vertical on desktop and horizontal rules on mobile.
-- **Desktop layout:** items hug their content and spread with space-between.
-- **Mobile layout:** a stacked list in the card, replacing the horizontal scroller. It shows all five promises without a swipe.
+**Where:** page `34:5658`, below the hero alternatives: `Trust — T2 Soft tiles · Desktop 1440` (`385:49918`, x 9780, y 8700) and `· Mobile 390` (`385:49959`, x 11380). Both use Vivid modes. The overlap audit is clean.
 
-**Build note.** Anek Bangla did not load in the Figma plugin session, so the text layers are clones of the live section's text, recoloured. New text in this font has to be typed in the Figma editor.
+**Design:**
+- **Card:** `bg/surface`, a `border/default` hairline, radius 28 (24 on mobile), `SJ/Elevation/e1`.
+- **Cells:** five cells separated by dashed `border/default` dividers.
+- **Icon tiles:** each tile is 52 px, radius 16, in its promise's pastel: `pastel/{tone}-strong`, with the icon in `pastel/{tone}-ink`. The tones are delivery sky, cash on delivery blush, safe mint, returns butter and gift lilac, as in the reference.
+- **Text:** the title in Anek Bangla Bold 15, `text/primary`. The subtitle in Regular 12, `text/secondary`.
+- **Desktop layout:** cells hug single-line text and spread with space-between. The live copy is long, so 15/12 is the largest size that fits five promises in 1200 without wrapping.
+- **Hover (desktop):** the whole cell fills with `pastel/{tone}` at radius 20, and the dividers on either side hide. The frame shows cash on delivery in its hover state.
+- **Mobile:** a stacked list with dashed rules (title 16, subtitle 13) and no hover.
+
+Numerals stay Western (rule 36). The reference's ১০০% and ৭ are not copied.
