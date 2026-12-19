@@ -1438,7 +1438,7 @@ the owner asked for the cascade.
 The owner asked for a colour combination built on a deep background. The "deep blue" hero and footer bar were in fact the light sky `blue/500` `#00A1D8` with navy text. They now use the brand navy, paired with the logo's deep purple. Owner choices: navy `#032360` as the deep background, on every sky-blue surface plus the header and footer; then (after "both navy colours don't look good") **purple + navy** for the bands that sit next to each other.
 
 **Tokens.**
-- `bg/teal` (Smart Junior) → `sj-slate/800` `#032360`, and `text/on-teal` → white (15:1). Every `bg-teal` surface follows: the hero card, the footer body, the desktop category menu bar, the active FAQ topic chip and the store bubble on the contact hero.
+- `bg/teal` (Smart Junior) → `sj-slate/800` `#032360`, and `text/on-teal` → white (15:1). Every `bg-teal` surface follows: the hero card, the footer body, the active FAQ topic chip and the store bubble on the contact hero.
 - New: `color/bg/deep` → new primitive `sj-purple/900` `#3B1170`, and `color/text/on-deep` → white (about 14:1), used for the header announcement strip and the footer bottom bar.
   - It first pointed at the logo purple `#581C9C`. White on it measures 10:1, but the saturated purple made thin white Bangla text flicker, and the owner flagged it as a contrast issue. The 900 step is a darker shade of the same hue. Other modes use `grape/700` / `#5B21B6`. Both are in the contrast gate (160 pairs pass).
 - Storefront Figma (`SJ · Color`): `bg/brand-strong` Vivid → `slate/800`, new `text/on-brand-strong` (white) for content that sits directly on it, new `bg/brand-deep` → new `purple/900` `#3B1170`, and new `bg/hill-back` → `purple/600` (in code the back hill uses `bg/grape`, the same `sj-purple/600`).
@@ -1448,11 +1448,10 @@ The owner asked for a colour combination built on a deep background. The "deep b
 - the hero accent word is now `deco/sun`, not grape;
 - the hero's grape blob is now sky at 20%;
 - the footer's purple balloon and sparkle are now `deco/blob-lavender`;
-- the menu-bar category icons use `deco/sky`, `deco/pink`, `deco/blob-lavender`, `deco/mint`, `deco/sun` and `deco/coral`. They measure 4.2–9.3:1 against navy, where icons need 3:1.
 
 The logo's purple "Smart" also fails on navy, so the footer logo sits on a white plate (Figma `Type=Full, Theme=Dark`; in code, `bg-surface` around the `Wordmark`).
 
-**Header.** The order is now: purple announcement strip (its language switch track is navy), the white main row (unchanged, so the logo stays legible), then the navy category bar. On the navy bar, "All categories" is a white pill and the category labels and carets are white. "Offers & deals" stays pink.
+**Header.** The order is now: purple announcement strip (its language switch track is navy), the white main row, then the category menu bar. The category bar was navy for a day and went back to **white** (owner, 2026-12-19: "the header menu background colour should be white"). Its navy "All categories" pill, navy labels and pastel-ink icons are as before.
 
 **Footer.**
 - **Wave:** a ribbon in the logo colours, stacked behind the navy wave: sun, pink, sky, then navy, each layer one step lower (4 on desktop, 3 on mobile).
