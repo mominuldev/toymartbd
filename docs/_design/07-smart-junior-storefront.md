@@ -1451,7 +1451,7 @@ The owner asked for a colour combination built on a deep background. The "deep b
 
 The logo's purple "Smart" also fails on navy, so the footer logo sits on a white plate (Figma `Type=Full, Theme=Dark`; in code, `bg-surface` around the `Wordmark`).
 
-**Header.** The order is now: purple announcement strip (its language switch track is navy), the white main row, then the category menu bar. The category bar was navy for a day and went back to **white** (owner, 2026-12-19: "the header menu background colour should be white"). Its navy "All categories" pill, navy labels and pastel-ink icons are as before.
+**Header.** The order is now: purple announcement strip (its language switch track is grape, `brand/grow` #581C9C in Figma `10:149`, `bg-deco-grape` in code), the white main row, then the category menu bar. The category bar was navy for a day and went back to **white** (owner, 2026-12-19: "the header menu background colour should be white"). Its navy "All categories" pill, navy labels and pastel-ink icons are as before.
 
 **Footer.**
 - **Wave:** a ribbon in the logo colours, stacked behind the navy wave: sun, pink, sky, then navy, each layer one step lower (4 on desktop, 3 on mobile).
@@ -1693,14 +1693,18 @@ The placed home designs are now code (storefront repo, `phase-10/deep-surfaces`)
   - The slides are image-only. The photo is the slide's link, and its alt text is the headline unless the editor gave one. The first headline is the page's H1, visually hidden; under a page title it is a hidden h2.
   - Slider controls (`SwiperCarousel controls="overlay"`): prev and next sit over the photo's sides. A frosted pill at its foot holds the dots, the "1 / 4" counter and pause/play.
   - Offer cards: pink is the brand pink with white dots, yellow is the sunshine with navy plus marks, and any other tone keeps its pastel tile.
-  - The countdown, the proof row and the age chooser are not drawn. There is no countdown data on the block, and a rating is never invented.
+  - Offer card text and button (owner: "match the design", 2026-12-19). The Flash sale chip's label is `action/primary` (`text-brand`), as in Figma `405:52393`, not `text/brand`. Figma's Flash sale card has no button, so an editor's button there takes the one hero button Figma draws (STEM week): navy `text/primary` fill with a white label, hovering to `bg-brand-shelf`.
+  - Countdown (owner: "keep both flash sale timing and button", 2026-12-19). A card's `countdown` switch (admin: "Show the flash sale countdown") adds Figma's countdown `405:52400` between the title and the button: three white tiles with pink digits over ঘ / মি / সে, white colons. It counts to the end of the running flash sale that ends soonest (`GET /storefront/flash-sales`). With no sale running it is not drawn; the end time is never the editor's. Without JavaScript the card shows the end time in a white pill (`CountdownTimer size="card"`). The button stays whenever it has a label.
+  - The proof row and the age chooser are not drawn: a rating is never invented.
 - **Trust card T2** (`UspBandBlock.tsx`). It follows the hero 24 px below its row, on the gradient's fade (`HomeBlocks`).
   - From 1024: dashed dividers, and a pastel fill on hover.
   - 768–1024: centred wrapping rows.
   - Below 768: one vertical card with ruled rows.
 - **Promo banners P2** (`PromoBannersBlock.tsx`). The new optional `sticker` field (≤ 24 characters, bilingual) runs end to end: the `PromoBannersSchema`, the admin form, the storefront parser, and `docs/api/cms-blocks.md`.
   - Without a photo, the sticker takes the card's top corner.
-  - The saturated looks follow the banner's `tone`: set the first banner to pink and the second to yellow to match Figma. Other tones fall back to their pastel tile.
+  - The saturated looks follow the banner's `tone`: pink and yellow pick their look, and any other tone takes the look of its place (first pink, second yellow), as the hero cards do (owner: "match exact with the figma", 2026-12-19).
+  - Figma values (`390:50574`): padding 40, a 244 copy column, the chip 13 Bold navy with a pink / green sparkle, the title 28 ExtraBold (`t-h2 font-extrabold`, 27 at desktop: the nearest type token), the line 14 (white at 90% on pink, secondary on yellow), the 48 CTA with radius 14 (white with navy text on pink, pink with white on yellow), the 264 disc with a 16 ring from 1440 (200 below, so the copy keeps its room), the 92 sticker with a 6 white outline centred on the disc's left edge, 32 below it.
+  - Photos: the seed photos are Figma's own fills (464 px, resized to 480) so the 232 photo gets a 480 rendition at 2×. The old 258 px seeds only had a 160 rendition and looked blurry. A banner photo should be at least 528 px wide.
 - **Help CTA C2** (`ChatBandBlock.tsx`, yellow tone). The chat is static illustrative copy (`home.expertChat`) and hidden from assistive technology.
   - The chip reads "Ask a play expert" rather than "online": the store keeps no opening hours to check availability against.
   - The thumbnails are pastel icon tiles, not product photos.
