@@ -1559,3 +1559,45 @@ The owner asked for another version of the call to action ("Ask a play expert").
 **Content notes:**
 - The chat text is illustrative sample content, with Western numerals (rule 36). It should stay static design copy, never a real conversation or a real customer's details.
 - "Online" should only show when someone is actually available. In code it would follow the store hours setting (`[সময়সূচি]`) and be hidden outside them, so the badge never claims something false.
+
+### 20.6 Hero V5 "Spotlight", an alternative (owner request, 2026-12-19)
+
+A hero alternative with an image-only slider on the left, two highlighted offer cards on the right, and moving decorations across the whole section. The live hero (`34:5661`) and the code are unchanged.
+
+**Where:** page `34:5658`: `Hero — V5 Spotlight · Desktop 1440` (`399:51952`, x 9780, y 10600, 1440×540). Vivid modes. The overlap audit is clean. Desktop only so far.
+
+**Left: image-only slider (owner: "left part should image slider only").** 780×460, radius 28, `SJ/Elevation/e2`. No headline, copy or buttons on the image: each slide is one photo, and the photo is the link. Its controls:
+- round white prev/next buttons (48 px, 92% white) at the middle of each side;
+- a frosted pill at the bottom centre with four dots and a "1 / 4" counter. The active dot is a 28 px `action/primary` bar that fills over the 5 s autoplay interval.
+
+Because the slide carries no text, its message must live in the image's `alt` text and in an `<h1>` elsewhere on the page (visually hidden is acceptable). An image that has text baked into it is not acceptable: it cannot be translated or read by screen readers.
+
+**Right: two premium cards.**
+- **Flash sale:**
+  - a white card with a 2 px `action/primary` outline;
+  - a solid pink "ফ্ল্যাশ সেল" pill with a lightning icon;
+  - a 52 px "40%" in `action/primary` with "পর্যন্ত ছাড়";
+  - a countdown in three navy boxes (ঘ / মি / সে);
+  - the teddy in a 150 px `pastel/blush-strong` disc.
+- **STEM week:**
+  - an `action/secondary` (sunshine) card;
+  - a white "STEM সপ্তাহ" pill;
+  - "সায়েন্স কিট" with a 40 px "৳890 থেকে";
+  - a navy "কিট দেখুন" button;
+  - the microscope in a white disc with a pink "নতুন" burst sticker.
+
+The countdown must come from the promotion's real end time on the server, never a fake timer that resets. If a promotion has no end time, the countdown is hidden.
+
+**Moving decorations across the whole hero.** A clipped `Animated decor` layer behind the content holds ten brand shapes: stars, rings, dots, triangles and the logo rocket. Each layer's name records its motion. The motion spec for code:
+
+| Element | Motion | Duration |
+|---|---|---|
+| Stars | twinkle: scale 0.85↔1.1 and opacity 0.6↔1 | 2.4–3 s |
+| Rings, dots | float: translateY ±8 px | 4–6 s |
+| Triangles | slow spin, 360° | 9–11 s |
+| Rocket | float up 12 px with a 4° tilt | 6 s |
+| Offer photos (`Spotlight`) | gentle bob, translateY ±4 px | 5 s |
+| "নতুন" sticker | wiggle, ±6° | 3 s, with a 2 s pause |
+| Active slider dot | fill left to right | the autoplay interval |
+
+All loops use `ease-in-out` and staggered delays so nothing moves in step. Motion is CSS-only (transform and opacity, no layout properties). Under `prefers-reduced-motion: reduce`, everything stops, including slider autoplay.
