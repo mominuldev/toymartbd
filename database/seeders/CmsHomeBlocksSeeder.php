@@ -178,13 +178,17 @@ final class CmsHomeBlocksSeeder extends Seeder
                     'body' => $sample ? 'Curated gift combos from ৳990 — add a handwritten card for free.' : null,
                     'body_bn' => $sample ? 'বাছাই করা গিফট কম্বো ৳990 থেকে — হাতে লেখা কার্ড ফ্রি।' : null,
                     'cta_label' => 'Shop gift combos', 'cta_label_bn' => 'গিফট কম্বো কিনুন', 'cta_href' => '/toys',
-                    'media_id' => $photo('promo-art-case', 'A lilac art case with crayons and paints'), 'tone' => 'purple'],
+                    // P2 Sticker pop (Figma 390:50574): the brand pink card; the sticker's price is a sample offer too.
+                    'sticker' => $sample ? 'From ৳990' : null, 'sticker_bn' => $sample ? '৳990 থেকে' : null,
+                    'media_id' => $photo('promo-art-case', 'A lilac art case with crayons and paints'), 'tone' => 'pink'],
                 ['overline' => 'Montessori corner', 'overline_bn' => 'মন্টেসরি কর্নার',
                     'title' => 'Calm, hands-on play for little learners', 'title_bn' => 'ছোট্ট শিক্ষার্থীদের জন্য শান্ত, হাতে-কলমে খেলা',
                     'body' => 'Wooden sorters, stackers and practical-life sets for ages 1–5.',
                     'body_bn' => '1–5 বছরের জন্য কাঠের সর্টার, স্ট্যাকার ও প্র্যাকটিক্যাল-লাইফ সেট।',
                     'cta_label' => 'Explore Montessori', 'cta_label_bn' => 'মন্টেসরি দেখুন', 'cta_href' => '/categories/puzzles-games',
-                    'media_id' => $photo('promo-shape-board', 'A wooden Montessori shape board'), 'tone' => 'green'],
+                    // P2 Sticker pop (Figma 390:50594): the sunshine card.
+                    'sticker' => 'Ages 1–5', 'sticker_bn' => '1–5 বছর',
+                    'media_id' => $photo('promo-shape-board', 'A wooden Montessori shape board'), 'tone' => 'yellow'],
             ]], 'Promo banners'],
 
             [BlockType::ProductRail, [
