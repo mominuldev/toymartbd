@@ -1527,3 +1527,30 @@ The two small cards beside the hero (Flash sale, STEM week) now carry the brand 
 
 - **Confetti:** `Pattern / Confetti` in a clipped `Pattern layer` behind the copy. Figma: `34:5687`, `34:5693` (desktop), `34:6026`, `34:6031` (tablet) and `34:5900`, `34:5904` (mobile). On the pale pastel the pieces' 10–28% opacity barely showed, so these copies run at twice that (capped at 50%). In code, `HeroPromoCard` stacks two `ConfettiPattern` layers for the same effect.
 - **Button (desktop only):** the white outline button becomes solid in the card's own deep ink, with a white label and arrow and no border. Hover goes to navy. Tones: pink → `fg-ink-pink`, green → `fg-ink-mint`, blue → `fg-ink-sky`, yellow → `fg-ink-butter`, purple → `grape`, orange → `fg-ink-coral`. White on each is 5.6–7.4:1. Code: `PROMO_TONE.button` in `HeroBlock.tsx`.
+
+### 20.5 Help CTA: C2 "Expert chat", an alternative (owner request, 2026-12-19)
+
+The owner asked for another version of the call to action ("Ask a play expert"). It is a design alternative for the owner to choose. The live section (`34:5872` desktop, `34:6004` mobile) and the code are unchanged.
+
+**Where:** page `34:5658`: `Help CTA — C2 Expert chat · Desktop 1440` (`394:51509`, x 9780, y 9900) and `· Mobile 390` (`394:51810`, x 11380). Both use Vivid modes. The overlap audit is clean.
+
+**Idea:** show the service instead of describing it. Next to the pitch sits a small chat in which a parent asks and the expert answers with three toys.
+
+**Design:**
+- **Card:** `pastel/sky` with the confetti pattern (clipped pattern layer), radius 32 (28 on mobile), `SJ/Elevation/e1`. Light, never dark.
+- **Copy:**
+  - a white status chip, "খেলনা-বিশেষজ্ঞ অনলাইন", with a `brand/learn` dot;
+  - the live headline (ExtraBold 34, 24 on mobile) and body text;
+  - a solid `action/primary` WhatsApp button and a white outlined call button. On mobile they are full-width halves with the short labels.
+- **Chat panel:**
+  - a white panel, `SJ/Elevation/e3`, tilted −3° (−2° on mobile);
+  - a header with a butter avatar showing the logo rocket, "Smart Junior খেলনা-বিশেষজ্ঞ" and "অনলাইন" in `text/success`;
+  - the parent's bubble in `pastel/sky-strong`, "আমার মেয়ের বয়স 3, বাজেট ৳1,500";
+  - the expert's bubble in `bg/subtle`, "এই তিনটি খেলনা দেখুন:";
+  - three product thumbnails multiplied onto blush, mint and lilac tiles;
+  - a typing indicator.
+- **Mobile:** the chat sits on top, then the copy and the buttons.
+
+**Content notes:**
+- The chat text is illustrative sample content, with Western numerals (rule 36). It should stay static design copy, never a real conversation or a real customer's details.
+- "Online" should only show when someone is actually available. In code it would follow the store hours setting (`[সময়সূচি]`) and be hidden outside them, so the badge never claims something false.
