@@ -146,6 +146,7 @@
   --tm-palette-sj-purple-600: #8341DB;
   --tm-palette-sj-purple-700: #7431C7;
   --tm-palette-sj-purple-800: #581C9C;
+  --tm-palette-sj-purple-900: #3B1170;
   --tm-palette-sj-orange-50: #FFF6F3;
   --tm-palette-sj-orange-100: #FEEBE5;
   --tm-palette-sj-orange-200: #FED4C4;
@@ -271,6 +272,7 @@
   --tm-color-bg-accent-tile: #FBEEBA;
   --tm-color-bg-teal: #1E7188;
   --tm-color-bg-teal-subtle: #F0FAFD;
+  --tm-color-bg-deep: #602EA1;
   --tm-color-bg-grape: #8B51DE;
   --tm-color-bg-grape-subtle: #FAF6FE;
   --tm-color-bg-pink: #CA3F8D;
@@ -296,6 +298,7 @@
   --tm-color-text-on-brand: #FFFFFF;
   --tm-color-text-on-accent: #232E4A;
   --tm-color-text-on-teal: #FFFFFF;
+  --tm-color-text-on-deep: #FFFFFF;
   --tm-color-text-on-grape: #FFFFFF;
   --tm-color-text-on-danger: #FFFFFF;
   --tm-color-text-price: #232E4A;
@@ -359,6 +362,7 @@
   --tm-color-bg-accent-tile: #FBEEBA;
   --tm-color-bg-teal: #1E7188;
   --tm-color-bg-teal-subtle: #023644;
+  --tm-color-bg-deep: #602EA1;
   --tm-color-bg-grape: #8B51DE;
   --tm-color-bg-grape-subtle: #3F0076;
   --tm-color-bg-pink: #CA3F8D;
@@ -384,6 +388,7 @@
   --tm-color-text-on-brand: #FFFFFF;
   --tm-color-text-on-accent: #232E4A;
   --tm-color-text-on-teal: #FFFFFF;
+  --tm-color-text-on-deep: #FFFFFF;
   --tm-color-text-on-grape: #FFFFFF;
   --tm-color-text-on-danger: #FFFFFF;
   --tm-color-text-price: #FEFBF8;
@@ -447,6 +452,7 @@
   --tm-color-bg-accent-tile: #FEF3C7;
   --tm-color-bg-teal: #0E7490;
   --tm-color-bg-teal-subtle: #ECFEFF;
+  --tm-color-bg-deep: #5B21B6;
   --tm-color-bg-grape: #7C3AED;
   --tm-color-bg-grape-subtle: #F5F3FF;
   --tm-color-bg-pink: #DB2777;
@@ -472,6 +478,7 @@
   --tm-color-text-on-brand: #FFFFFF;
   --tm-color-text-on-accent: #0F172A;
   --tm-color-text-on-teal: #FFFFFF;
+  --tm-color-text-on-deep: #FFFFFF;
   --tm-color-text-on-grape: #FFFFFF;
   --tm-color-text-on-danger: #FFFFFF;
   --tm-color-text-price: #0F172A;
@@ -535,6 +542,7 @@
   --tm-color-bg-accent-tile: #FEF3C7;
   --tm-color-bg-teal: #0E7490;
   --tm-color-bg-teal-subtle: #0B2A33;
+  --tm-color-bg-deep: #5B21B6;
   --tm-color-bg-grape: #7C3AED;
   --tm-color-bg-grape-subtle: #241B3D;
   --tm-color-bg-pink: #DB2777;
@@ -560,6 +568,7 @@
   --tm-color-text-on-brand: #FFFFFF;
   --tm-color-text-on-accent: #0F172A;
   --tm-color-text-on-teal: #FFFFFF;
+  --tm-color-text-on-deep: #FFFFFF;
   --tm-color-text-on-grape: #FFFFFF;
   --tm-color-text-on-danger: #FFFFFF;
   --tm-color-text-price: #F1F5F9;
@@ -621,8 +630,9 @@
   --tm-color-bg-accent: #FDC403;
   --tm-color-bg-accent-subtle: #FFFBEA;
   --tm-color-bg-accent-tile: #FCF4C5;
-  --tm-color-bg-teal: #00A1D8;
+  --tm-color-bg-teal: #032360;
   --tm-color-bg-teal-subtle: #F2F8FC;
+  --tm-color-bg-deep: #3B1170;
   --tm-color-bg-grape: #8341DB;
   --tm-color-bg-grape-subtle: #F6F3FE;
   --tm-color-bg-pink: #E21945;
@@ -647,7 +657,8 @@
   --tm-color-text-brand: #036C92;
   --tm-color-text-on-brand: #FFFFFF;
   --tm-color-text-on-accent: #032360;
-  --tm-color-text-on-teal: #032360;
+  --tm-color-text-on-teal: #FFFFFF;
+  --tm-color-text-on-deep: #FFFFFF;
   --tm-color-text-on-grape: #FFFFFF;
   --tm-color-text-on-danger: #FFFFFF;
   --tm-color-text-price: #032360;

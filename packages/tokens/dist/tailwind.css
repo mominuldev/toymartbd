@@ -57,6 +57,7 @@
   --color-accent-tile: var(--tm-color-bg-accent-tile);
   --color-teal: var(--tm-color-bg-teal);
   --color-teal-subtle: var(--tm-color-bg-teal-subtle);
+  --color-deep: var(--tm-color-bg-deep);
   --color-grape: var(--tm-color-bg-grape);
   --color-grape-subtle: var(--tm-color-bg-grape-subtle);
   --color-pink: var(--tm-color-bg-pink);
@@ -82,6 +83,7 @@
   --color-fg-on-brand: var(--tm-color-text-on-brand);
   --color-fg-on-accent: var(--tm-color-text-on-accent);
   --color-fg-on-teal: var(--tm-color-text-on-teal);
+  --color-fg-on-deep: var(--tm-color-text-on-deep);
   --color-fg-on-grape: var(--tm-color-text-on-grape);
   --color-fg-on-danger: var(--tm-color-text-on-danger);
   --color-fg-price: var(--tm-color-text-price);

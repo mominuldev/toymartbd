@@ -1432,3 +1432,49 @@ the owner asked for the cascade.
   opens the same cascade with the overflow categories under its pill. Near the bar's right end it
   opens **leftwards** (`flip`) and ← / → are mirrored to match. Without JavaScript it keeps its
   panel. Any bar item can be made a dropdown by giving it `dropdown` nodes (`lib/category-tree.ts`).
+
+## 20. Deep surfaces: navy + logo purple (owner, 2026-12-19)
+
+The owner asked for a colour combination built on a deep background. The "deep blue" hero and footer bar were in fact the light sky `blue/500` `#00A1D8` with navy text. They now use the brand navy, paired with the logo's deep purple. Owner choices: navy `#032360` as the deep background, on every sky-blue surface plus the header and footer; then (after "both navy colours don't look good") **purple + navy** for the bands that sit next to each other.
+
+**Tokens.**
+- `bg/teal` (Smart Junior) → `sj-slate/800` `#032360`, and `text/on-teal` → white (15:1). Every `bg-teal` surface follows: the hero card, the footer body, the desktop category menu bar, the active FAQ topic chip and the store bubble on the contact hero.
+- New: `color/bg/deep` → new primitive `sj-purple/900` `#3B1170`, and `color/text/on-deep` → white (about 14:1), used for the header announcement strip and the footer bottom bar.
+  - It first pointed at the logo purple `#581C9C`. White on it measures 10:1, but the saturated purple made thin white Bangla text flicker, and the owner flagged it as a contrast issue. The 900 step is a darker shade of the same hue. Other modes use `grape/700` / `#5B21B6`. Both are in the contrast gate (160 pairs pass).
+- Storefront Figma (`SJ · Color`): `bg/brand-strong` Vivid → `slate/800`, new `text/on-brand-strong` (white) for content that sits directly on it, new `bg/brand-deep` → new `purple/900` `#3B1170`, and new `bg/hill-back` → `purple/600` (in code the back hill uses `bg/grape`, the same `sj-purple/600`).
+- The JSON in `packages/tokens/src/figma-variables.json` mirrors the library edits line for line. It was not a full re-export.
+
+**Colour rules on navy.** Text and icons that sit directly on the band are white. Anything inside a white chip, button or tile keeps navy. Purple disappears on navy (1.5:1), so:
+- the hero accent word is now `deco/sun`, not grape;
+- the hero's grape blob is now sky at 20%;
+- the footer's purple balloon and sparkle are now `deco/blob-lavender`;
+- the menu-bar category icons use `deco/sky`, `deco/pink`, `deco/blob-lavender`, `deco/mint`, `deco/sun` and `deco/coral`. They measure 4.2–9.3:1 against navy, where icons need 3:1.
+
+The logo's purple "Smart" also fails on navy, so the footer logo sits on a white plate (Figma `Type=Full, Theme=Dark`; in code, `bg-surface` around the `Wordmark`).
+
+**Header.** The order is now: purple announcement strip (its language switch track is navy), the white main row (unchanged, so the logo stays legible), then the navy category bar. On the navy bar, "All categories" is a white pill and the category labels and carets are white. "Offers & deals" stays pink.
+
+**Footer.**
+- **Wave:** a ribbon in the logo colours, stacked behind the navy wave: sun, pink, sky, then navy, each layer one step lower (4 on desktop, 3 on mobile).
+- **Body:** navy. Links rest at white 80% and go full white on hover.
+- **Hills, two colours:** the back hill is bright purple (`purple/600`, `fill-grape`). The front hill is the deep purple of the bottom bar (`fill-deep`), so the footer runs from the navy sky through the hills into the bar. They replace the mint hill and the green grass.
+- **Bottom bar:** purple.
+
+**Figma.** Header (`10:289`), Footer Concept E (`200:2724`, `201:2753`) and every Vivid hero card, including the V2–V4 alternatives. The screens inherit through instances.
+
+### 20.1 Trust card: T2 "Premium navy", an alternative (owner request, 2026-12-19)
+
+The owner asked for a more premium version of the trust section (the five promises under the hero). It is a design alternative for the owner to choose. The live section (`34:5699`, the white card with pastel chips) and the code are unchanged.
+
+**Where:** page `34:5658`, below the hero alternatives: `Trust — T2 Premium navy · Desktop 1440` (`383:49921`, x 9780, y 8700) and `· Mobile 390` (`383:49967`, x 11380). Both use Vivid modes. The overlap audit is clean.
+
+**What changes from the live section:**
+- **Card:** `bg/brand-strong` (navy), radius 28 (24 on mobile), `SJ/Elevation/e2`. The card clips only the ribbon to its corners.
+- **Top edge:** the footer's logo-colour ribbon (`brand/sun`, `brand/play`, `brand/lagoon`), as a 4 px band.
+- **Icons:** each icon in `brand/sun` inside a medallion: white at 8% with a 1.5 px `brand/sun` ring at 45%. It replaces the pastel chip.
+- **Text:** titles in `text/on-brand-strong`, subtitles in the same white at 72%.
+- **Dividers:** white at 12% between items, vertical on desktop and horizontal rules on mobile.
+- **Desktop layout:** items hug their content and spread with space-between.
+- **Mobile layout:** a stacked list in the card, replacing the horizontal scroller. It shows all five promises without a swipe.
+
+**Build note.** Anek Bangla did not load in the Figma plugin session, so the text layers are clones of the live section's text, recoloured. New text in this font has to be typed in the Figma editor.

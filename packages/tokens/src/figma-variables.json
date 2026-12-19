@@ -1,5 +1,5 @@
 {
-  "$source": "Figma file PWZp5VzEgEEf5N2Y38lGIh — exported 2026-11-12; Primitives sj-*, the Color \"Smart Junior\" mode and Elevation/Smart Junior added 2026-11-24 via use_figma; sj-* ramps rebuilt on the new Smart Junior logo palette 2026-11-25 (read-only plugin scripts reading the local variable collections, text styles, effect styles and paint styles). Re-export, never hand-edit.",
+  "$source": "Figma file PWZp5VzEgEEf5N2Y38lGIh — exported 2026-11-12; Primitives sj-*, the Color \"Smart Junior\" mode and Elevation/Smart Junior added 2026-11-24 via use_figma; sj-* ramps rebuilt on the new Smart Junior logo palette 2026-11-25 (read-only plugin scripts reading the local variable collections, text styles, effect styles and paint styles). Re-export, never hand-edit. Smart Junior bg/teal → sj-slate/800, text/on-teal → sj-slate/0 (deep navy surfaces), color/bg/deep + color/text/on-deep added (sj-purple/900 #3B1170, a darker step under the logo purple for white text) 2026-12-19.",
   "collections": {
     "Primitives": {
       "modes": ["Value"],
@@ -150,6 +150,7 @@
         "sj-purple/600": "#8341DB",
         "sj-purple/700": "#7431C7",
         "sj-purple/800": "#581C9C",
+        "sj-purple/900": "#3B1170",
         "sj-orange/50": "#FFF6F3",
         "sj-orange/100": "#FEEBE5",
         "sj-orange/200": "#FED4C4",
@@ -194,8 +195,9 @@
         "color/bg/accent": ["{accent/500}", "{accent/500}", "#F59E0B", "#F59E0B", "{sj-sunshine/400}"],
         "color/bg/accent-subtle": ["{accent/50}", "{accent/900}", "#FFF8E6", "#2A2210", "{sj-sunshine/50}"],
         "color/bg/accent-tile": ["{accent/100}", "{accent/100}", "#FEF3C7", "#FEF3C7", "{sj-sunshine/100}"],
-        "color/bg/teal": ["{teal/700}", "{teal/700}", "#0E7490", "#0E7490", "{sj-blue/500}"],
+        "color/bg/teal": ["{teal/700}", "{teal/700}", "#0E7490", "#0E7490", "{sj-slate/800}"],
         "color/bg/teal-subtle": ["{teal/50}", "{teal/900}", "#ECFEFF", "#0B2A33", "{sj-blue/50}"],
+        "color/bg/deep": ["{grape/700}", "{grape/700}", "#5B21B6", "#5B21B6", "{sj-purple/900}"],
         "color/bg/grape": ["{grape/500}", "{grape/500}", "#7C3AED", "#7C3AED", "{sj-purple/600}"],
         "color/bg/grape-subtle": ["{grape/50}", "{grape/900}", "#F5F3FF", "#241B3D", "{sj-purple/50}"],
         "color/bg/pink": ["{pink/500}", "{pink/500}", "#DB2777", "#DB2777", "{sj-pink/600}"],
@@ -220,7 +222,8 @@
         "color/text/brand": ["{brand/600}", "{brand/300}", "#4338CA", "#A5B4FC", "{sj-blue/700}"],
         "color/text/on-brand": ["{neutral/0}", "{neutral/0}", "#FFFFFF", "#FFFFFF", "{sj-slate/0}"],
         "color/text/on-accent": ["{neutral/900}", "{neutral/900}", "#0F172A", "#0F172A", "{sj-slate/800}"],
-        "color/text/on-teal": ["{neutral/0}", "{neutral/0}", "#FFFFFF", "#FFFFFF", "{sj-slate/800}"],
+        "color/text/on-teal": ["{neutral/0}", "{neutral/0}", "#FFFFFF", "#FFFFFF", "{sj-slate/0}"],
+        "color/text/on-deep": ["{neutral/0}", "{neutral/0}", "#FFFFFF", "#FFFFFF", "{sj-slate/0}"],
         "color/text/on-grape": ["{neutral/0}", "{neutral/0}", "#FFFFFF", "#FFFFFF", "{sj-slate/0}"],
         "color/text/on-danger": ["{neutral/0}", "{neutral/0}", "#FFFFFF", "#FFFFFF", "{sj-slate/0}"],
         "color/text/price": ["{neutral/900}", "{neutral/50}", "#0F172A", "#F1F5F9", "{sj-slate/800}"],

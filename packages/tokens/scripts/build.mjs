@@ -74,6 +74,7 @@ const PAIRS = [
   ['color/text/on-brand', 'color/bg/brand', TEXT],
   ['color/text/on-accent', 'color/bg/accent', TEXT],
   ['color/text/on-teal', 'color/bg/teal', TEXT],
+  ['color/text/on-deep', 'color/bg/deep', TEXT],
   ['color/text/on-grape', 'color/bg/grape', TEXT],
   ['color/text/on-danger', 'color/bg/danger', TEXT],
   ...['success', 'warning', 'danger', 'info'].map((f) => [`color/feedback/${f}`, 'color/bg/surface', TEXT]),
