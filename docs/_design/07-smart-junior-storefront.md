@@ -1640,3 +1640,9 @@ V7 has the same layout as V6: image-only slider, two offer cards, and the trust 
   - STEM week: tiny 8 px navy plus marks on a staggered 22 px grid, layer opacity 14%.
   - The opacity is set on the layer, not on each paint, because Figma dropped a bound paint's opacity.
 - **Fix in V6 and V7:** `createAutoLayout` frames were clipping their content. The hero row, cards and trust frames are now unclipped (rule 17), so shadows and overhanging elements are not cut off. Only the image slider, the pattern layers and the decor layer clip.
+
+**Placed in the home screen (owner, 2026-12-19).** V7 replaces the hero and the trust strip in `Home — Vivid · বাংলা — Desktop 1440` (`34:5659`), directly under the header, as `405:52016`.
+- The previous `Hero` (`34:5661`) and `Trust strip` (`34:5699`) are hidden, not deleted, and renamed "(previous, hidden)".
+- The frame grew by 64 px. The overlap audit is clean.
+- Desktop only: the tablet and mobile home screens still show the previous hero until V7 has mobile layouts.
+- The code is not built yet.
