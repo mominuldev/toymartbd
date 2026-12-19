@@ -1601,3 +1601,17 @@ The countdown must come from the promotion's real end time on the server, never 
 | Active slider dot | fill left to right | the autoplay interval |
 
 All loops use `ease-in-out` and staggered delays so nothing moves in step. Motion is CSS-only (transform and opacity, no layout properties). Under `prefers-reduced-motion: reduce`, everything stops, including slider autoplay.
+
+### 20.7 Hero V6 "Gradient spotlight", an alternative (owner request, 2026-12-19)
+
+V6 is V5 (§20.6) with a gradient section background and colour-filled offer cards. It uses the same image-only slider, card layout, decorations and motion spec. The live hero and the code are unchanged.
+
+**Where:** `Hero — V6 Gradient spotlight · Desktop 1440` (`400:51970`, x 9780, y 11220), directly below V5. The overlap audit is clean.
+
+- **Section background:** a vertical linear gradient, top to bottom: `pastel/lilac-strong` at 0%, `pastel/sky` at 60%, `bg/canvas` at 100%. Every stop is bound to a token. Ending on `bg/canvas` lets the hero blend into the page below without a visible edge. In code this is `bg-linear-to-b` with the matching token stops, never a hex value.
+- **Cards highlighted by colour, not by an outline on white:**
+  - **Flash sale:** solid `action/primary` with no border.
+  - **Flash sale text:** a white pill with pink text and lightning icon; "40% পর্যন্ত ছাড়" and the subtitle in `text/on-primary`; countdown boxes in white with pink numbers.
+  - **STEM week:** stays `action/secondary` (sunshine).
+  - **Both photo discs:** a soft halo (`bg/surface` at 35%) around the disc so the toy stands out against the colour.
+- **Contrast:** white on `action/primary` is the same pairing as the primary button, which the token contrast gate checks. The small subtitle is kept at full opacity.
