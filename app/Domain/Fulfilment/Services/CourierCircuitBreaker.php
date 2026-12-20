@@ -32,19 +32,23 @@ final readonly class CourierCircuitBreaker
         return is_int($until) ? max(0, $until - time()) : 0;
     }
 
+    /**
+     * Counted atomically (AUDIT A-16): `add` + `increment`, so two workers failing at once both
+     * count, where a get-then-put lost one. `touch` keeps the old window — the count lives an
+     * hour from the latest failure, as when each failure re-put it.
+     */
     public function recordFailure(string $code): void
     {
-        $failures = (int) $this->cache->get(self::failuresKey($code), 0) + 1;
+        $key = self::failuresKey($code);
+        $this->cache->add($key, 0, 3600);
+        $failures = (int) $this->cache->increment($key);
+        $this->cache->touch($key, 3600);
 
         if ($failures >= self::threshold()) {
             $seconds = self::openMinutes() * 60;
             $this->cache->put(self::openKey($code), time() + $seconds, $seconds);
-            $this->cache->forget(self::failuresKey($code));
-
-            return;
+            $this->cache->forget($key);
         }
-
-        $this->cache->put(self::failuresKey($code), $failures, 3600);
     }
 
     public function recordSuccess(string $code): void
