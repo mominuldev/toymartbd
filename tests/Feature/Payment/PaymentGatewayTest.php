@@ -8,7 +8,6 @@ use App\Domain\Ordering\Enums\OrderStatus;
 use App\Domain\Ordering\Models\Order;
 use App\Domain\Payment\Actions\CollectCodPayment;
 use App\Domain\Payment\Actions\InitiatePayment;
-use App\Domain\Payment\Actions\VerifyPayment;
 use App\Domain\Payment\Contracts\PaymentGateway;
 use App\Domain\Payment\DTOs\GatewayResult;
 use App\Domain\Payment\DTOs\PaymentContext;
@@ -61,6 +60,18 @@ final class FakeOnlineGateway implements PaymentGateway
     {
         return new RefundResult(RefundStatus::Completed, 'RF-1');
     }
+}
+
+/**
+ * Re-query the gateway and apply its answer through the shared transitions — what the deleted
+ * VerifyPayment did (AUDIT C-6, batch 8). Production goes through ReconcileOnlinePayment, which
+ * flags an amount mismatch for review; these tests cover the transitions underneath.
+ */
+function verifyAndApply(Payment $payment): Payment
+{
+    $result = app(PaymentGatewayRegistry::class)->for($payment->method)->verify($payment);
+
+    return DB::transaction(fn (): Payment => app(PaymentTransitions::class)->apply($payment, $result));
 }
 
 function payContext(): PaymentContext
@@ -143,7 +154,7 @@ it('takes COD and online through the same transitions to a paid order', function
     $onlineInit = app(InitiatePayment::class)->handle($onlinePayment, payContext());
     expect($onlineInit->redirectUrl)->toBe('https://pay.example.test/s/1');
     FakeOnlineGateway::$next = new GatewayResult(PaymentStatus::Paid, amount: $online->grand_total, transactionId: 'TRX-9', fee: Money::of('24.42'));
-    app(VerifyPayment::class)->handle($onlinePayment);
+    verifyAndApply($onlinePayment);
 
     expect(payPath($codPayment->id))->toBe(['pending→paid'])
         ->and(payPath($onlinePayment->id))->toBe(['pending→initiated', 'initiated→paid']);
@@ -176,7 +187,7 @@ it('moves the order payment_status the same way for COD and online', function ()
 
     app(CollectCodPayment::class)->handle($cod->payments()->sole(), $cod->grand_total);
     FakeOnlineGateway::$next = new GatewayResult(PaymentStatus::Paid, amount: $online->grand_total);
-    app(VerifyPayment::class)->handle($online->payments()->sole());
+    verifyAndApply($online->payments()->sole());
 
     foreach ([$cod->refresh(), $online->refresh()] as $order) {
         expect($order->payment_status)->toBe(OrderPaymentStatus::Paid)
@@ -191,7 +202,7 @@ it('does not mark a payment paid when the reported amount differs (rule 19)', fu
     app(InitiatePayment::class)->handle($payment, payContext());
 
     FakeOnlineGateway::$next = new GatewayResult(PaymentStatus::Paid, amount: Money::of('10.00'));
-    expect(fn () => app(VerifyPayment::class)->handle($payment))->toThrow(PaymentAmountMismatch::class);
+    expect(fn () => verifyAndApply($payment))->toThrow(PaymentAmountMismatch::class);
 
     expect($payment->refresh()->status)->toBe(PaymentStatus::Initiated)
         ->and($order->refresh()->payment_status)->toBe(OrderPaymentStatus::Pending);
@@ -222,7 +233,7 @@ it('marks a failed online payment as failed on the order, and a retry reopens it
     app(InitiatePayment::class)->handle($payment, payContext());
 
     FakeOnlineGateway::$next = new GatewayResult(PaymentStatus::Failed, failureReason: 'insufficient_balance');
-    app(VerifyPayment::class)->handle($payment);
+    verifyAndApply($payment);
     expect($order->refresh()->payment_status)->toBe(OrderPaymentStatus::Failed)
         ->and($payment->refresh()->failure_reason)->toBe('insufficient_balance');
 

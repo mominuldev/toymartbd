@@ -129,8 +129,8 @@ Stored in `orders.cancel_reason` / `cancel_note` and on the event row's `meta`.
   reported amount equals the payment's (rule 19, `PaymentAmountMismatch`).
 - COD: opened `pending`; `initiate` is a no-op (no redirect); `CollectCodPayment` (courier
   collected) applies `pending → paid` through the same `apply()` an online verification uses.
-- Actions: `InitiatePayment`, `VerifyPayment` (re-query; what the webhook will call),
-  `CollectCodPayment`. `refunds` / `refund_items` tables exist; the refund flow is Phase 5.
+- Actions: `InitiatePayment`, `ReconcileOnlinePayment` (re-query after a verified webhook or
+  callback; an amount mismatch is flagged for review), `CollectCodPayment`. `refunds` / `refund_items` tables exist; the refund flow is Phase 5.
 
 ## Customer aggregates (P4-ORD-10)
 
