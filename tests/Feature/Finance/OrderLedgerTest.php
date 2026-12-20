@@ -215,6 +215,7 @@ it('leaves order_financials untouched when the writing transaction rolls back', 
 });
 
 it('finds the same drift one chunk of orders at a time, and ledger entries for a missing order (AUDIT D-10)', function (): void {
+    $this->withoutFinanceInvariant('Builds finance drift on purpose: the test proves it is reported.');
     $first = FinanceKit::deliver(FinanceKit::shippedOrder());
     $second = FinanceKit::deliver(FinanceKit::shippedOrder());
     $invariant = app(App\Domain\Finance\Services\FinanceInvariant::class);

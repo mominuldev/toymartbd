@@ -227,7 +227,7 @@ function PageChooser({ pages, onDone }: { pages: MessengerLoginPages; onDone: (m
         auto.current = true;
         choose(only.id, only.name);
         // Runs once for the only eligible Page.
-        // eslint-disable-next-line react-hooks/exhaustive-deps
+        // eslint-disable-next-line react-hooks/exhaustive-deps -- runs once per mount by design
     }, []);
 
     return (

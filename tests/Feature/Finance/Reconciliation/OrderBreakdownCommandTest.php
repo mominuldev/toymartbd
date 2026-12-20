@@ -89,6 +89,7 @@ it('writes no phone number, name or address into the file', function (): void {
 });
 
 it('flags an order whose ledger was written outside the Finance listeners, and exits 1', function (): void {
+    $this->withoutFinanceInvariant('Builds finance drift on purpose: the test proves it is reported.');
     $order = FinanceKit::deliver(FinanceKit::shippedOrder());
     // A code path that bypassed the ledger contract: an extra COGS row for the order.
     DB::table('financial_transactions')->insert([
@@ -123,6 +124,7 @@ it('flags a gateway fee the gateway kept but the ledger never booked', function 
 });
 
 it('flags a projection that drifted from the ledger', function (): void {
+    $this->withoutFinanceInvariant('Builds finance drift on purpose: the test proves it is reported.');
     $order = FinanceKit::deliver(FinanceKit::shippedOrder());
     DB::table('order_financials')->where('order_id', $order->id)->update(['net_profit' => '1.00']);
 

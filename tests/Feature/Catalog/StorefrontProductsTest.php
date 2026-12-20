@@ -501,6 +501,7 @@ it('filters to in-stock products and counts them in the availability facet (P4-C
     $archivedVariant = ProductVariant::factory()->for($archivedStock)->archived()->create();
 
     $locationId = (int) DB::table('stock_locations')->value('id');
+    test()->withoutStockInvariant('Fixture: writes stock_levels directly, with no stock movement behind it.');
     $level = fn (Product|ProductVariant $of, int $onHand, int $reserved = 0) => DB::table('stock_levels')->insert([
         'variant_id' => $of instanceof Product ? $of->variants()->value('id') : $of->id,
         'location_id' => $locationId, 'on_hand' => $onHand, 'reserved' => $reserved, 'created_at' => now(), 'updated_at' => now(),

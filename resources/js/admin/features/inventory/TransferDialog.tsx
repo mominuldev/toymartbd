@@ -127,7 +127,7 @@ export function TransferDialog({
             if (typeof dialog.close === "function") dialog.close();
             else dialog.removeAttribute("open");
         }
-        // eslint-disable-next-line react-hooks/exhaustive-deps
+        // eslint-disable-next-line react-hooks/exhaustive-deps -- runs on open/close only; values are read when the dialog opens
     }, [open]);
 
     const name = (l: InventoryLocation) =>

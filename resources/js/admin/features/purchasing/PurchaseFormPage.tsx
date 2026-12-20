@@ -143,10 +143,12 @@ function PurchaseForm({ id, purchase }: { id: number | null; purchase?: Purchase
     const [action, setAction] = useState<'place' | 'draft' | null>(null);
 
     // A new purchase is delivered to the sidebar's working branch by default (several branches only).
+    // `branch.current` is the working branch (a value, not a ref); the effect only needs its id.
+    const workingBranchId = branch.current?.id ?? null;
     useEffect(() => {
-        if (purchase || !multi || branch.current === null) return;
-        setHeader((h) => (h.location_id === '' ? { ...h, location_id: String(branch.current?.id) } : h));
-    }, [purchase, multi, branch.current]);
+        if (purchase || !multi || workingBranchId === null) return;
+        setHeader((h) => (h.location_id === '' ? { ...h, location_id: String(workingBranchId) } : h));
+    }, [purchase, multi, workingBranchId]);
 
     const results = useVariantSearch(term.trim());
     const options = (results.data?.data ?? []).filter((o) => !lines.some((l) => l.variant_id === o.variant_id)).slice(0, 8);
@@ -203,7 +205,6 @@ function PurchaseForm({ id, purchase }: { id: number | null; purchase?: Purchase
         const body = lines.map(linePayload);
         const valid = body.every((l) => Number.isInteger(l.quantity) && l.quantity > 0 && /^\d{1,10}(\.\d{1,4})?$/.test(l.unit_cost)) && (discount === null || /^\d{1,12}(\.\d{1,2})?$/.test(discount));
         return valid ? { supplier_id: header.supplier_id === '' ? null : Number(header.supplier_id), discount, lines: body } : null;
-        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [lines, header.supplier_id, discount]);
     const quoteInput = useDebounced(quoteCandidate, 300);
     const quote = usePurchaseQuote(quoteInput);

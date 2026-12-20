@@ -178,7 +178,7 @@ function SetupGuide({ open, settings, onClose }: { open: boolean; settings: Inbo
             else dialog.removeAttribute('open');
         }
         // Only on open/close; the saved keys are read at that moment.
-        // eslint-disable-next-line react-hooks/exhaustive-deps
+        // eslint-disable-next-line react-hooks/exhaustive-deps -- runs on open/close only; values are read when the dialog opens
     }, [open]);
 
     const put = (change: Partial<InboxChannelSettingsInput>, next: () => void) => {

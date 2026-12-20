@@ -119,7 +119,7 @@ export function CustomersPage() {
 
     useEffect(() => {
         if (debounced !== (params.get('q') ?? '')) setParam({ q: debounced });
-        // eslint-disable-next-line react-hooks/exhaustive-deps
+        // eslint-disable-next-line react-hooks/exhaustive-deps -- debounced search to URL; the setter is rebuilt each render
     }, [debounced]);
 
     const rows = list.data?.data ?? [];

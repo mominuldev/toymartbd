@@ -193,9 +193,9 @@ function SinglePanel({ orderId, titleId, onClose, onDone }: { orderId: number; t
             setWeight(String(order.variant_weight_grams));
         }
         // Only on first load: afterwards the field is the staff member's.
-        // eslint-disable-next-line react-hooks/exhaustive-deps
+        // eslint-disable-next-line react-hooks/exhaustive-deps -- runs once per mount by design
     }, [order?.order_id]);
-    useEffect(() => setLocationId(q?.location_status === 'mapped' ? (q.location_options[0]?.id ?? null) : null), [q?.provider_id, q?.location_status]); // eslint-disable-line react-hooks/exhaustive-deps
+    useEffect(() => setLocationId(q?.location_status === 'mapped' ? (q.location_options[0]?.id ?? null) : null), [q?.provider_id, q?.location_status]); // eslint-disable-line react-hooks/exhaustive-deps -- keyed on a content key; helpers are rebuilt from deps already listed
 
     const blocked = blockReason(provider, q, order, locationId);
     const loading = quote.isFetching;

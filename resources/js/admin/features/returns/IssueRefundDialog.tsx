@@ -162,7 +162,7 @@ function RefundForm({ titleId, order, onClose }: { titleId: string; order: Order
                                             aria-label={t('issueRefund.pick', { name: name(line) })}
                                             disabled={disabled}
                                             onClick={() => set(line, picked ? 0 : line.returnable)}
-                                            className={`grid size-4.5 shrink-0 place-items-center rounded-xs ${picked ? 'bg-brand text-fg-on-brand' : 'border-[1.5px] border-line-strong bg-surface'} disabled:cursor-not-allowed`}
+                                            className={`grid size-4.5 shrink-0 place-items-center rounded-xs ${picked ? 'bg-brand text-fg-on-brand' : 'border-(length:--tm-border-width-control) border-line-strong bg-surface'} disabled:cursor-not-allowed`}
                                         >
                                             {picked && <CheckIcon size={12} weight="bold" aria-hidden />}
                                         </button>

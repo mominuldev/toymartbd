@@ -102,7 +102,7 @@ function useHiddenColumns(userId: number | undefined): [Set<OptionalColumn>, (co
         }
     };
     const [hidden, setHidden] = useState<Set<OptionalColumn>>(read);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- keyed on a content key; helpers are rebuilt from deps already listed
     useEffect(() => setHidden(read()), [key]);
     const toggle = (column: OptionalColumn) =>
         setHidden((current) => {
@@ -194,7 +194,7 @@ export function OrdersPage() {
 
     useEffect(() => {
         if (debounced !== (params.get('q') ?? '')) setParam({ q: debounced });
-        // eslint-disable-next-line react-hooks/exhaustive-deps
+        // eslint-disable-next-line react-hooks/exhaustive-deps -- debounced search to URL; the setter is rebuilt each render
     }, [debounced]);
 
     // A view change (another tab) clears the selection (admin spec, bulk selection rule).

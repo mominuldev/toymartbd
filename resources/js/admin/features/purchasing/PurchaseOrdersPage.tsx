@@ -77,7 +77,7 @@ export function PurchaseOrdersPage() {
             if (search.trim() !== q) set({ q: search.trim() || null });
         }, 300);
         return () => clearTimeout(timer);
-        // eslint-disable-next-line react-hooks/exhaustive-deps
+        // eslint-disable-next-line react-hooks/exhaustive-deps -- debounced search to URL; the setter is rebuilt each render
     }, [search]);
 
     // "/" focuses the search, like Inventory.

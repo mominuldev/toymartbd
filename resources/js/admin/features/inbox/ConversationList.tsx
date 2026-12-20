@@ -47,7 +47,7 @@ export function ConversationList({ filters, onFilters, selectedId }: Props) {
 
     useEffect(() => {
         if (debounced !== filters.search) onFilters({ search: debounced });
-        // eslint-disable-next-line react-hooks/exhaustive-deps
+        // eslint-disable-next-line react-hooks/exhaustive-deps -- debounced search to URL; the setter is rebuilt each render
     }, [debounced]);
 
     const rows = list.data?.pages.flatMap((p) => p.data) ?? [];

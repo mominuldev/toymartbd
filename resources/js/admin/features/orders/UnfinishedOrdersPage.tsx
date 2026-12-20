@@ -95,7 +95,7 @@ export function UnfinishedOrdersPage() {
         );
     useEffect(() => {
         if ((params.get('q') ?? '') !== debounced) set('q', debounced);
-        // eslint-disable-next-line react-hooks/exhaustive-deps
+        // eslint-disable-next-line react-hooks/exhaustive-deps -- debounced search to URL; the setter is rebuilt each render
     }, [debounced]);
 
     const s = summary.data;

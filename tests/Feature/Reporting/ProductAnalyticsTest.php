@@ -48,6 +48,7 @@ function productAnalyticsStock(Product $product, int $onHand, int $reserved = 0,
 {
     $variant = $product->variants()->firstOrFail();
     $variant->forceFill(['cost_price' => $costPrice])->save();
+    test()->withoutStockInvariant('Fixture: writes stock_levels directly, with no stock movement behind it.');
     DB::table('stock_levels')->insert([
         'variant_id' => $variant->id, 'location_id' => StockLocation::defaultId(),
         'on_hand' => $onHand, 'reserved' => $reserved, 'created_at' => now(), 'updated_at' => now(),

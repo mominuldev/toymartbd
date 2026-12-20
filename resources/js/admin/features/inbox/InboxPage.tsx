@@ -71,17 +71,17 @@ function Placeholder() {
 
 function Selected({ id }: { id: number }) {
     const conversation = useConversation(id);
-    const markRead = useMarkRead(id);
+    const { mutate: markRead } = useMarkRead(id);
     const marked = useRef<number | null>(null);
     const detail = conversation.data;
 
+    // `marked` makes this fire once per conversation, however often the effect re-runs.
     useEffect(() => {
         if (detail && detail.id === id && detail.unread_count > 0 && marked.current !== id) {
             marked.current = id;
-            markRead.mutate();
+            markRead();
         }
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [detail, id]);
+    }, [detail, id, markRead]);
 
     if (conversation.isError) {
         return (

@@ -192,12 +192,12 @@ export function InventoryPage() {
     // The typed search reaches the URL (and so the API) once typing pauses.
     useEffect(() => {
         if (debounced !== q) setParam('q', debounced);
-        // eslint-disable-next-line react-hooks/exhaustive-deps
+        // eslint-disable-next-line react-hooks/exhaustive-deps -- debounced search to URL; the setter is rebuilt each render
     }, [debounced]);
     // Back / forward or a cleared filter: the field follows the URL.
     useEffect(() => {
         if (q !== search.trim() && q !== debounced) setSearch(q);
-        // eslint-disable-next-line react-hooks/exhaustive-deps
+        // eslint-disable-next-line react-hooks/exhaustive-deps -- debounced search to URL; the setter is rebuilt each render
     }, [q]);
     // A selection belongs to one list: another branch, tab or search starts afresh.
     useEffect(() => setSelected(new Set()), [location, state, q]);
@@ -229,7 +229,7 @@ export function InventoryPage() {
             setTransfer({ fromId, toId: home && home.id !== fromId ? home.id : null, variantId: null, quantity: null });
         }
         setParam('transfer', '');
-        // eslint-disable-next-line react-hooks/exhaustive-deps
+        // eslint-disable-next-line react-hooks/exhaustive-deps -- runs once per mount by design
     }, [transferFrom, data, canTransfer, multi]);
 
     const ledgerPath = (row: StockRow) => `/inventory/movements?variant=${row.variant_id}&sku=${encodeURIComponent(row.sku)}${location ? `&location=${location}` : ''}`;

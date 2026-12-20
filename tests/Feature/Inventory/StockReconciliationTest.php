@@ -47,6 +47,7 @@ it('finds no drift when the ledger and the levels agree', function (): void {
 });
 
 it('detects an injected drift, raises an alert, mails managers and corrects nothing', function (): void {
+    $this->withoutStockInvariant('Builds stock drift on purpose: the test proves it is reported.');
     injectDrift($this->puzzle->id, 9);
 
     $result = app(ReconcileStockLevels::class)->handle();
@@ -67,6 +68,7 @@ it('detects an injected drift, raises an alert, mails managers and corrects noth
 });
 
 it('re-stamps a known drift instead of re-alerting, and re-alerts when it changes', function (): void {
+    $this->withoutStockInvariant('Builds stock drift on purpose: the test proves it is reported.');
     injectDrift($this->puzzle->id, 9);
     app(ReconcileStockLevels::class)->handle();
     Mail::fake();
@@ -81,6 +83,7 @@ it('re-stamps a known drift instead of re-alerting, and re-alerts when it change
 });
 
 it('detects ledger rows with no level row at all', function (): void {
+    $this->withoutStockInvariant('Builds stock drift on purpose: the test proves it is reported.');
     DB::table('stock_levels')->where('variant_id', $this->doll->id)->delete();
 
     app(ReconcileStockLevels::class)->handle();
@@ -103,6 +106,7 @@ it('checks reserved against open orders when Ordering provides the quantities', 
 });
 
 it('lets a manager acknowledge a drift alert, and the command reports failure while drift is open', function (): void {
+    $this->withoutStockInvariant('Builds stock drift on purpose: the test proves it is reported.');
     injectDrift($this->puzzle->id, 9);
     $this->artisan('toymart:inventory:reconcile')->assertExitCode(1);
     $alert = InventoryAlert::query()->where('kind', 'ledger_drift')->sole();

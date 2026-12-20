@@ -39,7 +39,7 @@ export function ReceiptPrint({ receipt, language, logo, onDone }: { receipt: Pos
         window.print();
         return () => window.removeEventListener('afterprint', done);
         // Print once per mount; a new receipt is a new mount.
-        // eslint-disable-next-line react-hooks/exhaustive-deps
+        // eslint-disable-next-line react-hooks/exhaustive-deps -- runs once per mount by design
     }, []);
 
     return createPortal(

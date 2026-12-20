@@ -39,7 +39,8 @@ export function SavedRepliesPage({ archived = false }: { archived?: boolean }) {
     const [search, setSearch] = useState('');
     const [editing, setEditing] = useState<SavedReply | 'new' | null>(null);
 
-    const replies = list.data?.data ?? [];
+    // Memoised so a not-yet-loaded list is the same empty array every render (folders depends on it).
+    const replies = useMemo(() => list.data?.data ?? [], [list.data?.data]);
     const canShare = list.data?.meta.can_manage_shared ?? false;
     const canOwn = list.data?.meta.can_create_own ?? false;
 

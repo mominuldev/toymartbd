@@ -79,7 +79,7 @@ export function ReviewsPage() {
 
     useEffect(() => {
         if (debounced !== filters.search) setFilter('q', debounced);
-        // eslint-disable-next-line react-hooks/exhaustive-deps
+        // eslint-disable-next-line react-hooks/exhaustive-deps -- debounced search to URL; the setter is rebuilt each render
     }, [debounced]);
 
     const act = (review: AdminReview, action: 'approve' | 'reject') =>

@@ -161,7 +161,7 @@ function DeliveryAreasForm({ settings, districts, editable, needsRates }: { sett
             return list;
         };
         return { metro: build(draft.suburb, t('deliverySettings.zones.inSuburb')), suburb: build(draft.metro, t('deliverySettings.zones.inMetro')) };
-        // eslint-disable-next-line react-hooks/exhaustive-deps
+        // eslint-disable-next-line react-hooks/exhaustive-deps -- keyed on a content key; helpers are rebuilt from deps already listed
     }, [districts, draft.metro, draft.suburb, locale, t]);
 
     /** Districts (by name) with their upazilas, for the not-serviced picker. */
@@ -174,7 +174,7 @@ function DeliveryAreasForm({ settings, districts, editable, needsRates }: { sett
                     options: d.upazilas.map((u) => ({ id: u.id, label: place(u), alt: other(u) })).sort((a, b) => a.label.localeCompare(b.label, locale)),
                 }))
                 .sort((a, b) => a.label.localeCompare(b.label, locale)),
-        // eslint-disable-next-line react-hooks/exhaustive-deps
+        // eslint-disable-next-line react-hooks/exhaustive-deps -- keyed on a content key; helpers are rebuilt from deps already listed
         [districts, locale],
     );
 

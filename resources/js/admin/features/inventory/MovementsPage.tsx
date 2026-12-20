@@ -69,7 +69,7 @@ export function MovementsPage() {
             from: range === 'all' ? '' : dhakaDate(Number(range) - 1),
             to: range === 'all' ? '' : today,
         }),
-        // eslint-disable-next-line react-hooks/exhaustive-deps
+        // eslint-disable-next-line react-hooks/exhaustive-deps -- keyed on a content key; helpers are rebuilt from deps already listed
         [params, today],
     );
     const movements = useMovements(filters);

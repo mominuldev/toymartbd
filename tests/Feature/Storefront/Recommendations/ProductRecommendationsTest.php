@@ -203,6 +203,7 @@ it('has no frequently-bought-together block when it cannot be shown whole', func
     if ($case === 'source default sold out') {
         $source = RecoKit::twoVariants(default: 0);
         RecoKit::copurchase($source, $other, 5);
+        test()->withoutStockInvariant('Fixture: zeroes on_hand directly to make the default variant sold out.');
         DB::table('stock_levels')->where('variant_id', $source->variants()->where('is_default', true)->value('id'))->update(['on_hand' => 0]);
     }
 

@@ -71,7 +71,7 @@ export function ReturnsPage() {
             if (search.trim() !== query) set({ q: search.trim(), cursor: '' });
         }, 250);
         return () => window.clearTimeout(id);
-        // eslint-disable-next-line react-hooks/exhaustive-deps
+        // eslint-disable-next-line react-hooks/exhaustive-deps -- debounced search to URL; the setter is rebuilt each render
     }, [search]);
 
     // Links from before the detail page had its own route: /returns?rma=42 → /returns/42.

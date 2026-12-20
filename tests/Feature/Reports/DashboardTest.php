@@ -317,6 +317,7 @@ it('reports low stock by the inventory overview rule', function (): void {
     $low = ProductVariant::factory()->create(['product_id' => $product->id]);
     $fine = ProductVariant::factory()->create(['product_id' => $product->id]);
     $out = ProductVariant::factory()->create(['product_id' => $product->id]);
+    test()->withoutStockInvariant('Fixture: writes stock_levels directly, with no stock movement behind it.');
     DB::table('stock_levels')->insert([
         ['variant_id' => $low->id, 'location_id' => $location, 'on_hand' => 8, 'reserved' => 2, 'reorder_point' => 12, 'created_at' => now(), 'updated_at' => now()],
         ['variant_id' => $fine->id, 'location_id' => $location, 'on_hand' => 50, 'reserved' => 0, 'reorder_point' => 5, 'created_at' => now(), 'updated_at' => now()],

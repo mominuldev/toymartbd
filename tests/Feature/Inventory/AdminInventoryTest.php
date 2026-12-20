@@ -282,6 +282,7 @@ it('reconciles the period: opening, in, out, closing, and the ledger matches the
 });
 
 it('reports drift when a level was written outside the ledger, and repairs nothing', function (): void {
+    $this->withoutStockInvariant('Builds stock drift on purpose: the test proves it is reported.');
     DB::table('stock_levels')->where('variant_id', $this->doll->id)->update(['on_hand' => 9]);
 
     $this->getJson(INV_API.'/movements/reconciliation')->assertOk()->assertJson([

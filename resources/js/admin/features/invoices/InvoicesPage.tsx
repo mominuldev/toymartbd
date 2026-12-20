@@ -74,7 +74,7 @@ export function InvoicesPage() {
             },
             { replace: true },
         );
-    useEffect(() => set('q', debounced.trim()), [debounced]); // eslint-disable-line react-hooks/exhaustive-deps
+    useEffect(() => set('q', debounced.trim()), [debounced]); // eslint-disable-line react-hooks/exhaustive-deps -- debounced search to URL; the setter is rebuilt each render
 
     const cell = `${dataTable.td} max-lg:h-auto max-lg:p-0`;
 

@@ -116,7 +116,7 @@ export function ProductsPage() {
 
     useEffect(() => {
         if (debounced !== filters.search) setFilter('q', debounced);
-        // eslint-disable-next-line react-hooks/exhaustive-deps
+        // eslint-disable-next-line react-hooks/exhaustive-deps -- debounced search to URL; the setter is rebuilt each render
     }, [debounced]);
 
     const filtered = Boolean(filters.search || filters.type || filters.brand || filters.category || filters.status);

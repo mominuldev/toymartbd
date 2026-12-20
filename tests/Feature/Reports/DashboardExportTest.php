@@ -169,6 +169,7 @@ function dashExportSeedMonth(): Product
     Order::factory()->status(OrderStatus::Cancelled)->total('777.77')->create(['customer_id' => $customer->id, 'placed_at' => CarbonImmutable::parse('2026-10-12 06:00:00', 'UTC')]);
 
     $variant = $product->variants()->firstOrFail();
+    test()->withoutStockInvariant('Fixture: writes stock_levels directly, with no stock movement behind it.');
     DB::table('stock_levels')->updateOrInsert(
         ['variant_id' => $variant->id, 'location_id' => StockLocation::defaultId()],
         ['on_hand' => 8, 'reserved' => 2, 'reorder_point' => 12, 'created_at' => now(), 'updated_at' => now()],

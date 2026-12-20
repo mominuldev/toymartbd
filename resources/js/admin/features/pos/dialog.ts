@@ -15,7 +15,7 @@ export function useDialog(open: boolean, onOpen: () => void) {
             if (typeof dialog.close === 'function') dialog.close();
             else dialog.removeAttribute('open');
         }
-        // eslint-disable-next-line react-hooks/exhaustive-deps
+        // eslint-disable-next-line react-hooks/exhaustive-deps -- runs on open/close only; values are read when the dialog opens
     }, [open]);
     // Escape always closes. Chrome's close-watcher anti-abuse can swallow the native Escape for a
     // modal opened by a key the page handled (F8 / F9 / F12), which would trap a keyboard cashier.

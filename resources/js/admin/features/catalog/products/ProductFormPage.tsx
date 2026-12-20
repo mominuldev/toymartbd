@@ -263,7 +263,7 @@ function ProductForm({ id, product }: { id: number | null; product?: Product }) 
             target?.dispatchEvent(new Event(OPEN_SECTION_EVENT));
             target?.scrollIntoView?.({ block: 'start' });
         }
-        // eslint-disable-next-line react-hooks/exhaustive-deps
+        // eslint-disable-next-line react-hooks/exhaustive-deps -- runs once per mount by design
     }, []);
 
     // Scroll-spy: the first section (in tab order) in the top third of the viewport, below the
@@ -304,7 +304,7 @@ function ProductForm({ id, product }: { id: number | null; product?: Product }) 
             window.removeEventListener('touchmove', release);
             window.removeEventListener('keydown', release);
         };
-        // eslint-disable-next-line react-hooks/exhaustive-deps
+        // eslint-disable-next-line react-hooks/exhaustive-deps -- keyed on a content key; helpers are rebuilt from deps already listed
     }, [sectionKey]);
 
     // Unsaved state per section, for the dots and the save bar.
@@ -355,7 +355,7 @@ function ProductForm({ id, product }: { id: number | null; product?: Product }) 
             // Errors in the "More details" fields open it.
             if (next.form.some((f) => ['short_description', 'short_description_bn', 'gender', 'is_educational'].includes(f.field))) setMoreOpen(true);
         },
-        // eslint-disable-next-line react-hooks/exhaustive-deps
+        // eslint-disable-next-line react-hooks/exhaustive-deps -- keyed on a content key; helpers are rebuilt from deps already listed
         [combos, relations, getValues, setError, goTab, sectionKey],
     );
 

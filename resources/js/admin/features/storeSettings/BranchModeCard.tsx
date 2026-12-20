@@ -88,7 +88,7 @@ export function BranchModeCard({ mode, editable, section }: { mode: BranchMode; 
                             <label
                                 key={o.value}
                                 className={`flex min-h-11 items-start gap-3 rounded-sm p-3.5 transition-colors duration-150 ease-standard has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-line-focus ${
-                                    checked ? 'border-[1.5px] border-line-brand bg-brand-subtle' : 'border border-line-default bg-surface hover:bg-subtle'
+                                    checked ? 'border-(length:--tm-border-width-control) border-line-brand bg-brand-subtle' : 'border border-line-default bg-surface hover:bg-subtle'
                                 } ${editable ? 'cursor-pointer' : 'cursor-default'}`}
                             >
                                 <input
@@ -103,7 +103,7 @@ export function BranchModeCard({ mode, editable, section }: { mode: BranchMode; 
                                 {/* Figma Radio · on / off: an 18 disc, brand with a surface dot when chosen. */}
                                 <span
                                     aria-hidden
-                                    className={`mt-0.5 grid size-4.5 shrink-0 place-items-center rounded-full ${checked ? 'bg-brand' : 'border-[1.5px] border-line-strong bg-surface'}`}
+                                    className={`mt-0.5 grid size-4.5 shrink-0 place-items-center rounded-full ${checked ? 'bg-brand' : 'border-(length:--tm-border-width-control) border-line-strong bg-surface'}`}
                                 >
                                     {checked && <span className="size-1.75 rounded-full bg-surface" />}
                                 </span>

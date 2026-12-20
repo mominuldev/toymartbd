@@ -1,0 +1,44 @@
+name: Weekly coverage
+
+# AUDIT F-16: a line-coverage figure for the PHP suite, weekly and on demand. It reports only;
+# nothing gates on it until a first baseline exists. Then the owner picks floors for the
+# critical directories (Domain/Ordering, Inventory, Payment, Finance) and this job enforces them.
+# Separate from ci.yml so it never blocks a merge or a deploy.
+
+on:
+  schedule:
+    - cron: '30 21 * * 5'   # Saturday 03:30 Dhaka (UTC+6)
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  coverage:
+    name: PHP coverage (pcov)
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: bcmath, intl, mbstring, pdo_mysql, pdo_sqlite, gd, exif, fileinfo
+          coverage: pcov
+          ini-values: pcov.directory=app
+      - name: Composer install
+        run: composer install --no-interaction --no-progress --prefer-dist
+      - name: Prepare .env
+        run: cp .env.example .env && php artisan key:generate
+      - name: Pest with coverage (Clover + text summary)
+        run: |
+          vendor/bin/pest --parallel --coverage-clover="${{ runner.temp }}/clover.xml" --coverage-text="${{ runner.temp }}/coverage.txt"
+      - name: Critical directories (summary)
+        run: php scripts/ci/coverage-summary.php "${{ runner.temp }}/clover.xml"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: php-coverage
+          path: |
+            ${{ runner.temp }}/clover.xml
+            ${{ runner.temp }}/coverage.txt
+          retention-days: 30

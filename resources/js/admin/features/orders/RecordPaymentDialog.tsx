@@ -56,6 +56,7 @@ export function RecordPaymentDialog({ open, order, onClose }: { open: boolean; o
             else dialog.removeAttribute('open');
         }
         // Reopening is what resets the form; record.reset and the order's due are read at that moment.
+        // eslint-disable-next-line react-hooks/exhaustive-deps -- runs on open/close only (see above)
     }, [open]);
 
     const cleanAmount = amount.trim().replace(/,/g, '');

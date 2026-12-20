@@ -9,9 +9,12 @@ use Illuminate\Database\LazyLoadingViolationException;
 use Illuminate\Foundation\Testing\TestCase as BaseTestCase;
 use Illuminate\Foundation\Vite as FoundationVite;
 use Illuminate\Support\Facades\Http;
+use Tests\Support\CorrectnessInvariants;
 
 abstract class TestCase extends BaseTestCase
 {
+    use CorrectnessInvariants;
+
     /**
      * Lazy loads that are known and accepted, as "Model::relation". Phase 9 (docs/audits/PERFORMANCE.md):
      * every N+1 found by the suite was fixed with eager loading, so this list should stay empty —

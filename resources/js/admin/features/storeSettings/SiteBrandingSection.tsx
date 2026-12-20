@@ -101,7 +101,7 @@ function BrandingForm({ branding, editable }: { branding: StoreBranding; editabl
         const next = toForm(branding);
         setBaseline(next);
         setValues(next);
-        // eslint-disable-next-line react-hooks/exhaustive-deps
+        // eslint-disable-next-line react-hooks/exhaustive-deps -- reset the draft only when the saved data changes
     }, [branding]);
 
     const set = <K extends keyof FormValues>(field: K, value: FormValues[K]) => {

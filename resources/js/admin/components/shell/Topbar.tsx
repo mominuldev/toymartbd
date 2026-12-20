@@ -24,24 +24,23 @@ type TopbarProps = {
     signingOut: boolean;
 };
 
+const formatDhakaTime = (locale: string): string =>
+    new Intl.DateTimeFormat(locale === 'bn' ? 'bn-BD' : 'en-GB', {
+        timeZone: 'Asia/Dhaka',
+        hour: 'numeric',
+        minute: '2-digit',
+        hour12: true,
+        numberingSystem: 'latn',
+    }).format(new Date());
+
 /** Dhaka wall-clock time with Western digits in both locales (rule 36). */
 function useDhakaTime(locale: string): string {
-    const format = () =>
-        new Intl.DateTimeFormat(locale === 'bn' ? 'bn-BD' : 'en-GB', {
-            timeZone: 'Asia/Dhaka',
-            hour: 'numeric',
-            minute: '2-digit',
-            hour12: true,
-            numberingSystem: 'latn',
-        }).format(new Date());
-
-    const [time, setTime] = useState(format);
+    const [time, setTime] = useState(() => formatDhakaTime(locale));
 
     useEffect(() => {
-        setTime(format());
-        const id = window.setInterval(() => setTime(format()), 30_000);
+        setTime(formatDhakaTime(locale));
+        const id = window.setInterval(() => setTime(formatDhakaTime(locale)), 30_000);
         return () => window.clearInterval(id);
-        // `format` only depends on `locale`.
     }, [locale]);
 
     return time;

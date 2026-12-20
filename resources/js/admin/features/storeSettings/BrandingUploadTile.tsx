@@ -70,7 +70,7 @@ export function BrandingUploadTile({ title, hint, emptyHint, pickerTitle, option
         } else {
             setUploadError(t('storeBranding.image.failed'));
         }
-        // eslint-disable-next-line react-hooks/exhaustive-deps
+        // eslint-disable-next-line react-hooks/exhaustive-deps -- runs once per finished upload (keyed on its status and result)
     }, [item?.status, item?.result]);
 
     function upload(files: FileList | null) {

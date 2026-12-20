@@ -138,6 +138,7 @@ it('lists stock per location for the product, zeros included', function (): void
         'code' => 'MIR', 'name' => 'Mirpur branch', 'name_bn' => 'মিরপুর শাখা', 'is_active' => true, 'is_default' => false,
         'created_at' => now(), 'updated_at' => now(),
     ]);
+    test()->withoutStockInvariant('Fixture: writes stock_levels directly, with no stock movement behind it.');
     DB::table('stock_levels')->insert(['variant_id' => $variant->id, 'location_id' => $main, 'on_hand' => 12, 'reserved' => 3, 'created_at' => now(), 'updated_at' => now()]);
 
     $rows = collect($this->getJson("/api/v1/admin/products/{$product->id}")->assertOk()->json('stock_by_location'))->keyBy('location_id');

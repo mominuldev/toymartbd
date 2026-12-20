@@ -84,9 +84,10 @@ export function ImageUploader({ productId, variants, disabled = false, productNa
     const missingAlt = images.filter((i) => !hasCompleteAlt(i)).length;
 
     // Keep keyboard focus on the moved tile's handle after the list re-renders.
+    const imageOrder = images.map((i) => i.id).join();
     useEffect(() => {
         if (lifted !== null) handles.current.get(lifted)?.focus();
-    }, [lifted, images.map((i) => i.id).join()]);
+    }, [lifted, imageOrder]);
 
     function addFiles(files: File[]) {
         if (disabled) return;
@@ -401,7 +402,7 @@ export function ImageUploader({ productId, variants, disabled = false, productNa
                             <button
                                 type="button"
                                 onClick={() => fileInput.current?.click()}
-                                className={`flex w-full flex-col items-center justify-center gap-1.5 rounded-sm border-[1.5px] px-2 py-3 transition-colors duration-150 ease-standard ${
+                                className={`flex w-full flex-col items-center justify-center gap-1.5 rounded-sm border-(length:--tm-border-width-control) px-2 py-3 transition-colors duration-150 ease-standard ${
                                     images.length + uploads.length === 0 ? 'h-45' : ''
                                 } ${dragOver ? 'border-solid border-brand bg-brand-subtle' : 'border-dashed border-line-strong bg-subtle hover:bg-brand-subtle'}`}
                             >

@@ -64,6 +64,8 @@ export function InventoryValuationPage() {
             if (draft !== search) set('q', draft);
         }, 300);
         return () => clearTimeout(timer);
+        // `set` is a new function every render; depending on it would restart the debounce on every render.
+        // eslint-disable-next-line react-hooks/exhaustive-deps -- debounce keyed on the typed text only
     }, [draft, search]);
 
     const filters = { asAt, location, search, sort };

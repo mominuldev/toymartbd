@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useI18n } from '@/i18n/I18nProvider';
 
 export type Device = 'desktop' | 'mobile';
@@ -70,10 +70,14 @@ export function PreviewCanvas({ title, url, loading, device, revision, selectedI
     const latest = useRef({ onSelect, selectedId, labels });
     latest.current = { onSelect, selectedId, labels };
 
-    const post = (message: Record<string, unknown>) => {
-        const target = frame.current?.contentWindow;
-        if (target && origin) target.postMessage({ source: BRIDGE_SOURCE, ...message }, origin);
-    };
+    // Stable per origin: it reads the frame through a ref.
+    const post = useCallback(
+        (message: Record<string, unknown>) => {
+            const target = frame.current?.contentWindow;
+            if (target && origin) target.postMessage({ source: BRIDGE_SOURCE, ...message }, origin);
+        },
+        [origin],
+    );
 
     useEffect(() => {
         const el = box.current;
@@ -104,11 +108,13 @@ export function PreviewCanvas({ title, url, loading, device, revision, selectedI
         };
         window.addEventListener('message', onMessage);
         return () => window.removeEventListener('message', onMessage);
-        // post() reads refs only, so the listener depends on the origin alone.
-    }, [origin]);
+    }, [origin, post]);
 
+    // Refresh on a new revision only: a canvas that has just become ready loaded the latest
+    // draft already, so `ready` turning true must not send a second refresh.
     useEffect(() => {
         if (ready && revision > 0) post({ type: 'refresh' });
+        // eslint-disable-next-line react-hooks/exhaustive-deps -- fire on revision only (see above)
     }, [revision]);
 
     useEffect(() => {
@@ -116,12 +122,14 @@ export function PreviewCanvas({ title, url, loading, device, revision, selectedI
         const clicked = fromCanvas.current === selectedId;
         fromCanvas.current = null;
         post({ type: 'select', id: selectedId, scroll: !clicked });
-    }, [selectedId, ready]);
+    }, [selectedId, ready, post]);
 
+    // `labels` is a new object every render; its serialised content is the real dependency.
     const labelKey = JSON.stringify(labels);
     useEffect(() => {
         if (ready) post({ type: 'labels', labels });
-    }, [labelKey, ready]);
+        // eslint-disable-next-line react-hooks/exhaustive-deps -- keyed on labelKey, the content of labels
+    }, [labelKey, ready, post]);
 
     const width = FRAME_WIDTH[device];
     const scale = device === 'desktop' && size.width > 0 ? Math.min(1, size.width / width) : 1;

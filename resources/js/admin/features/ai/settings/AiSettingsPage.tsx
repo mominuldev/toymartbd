@@ -165,7 +165,7 @@ function AiSettingsForm({ data, header }: { data: AiSettings; header: (actions?:
     const [justSaved, flashSaved] = useSavedFlash();
 
     // Reset only when the saved routing/cap/sharing change — connecting a key keeps unsaved edits.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- reset the draft only when the saved data changes
     useEffect(() => setDraft(toDraft(data)), [savedBody]);
 
     const dirty = editable && JSON.stringify(toInput(draft)) !== savedBody;

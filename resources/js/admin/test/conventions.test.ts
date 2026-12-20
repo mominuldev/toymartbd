@@ -2,7 +2,7 @@ import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
-// Stand-in for lint rules until ESLint is wired (needs typescript-eslint support for TS 7).
+// Conventions ESLint does not check (eslint.config.js runs the React hook rules only): rule 35 copy, rule 26 hex and px.
 const root = join(__dirname, '..');
 
 function files(dir: string): string[] {
@@ -33,7 +33,7 @@ describe('admin source conventions', () => {
 
     it('has no hardcoded hex colours or px values in class names (rule 26)', () => {
         const offenders = sources.flatMap(({ path, text }) =>
-            [...text.matchAll(/(#[0-9a-fA-F]{3,8}\b|\[\d+px\])/g)]
+            [...text.matchAll(/(#[0-9a-fA-F]{3,8}\b|\[\d+(?:\.\d+)?px\])/g)]
                 .filter((m) => !text.slice(Math.max(0, m.index! - 2), m.index!).includes('&'))
                 .map((m) => `${path}: ${m[0]}`),
         );

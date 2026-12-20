@@ -157,11 +157,11 @@ export function PaperChoice({ value, onChange, disabled, className = 'flex flex-
                     <label
                         key={option}
                         className={`flex min-h-11 items-center gap-3 rounded-sm px-4 py-3 transition-colors duration-150 ease-standard has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-line-focus ${
-                            checked ? 'border-[1.5px] border-line-brand bg-brand-subtle' : 'border border-line-default bg-surface hover:bg-subtle'
+                            checked ? 'border-(length:--tm-border-width-control) border-line-brand bg-brand-subtle' : 'border border-line-default bg-surface hover:bg-subtle'
                         } ${disabled ? 'cursor-default' : 'cursor-pointer'}`}
                     >
                         <input type="radio" name={name} value={option} checked={checked} disabled={disabled} onChange={() => onChange(option)} className="sr-only" />
-                        <span aria-hidden className={`grid size-4.5 shrink-0 place-items-center rounded-full ${checked ? 'bg-brand' : 'border-[1.5px] border-line-strong bg-surface'}`}>
+                        <span aria-hidden className={`grid size-4.5 shrink-0 place-items-center rounded-full ${checked ? 'bg-brand' : 'border-(length:--tm-border-width-control) border-line-strong bg-surface'}`}>
                             {checked && <span className="size-1.75 rounded-full bg-surface" />}
                         </span>
                         <span className="flex min-w-0 flex-1 flex-col gap-0.5">

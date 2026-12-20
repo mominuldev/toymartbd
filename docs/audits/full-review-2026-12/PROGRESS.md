@@ -67,3 +67,22 @@ Results: `php artisan test --parallel` 6,351 passed · 2 failed (old tests encod
 Results: `php artisan test --parallel` **6,365 passed, 0 failed**, 16 skipped (MySQL group). Pint, PHPStan L6, deptrac clean. No API response shape or UI changed. Docs: DATABASE-DESIGN §3.7 as-built note.
 
 **Deploy step (owner/ops):** after deploying Batch 2, run `php artisan toymart:finance:rollup --all` once. Rollup rows already written under the old rule still double-count paid-later expenses and paid refunds until rebuilt.
+
+### Batch 3 — CI and test safety nets (branch `phase-10/review-b3-ci-safety-nets`, stacked on Batch 2) — done
+
+Owner decision 5 (2026-12-20): re-enable the full Pest suite in CI, sharded.
+
+| Item | Change | Verified by |
+|---|---|---|
+| F-1 | `php-tests` back on as 4 shards; the rule-21 role-matrix gate restored in the `php` job. The gate job's name is back to **"PHP — Pint, PHPStan, deptrac, Pest"** — the name branch protection on `main` requires, which no job had been reporting since the rename | Local run with `ROLE_MATRIX_COVERAGE_FILE`: "581 registered admin routes, every one reached by a RoleMatrix test"; `actionlint` clean |
+| F-17 | `tests/Support/CorrectnessInvariants.php` (used by `TestCase`): after every passing test, before the rollback, stock movements = stock levels (§7.1) and `FinanceInvariant::drift()` empty (§7.2). One EXISTS query when the tables are empty. Per-test opt-outs `withoutStockInvariant()` / `withoutFinanceInvariant()` with a reason: fixtures that write `stock_levels` or ledger rows directly (10 sites) and tests that build drift on purpose (8 tests) | First run: 58 failures, all fixture shortcuts or deliberate drift — **no app-code drift found**. Overhead within noise (38 tests 8.0–8.2 s with and without) |
+| D-2, D-8 (from Batch 2) | `tests/Feature/Finance/OrderLedgerRaceTest.php` (`mysql` group, `ForkRace` harness): two workers recording different entries on one order; two workers recording the same entry | Pass 3× on MySQL 9.3; **both fail on `03342aab`** (pre-Batch-2): projection overwritten (packaging 0.00 vs ledger 30.00), and `1062 Duplicate entry` on the retry |
+| F-4 | `eslint.config.js`: `react-hooks/rules-of-hooks` + `exhaustive-deps` as errors, unused disables are errors; Babel parser (typescript-eslint supports TS < 6.1 only; repo is on TS 7). New devDeps: `eslint-plugin-react-hooks`, `@babel/core`, `@babel/eslint-parser`. `npm run lint` in CI. Of the 43 disables: 2 were unused (removed); 2 hid real issues and were fixed (inbox shortcut listener kept the first `t`, so toasts stayed in the old language after a switch; mark-read now uses the stable `mutate`); 9 new findings fixed without behaviour change (memoised empty arrays, stable `post`, extracted dep keys, `formatDhakaTime` hoisted); the remaining 43 each carry a `-- reason` | `npx eslint resources/js` clean; typecheck clean |
+| F-5 | `resources/js/admin/test/setup.ts` (`asyncUtilTimeout` 3 s), `testTimeout` 15 s, `maxWorkers` 2 on CI | Vitest 1,013/1,013 idle (a run under heavy parallel PHP load failed 47 by timeout, before the forks finished) |
+| F-18 | Regex `\[\d+(?:\.\d+)?px\]`; the 8 `border-[1.5px]` use the existing `--tm-border-width-control` token (1.5px — no visual change) | `conventions.test.ts` |
+| F-7 | `storefront-contract` job: checks out the storefront repo and runs `sync:storefront --check`; `continue-on-error`, not in `deploy`'s needs. **Skipped with a notice until the owner adds a `STOREFRONT_READ_TOKEN` secret** (the storefront repo is private) | `actionlint`; not run in CI yet |
+| F-16 | `.github/workflows/coverage.yml`: weekly pcov run, Clover artefact, critical-directory table (`scripts/ci/coverage-summary.php`) in the step summary. Reports only — floors once a baseline exists (owner) | Script checked on a sample Clover file; the job itself not run yet |
+
+Results: `php artisan test --parallel` **6,365 passed, 0 failed**, 18 skipped (MySQL group); role matrix verified; Pint, PHPStan L6, deptrac, ESLint, tsc clean; Vitest 1,013/1,013. No API response shape or UI changed. Docs: CLAUDE.md (toolchain note, `npm run lint`), DEPLOYMENT.md §CI.
+
+**Owner/ops:** add `STOREFRONT_READ_TOKEN` (fine-grained, contents read-only on the storefront repo) to enable F-7; drop the scratch databases `toymartbd_b3_race` and `toymartbd_b3_race_old` (auto mode blocks `DROP`).

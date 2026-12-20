@@ -68,7 +68,7 @@ export function ShipmentsPage() {
             if (search.trim() !== query) set({ q: search.trim(), cursor: '', shipment: '' });
         }, 250);
         return () => window.clearTimeout(id);
-        // eslint-disable-next-line react-hooks/exhaustive-deps
+        // eslint-disable-next-line react-hooks/exhaustive-deps -- debounced search to URL; the setter is rebuilt each render
     }, [search]);
 
     const name = (n: string, bn: string | null | undefined) => (locale === 'bn' && bn ? bn : n);

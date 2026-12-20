@@ -152,7 +152,7 @@ function AutoReplyForm({ data, header }: { data: AutoReplySettings; header: (act
     const [errors, setErrors] = useState<Record<string, string>>({});
     const [justSaved, flashSaved] = useSavedFlash();
 
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- reset the draft only when the saved data changes
     useEffect(() => setDraft(toDraft(data)), [savedBody]);
 
     const dirty = editable && JSON.stringify(toInput(draft)) !== savedBody;

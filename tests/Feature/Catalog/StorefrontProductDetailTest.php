@@ -38,6 +38,7 @@ function pdp(string $slug, ?string $token = null): TestResponse
 /** Put `$units` on hand at the default location. */
 function stock(ProductVariant $variant, int $units, int $reserved = 0): void
 {
+    test()->withoutStockInvariant('Fixture: writes stock_levels directly, with no stock movement behind it.');
     DB::table('stock_levels')->updateOrInsert(
         ['variant_id' => $variant->id, 'location_id' => DB::table('stock_locations')->orderBy('id')->value('id')],
         ['on_hand' => $units, 'reserved' => $reserved, 'created_at' => now(), 'updated_at' => now()],

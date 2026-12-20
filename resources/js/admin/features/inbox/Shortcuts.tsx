@@ -165,8 +165,9 @@ export function useInboxShortcuts({ ids, selectedId, search, onHelp }: Options):
 
         document.addEventListener('keydown', onKey);
         return () => document.removeEventListener('keydown', onKey);
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, []);
+        // Changing values are read through `latest`/`actions`; these re-attach the listener, so a
+        // language switch reaches the toasts (it kept the first `t` before AUDIT F-4).
+    }, [t, notify, navigate, search]);
 
     // Esc and the search box blur the field, which turns the shortcuts back on.
     useEffect(() => {

@@ -134,7 +134,6 @@ export function Register({ context, session }: { context: PosContext; session: P
         };
         window.addEventListener('keydown', onKey);
         return () => window.removeEventListener('keydown', onKey);
-        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [completed]);
 
     const heldCount = holds.data?.data.length ?? 0;

@@ -110,7 +110,8 @@ export function LayoutBuilder({ base, title, breadcrumb, titleAddon, actions, ba
     const [historyOpen, setHistoryOpen] = useState(false);
 
     const token = usePreviewToken(base, previewLocale, draft.isSuccess);
-    const blocks = draft.data?.blocks ?? [];
+    // Memoised so an empty draft gives the same array every render (the memos below depend on it).
+    const blocks = useMemo(() => draft.data?.blocks ?? [], [draft.data?.blocks]);
     const selected = blocks.find((b) => b.id === selectedId) ?? blocks[0] ?? null;
     const media: ReadonlyMap<number, MediaThumb> = useMemo(() => new Map((draft.data?.media ?? []).map((m): [number, MediaThumb] => [m.id, m])), [draft.data?.media]);
     const videoLengths: ReadonlyMap<string, VideoLengthInfo> = useMemo(

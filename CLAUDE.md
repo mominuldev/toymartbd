@@ -150,6 +150,7 @@ npm install
 npm run dev                     # Laravel Vite dev server for the admin SPA
 npm run build                   # build the admin bundle
 npm run typecheck
+npm run lint                    # ESLint: React hook rules only (Babel parser — typescript-eslint stops at TS 6.0)
 npm run tokens:build            # rebuild the Tailwind preset from the design tokens
 npm run api-types:generate      # regenerate types from the API's OpenAPI document
 
@@ -202,4 +203,4 @@ These are mechanical and non-obvious; each one cost a rework pass.
 
 The owner has not yet answered the open questions in `SYSTEM-ARCHITECTURE.md` §15 and `PRODUCT-REQUIREMENTS.md`, nor Gate 1 decisions 3, 5 and 7 (`DEVELOPMENT-ROADMAP.md` §8: team, payment gateway, stock model). Designs still carry placeholder business values (delivery charges, hotline, licence/BIN, merchant numbers, loyalty rates) — `UI-UX-DESIGN-SPEC.md` §10. None of these block Phase 3.
 
-**Local toolchain:** on the lead's machine Homebrew `node` fails to start (missing `libsimdjson.33.dylib`; fix with `brew reinstall simdjson node`). Until fixed, npm, Vite and tsc cannot run, and the token build was run under macOS JavaScriptCore. Say so rather than claiming a frontend build passed.
+**Local toolchain:** Node works on the lead's machine again (v26, checked 2026-12-20); npm, Vite, tsc, Vitest and ESLint all run. If Homebrew `node` ever fails to start with a missing `libsimdjson` dylib, `brew reinstall simdjson node` fixes it — say so rather than claiming a frontend build passed.

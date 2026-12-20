@@ -139,7 +139,7 @@ export function MediaLibraryPage() {
 
     useEffect(() => {
         if (debounced !== (params.get('q') ?? '')) setParam({ q: debounced || null });
-        // eslint-disable-next-line react-hooks/exhaustive-deps
+        // eslint-disable-next-line react-hooks/exhaustive-deps -- debounced search to URL; the setter is rebuilt each render
     }, [debounced]);
 
     // Remember the rows seen, so a bulk result can name files that have since left the list.

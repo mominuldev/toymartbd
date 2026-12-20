@@ -30,7 +30,7 @@ export function useDialog(open: boolean, onOpen: () => void) {
             if (typeof dialog.close === 'function') dialog.close();
             else dialog.removeAttribute('open');
         }
-        // eslint-disable-next-line react-hooks/exhaustive-deps
+        // eslint-disable-next-line react-hooks/exhaustive-deps -- runs on open/close only; values are read when the dialog opens
     }, [open]);
     return ref;
 }
