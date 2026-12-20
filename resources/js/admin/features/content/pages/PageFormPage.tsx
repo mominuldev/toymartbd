@@ -17,7 +17,7 @@ import { QueryError } from '@/components/ui/QueryError';
 import { useToast } from '@/components/ui/Toast';
 import { SeoPanel } from '@/features/seo';
 import { PageStateChip } from '../shared/PageStateChip';
-import { apiFieldErrors, issuesToErrors, type FieldErrors } from '../shared/errors';
+import { issueFieldErrors, problemFieldErrors, type FieldErrors } from '@/lib/forms';
 import { SITE_HOST } from './PagesPage';
 import { useArchivePage, usePage, useSavePage, type CmsPage } from './api';
 import { toPageForm, toPagePayload, type PageForm } from './form';
@@ -63,7 +63,7 @@ function PageEditor({ id, page }: { id: number | null; page?: CmsPage }) {
         event.preventDefault();
         const payload = toPagePayload(form, page);
         const parsed = cmsPageRequestSchema.safeParse(payload);
-        const local: FieldErrors = parsed.success ? {} : issuesToErrors(parsed.error.issues);
+        const local: FieldErrors = parsed.success ? {} : issueFieldErrors(parsed.error.issues);
         if (slugChanged && !form.acknowledge_slug_redirect) local.slug = t('products.slug.redirectTitle');
         setErrors(local);
         if (Object.keys(local).length > 0) return;
@@ -75,7 +75,7 @@ function PageEditor({ id, page }: { id: number | null; page?: CmsPage }) {
                 else setForm(toPageForm(saved));
             },
             onError: (error) => {
-                const fields = apiFieldErrors(error);
+                const fields = problemFieldErrors(error);
                 if (fields) setErrors(fields);
                 else notify(error instanceof ApiError ? error.problem.title : t('error.title'), 'danger');
             },

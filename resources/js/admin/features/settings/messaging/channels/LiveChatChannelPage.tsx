@@ -13,9 +13,10 @@ import { QueryError } from '@/components/ui/QueryError';
 import { SegmentedControl } from '@/components/ui/SegmentedControl';
 import { StatusChip } from '@/components/ui/StatusChip';
 import { useToast } from '@/components/ui/Toast';
-import { Note, UnsavedChangesGuard, problemErrors, useSavedFlash } from '@/features/storeSettings/parts';
+import { Note, UnsavedChangesGuard, useSavedFlash } from '@/features/storeSettings/parts';
 import { Switch } from '@/components/ui/Switch';
 import { useLiveChatSettings, useSaveLiveChatSettings, type LiveChatSettings, type LiveChatSettingsInput } from './liveChatApi';
+import { problemFieldErrors } from '@/lib/forms';
 
 const FORM_ID = 'live-chat-form';
 const card = 'flex min-w-0 flex-col gap-4 rounded-lg border border-line-default bg-surface p-5 shadow-e1';
@@ -153,7 +154,7 @@ function LiveChatForm({ data, header }: { data: LiveChatSettings; header: (actio
         save.mutate(input, {
             onSuccess: () => flashSaved(),
             onError: (error) => {
-                const fields = problemErrors(error);
+                const fields = problemFieldErrors(error);
                 if (fields) setErrors(fields);
                 else notify(t('liveChat.saveFailed'), 'danger');
             },

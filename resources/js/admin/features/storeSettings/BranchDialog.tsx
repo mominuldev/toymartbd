@@ -10,7 +10,8 @@ import { Input } from '@/components/ui/Input';
 import { Select } from '@/components/ui/Select';
 import { useToast } from '@/components/ui/Toast';
 import { locationTypes, useLocationDistricts, useSaveLocation, type LocationDistrict, type LocationType, type StoreLocation } from './api';
-import { issuesOf, problemErrors, useDialog } from './parts';
+import { useDialog } from './parts';
+import { issueFieldErrors, problemFieldErrors } from '@/lib/forms';
 
 type Values = {
     name: string;
@@ -112,7 +113,7 @@ export function BranchDialog({ open, location, singleShop = false, onClose }: Br
             is_active: values.is_active,
         };
         const parsed = adding ? storeStockLocationRequestSchema.safeParse({ ...shared, code: values.code.trim().toLowerCase() }) : updateStockLocationRequestSchema.safeParse(shared);
-        if (!parsed.success) return setErrors(issuesOf(parsed.error.issues));
+        if (!parsed.success) return setErrors(issueFieldErrors(parsed.error.issues, { topLevel: true }));
         setErrors({});
         save.mutate(
             { id: location?.id ?? null, input: parsed.data },
@@ -122,7 +123,7 @@ export function BranchDialog({ open, location, singleShop = false, onClose }: Br
                     onClose();
                 },
                 onError: (error) => {
-                    const fields = problemErrors(error);
+                    const fields = problemFieldErrors(error);
                     if (fields) setErrors(fields);
                     else notify(error instanceof ApiError ? (error.problem.detail ?? error.problem.title) : t('error.title'), 'danger');
                 },

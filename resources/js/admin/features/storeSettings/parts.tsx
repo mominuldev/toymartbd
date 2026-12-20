@@ -2,7 +2,6 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom';
 import { useBlocker, useOutletContext } from 'react-router';
 import { CheckCircleIcon, InfoIcon } from '@phosphor-icons/react';
-import { ApiError } from '@/lib/api';
 import { can, useMe } from '@/lib/auth';
 import { useI18n } from '@/i18n/I18nProvider';
 import { Button } from '@/components/ui/Button';
@@ -33,21 +32,6 @@ export function useDialog(open: boolean, onOpen: () => void) {
         // eslint-disable-next-line react-hooks/exhaustive-deps -- runs on open/close only; values are read when the dialog opens
     }, [open]);
     return ref;
-}
-
-/** Field errors from a 422 problem, first message per field; null for any other failure. */
-export function problemErrors(error: unknown): Record<string, string> | null {
-    if (!(error instanceof ApiError) || error.status !== 422) return null;
-    const next: Record<string, string> = {};
-    for (const { field, message } of error.problem.errors ?? []) next[field] ??= message;
-    return next;
-}
-
-/** First message per field from a failed generated-schema parse (rule 27). */
-export function issuesOf(issues: readonly { path: readonly PropertyKey[]; message: string }[]): Record<string, string> {
-    const next: Record<string, string> = {};
-    for (const issue of issues) next[String(issue.path[0])] ??= issue.message;
-    return next;
 }
 
 /** A subtle info strip (placeholders still unset, read-only notice). */

@@ -9,10 +9,10 @@ import { IconButton } from '@/components/ui/IconButton';
 import { Input } from '@/components/ui/Input';
 import { QueryError } from '@/components/ui/QueryError';
 import { useToast } from '@/components/ui/Toast';
-import { problemErrors } from '@/features/storeSettings/parts';
 import { Switch } from '@/components/ui/Switch';
 import { langProps } from '@/features/inbox/parts';
 import { useDeleteKnowledge, useKnowledge, useSaveKnowledge, type KnowledgeEntry } from './api';
+import { problemFieldErrors } from '@/lib/forms';
 
 const MAX_BODY = 4000;
 type Draft = { id: number | null; title: string; keywords: string; body: string; is_active: boolean };
@@ -141,7 +141,7 @@ function Editor({ draft: initial, onClose }: { draft: Draft; onClose: () => void
             { id: d.id, input },
             {
                 onSuccess: onClose,
-                onError: (error) => setErrors(problemErrors(error) ?? { title: t('autoReply.kb.failed') }),
+                onError: (error) => setErrors(problemFieldErrors(error) ?? { title: t('autoReply.kb.failed') }),
             },
         );
     };

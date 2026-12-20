@@ -11,7 +11,8 @@ import { useSaveStoreBranding, useStoreBranding, type StoreBranding, type StoreB
 import { BrandColours, BrandingCard, CardNote, CountedField } from './brandingParts';
 import { BrandingPreview, type PreviewContent } from './BrandingPreview';
 import { BrandingUploadTile, type BrandingImage } from './BrandingUploadTile';
-import { StickySaveBar, UnsavedChangesGuard, issuesOf, problemErrors, useChangeSummary, useSavedFlash, useSettingsAccess } from './parts';
+import { StickySaveBar, UnsavedChangesGuard, useChangeSummary, useSavedFlash, useSettingsAccess } from './parts';
+import { issueFieldErrors, problemFieldErrors } from '@/lib/forms';
 
 const textFields = ['site_name_en', 'site_name_bn', 'tagline_en', 'tagline_bn', 'description_en', 'description_bn'] as const;
 type TextField = (typeof textFields)[number];
@@ -121,7 +122,7 @@ function BrandingForm({ branding, editable }: { branding: StoreBranding; editabl
         // Validate the payload the API will receive, against the API's own schema (rule 27).
         const parsed = updateStoreBrandingRequestSchema.safeParse(input);
         if (!parsed.success) {
-            setErrors(issuesOf(parsed.error.issues));
+            setErrors(issueFieldErrors(parsed.error.issues, { topLevel: true }));
             return;
         }
         save.mutate(input, {
@@ -133,7 +134,7 @@ function BrandingForm({ branding, editable }: { branding: StoreBranding; editabl
                 flashSaved();
             },
             onError: (error) => {
-                const fieldErrors = problemErrors(error);
+                const fieldErrors = problemFieldErrors(error);
                 if (fieldErrors) setErrors(fieldErrors);
                 else notify(error instanceof ApiError ? (error.problem.detail ?? error.problem.title) : t('error.title'), 'danger');
             },

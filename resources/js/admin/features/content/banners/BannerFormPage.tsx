@@ -18,7 +18,7 @@ import { StatusChip } from '@/components/ui/StatusChip';
 import { useToast } from '@/components/ui/Toast';
 import { flatten as flattenCategories, useCategoryTree } from '@/features/catalog/categories/api';
 import { MediaField } from '../shared/MediaField';
-import { apiFieldErrors, issuesToErrors, type FieldErrors } from '../shared/errors';
+import { issueFieldErrors, problemFieldErrors, type FieldErrors } from '@/lib/forms';
 import { placements, useBanner, useDeleteBanner, useSaveBanner, type Banner } from './api';
 import { allowsImage, bannerRuleErrors, toBannerForm, toBannerPayload, type BannerForm } from './form';
 
@@ -60,7 +60,7 @@ function BannerEditor({ id, banner }: { id: number | null; banner?: Banner }) {
         event.preventDefault();
         const payload = toBannerPayload(form);
         const parsed = bannerRequestSchema.safeParse(payload);
-        const local: FieldErrors = parsed.success ? {} : issuesToErrors(parsed.error.issues);
+        const local: FieldErrors = parsed.success ? {} : issueFieldErrors(parsed.error.issues);
         for (const [field, rule] of Object.entries(bannerRuleErrors(form))) local[field] ??= t(ruleMessage[rule]!);
         setErrors(local);
         if (Object.keys(local).length > 0) return;
@@ -71,7 +71,7 @@ function BannerEditor({ id, banner }: { id: number | null; banner?: Banner }) {
                 if (id === null) navigate(`/store/banners/${saved.id}`, { replace: true });
             },
             onError: (error) => {
-                const fields = apiFieldErrors(error);
+                const fields = problemFieldErrors(error);
                 if (fields) setErrors(fields);
                 else notify(error instanceof ApiError ? error.problem.title : t('error.title'), 'danger');
             },

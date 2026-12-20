@@ -15,7 +15,7 @@ import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { QueryError } from '@/components/ui/QueryError';
 import { useToast } from '@/components/ui/Toast';
 import { MediaField, type PickedImage } from '../shared/MediaField';
-import { apiFieldErrors, issuesToErrors, type FieldErrors } from '../shared/errors';
+import { issueFieldErrors, problemFieldErrors, type FieldErrors } from '@/lib/forms';
 import { useDeleteTestimonial, useSaveTestimonial, useTestimonial, type Testimonial } from './api';
 
 export type TestimonialForm = {
@@ -89,7 +89,7 @@ function TestimonialEditor({ id, testimonial }: { id: number | null; testimonial
         event.preventDefault();
         const payload = toTestimonialPayload(form);
         const parsed = testimonialRequestSchema.safeParse(payload);
-        const local = parsed.success ? {} : issuesToErrors(parsed.error.issues);
+        const local = parsed.success ? {} : issueFieldErrors(parsed.error.issues);
         setErrors(local);
         if (Object.keys(local).length > 0) return;
         save.mutate(payload, {
@@ -98,7 +98,7 @@ function TestimonialEditor({ id, testimonial }: { id: number | null; testimonial
                 if (id === null) navigate(`/store/testimonials/${saved.id}`, { replace: true });
             },
             onError: (error) => {
-                const fields = apiFieldErrors(error);
+                const fields = problemFieldErrors(error);
                 if (fields) setErrors(fields);
                 else notify(error instanceof ApiError ? error.problem.title : t('error.title'), 'danger');
             },

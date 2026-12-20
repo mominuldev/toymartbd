@@ -16,23 +16,9 @@ import type { Media } from '@/features/media/api';
 import { useToast } from '@/components/ui/Toast';
 import { useMe, type Me } from '@/lib/auth';
 import { useOwnAvatar, useUpdateOwnPassword, useUpdateOwnProfile } from './accountApi';
+import { issueFieldErrors, problemFieldErrors } from '@/lib/forms';
 
 type Errors = Partial<Record<string, string>>;
-
-/** First message per field from a 422 problem; null for any other failure. */
-function problemErrors(error: unknown): Errors | null {
-    if (!(error instanceof ApiError) || error.status !== 422) return null;
-    const next: Errors = {};
-    for (const { field, message } of error.problem.errors ?? []) next[field] ??= message;
-    return next;
-}
-
-/** First message per field from a failed generated-schema parse (rule 27). */
-function issuesOf(issues: readonly { path: readonly PropertyKey[]; message: string }[]): Errors {
-    const next: Errors = {};
-    for (const issue of issues) next[String(issue.path[0])] ??= issue.message;
-    return next;
-}
 
 /** Settings card (B · 40): icon tile, title and description, then the body. */
 function Card({ icon: IconGlyph, title, description, children }: { icon: Icon; title: string; description: string; children: ReactNode }) {
@@ -113,7 +99,7 @@ function ProfileCard({ me }: { me: Me }) {
         event.preventDefault();
         const input = { name: name.trim(), email: email.trim(), ...(emailChanged ? { current_password: currentPassword } : {}) };
         const parsed = updateOwnProfileRequestSchema.safeParse(input);
-        if (!parsed.success) return setErrors(issuesOf(parsed.error.issues));
+        if (!parsed.success) return setErrors(issueFieldErrors(parsed.error.issues, { topLevel: true }));
         setErrors({});
         save.mutate(input, {
             onSuccess: () => {
@@ -121,7 +107,7 @@ function ProfileCard({ me }: { me: Me }) {
                 notify(t('account.profile.saved'));
             },
             onError: (error) => {
-                const fields = problemErrors(error);
+                const fields = problemFieldErrors(error);
                 if (fields) setErrors(fields);
                 else notify(error instanceof ApiError ? (error.problem.detail ?? error.problem.title) : t('error.title'), 'danger');
             },
@@ -184,7 +170,7 @@ function PasswordCard() {
         event.preventDefault();
         const input = { current_password: current, password: next, password_confirmation: confirm };
         const parsed = updateOwnPasswordRequestSchema.safeParse(input);
-        if (!parsed.success) return setErrors(issuesOf(parsed.error.issues));
+        if (!parsed.success) return setErrors(issueFieldErrors(parsed.error.issues, { topLevel: true }));
         if (next !== confirm) return setErrors({ password_confirmation: t('account.password.mismatch') });
         setErrors({});
         save.mutate(input, {
@@ -195,7 +181,7 @@ function PasswordCard() {
                 notify(t('account.password.saved'));
             },
             onError: (error) => {
-                const fields = problemErrors(error);
+                const fields = problemFieldErrors(error);
                 if (fields) setErrors(fields);
                 else notify(error instanceof ApiError ? (error.problem.detail ?? error.problem.title) : t('error.title'), 'danger');
             },
@@ -272,7 +258,7 @@ function SummaryCard({ me, roleLabel }: { me: Me; roleLabel: string }) {
         try {
             await choose.mutateAsync(media.id);
         } catch (failure) {
-            const fields = problemErrors(failure);
+            const fields = problemFieldErrors(failure);
             return [{ media, reason: fields?.media_id ?? (failure instanceof ApiError ? (failure.problem.detail ?? failure.problem.title) : t('error.title')) }];
         }
         setPicking(false);

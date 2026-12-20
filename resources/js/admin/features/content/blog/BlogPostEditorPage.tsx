@@ -20,7 +20,7 @@ import { useSeoMeasure } from '@/features/catalog/products/api';
 import { MediaPickerModal, type InsertFailure } from '@/features/media/picker';
 import type { Media } from '@/features/media/api';
 import { SeoPanel } from '@/features/seo';
-import { apiFieldErrors, issuesToErrors, type FieldErrors } from '../shared/errors';
+import { issueFieldErrors, problemFieldErrors, type FieldErrors } from '@/lib/forms';
 import { formatDhakaDateTime } from '../shared/dhaka';
 import { postStatuses, postTypes, useDeletePost, usePost, usePreviewLink, useSavePost, useTerms, type BlogPost, type PostStatus } from './api';
 import { languageState, toPostForm, toPostPayload, type PostForm } from './form';
@@ -82,7 +82,7 @@ function PostEditor({ id, post }: { id: number | null; post?: BlogPost }) {
     const submit = (status: PostStatus) => {
         const payload = toPostPayload(form, status);
         const parsed = blogPostRequestSchema.safeParse(payload);
-        const local: FieldErrors = parsed.success ? {} : issuesToErrors(parsed.error.issues);
+        const local: FieldErrors = parsed.success ? {} : issueFieldErrors(parsed.error.issues);
         if (status === 'scheduled' && form.publish_at.trim() === '') local.publish_at = t('blog.settings.publishAtHint');
         setErrors(local);
         if (Object.keys(local).length > 0) return;
@@ -101,7 +101,7 @@ function PostEditor({ id, post }: { id: number | null; post?: BlogPost }) {
                 else setForm(toPostForm(saved));
             },
             onError: (error) => {
-                const fields = apiFieldErrors(error);
+                const fields = problemFieldErrors(error);
                 if (fields) setErrors(fields);
                 else notify(error instanceof ApiError ? error.problem.title : t('error.title'), 'danger');
             },

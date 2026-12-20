@@ -30,7 +30,7 @@ import { QueryError } from '@/components/ui/QueryError';
 import { Select } from '@/components/ui/Select';
 import { StatusChip } from '@/components/ui/StatusChip';
 import { useToast } from '@/components/ui/Toast';
-import { Note, UnsavedChangesGuard, problemErrors, useSavedFlash } from '@/features/storeSettings/parts';
+import { Note, UnsavedChangesGuard, useSavedFlash } from '@/features/storeSettings/parts';
 import { aiProblem, modelLabel } from '../AiNotice';
 import { AiTabs } from '../AiTabs';
 import {
@@ -46,6 +46,7 @@ import {
     type AiSettingsInput,
 } from './api';
 import { Switch } from '@/components/ui/Switch';
+import { problemFieldErrors } from '@/lib/forms';
 
 const FORM_ID = 'ai-settings';
 
@@ -189,7 +190,7 @@ function AiSettingsForm({ data, header }: { data: AiSettings; header: (actions?:
         save.mutate(input, {
             onSuccess: () => flashSaved(),
             onError: (error) => {
-                const fields = problemErrors(error);
+                const fields = problemFieldErrors(error);
                 if (fields) setErrors(fields);
                 if (!fields?.cap_usd) notify(t('aiSettings.saveFailed'), 'danger');
             },

@@ -14,6 +14,7 @@ import { useToast } from '@/components/ui/Toast';
 import { roleKeys, roleOf, useAddStaff, useResetStaffPassword, useResetStaffTwoFactor, useSetStaffActive, useUpdateStaff, type RoleKey, type StaffMember } from './api';
 import { TwoFactorChip } from './PeopleTab';
 import { useDialog } from './parts';
+import { issueFieldErrors, problemFieldErrors } from '@/lib/forms';
 
 type FieldName = 'name' | 'email' | 'role' | 'password';
 type Errors = Partial<Record<FieldName, string>>;
@@ -24,21 +25,6 @@ type StaffDialogProps = {
     member: StaffMember | null;
     onClose: () => void;
 };
-
-/** Field errors from a 422 problem, first message per field. */
-function problemErrors(error: unknown): Errors | null {
-    if (!(error instanceof ApiError) || error.status !== 422) return null;
-    const next: Errors = {};
-    for (const { field, message } of error.problem.errors ?? []) next[field as FieldName] ??= message;
-    return next;
-}
-
-/** First message per field from a failed generated-schema parse (rule 27). */
-function issuesOf(issues: readonly { path: readonly PropertyKey[]; message: string }[]): Errors {
-    const next: Errors = {};
-    for (const issue of issues) next[issue.path[0] as FieldName] ??= issue.message;
-    return next;
-}
 
 /**
  * Add staff / manage one person. No frame of its own — built from ConfirmDialog 203:1387's
@@ -85,7 +71,7 @@ export function StaffDialog({ open, member, onClose }: StaffDialogProps) {
     });
 
     function failed(error: unknown) {
-        const fields = problemErrors(error);
+        const fields = problemFieldErrors(error);
         if (fields) setErrors(fields);
         else notify(error instanceof ApiError ? (error.problem.detail ?? error.problem.title) : t('error.title'), 'danger');
     }
@@ -94,7 +80,7 @@ export function StaffDialog({ open, member, onClose }: StaffDialogProps) {
         if (member === null) {
             const input = { name: name.trim(), email: email.trim(), role, password };
             const parsed = storeStaffRequestSchema.safeParse(input);
-            if (!parsed.success) return setErrors(issuesOf(parsed.error.issues));
+            if (!parsed.success) return setErrors(issueFieldErrors(parsed.error.issues, { topLevel: true }));
             setErrors({});
             add.mutate(input, {
                 onSuccess: (saved) => {
@@ -112,7 +98,7 @@ export function StaffDialog({ open, member, onClose }: StaffDialogProps) {
         if (!member.is_self && role !== roleOf(member)) input.role = role;
         if (Object.keys(input).length === 0) return onClose();
         const parsed = updateStaffRequestSchema.safeParse(input);
-        if (!parsed.success) return setErrors(issuesOf(parsed.error.issues));
+        if (!parsed.success) return setErrors(issueFieldErrors(parsed.error.issues, { topLevel: true }));
         setErrors({});
         update.mutate(
             { id: member.id, input },
@@ -139,7 +125,7 @@ export function StaffDialog({ open, member, onClose }: StaffDialogProps) {
                     setNewPassword('');
                 },
                 onError: (error) => {
-                    const fields = problemErrors(error);
+                    const fields = problemFieldErrors(error);
                     if (fields) setPasswordError(fields.password);
                     else failed(error);
                 },

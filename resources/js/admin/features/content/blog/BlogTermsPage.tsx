@@ -13,7 +13,7 @@ import { QueryError } from '@/components/ui/QueryError';
 import { useToast } from '@/components/ui/Toast';
 import { SeoPanel } from '@/features/seo';
 import { MediaField, type PickedImage } from '../shared/MediaField';
-import { apiFieldErrors, issuesToErrors, type FieldErrors } from '../shared/errors';
+import { issueFieldErrors, problemFieldErrors, type FieldErrors } from '@/lib/forms';
 import { useDeleteTerm, useSaveTerm, useTerms, type BlogTerm, type BlogTermInput, type TermKind } from './api';
 import { BlogHeader, cardClass } from './parts';
 
@@ -79,7 +79,7 @@ export function BlogTermsPage({ kind }: { kind: TermKind }) {
         const payload = toPayload(kind, form);
         const parsed = blogTermRequestSchema.safeParse(payload);
         if (!parsed.success) {
-            setErrors(issuesToErrors(parsed.error.issues));
+            setErrors(issueFieldErrors(parsed.error.issues));
             return;
         }
         save.mutate(
@@ -90,7 +90,7 @@ export function BlogTermsPage({ kind }: { kind: TermKind }) {
                     setEditing(null);
                 },
                 onError: (error) => {
-                    const fields = apiFieldErrors(error);
+                    const fields = problemFieldErrors(error);
                     if (fields) setErrors(fields);
                     else notify(error instanceof ApiError ? error.problem.title : t('error.title'), 'danger');
                 },

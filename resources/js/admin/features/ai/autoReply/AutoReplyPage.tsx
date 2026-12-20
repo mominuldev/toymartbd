@@ -24,13 +24,14 @@ import { Input } from '@/components/ui/Input';
 import { QueryError } from '@/components/ui/QueryError';
 import { Select } from '@/components/ui/Select';
 import { useToast } from '@/components/ui/Toast';
-import { Note, UnsavedChangesGuard, problemErrors, useSavedFlash } from '@/features/storeSettings/parts';
+import { Note, UnsavedChangesGuard, useSavedFlash } from '@/features/storeSettings/parts';
 import { Switch } from '@/components/ui/Switch';
 import { AiErrorNotice } from '@/features/ai/AiNotice';
 import { AiTabs } from '@/features/ai/AiTabs';
 import { dhakaTime, langProps } from '@/features/inbox/parts';
 import { KnowledgeCard } from './KnowledgeCard';
 import { useAutoReplySettings, useAutoReplyTest, useSaveAutoReply, type AutoReplyInput, type AutoReplySettings, type AutoReplyTest } from './api';
+import { problemFieldErrors } from '@/lib/forms';
 
 const FORM_ID = 'auto-reply-form';
 const card = 'flex min-w-0 flex-col gap-4 rounded-lg border border-line-default bg-surface p-5 shadow-e1';
@@ -173,7 +174,7 @@ function AutoReplyForm({ data, header }: { data: AutoReplySettings; header: (act
         save.mutate(input, {
             onSuccess: () => flashSaved(),
             onError: (error) => {
-                const fields = problemErrors(error);
+                const fields = problemFieldErrors(error);
                 if (fields) setErrors(fields);
                 else notify(t('autoReply.saveFailed'), 'danger');
             },
