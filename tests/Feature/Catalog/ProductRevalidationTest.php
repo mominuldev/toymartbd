@@ -20,12 +20,12 @@ use Tests\Support\CatalogFixtures;
  * ProductChanged → queued storefront revalidation (docs/api/revalidation.md).
  */
 
-it('queues products + product:{slug} on the index queue after commit', function (): void {
+it('queues products + product:{slug} on the realtime queue after commit', function (): void {
     Queue::fake();
 
     app(CreateProduct::class)->handle(CatalogFixtures::simple(['name' => 'Magnetic Tiles']));
 
-    Queue::assertPushedOn('index', RevalidateStorefrontTags::class, fn (RevalidateStorefrontTags $job): bool => $job->tags === ['products', 'product:magnetic-tiles'] && $job->afterCommit === true);
+    Queue::assertPushedOn('realtime', RevalidateStorefrontTags::class, fn (RevalidateStorefrontTags $job): bool => $job->tags === ['products', 'product:magnetic-tiles'] && $job->afterCommit === true);
 });
 
 it('includes the old slug after a slug change, and revalidates on a price change and archive', function (): void {

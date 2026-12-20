@@ -185,7 +185,7 @@ Run Horizon under systemd / supervisord, with `php artisan horizon` restarting o
 
 > **Fixed during this rehearsal.** Until `config/horizon.php` existed, Horizon used the package default: one supervisor on `default` only, and **no `staging` environment at all**. On staging, nothing would have run. Everywhere, order notifications, media renditions, search sync and damaged-stock write-offs would have waited in Redis for ever. `tests/Feature/Foundation/HorizonQueuesTest.php` now fails if a queue named in `app/` or `config/` has no supervisor.
 
-Alternative without Horizon (not recommended): `php artisan queue:work redis --queue=critical,courier,notify,tracking,index,reports,default`.
+Alternative without Horizon (not recommended): `php artisan queue:work redis --queue=critical,realtime,courier,notify,tracking,index,media,reports,default`.
 
 ## 6. Scheduler
 

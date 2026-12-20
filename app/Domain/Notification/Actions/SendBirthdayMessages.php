@@ -78,40 +78,43 @@ final readonly class SendBirthdayMessages
         $lead = $this->settings->birthdayLeadDays();
         $kind = AutomationKind::Birthday;
 
-        // Consenting parents only — a small set — then the date window in PHP (portable across
-        // MySQL and SQLite, and exact about 29 February and the turn of the year).
-        $children = CustomerChild::query()
+        // Consenting parents whose child's birthday falls in the window: a SQL pre-filter on the
+        // (birth_month, birth_day) index (audit A-5), then the exact date check in PHP (29 February,
+        // the turn of the year). Children, their sends and their parents are read a chunk at a time.
+        CustomerChild::query()
             ->whereIn('customer_id', MessageConsent::query()->select('customer_id')
                 ->where('purpose', MessageConsentPurpose::Birthday->value)->where('consented', true))
-            ->orderBy('id')
-            ->get();
+            ->birthdayWithin($today, $lead)
+            ->chunkById(500, function ($children) use ($today, $lead, $kind, $now, &$tally): void {
+                $sent = [];
+                foreach (AutomationSend::query()->where('automation', $kind->value)->whereIn('subject_id', $children->modelKeys())->get(['subject_id', 'period']) as $send) {
+                    $sent[$send->subject_id.'|'.$send->period] = true;
+                }
+                $customers = Customer::query()->whereIn('id', $children->pluck('customer_id')->unique()->all())->get()->keyBy('id');
 
-        foreach ($children as $child) {
-            $birthday = $child->nextBirthday($today);
-            if ((int) round($today->diffInDays($birthday)) > $lead) {
-                continue;
-            }
-            $period = (string) $birthday->year;
-            if (AutomationSend::query()->where('automation', $kind->value)->where('subject_id', $child->id)->where('period', $period)->exists()) {
-                continue;
-            }
+                foreach ($children as $child) {
+                    $birthday = $child->nextBirthday($today);
+                    if ((int) round($today->diffInDays($birthday)) > $lead) {
+                        continue;
+                    }
+                    $period = (string) $birthday->year;
+                    $customer = $customers->get($child->customer_id);
+                    if (isset($sent[$child->id.'|'.$period]) || ! $customer instanceof Customer) {
+                        continue;
+                    }
 
-            $status = $this->one($child, $birthday, $period, $now);
-            if ($status !== null) {
-                $tally[$status === AutomationSend::QUEUED ? 'queued' : 'skipped']++;
-            }
-        }
+                    $status = $this->one($customer, $child, $birthday, $period, $now);
+                    if ($status !== null) {
+                        $tally[$status === AutomationSend::QUEUED ? 'queued' : 'skipped']++;
+                    }
+                }
+            });
 
         return $tally;
     }
 
-    private function one(CustomerChild $child, CarbonImmutable $birthday, string $period, Carbon $now): ?string
+    private function one(Customer $customer, CustomerChild $child, CarbonImmutable $birthday, string $period, Carbon $now): ?string
     {
-        $customer = Customer::query()->find($child->customer_id);
-        if ($customer === null) {
-            return null;
-        }
-
         try {
             $result = $this->decide($customer, $child, $birthday, $period, $now);
         } catch (UniqueConstraintViolationException) {

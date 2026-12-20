@@ -23,7 +23,7 @@ it('merges every purge in the window into one delayed flush, then one request', 
     RevalidationBuffer::add(['product:a']);
 
     Queue::assertPushed(FlushStorefrontRevalidation::class, 1);
-    Queue::assertPushedOn('index', FlushStorefrontRevalidation::class, fn (FlushStorefrontRevalidation $job): bool => $job->delay === 10);
+    Queue::assertPushedOn('realtime', FlushStorefrontRevalidation::class, fn (FlushStorefrontRevalidation $job): bool => $job->delay === 10);
     Queue::assertNotPushed(RevalidateStorefrontTags::class);
 
     (new FlushStorefrontRevalidation)->handle();

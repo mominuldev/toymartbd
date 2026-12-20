@@ -43,7 +43,7 @@ it('purges `delivery` after a rate card save, and not for an unchanged one or a 
 
     Queue::fake();
     $this->putJson("/api/v1/admin/settings/couriers/{$id}/rates", ($this->rateCard)(['base_charge_outside' => '150.00']))->assertOk();
-    Queue::assertPushedOn('index', RevalidateStorefrontTags::class, $deliveryPurge);
+    Queue::assertPushedOn('realtime', RevalidateStorefrontTags::class, $deliveryPurge);
     Queue::assertPushed(RevalidateStorefrontTags::class, 1);
 
     $this->putJson("/api/v1/admin/settings/couriers/{$id}/rates", ($this->rateCard)(['base_charge_outside' => '150.00']))->assertOk();
@@ -63,7 +63,7 @@ it('purges `delivery` when a courier is switched on or made default, and not for
 
     $this->patchJson("/api/v1/admin/settings/couriers/{$pathao}", ['is_default' => true])->assertOk()->assertJsonPath('is_default', true);
     Queue::assertPushed(RevalidateStorefrontTags::class, 2);
-    Queue::assertPushedOn('index', RevalidateStorefrontTags::class, $deliveryPurge);
+    Queue::assertPushedOn('realtime', RevalidateStorefrontTags::class, $deliveryPurge);
 
     $this->patchJson("/api/v1/admin/settings/couriers/{$pathao}", ['is_default' => true])->assertOk();
     $this->patchJson("/api/v1/admin/settings/couriers/{$pathao}", ['is_active' => true])->assertOk();
@@ -74,7 +74,7 @@ it('purges `delivery` when the free-delivery threshold is saved or switched off'
     Queue::fake();
 
     $this->putJson('/api/v1/admin/settings/delivery', ['free_shipping_threshold' => '2500.00'])->assertOk();
-    Queue::assertPushedOn('index', RevalidateStorefrontTags::class, $deliveryPurge);
+    Queue::assertPushedOn('realtime', RevalidateStorefrontTags::class, $deliveryPurge);
 
     $this->putJson('/api/v1/admin/settings/delivery', ['free_shipping_threshold' => null])->assertOk();
     Queue::assertPushed(RevalidateStorefrontTags::class, 2);

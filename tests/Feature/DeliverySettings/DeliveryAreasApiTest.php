@@ -286,7 +286,7 @@ it('purges the storefront `delivery` tag after a save that changes something, an
     Queue::assertNotPushed(RevalidateStorefrontTags::class);
 
     $this->putJson('/api/v1/admin/settings/delivery-areas', deliveryAreasBody(['cutoff_time' => '18:00']))->assertOk();
-    Queue::assertPushedOn('index', RevalidateStorefrontTags::class, fn (RevalidateStorefrontTags $job): bool => $job->tags === ['delivery'] && $job->afterCommit === true);
+    Queue::assertPushedOn('realtime', RevalidateStorefrontTags::class, fn (RevalidateStorefrontTags $job): bool => $job->tags === ['delivery'] && $job->afterCommit === true);
     Queue::assertPushed(RevalidateStorefrontTags::class, 1);
 });
 

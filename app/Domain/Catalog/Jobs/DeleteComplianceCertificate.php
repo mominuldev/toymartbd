@@ -28,7 +28,7 @@ final class DeleteComplianceCertificate implements ShouldQueue
     {
         $this->afterCommit();
         $queue = config('media.queue');
-        $this->onQueue(is_string($queue) ? $queue : 'index');
+        $this->onQueue(is_string($queue) ? $queue : 'media');
     }
 
     public function handle(): void

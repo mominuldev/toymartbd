@@ -29,7 +29,7 @@ it('purges `products` when an attribute is edited', function () use ($productsPu
 
     $this->patchJson("/api/v1/admin/attributes/{$attribute->id}", ['name' => 'Shade', 'name_bn' => 'শেড'])->assertOk();
 
-    Queue::assertPushedOn('index', RevalidateStorefrontTags::class, $productsPurge);
+    Queue::assertPushedOn('realtime', RevalidateStorefrontTags::class, $productsPurge);
     Queue::assertPushed(RevalidateStorefrontTags::class, 1);
 });
 
@@ -43,7 +43,7 @@ it('purges `products` when a value is renamed or the values are reordered', func
 
     $this->postJson("/api/v1/admin/attributes/{$attribute->id}/values/reorder", ['ids' => [$b->id, $a->id]])->assertOk();
     Queue::assertPushed(RevalidateStorefrontTags::class, 2);
-    Queue::assertPushedOn('index', RevalidateStorefrontTags::class, $productsPurge);
+    Queue::assertPushedOn('realtime', RevalidateStorefrontTags::class, $productsPurge);
 });
 
 it('sends nothing when an attribute or value is created or deleted, or a write is refused', function (): void {

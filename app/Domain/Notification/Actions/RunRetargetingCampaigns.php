@@ -79,27 +79,33 @@ final readonly class RunRetargetingCampaigns
     /** @param  array{queued: int, skipped: array<string, int>}  $tally */
     private function run(RetargetingCampaign $campaign, CarbonImmutable $now, array &$tally): void
     {
-        $done = [];
-        foreach (RetargetingSend::query()->where('campaign_id', $campaign->id)->get(['customer_id', 'subject']) as $send) {
-            $done[$send->customer_id.'|'.$send->subject] = true;
-        }
         $batch = max(1, (int) config('retargeting.batch', 200));
         $queued = 0;
 
-        foreach ($this->audience->candidates($campaign, $now) as $candidate) {
-            if ($queued >= $batch) {
-                break;
+        // Keyset pages over the whole audience (audit A-5); the sends already made are looked up
+        // per page, never loaded for the whole campaign.
+        foreach ($this->audience->pages($campaign, $now) as $page) {
+            $done = [];
+            $ids = array_values(array_unique(array_map(static fn (array $c): int => $c['customer']->id, $page)));
+            foreach (RetargetingSend::query()->where('campaign_id', $campaign->id)->whereIn('customer_id', $ids)->get(['customer_id', 'subject']) as $send) {
+                $done[$send->customer_id.'|'.$send->subject] = true;
             }
-            if (isset($done[$candidate['customer']->id.'|'.$candidate['subject']])) {
-                continue;
-            }
-            $outcome = $this->one($campaign, $candidate['customer']->id, $candidate['subject'], $candidate['cart_id'], $now);
-            if ($outcome === true) {
-                $queued++;
-                $tally['queued']++;
-                $done[$candidate['customer']->id.'|'.$candidate['subject']] = true;
-            } elseif ($outcome instanceof RetargetingSkip) {
-                $tally['skipped'][$outcome->value] = ($tally['skipped'][$outcome->value] ?? 0) + 1;
+
+            foreach ($page as $candidate) {
+                if ($queued >= $batch) {
+                    return;
+                }
+                if (isset($done[$candidate['customer']->id.'|'.$candidate['subject']])) {
+                    continue;
+                }
+                $outcome = $this->one($campaign, $candidate['customer']->id, $candidate['subject'], $candidate['cart_id'], $now);
+                if ($outcome === true) {
+                    $queued++;
+                    $tally['queued']++;
+                    $done[$candidate['customer']->id.'|'.$candidate['subject']] = true;
+                } elseif ($outcome instanceof RetargetingSkip) {
+                    $tally['skipped'][$outcome->value] = ($tally['skipped'][$outcome->value] ?? 0) + 1;
+                }
             }
         }
     }

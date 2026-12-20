@@ -340,7 +340,7 @@ First deploy:
 4. Over SSH, create the owner's super admin account as in `STAGING.md` §4, then `php artisan toymart:launch:check`.
 5. hPanel → Cron Jobs, both every minute, with the 8.4 binary the deploy log printed (Horizon needs Redis and a long-running process, so on shared hosting the queue runs from cron):
    `cd <deploy path> && php artisan schedule:run` and
-   `cd <deploy path> && php artisan queue:work --queue=critical,courier,notify,index,reports --stop-when-empty --max-time=55`.
+   `cd <deploy path> && php artisan queue:work --queue=critical,realtime,courier,notify,tracking,index,media,reports,default --stop-when-empty --max-time=55`.
 
 `reset_database` (manual run only) drops and re-migrates every table for first-deploy recovery; it refuses once any order, customer, product or staff user exists (rule 12: orders are never deleted).
 

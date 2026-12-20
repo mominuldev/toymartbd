@@ -203,13 +203,20 @@ Queues on Redis, supervised by Horizon. Separate queues so a slow courier API ne
 | Queue | Workers | Work | Retry policy |
 |---|---|---|---|
 | `critical` | 3 | Order confirmation side-effects, payment webhook processing, stock reservation release | 3 tries, 10s backoff, alert on failure |
+| `realtime` | 2 | Storefront revalidation, the listing projection refresh, customer aggregates — short, customer-visible (audit A-13) | 3 tries |
 | `courier` | 2 | Shipment booking, bulk booking, status polling, courier risk lookups | 5 tries, exponential 30s→8m, circuit breaker per provider |
 | `notify` | 2 | SMS, WhatsApp, email, push | 3 tries, then dead-letter with admin visibility |
 | `tracking` | 2 | GA4 Measurement Protocol, Meta CAPI | 3 tries; dropped events logged, never retried past 1h (stale conversions are worse than missing ones) |
-| `index` | 1 | Meilisearch sync | 3 tries |
-| `reports` | 1 | P&L rollups, exports, scheduled reports | 2 tries |
+| `index` | 1 | Meilisearch sync, sitemaps, recommendation events | 3 tries |
+| `media` | 2 | Image and media renditions, media deletes, favicons (`MEDIA_QUEUE`; 300 s timeout) | 3 tries |
+| `reports` | 1 | P&L rollups, imports, exports, scheduled reports, courier location sync, stock alerts | 2 tries |
+| `default` | 1 | Anything unnamed | 3 tries |
 
 **`retry_after` must outlast every timeout it covers.** Redis re-hands a popped job to another worker once the popping connection's `retry_after` has passed, so a slower job runs twice at once. The `redis` connection (330 s) serves every queue except `reports`; the `reports` supervisor pops the same keys through `redis-long` (1860 s), which covers product imports (1800 s) and courier location syncs (900 s, moved here from `courier`). `tests/Unit/Config/QueueRetryAfterTest.php` fails if a supervisor or job timeout reaches its connection's `retry_after`.
+
+**Scheduler (audit A-8).** `schedule:run` runs due events one after another, so every long nightly command (backup, reconcile, co-purchases, listing check, data retention, finance rollup/verify, location sync, video lengths, reindex, the prunes) runs `->runInBackground()`, and the 03:30 and 04:30 pairs are staggered; the every-minute tasks never wait behind them. **Data retention** (audit A-4/D-18): `toymart:data:retention` nightly — see DATABASE-DESIGN §12.
+
+**AI calls (audit A-11).** Inside an admin web request a provider call gets `AI_HTTP_TIMEOUT` (45 s) and no retry, under PHP-FPM's 120 s `request_terminate_timeout`; queue workers and console commands keep 120 s with two retries (`App\Domain\Ai\Drivers\CallBudget`). Queueing product copy and the advisor behind a poll is the remaining step; it changes the admin API and UI.
 
 **Scheduled tasks.** Courier status reconciliation (every 15 min, for providers whose webhooks are unreliable) · abandoned-cart detection (hourly) · low-stock digest (daily 09:00 Asia/Dhaka) · daily financial rollup (01:00) · sitemap regeneration (03:00) · stale cart cleanup + reservation release (every 10 min) · expired guest wishlist cleanup (hourly) · database backup (02:00).
 

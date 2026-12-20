@@ -14,6 +14,7 @@ use App\Domain\Notification\Enums\RetargetingTiming;
 use App\Domain\Notification\Models\RetargetingCampaign;
 use App\Support\DhakaDate;
 use Carbon\CarbonImmutable;
+use Generator;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 
@@ -32,6 +33,10 @@ use Illuminate\Database\Query\Builder as QueryBuilder;
  *  - birthday: a child's birthday at most `delay` days away (`child:{id}:{year}`).
  *
  * Blocked customers are never candidates.
+ *
+ * The audience is read in keyset pages ({@see pages()}, audit A-5), so a run reaches everyone,
+ * not just the first {@see LIMIT} by id; the date window and the sends already made are
+ * narrowed in SQL first. {@see candidates()} (reach and stats) still stops at LIMIT.
  */
 final readonly class RetargetingAudienceQuery
 {
@@ -40,15 +45,49 @@ final readonly class RetargetingAudienceQuery
 
     public function __construct(private CustomerSegmentScope $segments) {}
 
-    /** @return list<array{customer: Customer, subject: string, cart_id: int|null}> */
+    /** Rows read per page. */
+    public const int PAGE = 1000;
+
+    /**
+     * The first {@see LIMIT} candidates (reach estimate, stats).
+     *
+     * @return list<array{customer: Customer, subject: string, cart_id: int|null}>
+     */
     public function candidates(RetargetingCampaign $campaign, CarbonImmutable $now): array
     {
-        return match ($campaign->audience) {
-            RetargetingAudience::Lapsed, RetargetingAudience::VipAtRisk => $this->segment($campaign, $now),
-            RetargetingAudience::AbandonedCart => $this->carts($campaign, $now),
-            RetargetingAudience::Birthday => $this->birthdays($campaign, $now),
-            default => [],
-        };
+        $out = [];
+        foreach ($this->pages($campaign, $now) as $page) {
+            foreach ($page as $candidate) {
+                $out[] = $candidate;
+                if (count($out) >= self::LIMIT) {
+                    return $out;
+                }
+            }
+        }
+
+        return $out;
+    }
+
+    /**
+     * The whole audience, one keyset page at a time (by customer, cart or child id).
+     *
+     * @return Generator<int, list<array{customer: Customer, subject: string, cart_id: int|null}>>
+     */
+    public function pages(RetargetingCampaign $campaign, CarbonImmutable $now, int $size = self::PAGE): Generator
+    {
+        $after = 0;
+        do {
+            [$page, $last, $read] = match ($campaign->audience) {
+                RetargetingAudience::Lapsed, RetargetingAudience::VipAtRisk => $this->segment($campaign, $now, $after, $size),
+                RetargetingAudience::AbandonedCart => $this->carts($campaign, $now, $after, $size),
+                RetargetingAudience::Birthday => $this->birthdays($campaign, $now, $after, $size),
+                default => [[], 0, 0],
+            };
+            if ($page !== []) {
+                yield $page;
+            }
+            $after = $last;
+        } while ($read === $size);
     }
 
     /** Everyone in the segment (lapsed / VIP at risk), before the filters and the delay. */
@@ -72,8 +111,8 @@ final readonly class RetargetingAudienceQuery
         return $query;
     }
 
-    /** @return list<array{customer: Customer, subject: string, cart_id: int|null}> */
-    private function segment(RetargetingCampaign $campaign, CarbonImmutable $now): array
+    /** @return array{0: list<array{customer: Customer, subject: string, cart_id: int|null}>, 1: int, 2: int} page, last id, rows read */
+    private function segment(RetargetingCampaign $campaign, CarbonImmutable $now, int $after, int $size): array
     {
         $query = $this->segmentQuery($campaign->audience)->whereNotNull('customers.last_order_at');
 
@@ -105,16 +144,31 @@ final readonly class RetargetingAudienceQuery
 
         $once = $campaign->timing === RetargetingTiming::Once;
 
-        return $query->orderBy('customers.id')->limit(self::LIMIT)->get(['customers.*'])
-            ->map(static fn (Customer $c): array => [
+        // A `once` campaign messages a customer once: skip those it already did, in SQL. A trigger
+        // campaign's subject is the Dhaka day of the last order, which SQL cannot form portably;
+        // the caller checks it exactly, page by page.
+        if ($once) {
+            $query->whereNotExists(static fn (QueryBuilder $q) => $q->selectRaw('1')->from('retargeting_sends')
+                ->where('retargeting_sends.campaign_id', $campaign->id)
+                ->whereColumn('retargeting_sends.customer_id', 'customers.id')
+                ->where('retargeting_sends.subject', 'once'));
+        }
+
+        $rows = $query->where('customers.id', '>', $after)->orderBy('customers.id')->limit($size)->get(['customers.*']);
+
+        return [
+            $rows->map(static fn (Customer $c): array => [
                 'customer' => $c,
                 'subject' => $once || $c->last_order_at === null ? 'once' : 'last_order:'.DhakaDate::dayOf($c->last_order_at),
                 'cart_id' => null,
-            ])->values()->all();
+            ])->values()->all(),
+            (int) ($rows->last()->id ?? $after),
+            $rows->count(),
+        ];
     }
 
-    /** @return list<array{customer: Customer, subject: string, cart_id: int|null}> */
-    private function carts(RetargetingCampaign $campaign, CarbonImmutable $now): array
+    /** @return array{0: list<array{customer: Customer, subject: string, cart_id: int|null}>, 1: int, 2: int} page, last id, rows read */
+    private function carts(RetargetingCampaign $campaign, CarbonImmutable $now, int $after, int $size): array
     {
         $idleSince = $now->subHours(max(1, (int) $campaign->delay));
         $oldest = $now->subHours(max(1, (int) config('cart_recovery.max_age_hours', 48)));
@@ -130,8 +184,12 @@ final readonly class RetargetingAudienceQuery
             // One message per cart, ever: a cart the cart reminder already messaged is not retargeted.
             ->whereNotExists(static fn (QueryBuilder $q) => $q->selectRaw('1')->from('cart_recoveries')
                 ->whereColumn('cart_recoveries.cart_id', 'carts.id')->where('cart_recoveries.status', 'messaged'))
+            // Nor a cart this campaign already messaged.
+            ->whereNotExists(static fn (QueryBuilder $q) => $q->selectRaw('1')->from('retargeting_sends')
+                ->where('retargeting_sends.campaign_id', $campaign->id)->whereColumn('retargeting_sends.cart_id', 'carts.id'))
+            ->where('id', '>', $after)
             ->orderBy('id')
-            ->limit(self::LIMIT)
+            ->limit($size)
             ->get(['id', 'customer_id']);
 
         $customers = Customer::query()->whereIn('id', $carts->pluck('customer_id')->filter()->unique()->all())
@@ -145,15 +203,16 @@ final readonly class RetargetingAudienceQuery
             }
         }
 
-        return $out;
+        return [$out, (int) ($carts->last()->id ?? $after), $carts->count()];
     }
 
-    /** @return list<array{customer: Customer, subject: string, cart_id: int|null}> */
-    private function birthdays(RetargetingCampaign $campaign, CarbonImmutable $now): array
+    /** @return array{0: list<array{customer: Customer, subject: string, cart_id: int|null}>, 1: int, 2: int} page, last id, rows read */
+    private function birthdays(RetargetingCampaign $campaign, CarbonImmutable $now, int $after, int $size): array
     {
         $today = DhakaDate::local($now)->startOfDay();
         $lead = max(1, (int) $campaign->delay);
-        $children = CustomerChild::query()->orderBy('id')->limit(self::LIMIT)->get();
+        $children = CustomerChild::query()->birthdayWithin($today, $lead)
+            ->where('id', '>', $after)->orderBy('id')->limit($size)->get();
         $customers = Customer::query()->whereIn('id', $children->pluck('customer_id')->unique()->all())
             ->where('status', '!=', CustomerStatus::Blocked->value)->get()->keyBy('id');
 
@@ -170,7 +229,7 @@ final readonly class RetargetingAudienceQuery
             $out[] = ['customer' => $customer, 'subject' => 'child:'.$child->id.':'.$birthday->year, 'cart_id' => null];
         }
 
-        return $out;
+        return [$out, (int) ($children->last()->id ?? $after), $children->count()];
     }
 
     /**

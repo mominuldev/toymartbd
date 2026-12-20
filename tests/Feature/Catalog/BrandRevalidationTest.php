@@ -111,12 +111,12 @@ it('sends nothing when the transaction rolls back', function (): void {
     Http::assertNothingSent();
 });
 
-it('queues the job on the index queue after commit', function (): void {
+it('queues the job on the realtime queue after commit', function (): void {
     Queue::fake();
 
     app(CreateBrand::class)->handle(new BrandData(name: 'Funskool'));
 
-    Queue::assertPushedOn('index', RevalidateStorefrontTags::class, fn (RevalidateStorefrontTags $job): bool => $job->tags === ['brands', 'brand:funskool'] && $job->afterCommit === true);
+    Queue::assertPushedOn('realtime', RevalidateStorefrontTags::class, fn (RevalidateStorefrontTags $job): bool => $job->tags === ['brands', 'brand:funskool'] && $job->afterCommit === true);
 });
 
 it('wires BrandChanged to the listener and dispatches it after commit', function (): void {

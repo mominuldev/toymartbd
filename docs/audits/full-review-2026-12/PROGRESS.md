@@ -151,3 +151,26 @@ Results: `php artisan test --parallel` **6,402 passed, 0 failed**, 18 skipped (M
 - Deploy runs the two migrations; `600100` fills the projection (2 s at 100k products on 8.4). Then `php artisan toymart:catalog:listing-stats` should print "match".
 - Optional `.env`: `STOREFRONT_REVALIDATE_WINDOW` (default 10 s).
 - The throwaway measurement container `toymart-b5-mysql` was removed at the end of the batch.
+
+## Batch 6 — Platform and queues (branch `phase-10/review-b6-platform-queues`)
+
+Owner decision 2026-12-21 (AUDIT decision 4): the suggested retention periods.
+
+| Item | Change | Verified by |
+|---|---|---|
+| A-4 / D-18 | **Retention** (`config/retention.php`, `toymart:data:retention` nightly 03:15 Dhaka, chunked): `tracking_events` deleted after 90 days; `recommendation_events` after 180 days rolled up per Dhaka day, placement and event into the new `recommendation_event_days` (`2026_12_30_700000`) and deleted in the same transaction per day, and `RecommendationFunnel` sums both, so the funnel's totals do not change; `notification_logs` deleted after 365 days (send rows keep theirs, FK SET NULL); `webhook_receipts` bodies and headers blanked after 30 days with `redacted_at` (`700100`), the row kept as the replay guard. Visitor analytics cannot be rolled up (distinct sessions), so it gains additive `tracking.events_retention_days` / `events_complete` (false when a range reaches past 90 days). DATABASE-DESIGN §14 | `DataRetentionTest` (8) |
+| A-4 / D-18 | Scheduled the unscheduled housekeeping: `activitylog:clean`, `queue:prune-failed --hours=720`, `sanctum:prune-expired --hours=48`, `horizon:snapshot` (5 min) | `DataRetentionTest` |
+| A-5 | Retargeting audiences read in **keyset pages** over the whole audience instead of the first 20,000 by id; sends already made looked up per page instead of the whole campaign's history in memory; a `once` campaign skips customers it messaged in SQL. Birthdays (retargeting and the birthday automation) pre-filtered in SQL on `(birth_month, birth_day)` (`CustomerChild::scopeBirthdayWithin`, exact about 29 February), then the exact PHP rule. `SendBirthdayMessages`: chunked, one sends lookup and one customers lookup per chunk instead of an `exists()` and a `find()` per child | `RetargetingAudiencePagesTest` (4), the 271 Notification tests |
+| A-5 | **Not done:** a trigger campaign's subject is the Dhaka day of the last order, which SQL cannot form portably, so already-messaged lapsed customers are still read page by page each run (bounded memory, linear time). A persisted per-campaign cursor or a stored subject column is the next step |  |
+| A-8 | Every long nightly command `->runInBackground()` (backup, reconcile, co-purchases, listing check, retention, finance rollup/verify, location sync, video lengths, reindex, the prunes); co-purchases moved to 03:35, video lengths to 04:15 | `DataRetentionTest`, `ProductCopurchasesProjectionTest` |
+| A-11 | AI provider calls inside a web request: `AI_HTTP_TIMEOUT` (45 s), no retry — under FPM's 120 s kill; workers and commands keep 120 s and two retries (`CallBudget`, `config/ai.php`). **Not done:** queueing product copy and the advisor behind a poll (changes the admin API and UI) | `CallBudgetTest` |
+| A-13 | Latency-class queues: **`realtime`** (storefront revalidation, revalidation flush, listing refresh, customer aggregates) and **`media`** (renditions, media deletes, favicons; `MEDIA_QUEUE` default now `media`), each with its own Horizon supervisor. The worker command in CLAUDE.md and DEPLOYMENT.md also lacked `tracking` and `default` — on the shared-host cron, those jobs never ran; now listed | `HorizonQueuesTest`, `QueueRetryAfterTest` |
+| A-6 | **Not started** — needs owner decision 8 (which "placed orders" rule counts cancelled orders) |  |
+
+Results: `php artisan test --parallel` 6,415 passed, 1 failed (the co-purchase schedule test still expected 03:30; updated to 03:35 and re-run: 8 passed), 18 skipped. PHPStan L6, deptrac (0 violations), Pint clean. Admin `npm run typecheck` clean after adding the two fields to a test fixture; visitors Vitest 5 passed. `openapi.json`: two additive fields only.
+
+**Owner/ops:**
+- Deploy runs the two migrations, then Horizon needs restarting (`php artisan horizon:terminate`) so the new `realtime` and `media` supervisors start. A host without Horizon must add `realtime,media,tracking,default` to its `queue:work --queue=` list. A `.env` with `MEDIA_QUEUE=index` keeps renditions on `index`: set `media` or remove the line.
+- The first `toymart:data:retention` run on a large database deletes the backlog in 1,000-row chunks; run it once by hand off-peak if the tables are already big.
+- Pre-existing, not changed: the inbox-receipt and short-link `model:prune` entries and `toymart:tracking:prune-contexts` have no `->timezone('Asia/Dhaka')`, so they run at 03:40–03:55 UTC (09:40–09:55 Dhaka).
+- The storefront copy of `packages/api-types` is now stale (admin-only fields); run `npm run sync:storefront` with the next storefront change.

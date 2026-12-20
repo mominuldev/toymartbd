@@ -43,7 +43,7 @@ it('has a Horizon supervisor for every queue the app dispatches to, in productio
     $supervised = hqSupervised($environment);
 
     expect(hqQueuesNamedInCode())->each(fn ($queue) => $queue->toBeIn($supervised))
-        ->and($supervised)->toContain('critical', 'courier', 'notify', 'tracking', 'index', 'reports', 'default');
+        ->and($supervised)->toContain('critical', 'realtime', 'courier', 'notify', 'tracking', 'index', 'media', 'reports', 'default');
 })->with(['production', 'staging', 'local']);
 
 it('runs every supervisor on redis, the long reports queue through redis-long (AUDIT A-1)', function (): void {

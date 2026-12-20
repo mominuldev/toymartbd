@@ -26,7 +26,7 @@ final class FlushStorefrontRevalidation implements ShouldBeUniqueUntilProcessing
     public function __construct()
     {
         $this->afterCommit();
-        $this->onQueue('index');
+        $this->onQueue('realtime');
     }
 
     /** The uniqueness lock outlives a flush that never runs, then lets the next one through. */

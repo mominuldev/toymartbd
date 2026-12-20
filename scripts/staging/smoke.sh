@@ -83,7 +83,7 @@ else
     [[ "$summary" == *"meilisearch=skipped"* ]] && fail "Meilisearch check skipped — set SCOUT_DRIVER=meilisearch on staging"
 fi
 
-# 3. Queue workers (Horizon supervises critical,courier,notify,index,reports).
+# 3. Queue workers (Horizon supervises critical,realtime,courier,notify,tracking,index,media,reports,default).
 if [[ "${SMOKE_SKIP_HORIZON:-0}" == "1" ]]; then
     warn "Horizon check skipped (SMOKE_SKIP_HORIZON=1)"
 else
@@ -95,7 +95,7 @@ else
     fi
     # Every queue the app dispatches to needs a running supervisor (config/horizon.php).
     supervisors="$(artisan horizon:supervisors)"
-    for queue in critical courier notify tracking index reports default; do
+    for queue in critical realtime courier notify tracking index media reports default; do
         if printf '%s\n' "$supervisors" | grep -E "running" | grep -q "redis:${queue} "; then
             pass "Horizon works the ${queue} queue"
         else

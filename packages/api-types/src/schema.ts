@@ -25069,6 +25069,8 @@ export interface components {
              * @description `page_views_recorded` false means a visit is a session with at least one shop action
              *     (product view, add to cart, checkout). `order_link_complete` false means the range
              *     reaches past the checkout-context retention, so the order steps undercount.
+             *     `events_complete` false means the range (or its comparison) reaches past the
+             *     shop-event retention (`events_retention_days`), so every step undercounts there.
              */
             tracking: {
                 events_recorded: number;
@@ -25076,6 +25078,8 @@ export interface components {
                 page_views_recorded: boolean;
                 order_link_retention_days: number;
                 order_link_complete: boolean;
+                events_retention_days: number;
+                events_complete: boolean;
                 devices_recorded: boolean;
                 places_recorded: boolean;
             };

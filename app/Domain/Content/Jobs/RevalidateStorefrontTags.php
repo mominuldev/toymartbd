@@ -50,7 +50,7 @@ final class RevalidateStorefrontTags implements ShouldQueue
     {
         $this->tags = array_values(array_unique($tags));
         $this->afterCommit();
-        $this->onQueue('index');
+        $this->onQueue('realtime');
     }
 
     /** @return list<int> */

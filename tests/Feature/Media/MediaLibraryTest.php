@@ -91,7 +91,7 @@ it('queues renditions after commit on the media queue and returns processing', f
         ->assertJsonPath('urls.thumb', null)
         ->assertJsonPath('public_url', null);
 
-    Queue::assertPushedOn('index', GenerateMediaRenditions::class, fn (GenerateMediaRenditions $job): bool => $job->afterCommit === true);
+    Queue::assertPushedOn('media', GenerateMediaRenditions::class, fn (GenerateMediaRenditions $job): bool => $job->afterCommit === true);
 });
 
 it('uploads a PDF privately, ready at once, with no public URL and no alt needed', function (): void {

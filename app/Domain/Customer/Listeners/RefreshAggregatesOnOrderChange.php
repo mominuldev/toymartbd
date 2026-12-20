@@ -20,7 +20,7 @@ final readonly class RefreshAggregatesOnOrderChange implements ShouldQueue
 
     public function viaQueue(): string
     {
-        return 'reports';
+        return 'realtime';
     }
 
     /** Registered for OrderPlaced and the OrderStatusTransition interface (every OrderStatusChanged). */

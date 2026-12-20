@@ -42,7 +42,7 @@ final readonly class GeminiDriver implements AiDriver
             'generationConfig' => $config,
         ];
 
-        $json = HttpErrors::send('Gemini', fn () => $this->http->withHeaders(['x-goog-api-key' => $apiKey])->acceptJson()->timeout(120)
+        $json = HttpErrors::send('Gemini', fn () => $this->http->withHeaders(['x-goog-api-key' => $apiKey])->acceptJson()->timeout(CallBudget::timeout())
             ->post(self::BASE.rawurlencode($model).':generateContent', $body))->json();
         $data = is_array($json) ? $json : [];
 

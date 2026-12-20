@@ -38,6 +38,9 @@ use Illuminate\Support\Facades\DB;
  *     seen in the range. That column is blanked after `tracking.context_retention_days`
  *     (PruneOrderTrackingContexts), so for older ranges the order steps undercount —
  *     `tracking.order_link_complete` says so.
+ *   - `tracking_events` rows are deleted after `retention.tracking_events_days` (90,
+ *     PruneTrackingEvents). Sessions cannot be summed across days, so there is no rollup: a
+ *     range reaching further back says so (`tracking.events_complete`) instead of guessing.
  *   - Event time is `created_at` (when we recorded it; indexed), not the browser clock.
  *   - No device, browser, city or district is stored. Nothing about them is returned.
  *
@@ -94,6 +97,8 @@ final readonly class VisitorAnalytics
 
         $retention = (int) config('tracking.context_retention_days', 90);
         $oldestLinked = DhakaDate::todayDate()->subDays($retention)->toDateString();
+        $eventRetention = (int) config('retention.tracking_events_days', 90);
+        $oldestEvent = DhakaDate::todayDate()->subDays($eventRetention)->toDateString();
 
         return [
             'range' => $range->toArray(),
@@ -105,6 +110,8 @@ final readonly class VisitorAnalytics
                 'page_views_recorded' => $current['page_views'] > 0,
                 'order_link_retention_days' => $retention,
                 'order_link_complete' => $previousRange->fromDate() >= $oldestLinked,
+                'events_retention_days' => $eventRetention,
+                'events_complete' => $previousRange->fromDate() >= $oldestEvent,
                 'devices_recorded' => false,
                 'places_recorded' => false,
             ],

@@ -157,7 +157,7 @@ it('returns processing until the queued job runs, after commit, on the media que
         ->assertJsonPath('srcset.webp', null)
         ->assertJsonPath('width', 400);
 
-    Queue::assertPushedOn('index', GenerateImageRenditions::class, fn (GenerateImageRenditions $job): bool => $job->afterCommit === true);
+    Queue::assertPushedOn('media', GenerateImageRenditions::class, fn (GenerateImageRenditions $job): bool => $job->afterCommit === true);
     expect(ProductImage::query()->sole()->url(480))->toBeNull();
 });
 
@@ -273,7 +273,7 @@ it('queues the file deletion after commit', function (): void {
 
     $this->deleteJson("/api/v1/admin/products/{$image->product_id}/images/{$image->id}")->assertNoContent();
 
-    Queue::assertPushedOn('index', DeleteMediaFiles::class, fn (DeleteMediaFiles $job): bool => $job->base === 'products/1/abc' && $job->afterCommit === true);
+    Queue::assertPushedOn('media', DeleteMediaFiles::class, fn (DeleteMediaFiles $job): bool => $job->base === 'products/1/abc' && $job->afterCommit === true);
 });
 
 it('revalidates the product page when images change', function (): void {

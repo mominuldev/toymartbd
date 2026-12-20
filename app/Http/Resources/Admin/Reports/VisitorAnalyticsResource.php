@@ -39,8 +39,10 @@ final class VisitorAnalyticsResource extends ReportResource
              * `page_views_recorded` false means a visit is a session with at least one shop action
              * (product view, add to cart, checkout). `order_link_complete` false means the range
              * reaches past the checkout-context retention, so the order steps undercount.
+             * `events_complete` false means the range (or its comparison) reaches past the
+             * shop-event retention (`events_retention_days`), so every step undercounts there.
              *
-             * @var array{events_recorded: int, events_without_session: int, page_views_recorded: bool, order_link_retention_days: int, order_link_complete: bool, devices_recorded: false, places_recorded: false}
+             * @var array{events_recorded: int, events_without_session: int, page_views_recorded: bool, order_link_retention_days: int, order_link_complete: bool, events_retention_days: int, events_complete: bool, devices_recorded: false, places_recorded: false}
              */
             'tracking' => $r['tracking'],
             /** @var array{visits: int, viewed_product: int, added_to_cart: int, reached_checkout: int, placed: int, delivered: int, in_progress: int, orders_total: int, order_rate: string|null, cart_to_order_rate: string|null, delivered_rate: string|null} */

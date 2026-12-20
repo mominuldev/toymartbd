@@ -38,6 +38,10 @@ $supervisor = static fn (string $queue, int $processes, int $tries, int $timeout
 
 $workers = [
     'supervisor-critical' => $supervisor('critical', 3, 3),
+    // Latency classes (audit A-13): storefront revalidation, the listing projection and customer
+    // aggregates never wait behind an import or a batch of image renditions.
+    'supervisor-realtime' => $supervisor('realtime', 2, 3),
+    'supervisor-media' => $supervisor('media', 2, 3, 300),
     'supervisor-courier' => $supervisor('courier', 2, 5, 120),
     'supervisor-notify' => $supervisor('notify', 2, 3),
     'supervisor-tracking' => $supervisor('tracking', 2, 3),

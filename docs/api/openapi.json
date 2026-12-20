@@ -102470,7 +102470,7 @@
                     },
                     "tracking": {
                         "type": "object",
-                        "description": "`page_views_recorded` false means a visit is a session with at least one shop action\n(product view, add to cart, checkout). `order_link_complete` false means the range\nreaches past the checkout-context retention, so the order steps undercount.",
+                        "description": "`page_views_recorded` false means a visit is a session with at least one shop action\n(product view, add to cart, checkout). `order_link_complete` false means the range\nreaches past the checkout-context retention, so the order steps undercount.\n`events_complete` false means the range (or its comparison) reaches past the\nshop-event retention (`events_retention_days`), so every step undercounts there.",
                         "properties": {
                             "events_recorded": {
                                 "type": "integer"
@@ -102487,6 +102487,12 @@
                             "order_link_complete": {
                                 "type": "boolean"
                             },
+                            "events_retention_days": {
+                                "type": "integer"
+                            },
+                            "events_complete": {
+                                "type": "boolean"
+                            },
                             "devices_recorded": {
                                 "type": "boolean"
                             },
@@ -102500,6 +102506,8 @@
                             "page_views_recorded",
                             "order_link_retention_days",
                             "order_link_complete",
+                            "events_retention_days",
+                            "events_complete",
                             "devices_recorded",
                             "places_recorded"
                         ]

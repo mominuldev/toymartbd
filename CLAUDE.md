@@ -139,7 +139,7 @@ These encode decisions already argued in the docs. Changing one requires updatin
 ```bash
 # API — from the repo root
 php artisan serve
-php artisan queue:work --queue=critical,courier,notify,index,reports
+php artisan queue:work --queue=critical,realtime,courier,notify,tracking,index,media,reports,default
 php artisan horizon
 php artisan reverb:start            # live admin updates (Inbox) — only with BROADCAST_CONNECTION=reverb
 php artisan test

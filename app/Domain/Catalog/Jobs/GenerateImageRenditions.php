@@ -18,7 +18,7 @@ use Throwable;
 /**
  * Write the WebP/AVIF renditions of a product image from its private master, then
  * mark it `ready` (P4-CAT-07). Queued after commit on `media.queue` (default
- * `index`, which the standard worker already serves). Idempotent: re-running
+ * `media`, its own supervisor — audit A-13). Idempotent: re-running
  * overwrites the same immutable paths.
  */
 final class GenerateImageRenditions implements ShouldQueue
@@ -35,7 +35,7 @@ final class GenerateImageRenditions implements ShouldQueue
     {
         $this->afterCommit();
         $queue = config('media.queue');
-        $this->onQueue(is_string($queue) ? $queue : 'index');
+        $this->onQueue(is_string($queue) ? $queue : 'media');
     }
 
     /** @return list<int> */

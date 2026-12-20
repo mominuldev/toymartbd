@@ -119,7 +119,7 @@ it('queues a retry when the refresh fails, and never fails the write that trigge
     ProductVariant::factory()->for($product)->create(['price' => '500.00']);
 
     expect(listingRow($product))->toBeNull();
-    Queue::assertPushedOn('index', RefreshListingStats::class, fn (RefreshListingStats $job): bool => $job->productIds === [$product->id]);
+    Queue::assertPushedOn('realtime', RefreshListingStats::class, fn (RefreshListingStats $job): bool => $job->productIds === [$product->id]);
 
     // The retry, once stock reads work again, writes the row.
     app()->forgetInstance(AvailableStockQuery::class);

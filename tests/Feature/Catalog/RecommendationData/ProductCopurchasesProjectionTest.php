@@ -102,7 +102,7 @@ it('replaces the previous projection on every rebuild', function (): void {
     ]);
 });
 
-it('runs from the command and is scheduled nightly at 03:30 Dhaka', function (): void {
+it('runs from the command and is scheduled nightly at 03:35 Dhaka (staggered off the reconcile, audit A-8)', function (): void {
     copurchaseOrder([$this->a, $this->b]);
 
     $this->artisan('toymart:catalog:copurchases')->assertSuccessful()->expectsOutputToContain('Rebuilt 2 co-purchase pair(s)');
@@ -110,7 +110,7 @@ it('runs from the command and is scheduled nightly at 03:30 Dhaka', function ():
 
     $event = collect(app(Schedule::class)->events())->first(static fn ($e): bool => str_contains((string) $e->command, 'toymart:catalog:copurchases'));
     expect($event)->not->toBeNull()
-        ->and($event->expression)->toBe('30 3 * * *')
+        ->and($event->expression)->toBe('35 3 * * *')
         ->and($event->timezone)->toBe('Asia/Dhaka');
 });
 
@@ -119,7 +119,7 @@ it('purges the products tag after a rebuild that changed a pair, and not after o
     Illuminate\Support\Facades\Queue::fake();
 
     expect(app(RebuildProductCopurchases::class)->handle()['changed'])->toBe(2);
-    Illuminate\Support\Facades\Queue::assertPushedOn('index', App\Domain\Content\Jobs\RevalidateStorefrontTags::class, fn (App\Domain\Content\Jobs\RevalidateStorefrontTags $job): bool => $job->tags === ['products']);
+    Illuminate\Support\Facades\Queue::assertPushedOn('realtime', App\Domain\Content\Jobs\RevalidateStorefrontTags::class, fn (App\Domain\Content\Jobs\RevalidateStorefrontTags $job): bool => $job->tags === ['products']);
 
     expect(app(RebuildProductCopurchases::class)->handle()['changed'])->toBe(0);
     Illuminate\Support\Facades\Queue::assertPushed(App\Domain\Content\Jobs\RevalidateStorefrontTags::class, 1);

@@ -660,7 +660,8 @@ Added only where a known query needs them; every index is justified by the scree
 | `slug_history` | `(sluggable_type, old_slug)` | 301 middleware |
 | `tracking_events` | `(event_id, event_name, source)` U, `(event_name, created_at)`, `(created_at)` | dedup, diagnostics. The plain `(event_id)` was dropped as a prefix of the unique key (D-17) |
 | `recommendation_events` | `(placement, occurred_at)`, `(occurred_at, event, placement)` | placement reports; the funnel's date range and first measured event (D-25) |
-| `webhook_receipts` | U `(provider, external_event_id)` | replay protection |
+| `recommendation_event_days` | PK `(day, placement, event)` | the funnel's rolled-up history (§14) |
+| `webhook_receipts` | U `(provider, external_event_id)` | replay protection (the row outlives its blanked body, §14) |
 
 Composite-column order always follows equality-then-range. No index is added "just in case"; each write it slows is a real cost.
 
@@ -798,7 +799,22 @@ One line each; the migration's docblock holds the detail.
 | `order_tracking_contexts` | Tracking | The shopper's browser context and consent at checkout, for server-side purchase events | `2026_11_29_100100` |
 | `product_imports` / `product_import_errors` | Catalog | Bulk product import files and every problem found in one | `2026_11_12_640000` / `640100` |
 | `report_schedules` / `report_schedule_recipients` / `report_schedule_runs` / `report_schedule_run_deliveries` | Reporting | Scheduled report emails, staff recipients, the per-period sent log and per-recipient delivery | `2026_11_30_300000`–`300200`, `2026_12_03_600200` |
+| `recommendation_event_days` | Catalog | Daily counts of recommendation events past their retention (§14) | `2026_12_30_700000` |
 | `video_lengths` | Content | Detected length of each linked video, keyed by link | `2026_12_14_100000` |
 
 Framework tables, not described further: `cache`, `cache_locks`, `jobs`, `job_batches`, `failed_jobs`, `sessions`, `password_reset_tokens`, `personal_access_tokens` (Sanctum), and the spatie permission tables (`permissions`, `roles`, `model_has_permissions`, `model_has_roles`, `role_has_permissions`).
 
+## 14. Data retention (audit A-4/D-18; owner decision 2026-12-21)
+
+Tables that grow with traffic have a retention period, in `config/retention.php` (each overridable by env), applied nightly at 03:15 Dhaka by `toymart:data:retention` in chunks of 1,000 rows:
+
+| Table | Kept | Then | Who reads the old rows |
+|---|---|---|---|
+| `tracking_events` | 90 days | deleted | Visitor analytics. It counts distinct sessions over a range, so it cannot be rolled up per day: a range reaching past 90 days returns `tracking.events_complete = false` |
+| `recommendation_events` | 180 days | counted per Dhaka day, placement and event into `recommendation_event_days`, raw rows deleted, one transaction per day | The recommendation funnel, which sums raw rows and daily rows (each event exactly once). Attribution is `order_items.recommendation_source` and is never pruned (rule 25d) |
+| `notification_logs` | 365 days | deleted; `automation_sends`, `retargeting_sends` and `short_links` keep their rows with `notification_log_id` set to NULL by the foreign key | Message log, delivery receipts, retargeting and cart-recovery stats (recent periods) |
+| `webhook_receipts` | 30 days | `payload` → `{}`, `headers` → NULL, `redacted_at` stamped; the row stays as the replay guard | Nobody after processing; bodies carry names, phones and addresses (rule 20) |
+
+Also scheduled: `activitylog:clean` (`activitylog.clean_after_days`, 365), `queue:prune-failed --hours=720`, `sanctum:prune-expired --hours=48`, `horizon:snapshot` every five minutes. Already pruned elsewhere: order tracking contexts (blanked, 90 days), inbox webhook receipts and media, short links, carts, guest wishlists.
+
+Kept forever: orders and order events (rule 12), `stock_movements` and `financial_transactions` (rule 8), invoices, shipments, payments, audit-relevant settings. Partition by year when one passes ~50 M rows.

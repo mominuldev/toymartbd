@@ -41,7 +41,7 @@ final readonly class OpenAiDriver implements AiDriver
             $body['text'] = ['format' => ['type' => 'json_schema', 'name' => $prompt->schemaName, 'schema' => $prompt->schema, 'strict' => true]];
         }
 
-        $json = HttpErrors::send('OpenAI', fn () => $this->http->withToken($apiKey)->acceptJson()->timeout(120)->post(self::BASE.'/responses', $body))->json();
+        $json = HttpErrors::send('OpenAI', fn () => $this->http->withToken($apiKey)->acceptJson()->timeout(CallBudget::timeout())->post(self::BASE.'/responses', $body))->json();
         $data = is_array($json) ? $json : [];
 
         $text = is_string($data['output_text'] ?? null) ? $data['output_text'] : '';

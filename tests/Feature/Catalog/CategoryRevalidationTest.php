@@ -42,12 +42,12 @@ it('wires CategoryChanged to the listener and holds it until commit', function (
     expect(new CategoryChanged(1, 'x'))->toBeInstanceOf(Illuminate\Contracts\Events\ShouldDispatchAfterCommit::class);
 });
 
-it('queues the categories and category tags on the index queue after create', function (): void {
+it('queues the categories and category tags on the realtime queue after create', function (): void {
     Queue::fake();
 
     app(CreateCategory::class)->handle(new CategoryData(name: 'Puzzles'));
 
-    Queue::assertPushedOn('index', RevalidateStorefrontTags::class, fn (RevalidateStorefrontTags $job): bool => $job->tags === ['categories', 'category:puzzles'] && $job->afterCommit === true);
+    Queue::assertPushedOn('realtime', RevalidateStorefrontTags::class, fn (RevalidateStorefrontTags $job): bool => $job->tags === ['categories', 'category:puzzles'] && $job->afterCommit === true);
 });
 
 it('sends the old slug and the descendants on a slug change', function (): void {

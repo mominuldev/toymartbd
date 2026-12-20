@@ -18,6 +18,10 @@ use Illuminate\Support\Facades\DB;
  * `order_items.recommendation_source` ({@see PlacedOrders::recommendationLines()},
  * {@see DeliveredLines}), so a `purchased` event is never a second source of truth.
  *
+ * Raw events older than `retention.recommendation_events_days` are rolled up per Dhaka day
+ * into `recommendation_event_days` (RollUpRecommendationEvents) and their rows deleted in the
+ * same transaction, so each event is counted exactly once: raw rows plus daily rows.
+ *
  * Honesty rule: before the first event was ever written (or when the range ends before it),
  * nothing was measured, so `measured` is false and the report shows "no data yet" instead
  * of zeros. Once tracking runs, a placement with no events in the range really had none.
@@ -32,9 +36,13 @@ final readonly class RecommendationFunnel
      */
     public function collect(DateRange $range): array
     {
+        // Rolled-up days are older than any raw row, so the first measured day is theirs when any exist.
+        $firstDay = DB::table('recommendation_event_days')->whereIn('event', self::EVENTS)->min('day');
         // Ordered read, not MIN(): it walks (occurred_at, event, placement) and stops at the first match.
         $first = DB::table('recommendation_events')->whereIn('event', self::EVENTS)->orderBy('occurred_at')->value('occurred_at');
-        $since = is_string($first) && $first !== '' ? DhakaDate::dayOf(CarbonImmutable::parse($first, 'UTC')) : null;
+        $since = is_string($firstDay) && $firstDay !== ''
+            ? substr($firstDay, 0, 10)
+            : (is_string($first) && $first !== '' ? DhakaDate::dayOf(CarbonImmutable::parse($first, 'UTC')) : null);
 
         if ($since === null || $since > $range->toDate()) {
             return ['measured' => false, 'since' => $since, 'placements' => []];
@@ -48,7 +56,14 @@ final readonly class RecommendationFunnel
             ->groupBy('placement', 'event')
             ->select(['placement', 'event'])
             ->selectRaw('COUNT(*) as event_count')
-            ->get();
+            ->get()
+            ->concat(DB::table('recommendation_event_days')
+                ->whereBetween('day', [$range->fromDate(), $range->toDate()])
+                ->whereIn('event', self::EVENTS)
+                ->groupBy('placement', 'event')
+                ->select(['placement', 'event'])
+                ->selectRaw('SUM(events_count) as event_count')
+                ->get());
 
         $placements = [];
         foreach ($rows as $row) {

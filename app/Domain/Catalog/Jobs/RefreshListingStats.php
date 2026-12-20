@@ -12,7 +12,7 @@ use Illuminate\Queue\InteractsWithQueue;
 
 /**
  * The retry path of ListingStats::flush(): a refresh that failed after its write committed
- * runs again here, on the `index` queue. Idempotent — it recomputes from current state.
+ * runs again here, on the `realtime` queue. Idempotent — it recomputes from current state.
  */
 final class RefreshListingStats implements ShouldQueue
 {
@@ -32,7 +32,7 @@ final class RefreshListingStats implements ShouldQueue
     {
         $this->productIds = array_values(array_unique(array_map(intval(...), $productIds)));
         $this->afterCommit();
-        $this->onQueue('index');
+        $this->onQueue('realtime');
     }
 
     /** @return list<int> */

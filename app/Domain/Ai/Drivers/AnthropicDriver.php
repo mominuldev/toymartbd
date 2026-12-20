@@ -79,7 +79,7 @@ final class AnthropicDriver implements AiDriver
 
     private function client(string $apiKey): Client
     {
-        return $this->factory !== null ? ($this->factory)($apiKey) : new Client(apiKey: $apiKey, requestOptions: ['timeout' => 120.0, 'maxRetries' => 2]);
+        return $this->factory !== null ? ($this->factory)($apiKey) : new Client(apiKey: $apiKey, requestOptions: ['timeout' => CallBudget::timeout(), 'maxRetries' => CallBudget::retries()]);
     }
 
     /**

@@ -30,7 +30,7 @@ function report(over: Partial<VisitorAnalytics> = {}): VisitorAnalytics {
         range: { preset: '7d', from: '2026-11-11', to: '2026-11-17', days: 7 },
         comparison: { preset: 'custom', from: '2026-11-04', to: '2026-11-10', days: 7 },
         counted: 'analytics_consented_sessions',
-        tracking: { events_recorded: 4000, events_without_session: 37, page_views_recorded: false, order_link_retention_days: 90, order_link_complete: true, devices_recorded: false, places_recorded: false },
+        tracking: { events_recorded: 4000, events_without_session: 37, page_views_recorded: false, order_link_retention_days: 90, order_link_complete: true, events_retention_days: 90, events_complete: true, devices_recorded: false, places_recorded: false },
         summary: summary(1906, 12, '0.63'),
         previous: summary(1672, 8, '0.48'),
         deltas: { visits: '13.99', placed: '50.00', order_rate_points: '0.15', cart_to_order_points: '-1.20', delivered_rate_points: null },

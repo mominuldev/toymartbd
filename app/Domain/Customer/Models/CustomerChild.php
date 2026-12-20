@@ -6,6 +6,7 @@ namespace App\Domain\Customer\Models;
 
 use App\Support\DhakaDate;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
@@ -91,6 +92,38 @@ final class CustomerChild extends Model
         $thisYear = $this->birthdayIn($today->year);
 
         return $thisYear->toDateString() < $today->toDateString() ? $this->birthdayIn($today->year + 1) : $thisYear;
+    }
+
+    /**
+     * Children whose birthday (month, day) falls on one of the Dhaka dates `today` … `today + lead`
+     * (audit A-5): a SQL pre-filter on the (birth_month, birth_day) index, so a run reads only
+     * the children it may message instead of the first N by id. A 29 February child is included
+     * when the window holds 28 February of a common year ({@see birthdayIn()}). Callers still
+     * apply {@see nextBirthday()} exactly; a window of a year or more filters nothing.
+     *
+     * @param  Builder<self>  $query
+     * @return Builder<self>
+     */
+    public function scopeBirthdayWithin(Builder $query, CarbonImmutable $today, int $lead): Builder
+    {
+        if ($lead >= 365) {
+            return $query;
+        }
+
+        $pairs = [];
+        for ($i = 0; $i <= max(0, $lead); $i++) {
+            $date = $today->addDays($i);
+            $pairs[$date->month.'-'.$date->day] = [$date->month, $date->day];
+            if ($date->month === 2 && $date->day === 28 && ! checkdate(2, 29, $date->year)) {
+                $pairs['2-29'] = [2, 29];
+            }
+        }
+
+        return $query->where(static function (Builder $q) use ($pairs): void {
+            foreach ($pairs as [$month, $day]) {
+                $q->orWhere(static fn (Builder $one) => $one->where('birth_month', $month)->where('birth_day', $day));
+            }
+        });
     }
 
     /** Whole years on a (Dhaka) date, or null without a birth year. */
