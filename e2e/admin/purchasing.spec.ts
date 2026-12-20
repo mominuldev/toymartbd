@@ -63,7 +63,7 @@ test('create → place → receive part of it → see the progress and what is o
     const drawer = page.getByRole('dialog', { name: 'Receive stock' });
     await expect(drawer).toBeVisible();
     await drawer.getByRole('textbox', { name: /^Units received for / }).fill('4');
-    await drawer.getByRole('textbox', { name: 'Freight (৳)' }).fill('100');
+    await drawer.getByRole('textbox', { name: 'Transport (৳)' }).fill('100');
     await expect(drawer).toContainText('You will owe the supplier৳2,100.00');
     await drawer.getByRole('button', { name: 'Receive 4 units' }).click();
     await expect(drawer).toBeHidden();
@@ -75,10 +75,10 @@ test('create → place → receive part of it → see the progress and what is o
     // The order total stays what was ordered; the freight is its own line and, being on the
     // supplier's bill, part of what is owed (owner decision 2026-11-16).
     await expect(owe).toContainText('Order total৳5,000.00');
-    await expect(owe).toContainText('Freight৳100.00');
+    await expect(owe).toContainText('Transport৳100.00');
     await expect(owe).toContainText('Goods received so far৳2,000.00');
     await expect(owe).toContainText('Still to pay৳2,100.00');
-    await expect(page.getByRole('region', { name: 'Deliveries received' })).toContainText('freight ৳100.00 (spread by product value) = ৳2,100.00 added to what you owe');
+    await expect(page.getByRole('region', { name: 'Deliveries received' })).toContainText('transport ৳100.00 (spread by product value) = ৳2,100.00 added to what you owe');
 
     // The list row: received progress in units and still to pay.
     await page.goto('/admin/purchasing');

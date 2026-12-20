@@ -32,6 +32,7 @@ final class ReceiptQuoteResource extends ApiResource
             'units' => $quote->units(),
             'goods_value' => $quote->goodsValue()->toDecimal(),
             'freight' => $quote->freight->toDecimal(),
+            'labour_cost' => $quote->labourCost->toDecimal(),
             'customs_duty' => $quote->customsDuty->toDecimal(),
             'other_cost' => $quote->otherCost->toDecimal(),
             'landed_total' => $quote->landedTotal()->toDecimal(),

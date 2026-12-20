@@ -78,6 +78,7 @@ final readonly class ReceivePurchase
                 'location_id' => $quote->locationId,
                 'received_at' => now(),
                 'freight' => $quote->freight,
+                'labour_cost' => $quote->labourCost,
                 'customs_duty' => $quote->customsDuty,
                 'other_cost' => $quote->otherCost,
                 'apportion_method' => $quote->method,
@@ -164,6 +165,7 @@ final readonly class ReceivePurchase
                     $data->costsReference,
                     $data->costsPaymentMethod,
                     $userId,
+                    $quote->labourCost->toDecimal(),
                 );
             }
 

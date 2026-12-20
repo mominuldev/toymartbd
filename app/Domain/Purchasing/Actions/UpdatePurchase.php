@@ -8,6 +8,7 @@ use App\Domain\Purchasing\DTOs\PurchaseData;
 use App\Domain\Purchasing\Exceptions\PurchaseConflict;
 use App\Domain\Purchasing\Models\Purchase;
 use App\Domain\Purchasing\Models\PurchaseItem;
+use App\Domain\Purchasing\Services\PurchaseTotals;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -27,7 +28,7 @@ final readonly class UpdatePurchase
 
             CreatePurchase::fillHeader($locked, $data);
             PurchaseItem::query()->where('purchase_id', $locked->id)->delete();
-            CreatePurchase::writeLines($locked, $data->lines);
+            CreatePurchase::writeLines($locked, PurchaseTotals::withSupplierDiscount($data->lines, $data->supplierDiscount));
 
             return $locked->load('items');
         });

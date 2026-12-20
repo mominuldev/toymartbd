@@ -7,6 +7,7 @@ namespace App\Domain\Purchasing\Services;
 use App\Domain\Purchasing\DTOs\PurchaseLineData;
 use App\Domain\Purchasing\Models\Purchase;
 use App\Support\Money;
+use Illuminate\Validation\ValidationException;
 
 /**
  * PO money, computed only here (rule 1):
@@ -16,7 +17,7 @@ use App\Support\Money;
  *   due_amount  = received_value − paid_amount
  *
  * Presentation (owner decision 2026-11-16): a PO's order total is what was ordered — goods
- * only. Freight, customs and other costs entered at receipt live on the receipts; the
+ * only. Transport (freight), labour, customs and other costs entered at receipt live on the receipts; the
  * supplier is owed them only when it charged them (`costs_paid_to_supplier`), which
  * `received_value` (Σ receipts' payable_amount) already reflects. Before that decision a
  * receipt also added its extras to the PO header (shipping_cost / customs_duty / other_cost
@@ -37,6 +38,40 @@ final class PurchaseTotals
         return self::lineGross($line)->minus($line->discount);
     }
 
+    /**
+     * The supplier's discount on the whole bill, spread over the lines in proportion to their
+     * gross value, exact to the poisha (largest remainder, earliest line on a tie) — so each
+     * line's `line_total`, and through it the landed unit cost, carries its share. A zero or
+     * null discount returns the lines unchanged. 422 on `discount` when it exceeds the goods,
+     * or when a line already carries its own discount.
+     *
+     * @param  list<PurchaseLineData>  $lines
+     * @return list<PurchaseLineData>
+     */
+    public static function withSupplierDiscount(array $lines, ?Money $discount): array
+    {
+        if ($discount === null || $discount->isZero()) {
+            return $lines;
+        }
+        foreach ($lines as $line) {
+            if (! $line->discount->isZero()) {
+                throw ValidationException::withMessages(['discount' => __('purchasing.discount.with_line_discounts')]);
+            }
+        }
+        $gross = array_map(self::lineGross(...), $lines);
+        $goods = array_reduce($gross, static fn (Money $sum, Money $g): Money => $sum->plus($g), Money::zero());
+        if ($discount->greaterThan($goods)) {
+            throw ValidationException::withMessages(['discount' => __('purchasing.discount.exceeds_goods')]);
+        }
+        $shares = LandedCostApportioner::apportion($discount, array_map(static fn (Money $g): string => $g->toDecimal(), $gross));
+
+        return array_map(
+            static fn (PurchaseLineData $line, Money $share): PurchaseLineData => new PurchaseLineData($line->variantId, $line->quantity, $line->unitCost, $share),
+            $lines,
+            $shares,
+        );
+    }
+
     /** What was ordered: goods less line discounts, plus tax — never a receipt's extra costs. */
     public static function ordered(Purchase $purchase): Money
     {
@@ -50,14 +85,15 @@ final class PurchaseTotals
      * Extra costs entered at receipt, summed from the PO's receipts (load `receipts` first):
      * each kind, their total, and the part the supplier charged (owed to it) vs paid to someone else.
      *
-     * @return array{freight: Money, customs_duty: Money, other: Money, total: Money, charged_by_supplier: Money, paid_elsewhere: Money}
+     * @return array{freight: Money, labour: Money, customs_duty: Money, other: Money, total: Money, charged_by_supplier: Money, paid_elsewhere: Money}
      */
     public static function extras(Purchase $purchase): array
     {
-        $out = ['freight' => Money::zero(), 'customs_duty' => Money::zero(), 'other' => Money::zero(), 'total' => Money::zero(), 'charged_by_supplier' => Money::zero(), 'paid_elsewhere' => Money::zero()];
+        $out = ['freight' => Money::zero(), 'labour' => Money::zero(), 'customs_duty' => Money::zero(), 'other' => Money::zero(), 'total' => Money::zero(), 'charged_by_supplier' => Money::zero(), 'paid_elsewhere' => Money::zero()];
         foreach ($purchase->receipts as $receipt) {
-            $landed = $receipt->freight->plus($receipt->customs_duty)->plus($receipt->other_cost);
+            $landed = $receipt->landedTotal();
             $out['freight'] = $out['freight']->plus($receipt->freight);
+            $out['labour'] = $out['labour']->plus($receipt->labour_cost);
             $out['customs_duty'] = $out['customs_duty']->plus($receipt->customs_duty);
             $out['other'] = $out['other']->plus($receipt->other_cost);
             $out['total'] = $out['total']->plus($landed);
@@ -75,19 +111,20 @@ final class PurchaseTotals
      * The extra costs the supplier charged (owed to it), by kind, summed from the receipts whose
      * costs were on the supplier's bill (load `receipts`) — what the supplier invoice lists.
      *
-     * @return array{freight: Money, customs_duty: Money, other: Money, total: Money}
+     * @return array{freight: Money, labour: Money, customs_duty: Money, other: Money, total: Money}
      */
     public static function supplierCharged(Purchase $purchase): array
     {
-        $out = ['freight' => Money::zero(), 'customs_duty' => Money::zero(), 'other' => Money::zero(), 'total' => Money::zero()];
+        $out = ['freight' => Money::zero(), 'labour' => Money::zero(), 'customs_duty' => Money::zero(), 'other' => Money::zero(), 'total' => Money::zero()];
         foreach ($purchase->receipts as $receipt) {
             if (! $receipt->costs_paid_to_supplier) {
                 continue;
             }
             $out['freight'] = $out['freight']->plus($receipt->freight);
+            $out['labour'] = $out['labour']->plus($receipt->labour_cost);
             $out['customs_duty'] = $out['customs_duty']->plus($receipt->customs_duty);
             $out['other'] = $out['other']->plus($receipt->other_cost);
-            $out['total'] = $out['total']->plus($receipt->freight)->plus($receipt->customs_duty)->plus($receipt->other_cost);
+            $out['total'] = $out['total']->plus($receipt->landedTotal());
         }
 
         return $out;

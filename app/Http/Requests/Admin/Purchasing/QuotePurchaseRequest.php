@@ -28,6 +28,8 @@ final class QuotePurchaseRequest extends ApiFormRequest
         return [
             /** Adds each line's `last_unit_cost` from this supplier's earlier purchase orders. */
             'supplier_id' => ['sometimes', 'nullable', 'integer', Rule::exists('suppliers', 'id')],
+            /** The supplier's discount on the whole bill, in taka; spread over the lines by value. Not with line discounts. */
+            'discount' => ['nullable', 'string', 'regex:'.PurchaseDocumentRequest::MONEY_PATTERN],
             'lines' => ['required', 'array', 'min:1', 'max:'.PurchaseDocumentRequest::MAX_LINES],
             'lines.*.variant_id' => ['required', 'integer', 'distinct', Rule::exists('product_variants', 'id')],
             'lines.*.quantity' => ['required', 'integer', 'min:1', 'max:'.PurchaseDocumentRequest::MAX_UNITS],
@@ -42,6 +44,13 @@ final class QuotePurchaseRequest extends ApiFormRequest
     public function messages(): array
     {
         return ['lines.*.variant_id.distinct' => __('purchasing.lines.duplicate_variant')];
+    }
+
+    public function supplierDiscount(): ?Money
+    {
+        $discount = $this->input('discount');
+
+        return is_string($discount) && $discount !== '' ? Money::of($discount) : null;
     }
 
     public function supplierId(): ?int

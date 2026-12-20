@@ -138,7 +138,7 @@ final class ReceiptCalculator
             );
         }
 
-        return new ReceiptQuote($locationId, $quoted, $method, $data->freight, $data->customsDuty, $data->otherCost, $data->costsPaidToSupplier);
+        return new ReceiptQuote($locationId, $quoted, $method, $data->freight, $data->customsDuty, $data->otherCost, $data->costsPaidToSupplier, $data->labour());
     }
 
     private static function decimal(mixed $value): string

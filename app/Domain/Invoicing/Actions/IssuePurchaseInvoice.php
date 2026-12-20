@@ -91,9 +91,10 @@ final readonly class IssuePurchaseInvoice
                     'order_date' => $fresh->order_date->toDateString(),
                     'expected_date' => $fresh->expected_date?->toDateString(),
                     'note' => $fresh->note,
-                    // The supplier-charged extras by kind; `shipping` below is these three together.
+                    // The supplier-charged extras by kind; `shipping` below is these together.
                     'costs' => [
                         'shipping_cost' => $extras['freight']->toDecimal(),
+                        'labour_cost' => $extras['labour']->toDecimal(),
                         'customs_duty' => $extras['customs_duty']->toDecimal(),
                         'other_cost' => $extras['other']->toDecimal(),
                     ],

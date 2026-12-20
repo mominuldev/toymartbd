@@ -118,7 +118,7 @@ const partial: Purchase = {
     received_value: '23400.00',
     received_goods: '23000.00',
     payable_total: '23400.00',
-    extra_costs: { freight: '400.00', customs_duty: '0.00', other: '0.00', total: '400.00', charged_by_supplier: '400.00', paid_elsewhere: '0.00' },
+    extra_costs: { freight: '400.00', labour: '0.00', customs_duty: '0.00', other: '0.00', total: '400.00', charged_by_supplier: '400.00', paid_elsewhere: '0.00' },
     paid_amount: '0.00',
     due_amount: '23400.00',
     is_late: false,
@@ -144,6 +144,7 @@ const partial: Purchase = {
             costs_vendor: null,
             costs_reference: null,
             freight: '400.00',
+            labour_cost: '0.00',
             customs_duty: '0.00',
             other_cost: '0.00',
             goods_value: '23000.00',
@@ -182,7 +183,7 @@ const received: Purchase = {
     can: { edit: false, place: false, cancel: false, receive: false, close: false },
     items: partial.items.map((l) => ({ ...l, quantity_received: l.quantity_ordered, quantity_outstanding: 0 })),
     // A C&F agent's customs, paid by the shop: listed, never owed to the supplier.
-    extra_costs: { freight: '400.00', customs_duty: '150.00', other: '0.00', total: '550.00', charged_by_supplier: '400.00', paid_elsewhere: '150.00' },
+    extra_costs: { freight: '400.00', labour: '0.00', customs_duty: '150.00', other: '0.00', total: '550.00', charged_by_supplier: '400.00', paid_elsewhere: '150.00' },
 };
 
 const receiptQuote: ReceiptQuote = {
@@ -191,6 +192,7 @@ const receiptQuote: ReceiptQuote = {
     units: 22,
     goods_value: '31000.00',
     freight: '400.00',
+    labour_cost: '0.00',
     customs_duty: '0.00',
     other_cost: '0.00',
     landed_total: '400.00',
@@ -366,7 +368,7 @@ describe('purchase order page', () => {
         const owe = screen.getByRole('region', { name: 'What you owe' });
         // Order total = goods ordered; the receipt's freight on its own line; then goods received, paid, still to pay.
         const rows = within(owe).getAllByText((_, el) => el?.tagName === 'DIV' && el.className.includes('justify-between')).map((el) => el.textContent);
-        expect(rows).toEqual(['Order total৳52,000.00', 'Freight৳400.00', 'Goods received so far৳23,000.00', 'Paid৳0.00', 'Still to pay৳23,400.00']);
+        expect(rows).toEqual(['Order total৳52,000.00', 'Transport৳400.00', 'Goods received so far৳23,000.00', 'Paid৳0.00', 'Still to pay৳23,400.00']);
         expect(within(owe).getByText('You only owe for stock that has arrived. Credit 15 days — due 27 Nov.')).toBeTruthy();
         expect(within(owe).getByRole('button', { name: 'Record payment' })).toBeTruthy();
         // One Record payment on the page: the rail's.
@@ -374,7 +376,7 @@ describe('purchase order page', () => {
 
         const deliveries = screen.getByRole('region', { name: 'Deliveries received' });
         expect(within(deliveries).getByText(/18 units into Dhaka HQ/)).toBeTruthy();
-        expect(within(deliveries).getByText('GRN-2026-0012 · goods ৳23,000.00 + freight ৳400.00 (spread by product value) = ৳23,400.00 added to what you owe')).toBeTruthy();
+        expect(within(deliveries).getByText('GRN-2026-0012 · goods ৳23,000.00 + transport ৳400.00 (spread by product value) = ৳23,400.00 added to what you owe')).toBeTruthy();
         fireEvent.click(within(deliveries).getByRole('button', { name: 'Details' }));
         expect(within(deliveries).getByText('Wooden Alphabet Puzzle BN+EN: 12 units at ৳737.78 each')).toBeTruthy();
     });
@@ -421,7 +423,7 @@ describe('receive stock drawer', () => {
         fireEvent.change(puzzle, { target: { value: '0' } });
         fireEvent.click(within(drawer).getByRole('button', { name: 'Everything arrived' }));
         expect((puzzle as HTMLInputElement).value).toBe('8');
-        fireEvent.change(within(drawer).getByRole('textbox', { name: 'Freight (৳)' }), { target: { value: '400' } });
+        fireEvent.change(within(drawer).getByRole('textbox', { name: 'Transport (৳)' }), { target: { value: '400' } });
 
         // Every figure is the quote's: nothing is computed in the browser (rule 1).
         await within(drawer).findByText((_, el) => el?.tagName === 'DIV' && el.textContent === 'You will owe the supplier৳31,400.00');
@@ -429,6 +431,9 @@ describe('receive stock drawer', () => {
         expect(within(drawer).getByText('Extra costs — on the supplier’s bill')).toBeTruthy();
         const lastQuote = () => JSON.parse(String(posts(calls, '/receipts/quote').at(-1)?.init.body)) as Record<string, unknown>;
         await waitFor(() => expect(lastQuote()).toMatchObject({ freight: '400', apportion_method: 'value', costs_paid_to_supplier: true }));
+
+        fireEvent.change(within(drawer).getByRole('textbox', { name: 'Labour (৳)' }), { target: { value: '150' } });
+        await waitFor(() => expect(lastQuote()).toMatchObject({ freight: '400', labour_cost: '150' }));
 
         fireEvent.click(within(drawer).getByRole('button', { name: 'By quantity' }));
         await waitFor(() => expect(lastQuote()).toMatchObject({ apportion_method: 'quantity' }));
@@ -444,6 +449,7 @@ describe('receive stock drawer', () => {
                 { purchase_item_id: 103, quantity: 12 },
             ],
             freight: '400',
+            labour_cost: '150',
             apportion_method: 'quantity',
         });
     });
@@ -458,7 +464,7 @@ describe('receive stock drawer', () => {
         const group = within(drawer).getByRole('group', { name: 'Who charged these costs' });
         fireEvent.change(within(group).getByRole('textbox', { name: /Paid to/ }), { target: { value: 'Sea Hawk Forwarders' } });
         fireEvent.change(within(group).getByRole('combobox', { name: /Paid via/ }), { target: { value: 'bkash' } });
-        fireEvent.change(within(drawer).getByRole('textbox', { name: 'Freight (৳)' }), { target: { value: '500' } });
+        fireEvent.change(within(drawer).getByRole('textbox', { name: 'Transport (৳)' }), { target: { value: '500' } });
 
         await waitFor(() => {
             const last = JSON.parse(String(posts(calls, '/receipts/quote').at(-1)?.init.body)) as Record<string, unknown>;
@@ -487,13 +493,27 @@ describe('new purchase order', () => {
         await fillNewPo();
 
         expect(await screen.findByText(/last bought at ৳720\.00/)).toBeTruthy();
-        await waitFor(() => expect(JSON.parse(String(posts(calls, '/purchases/quote').at(-1)?.init.body))).toEqual({ supplier_id: 3, lines: [{ variant_id: 111, quantity: 20, unit_cost: '720', discount: null }] }));
+        await waitFor(() => expect(JSON.parse(String(posts(calls, '/purchases/quote').at(-1)?.init.body))).toEqual({ supplier_id: 3, lines: [{ variant_id: 111, quantity: 20, unit_cost: '720' }], discount: null }));
         const rail = screen.getByRole('complementary', { name: 'Summary' });
         await within(rail).findByText((_, el) => el?.tagName === 'DIV' && el.textContent === 'Order total৳14,400.00');
 
         fireEvent.click(within(rail).getByRole('button', { name: 'Save as draft' }));
         await waitFor(() => expect(posts(calls, '/purchases').filter((p) => p.url.endsWith('/purchases'))).toHaveLength(1));
         expect(posts(calls, '/order')).toHaveLength(0);
+    });
+
+    it('sends the supplier discount for the whole bill; the server spreads it over the lines', async () => {
+        const calls = purchasingApi(manager);
+        renderApp('/purchasing/new?sku=TMB-WAP-BN');
+        await fillNewPo();
+        const rail = screen.getByRole('complementary', { name: 'Summary' });
+        fireEvent.change(within(rail).getByRole('textbox', { name: /Supplier discount/ }), { target: { value: '1,000' } });
+
+        await waitFor(() => expect(JSON.parse(String(posts(calls, '/purchases/quote').at(-1)?.init.body))).toMatchObject({ discount: '1000', lines: [{ variant_id: 111, quantity: 20, unit_cost: '720' }] }));
+        fireEvent.click(within(rail).getByRole('button', { name: 'Save as draft' }));
+        await waitFor(() => expect(posts(calls, '/purchases').filter((p) => p.url.endsWith('/purchases'))).toHaveLength(1));
+        const saved = posts(calls, '/purchases').find((p) => p.url.endsWith('/purchases'));
+        expect(JSON.parse(String(saved?.init.body))).toMatchObject({ discount: '1000' });
     });
 
     it('starts from Inventory’s bulk "Create purchase order": the selected rows and their order quantities', async () => {

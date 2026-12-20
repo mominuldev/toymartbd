@@ -19008,6 +19008,7 @@ export interface components {
              */
             extra_costs?: {
                 freight: string;
+                labour: string;
                 customs_duty: string;
                 other: string;
                 total: string;
@@ -19135,6 +19136,7 @@ export interface components {
             costs_vendor: string | null;
             costs_reference: string | null;
             freight?: string;
+            labour_cost?: string;
             customs_duty?: string;
             other_cost?: string;
             goods_value?: string;
@@ -19159,6 +19161,7 @@ export interface components {
             units: number;
             goods_value: string;
             freight: string;
+            labour_cost: string;
             customs_duty: string;
             other_cost: string;
             landed_total: string;
@@ -19268,6 +19271,8 @@ export interface components {
         QuotePurchaseRequest: {
             /** @description Adds each line's `last_unit_cost` from this supplier's earlier purchase orders. */
             supplier_id?: number | null;
+            /** @description The supplier's discount on the whole bill, in taka; spread over the lines by value. Not with line discounts. */
+            discount?: string | null;
             lines: {
                 variant_id: number;
                 quantity: number;
@@ -19319,11 +19324,13 @@ export interface components {
                 /** @description Units arriving now; 0 skips the line. */
                 quantity: number;
             }[];
-            /** @description Inbound freight for this delivery, in taka. */
+            /** @description Inbound transport (freight) for this delivery, in taka. */
             freight?: string | null;
+            /** @description Labour for this delivery (loading, unloading, porters), in taka. */
+            labour_cost?: string | null;
             /** @description Customs and import duty for this delivery, in taka. */
             customs_duty?: string | null;
-            /** @description Any other landed cost (labour, loading, insurance), in taka. */
+            /** @description Any other landed cost (insurance, storage), in taka. */
             other_cost?: string | null;
             /** @description How the landed costs are split across lines; by value when omitted. */
             apportion_method?: components["schemas"]["LandedCostMethod"];
@@ -21980,6 +21987,8 @@ export interface components {
             expected_date?: string | null;
             supplier_invoice_no?: string | null;
             note?: string | null;
+            /** @description The supplier's discount on the whole bill, in taka; spread over the lines by value. Not with line discounts. */
+            discount?: string | null;
             lines: {
                 variant_id: number;
                 quantity: number;
@@ -24782,6 +24791,8 @@ export interface components {
             expected_date?: string | null;
             supplier_invoice_no?: string | null;
             note?: string | null;
+            /** @description The supplier's discount on the whole bill, in taka; spread over the lines by value. Not with line discounts. */
+            discount?: string | null;
             lines: {
                 variant_id: number;
                 quantity: number;

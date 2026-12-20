@@ -9,7 +9,7 @@ use App\Support\Money;
 
 /**
  * A delivery to receive (or quote): units per PO line, the stock location, and the
- * landed costs to apportion. `lines` lists units arriving now per PO line, in the
+ * landed costs to apportion (transport, labour, customs/duty, other). `lines` lists units arriving now per PO line, in the
  * order the request sent them (errors name `lines.N`); zero-unit lines are ignored.
  */
 final readonly class ReceiptData
@@ -29,10 +29,17 @@ final readonly class ReceiptData
         public ?string $costsReference = null,
         /** How the third party was paid (an expense payment method); null = not paid yet. */
         public ?string $costsPaymentMethod = null,
+        /** Loading/unloading and porters for this delivery; none when null. */
+        public ?Money $labourCost = null,
     ) {}
+
+    public function labour(): Money
+    {
+        return $this->labourCost ?? Money::zero();
+    }
 
     public function landedTotal(): Money
     {
-        return $this->freight->plus($this->customsDuty)->plus($this->otherCost);
+        return $this->freight->plus($this->labour())->plus($this->customsDuty)->plus($this->otherCost);
     }
 }

@@ -35,7 +35,7 @@ final readonly class CreatePurchase
             self::fillHeader($purchase, $data);
             $purchase->save();
             $purchase->number = Purchase::numberFor($purchase->id, $purchase->created_at ?? now());
-            self::writeLines($purchase, $data->lines);
+            self::writeLines($purchase, PurchaseTotals::withSupplierDiscount($data->lines, $data->supplierDiscount));
 
             return $purchase->load('items');
         });

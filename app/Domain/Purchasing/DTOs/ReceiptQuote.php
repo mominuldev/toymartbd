@@ -19,6 +19,7 @@ final readonly class ReceiptQuote
         public Money $customsDuty,
         public Money $otherCost,
         public bool $costsPaidToSupplier,
+        public Money $labourCost,
     ) {}
 
     public function units(): int
@@ -33,7 +34,7 @@ final readonly class ReceiptQuote
 
     public function landedTotal(): Money
     {
-        return $this->freight->plus($this->customsDuty)->plus($this->otherCost);
+        return $this->freight->plus($this->labourCost)->plus($this->customsDuty)->plus($this->otherCost);
     }
 
     /** What the supplier is owed for this delivery. */

@@ -378,6 +378,7 @@ function Delivery({ receipt, purchase, viewCost, locationName }: { receipt: Purc
     if (viewCost && receipt.goods_value !== undefined) {
         parts.push(t('po.delivery.goods', { amount: takaText(receipt.goods_value) }));
         if (receipt.freight && !isZeroAmount(receipt.freight)) parts.push(t('po.delivery.freight', { amount: takaText(receipt.freight) }));
+        if (receipt.labour_cost && !isZeroAmount(receipt.labour_cost)) parts.push(t('po.delivery.labour', { amount: takaText(receipt.labour_cost) }));
         if (receipt.customs_duty && !isZeroAmount(receipt.customs_duty)) parts.push(t('po.delivery.customs', { amount: takaText(receipt.customs_duty) }));
         if (receipt.other_cost && !isZeroAmount(receipt.other_cost)) parts.push(t('po.delivery.other', { amount: takaText(receipt.other_cost) }));
     }
@@ -436,6 +437,7 @@ function ExtraCostRows({ purchase }: { purchase: Purchase }) {
     if (!extras || isZeroAmount(extras.total)) return null;
     const rows: [MessageKey, string][] = [
         ['po.extra.freight', extras.freight],
+        ['po.extra.labour', extras.labour],
         ['po.extra.customs', extras.customs_duty],
         ['po.extra.other', extras.other],
     ];

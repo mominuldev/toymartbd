@@ -56,6 +56,8 @@ final class PurchaseReceiptResource extends ApiResource
             /** @var string */
             'freight' => $this->when($viewCost, fn (): string => $receipt->freight->toDecimal()),
             /** @var string */
+            'labour_cost' => $this->when($viewCost, fn (): string => $receipt->labour_cost->toDecimal()),
+            /** @var string */
             'customs_duty' => $this->when($viewCost, fn (): string => $receipt->customs_duty->toDecimal()),
             /** @var string */
             'other_cost' => $this->when($viewCost, fn (): string => $receipt->other_cost->toDecimal()),

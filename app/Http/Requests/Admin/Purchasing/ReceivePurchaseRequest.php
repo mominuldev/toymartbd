@@ -41,11 +41,13 @@ final class ReceivePurchaseRequest extends ApiFormRequest
             'lines.*.purchase_item_id' => ['required', 'integer'],
             /** Units arriving now; 0 skips the line. */
             'lines.*.quantity' => ['required', 'integer', 'min:0', 'max:'.PurchaseDocumentRequest::MAX_UNITS],
-            /** Inbound freight for this delivery, in taka. */
+            /** Inbound transport (freight) for this delivery, in taka. */
             'freight' => $money,
+            /** Labour for this delivery (loading, unloading, porters), in taka. */
+            'labour_cost' => $money,
             /** Customs and import duty for this delivery, in taka. */
             'customs_duty' => $money,
-            /** Any other landed cost (labour, loading, insurance), in taka. */
+            /** Any other landed cost (insurance, storage), in taka. */
             'other_cost' => $money,
             /** How the landed costs are split across lines; by value when omitted. */
             'apportion_method' => ['sometimes', Rule::enum(LandedCostMethod::class)],
@@ -83,6 +85,7 @@ final class ReceivePurchaseRequest extends ApiFormRequest
             costsVendor: self::text($this->input('costs_vendor')),
             costsReference: self::text($this->input('costs_reference')),
             costsPaymentMethod: self::text($this->input('costs_payment_method')),
+            labourCost: self::money($this->input('labour_cost')),
         );
     }
 

@@ -55,7 +55,8 @@ final readonly class BookThirdPartyLandedCosts
         $method = $event->paymentMethod === null ? null : ExpensePaymentMethod::tryFrom($event->paymentMethod);
 
         $parts = array_filter([
-            'freight' => $event->freight,
+            'transport' => $event->freight,
+            'labour' => $event->labourCost,
             'customs/duty' => $event->customsDuty,
             'other' => $event->otherCost,
         ], static fn (string $v): bool => bccomp($v, '0', 2) > 0);

@@ -39,6 +39,8 @@ abstract class PurchaseDocumentRequest extends ApiFormRequest
             'expected_date' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:order_date'],
             'supplier_invoice_no' => ['nullable', 'string', 'max:64'],
             'note' => ['nullable', 'string', 'max:1000'],
+            /** The supplier's discount on the whole bill, in taka; spread over the lines by value. Not with line discounts. */
+            'discount' => ['nullable', 'string', 'regex:'.self::MONEY_PATTERN],
             'lines' => ['required', 'array', 'min:1', 'max:'.self::MAX_LINES],
             'lines.*.variant_id' => ['required', 'integer', 'distinct', Rule::exists('product_variants', 'id')],
             'lines.*.quantity' => ['required', 'integer', 'min:1', 'max:'.self::MAX_UNITS],
@@ -63,6 +65,7 @@ abstract class PurchaseDocumentRequest extends ApiFormRequest
         $location = $this->input('location_id');
         $invoice = $this->input('supplier_invoice_no');
         $note = $this->input('note');
+        $discount = $this->input('discount');
 
         return new PurchaseData(
             supplierId: $this->integer('supplier_id'),
@@ -77,6 +80,7 @@ abstract class PurchaseDocumentRequest extends ApiFormRequest
             locationId: is_numeric($location) ? (int) $location : null,
             supplierInvoiceNo: is_string($invoice) && trim($invoice) !== '' ? trim($invoice) : null,
             note: is_string($note) && trim($note) !== '' ? trim($note) : null,
+            supplierDiscount: is_string($discount) && $discount !== '' ? Money::of($discount) : null,
         );
     }
 }

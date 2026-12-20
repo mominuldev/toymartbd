@@ -15,7 +15,7 @@ import { useToast } from '@/components/ui/Toast';
 import { thirdPartyPaymentMethods, useReceiptQuote, useReceive, type Purchase, type PurchaseLine, type ReceiptInput, type ThirdPartyPaymentMethod } from './api';
 import { Money, formatUnits, lineName, takaText, useDialog } from './parts';
 
-type Costs = { freight: string; customs_duty: string; other_cost: string };
+type Costs = { freight: string; labour_cost: string; customs_duty: string; other_cost: string };
 type Share = 'value' | 'quantity';
 
 /** Debounce a value so typing a quantity sends one quote, not one per keystroke. */
@@ -31,7 +31,7 @@ function useDebounced<T>(value: T, ms: number): T {
 /**
  * Receive stock (Figma "Receive stock drawer" 416:70736): a right drawer in three plain steps —
  * 1 What arrived? (per line: ordered / in / to come and the units that came, "Everything
- * arrived"), 2 Extra costs (freight, customs & duty, other; share by product value or by
+ * arrived"), 2 Extra costs (transport, labour, customs & duty, other; share by product value or by
  * quantity; whether they go on the supplier's bill), 3 Check and receive (the branch, only when
  * there are several, and the server's quote). Every taka figure is the quote's
  * (`POST …/receipts/quote`, rule 1); the receipt itself runs the same calculator and carries
@@ -82,7 +82,7 @@ function ReceiveForm({ purchase, titleId, onClose }: { purchase: Purchase; title
     const toCome = outstanding.reduce((sum, l) => sum + l.quantity_outstanding, 0);
 
     const [quantities, setQuantities] = useState<Record<number, string>>(() => Object.fromEntries(outstanding.map((l) => [l.id, String(l.quantity_outstanding)])));
-    const [costs, setCosts] = useState<Costs>({ freight: '', customs_duty: '', other_cost: '' });
+    const [costs, setCosts] = useState<Costs>({ freight: '', labour_cost: '', customs_duty: '', other_cost: '' });
     const [share, setShare] = useState<Share>('value');
     const [toSupplier, setToSupplier] = useState(true);
     // Who charged the extra costs when the supplier did not (a forwarder or C&F agent).
@@ -104,6 +104,7 @@ function ReceiveForm({ purchase, titleId, onClose }: { purchase: Purchase; title
         const candidate: ReceiptInput = {
             lines,
             freight: money(costs.freight),
+            labour_cost: money(costs.labour_cost),
             customs_duty: money(costs.customs_duty),
             other_cost: money(costs.other_cost),
             apportion_method: share,
@@ -252,8 +253,9 @@ function ReceiveForm({ purchase, titleId, onClose }: { purchase: Purchase; title
                 <section aria-labelledby={`${titleId}-2`} className="flex flex-col gap-3">
                     <StepHeading n={2} id={`${titleId}-2`} title={t('rcv.step2')} />
                     <p className="t-admin-caption text-fg-secondary">{t('rcv.step2Hint')}</p>
-                    <div className="grid gap-3 sm:grid-cols-3">
+                    <div className="grid gap-3 sm:grid-cols-2">
                         {costField('freight', 'rcv.freight')}
+                        {costField('labour_cost', 'rcv.labour')}
                         {costField('customs_duty', 'rcv.customs')}
                         {costField('other_cost', 'rcv.other')}
                     </div>

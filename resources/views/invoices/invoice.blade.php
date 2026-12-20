@@ -230,7 +230,7 @@
         @if ($sales)
             <tr><td></td><td>{{ $lb('delivery') }}</td><td class="num">{{ $money($invoice->shipping) }}</td></tr>
         @else
-            @foreach (['shipping_cost', 'customs_duty', 'other_cost'] as $part)
+            @foreach (['shipping_cost', 'labour_cost', 'customs_duty', 'other_cost'] as $part)
                 @if (($to['costs'][$part] ?? '0.00') !== '0.00')
                     <tr><td></td><td>{{ $tr($part) }}</td><td class="num">{{ $money((string) $to['costs'][$part]) }}</td></tr>
                 @endif

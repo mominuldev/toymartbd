@@ -80809,6 +80809,9 @@
                             "freight": {
                                 "type": "string"
                             },
+                            "labour": {
+                                "type": "string"
+                            },
                             "customs_duty": {
                                 "type": "string"
                             },
@@ -80827,6 +80830,7 @@
                         },
                         "required": [
                             "freight",
+                            "labour",
                             "customs_duty",
                             "other",
                             "total",
@@ -81240,6 +81244,9 @@
                     "freight": {
                         "type": "string"
                     },
+                    "labour_cost": {
+                        "type": "string"
+                    },
                     "customs_duty": {
                         "type": "string"
                     },
@@ -81334,6 +81341,9 @@
                     "freight": {
                         "type": "string"
                     },
+                    "labour_cost": {
+                        "type": "string"
+                    },
                     "customs_duty": {
                         "type": "string"
                     },
@@ -81408,6 +81418,7 @@
                     "units",
                     "goods_value",
                     "freight",
+                    "labour_cost",
                     "customs_duty",
                     "other_cost",
                     "landed_total",
@@ -81664,6 +81675,14 @@
                         ],
                         "description": "Adds each line's `last_unit_cost` from this supplier's earlier purchase orders."
                     },
+                    "discount": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "The supplier's discount on the whole bill, in taka; spread over the lines by value. Not with line discounts.",
+                        "pattern": "^\\d{1,12}(\\.\\d{1,2})?$"
+                    },
                     "lines": {
                         "type": "array",
                         "items": {
@@ -81810,7 +81829,15 @@
                             "string",
                             "null"
                         ],
-                        "description": "Inbound freight for this delivery, in taka.",
+                        "description": "Inbound transport (freight) for this delivery, in taka.",
+                        "pattern": "^\\d{1,12}(\\.\\d{1,2})?$"
+                    },
+                    "labour_cost": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "Labour for this delivery (loading, unloading, porters), in taka.",
                         "pattern": "^\\d{1,12}(\\.\\d{1,2})?$"
                     },
                     "customs_duty": {
@@ -81826,7 +81853,7 @@
                             "string",
                             "null"
                         ],
-                        "description": "Any other landed cost (labour, loading, insurance), in taka.",
+                        "description": "Any other landed cost (insurance, storage), in taka.",
                         "pattern": "^\\d{1,12}(\\.\\d{1,2})?$"
                     },
                     "apportion_method": {
@@ -91552,6 +91579,14 @@
                             "null"
                         ],
                         "maxLength": 1000
+                    },
+                    "discount": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "The supplier's discount on the whole bill, in taka; spread over the lines by value. Not with line discounts.",
+                        "pattern": "^\\d{1,12}(\\.\\d{1,2})?$"
                     },
                     "lines": {
                         "type": "array",
@@ -101607,6 +101642,14 @@
                             "null"
                         ],
                         "maxLength": 1000
+                    },
+                    "discount": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "The supplier's discount on the whole bill, in taka; spread over the lines by value. Not with line discounts.",
+                        "pattern": "^\\d{1,12}(\\.\\d{1,2})?$"
                     },
                     "lines": {
                         "type": "array",

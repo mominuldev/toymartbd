@@ -17,17 +17,16 @@ import { SearchField } from '@/components/ui/SearchField';
 import { Select } from '@/components/ui/Select';
 import { useToast } from '@/components/ui/Toast';
 import { usePurchase, usePurchaseQuote, useSubmitPurchase, useSuppliers, useVariantSearch, type Purchase, type PurchaseInput, type PurchaseQuoteInput, type VariantOption } from './api';
-import { LineProduct, Money, Th, dhakaToday, formatUnits, lineName, supplierTerms, takaText } from './parts';
+import { LineProduct, Money, Th, dhakaToday, formatUnits, isZeroAmount, lineName, supplierTerms, takaText } from './parts';
 
 type Line = Pick<VariantOption, 'image_url' | 'product_name' | 'product_name_bn' | 'variant_name' | 'variant_name_bn' | 'sku'> & {
     variant_id: number;
     quantity: string;
     unit_cost: string;
-    /** Kept as the draft had it; the premium form does not edit line discounts. */
-    discount: string;
 };
 
-type Header = { supplier_id: string; order_date: string; expected_date: string; location_id: string; supplier_invoice_no: string; note: string };
+/** `discount` is the supplier's discount on the whole bill; the server spreads it over the lines by value. */
+type Header = { supplier_id: string; order_date: string; expected_date: string; location_id: string; supplier_invoice_no: string; note: string; discount: string };
 
 function fromPurchase(purchase?: Purchase): { header: Header; lines: Line[] } {
     return {
@@ -38,6 +37,7 @@ function fromPurchase(purchase?: Purchase): { header: Header; lines: Line[] } {
             location_id: purchase ? String(purchase.location_id) : '',
             supplier_invoice_no: purchase?.supplier_invoice_no ?? '',
             note: purchase?.note ?? '',
+            discount: purchase?.discount && purchase.discount !== '0.00' ? purchase.discount : '',
         },
         lines: (purchase?.items ?? []).map((item) => ({
             variant_id: item.variant_id,
@@ -49,7 +49,6 @@ function fromPurchase(purchase?: Purchase): { header: Header; lines: Line[] } {
             sku: item.sku,
             quantity: String(item.quantity_ordered),
             unit_cost: item.unit_cost ? trimDecimal(item.unit_cost) : '',
-            discount: item.discount && item.discount !== '0.00' ? item.discount : '',
         })),
     };
 }
@@ -105,7 +104,6 @@ function fromRestock(state: unknown): { locationId: string | null; lines: Line[]
             sku: row.sku,
             quantity: String(quantity),
             unit_cost: row.unit_cost ? trimDecimal(row.unit_cost) : '',
-            discount: '',
         });
     }
     if (lines.length === 0) return null;
@@ -173,7 +171,6 @@ function PurchaseForm({ id, purchase }: { id: number | null; purchase?: Purchase
                 sku: option.sku,
                 quantity: option.reorder_quantity > 0 ? String(option.reorder_quantity) : '1',
                 unit_cost: option.unit_cost ? trimDecimal(option.unit_cost) : '',
-                discount: '',
             },
         ]);
         setTerm('');
@@ -184,8 +181,8 @@ function PurchaseForm({ id, purchase }: { id: number | null; purchase?: Purchase
         variant_id: l.variant_id,
         quantity: /^\d+$/.test(l.quantity.trim()) ? Number(l.quantity.trim()) : Number.NaN,
         unit_cost: l.unit_cost.trim().replace(/,/g, ''),
-        discount: orNull(l.discount.replace(/,/g, '')),
     });
+    const discount = orNull(header.discount.replace(/,/g, ''));
 
     function payload(): PurchaseInput {
         return {
@@ -195,6 +192,7 @@ function PurchaseForm({ id, purchase }: { id: number | null; purchase?: Purchase
             location_id: header.location_id === '' ? null : Number(header.location_id),
             supplier_invoice_no: orNull(header.supplier_invoice_no),
             note: orNull(header.note),
+            discount,
             lines: lines.map(linePayload),
         };
     }
@@ -203,10 +201,10 @@ function PurchaseForm({ id, purchase }: { id: number | null; purchase?: Purchase
     const quoteCandidate: PurchaseQuoteInput | null = useMemo(() => {
         if (lines.length === 0) return null;
         const body = lines.map(linePayload);
-        const valid = body.every((l) => Number.isInteger(l.quantity) && l.quantity > 0 && /^\d{1,10}(\.\d{1,4})?$/.test(l.unit_cost));
-        return valid ? { supplier_id: header.supplier_id === '' ? null : Number(header.supplier_id), lines: body } : null;
+        const valid = body.every((l) => Number.isInteger(l.quantity) && l.quantity > 0 && /^\d{1,10}(\.\d{1,4})?$/.test(l.unit_cost)) && (discount === null || /^\d{1,12}(\.\d{1,2})?$/.test(discount));
+        return valid ? { supplier_id: header.supplier_id === '' ? null : Number(header.supplier_id), discount, lines: body } : null;
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [lines, header.supplier_id]);
+    }, [lines, header.supplier_id, discount]);
     const quoteInput = useDebounced(quoteCandidate, 300);
     const quote = usePurchaseQuote(quoteInput);
     const quoted = quote.data && quoteInput !== null && quoteCandidate !== null ? quote.data : null;
@@ -257,7 +255,7 @@ function PurchaseForm({ id, purchase }: { id: number | null; purchase?: Purchase
         const here = branch.locations.find((l) => String(l.id) === lid);
         return here ? (locale === 'bn' ? (here.name_bn ?? here.name) : here.name) : '—';
     };
-    const lineError = (index: number) => errors[`lines.${index}.quantity`] ?? errors[`lines.${index}.unit_cost`] ?? errors[`lines.${index}.variant_id`] ?? errors[`lines.${index}.discount`];
+    const lineError = (index: number) => errors[`lines.${index}.quantity`] ?? errors[`lines.${index}.unit_cost`] ?? errors[`lines.${index}.variant_id`];
 
     return (
         <section className="flex flex-col gap-6">
@@ -491,6 +489,37 @@ function PurchaseForm({ id, purchase }: { id: number | null; purchase?: Purchase
                             <dd className="t-admin-body tabular text-fg-primary">{t('poForm.summaryUnits', { products: formatUnits(lines.length), units: formatUnits(units) })}</dd>
                         </div>
                     </dl>
+                    {editable && (
+                        <Field label={t('poForm.discount')} hint={t('poForm.discountHint')} error={errors.discount}>
+                            {({ id: fid, describedBy, invalid }) => (
+                                <Input
+                                    id={fid}
+                                    aria-describedby={describedBy}
+                                    aria-invalid={invalid || undefined}
+                                    inputMode="decimal"
+                                    className="tabular"
+                                    value={header.discount}
+                                    onChange={(e) => setH('discount', e.target.value)}
+                                />
+                            )}
+                        </Field>
+                    )}
+                    {quoted && !isZeroAmount(quoted.discount) && (
+                        <dl className="flex flex-col gap-2.5 border-t border-line-default pt-3">
+                            <div className="flex items-center justify-between gap-3">
+                                <dt className="t-admin-body text-fg-secondary">{t('poForm.subtotal')}</dt>
+                                <dd className="t-admin-body tabular text-fg-primary">
+                                    <Money amount={quoted.subtotal} />
+                                </dd>
+                            </div>
+                            <div className="flex items-center justify-between gap-3">
+                                <dt className="t-admin-body text-fg-secondary">{t('poForm.discount')}</dt>
+                                <dd className="t-admin-body tabular text-fg-primary">
+                                    −<Money amount={quoted.discount} />
+                                </dd>
+                            </div>
+                        </dl>
+                    )}
                     <div className="flex items-center justify-between gap-3 border-t border-line-default pt-3" aria-live="polite">
                         <span className="t-admin-body-strong text-fg-primary">{t('po.orderTotal')}</span>
                         <span className="t-admin-body-strong tabular text-fg-primary">{quoted ? <Money amount={quoted.total} /> : '—'}</span>

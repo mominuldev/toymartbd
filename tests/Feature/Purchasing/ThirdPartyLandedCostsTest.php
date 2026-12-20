@@ -30,14 +30,14 @@ use Tests\Feature\Purchasing\PurchasingKit as Kit;
  * landed unit cost and reaches the P&L as COGS on sale.
  */
 
-function receiveViaForwarder(string $freight, string $customs, ?string $method): void
+function receiveViaForwarder(string $freight, string $customs, ?string $method, string $labour = '0'): void
 {
     $variant = ProductVariant::factory()->create();
     $po = Kit::purchase([[$variant, 10, '100']], Supplier::factory()->create());
     app(ReceivePurchase::class)->handle($po, new ReceiptData(
         [['purchase_item_id' => $po->items[0]->id, 'quantity' => 10]],
         Money::of($freight), Money::of($customs), Money::zero(), LandedCostMethod::Value, null, false, null,
-        'Sea Hawk Forwarders · সি হক', 'BL-77821', $method,
+        'Sea Hawk Forwarders · সি হক', 'BL-77821', $method, Money::of($labour),
     ));
 }
 
@@ -64,7 +64,15 @@ it('books third-party freight and customs as one pending expense with vendor and
         ->and($expense->reference)->toBe('BL-77821')
         ->and($expense->payment_method)->toBe(ExpensePaymentMethod::BankTransfer)
         ->and($expense->description)->toStartWith('GRN-')
-        ->and($expense->description)->toContain('freight 500.00, customs/duty 700.00');
+        ->and($expense->description)->toContain('transport 500.00, customs/duty 700.00');
+});
+
+it('includes third-party labour in the expense amount and its breakdown', function (): void {
+    receiveViaForwarder('500', '0', null, '150');
+
+    $expense = Expense::query()->sole();
+    expect($expense->amount->toDecimal())->toBe('650.00')
+        ->and($expense->description)->toContain('transport 500.00, labour 150.00');
 });
 
 it('writes no expense when the supplier charged the costs, or there were none', function (): void {

@@ -23,6 +23,7 @@ use Illuminate\Support\Carbon;
  * @property int $location_id
  * @property Carbon $received_at
  * @property Money $freight
+ * @property Money $labour_cost
  * @property Money $customs_duty
  * @property Money $other_cost
  * @property LandedCostMethod $apportion_method
@@ -46,7 +47,7 @@ final class PurchaseReceipt extends Model
 
     /** @var list<string> */
     protected $fillable = [
-        'number', 'purchase_id', 'location_id', 'received_at', 'freight', 'customs_duty', 'other_cost',
+        'number', 'purchase_id', 'location_id', 'received_at', 'freight', 'labour_cost', 'customs_duty', 'other_cost',
         'apportion_method', 'costs_paid_to_supplier', 'costs_vendor', 'costs_reference', 'costs_payment_method', 'goods_value', 'payable_amount', 'note', 'created_by',
     ];
 
@@ -58,7 +59,7 @@ final class PurchaseReceipt extends Model
 
     public function landedTotal(): Money
     {
-        return $this->freight->plus($this->customs_duty)->plus($this->other_cost);
+        return $this->freight->plus($this->labour_cost)->plus($this->customs_duty)->plus($this->other_cost);
     }
 
     /** @return BelongsTo<Purchase, $this> */
@@ -82,6 +83,7 @@ final class PurchaseReceipt extends Model
             'created_by' => 'integer',
             'received_at' => 'datetime',
             'freight' => MoneyCast::class,
+            'labour_cost' => MoneyCast::class,
             'customs_duty' => MoneyCast::class,
             'other_cost' => MoneyCast::class,
             'apportion_method' => LandedCostMethod::class,

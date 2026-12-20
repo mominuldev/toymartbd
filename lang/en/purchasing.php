@@ -20,6 +20,11 @@ return [
         'duplicate_variant' => 'Each variant can appear only once on a purchase order.',
     ],
 
+    'discount' => [
+        'exceeds_goods' => 'The supplier discount is larger than the goods on this order.',
+        'with_line_discounts' => 'Give either a supplier discount for the whole bill or discounts per line, not both.',
+    ],
+
     'receive' => [
         'unknown_line' => 'This line is not on the purchase order.',
         'duplicate_line' => 'Each line can appear only once in a receipt.',

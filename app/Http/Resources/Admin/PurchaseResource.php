@@ -119,7 +119,7 @@ final class PurchaseResource extends ApiResource
              * Extra costs entered at receipt, summed from the receipts: each kind, their total, the part
              * the supplier charged (in what is owed) and the part paid to someone else (never owed to it).
              *
-             * @var array{freight: string, customs_duty: string, other: string, total: string, charged_by_supplier: string, paid_elsewhere: string}
+             * @var array{freight: string, labour: string, customs_duty: string, other: string, total: string, charged_by_supplier: string, paid_elsewhere: string}
              */
             'extra_costs' => $this->when($viewCost, fn (): array => array_map(static fn (Money $m): string => $m->toDecimal(), PurchaseTotals::extras($purchase))),
             /**

@@ -20,8 +20,9 @@ use Illuminate\Validation\ValidationException;
 final class PurchaseQuoter
 {
     /** @param  list<PurchaseLineData>  $lines */
-    public function quote(array $lines, ?int $supplierId = null): PurchaseQuote
+    public function quote(array $lines, ?int $supplierId = null, ?Money $supplierDiscount = null): PurchaseQuote
     {
+        $lines = PurchaseTotals::withSupplierDiscount($lines, $supplierDiscount);
         $subtotal = Money::zero();
         $discount = Money::zero();
         $errors = [];

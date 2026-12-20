@@ -50,7 +50,7 @@ it('keeps the order total at the goods ordered and lists the extras apart, owed 
     $this->getJson("/api/v1/admin/purchases/{$po->id}")
         ->assertOk()
         ->assertJsonPath('total', '5000.00')
-        ->assertJsonPath('extra_costs', ['freight' => '100.00', 'customs_duty' => '50.00', 'other' => '0.00', 'total' => '150.00', 'charged_by_supplier' => '100.00', 'paid_elsewhere' => '50.00'])
+        ->assertJsonPath('extra_costs', ['freight' => '100.00', 'labour' => '0.00', 'customs_duty' => '50.00', 'other' => '0.00', 'total' => '150.00', 'charged_by_supplier' => '100.00', 'paid_elsewhere' => '50.00'])
         ->assertJsonPath('received_goods', '3000.00')
         // 6 × 500 received + the 100 the supplier charged; the agent's 50 is never owed to the supplier.
         ->assertJsonPath('payable_total', '3100.00')

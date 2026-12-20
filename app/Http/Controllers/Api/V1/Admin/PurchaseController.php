@@ -159,7 +159,7 @@ final class PurchaseController extends ApiController
      */
     public function quote(QuotePurchaseRequest $request, PurchaseQuoter $quoter): PurchaseQuoteResource
     {
-        return new PurchaseQuoteResource($quoter->quote($request->lines(), $request->supplierId()));
+        return new PurchaseQuoteResource($quoter->quote($request->lines(), $request->supplierId(), $request->supplierDiscount()));
     }
 
     /** `POST /purchases` — raises a draft PO; needs purchasing.create. */

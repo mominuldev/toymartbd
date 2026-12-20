@@ -961,6 +961,7 @@ export type QuotePosSaleRequestInput = z.input<typeof quotePosSaleRequestSchema>
 /** `POST /purchases/quote` — the New / edit purchase order form's lines, priced by the */
 export const quotePurchaseRequestSchema = z.object({
     "supplier_id": z.number().int().nullable().optional(),
+    "discount": z.string().regex(new RegExp("^\\d{1,12}(\\.\\d{1,2})?$")).nullable().optional(),
     "lines": z.array(z.object({
     "variant_id": z.number().int(),
     "quantity": z.number().int().min(1).max(1000000),
@@ -995,6 +996,7 @@ export const receivePurchaseRequestSchema = z.object({
     "quantity": z.number().int().min(0).max(1000000),
 })).min(1).max(200),
     "freight": z.string().regex(new RegExp("^\\d{1,12}(\\.\\d{1,2})?$")).nullable().optional(),
+    "labour_cost": z.string().regex(new RegExp("^\\d{1,12}(\\.\\d{1,2})?$")).nullable().optional(),
     "customs_duty": z.string().regex(new RegExp("^\\d{1,12}(\\.\\d{1,2})?$")).nullable().optional(),
     "other_cost": z.string().regex(new RegExp("^\\d{1,12}(\\.\\d{1,2})?$")).nullable().optional(),
     "apportion_method": landedCostMethodSchema.optional(),
@@ -1855,6 +1857,7 @@ export const storePurchaseRequestSchema = z.object({
     "expected_date": z.string().nullable().optional(),
     "supplier_invoice_no": z.string().max(64).nullable().optional(),
     "note": z.string().max(1000).nullable().optional(),
+    "discount": z.string().regex(new RegExp("^\\d{1,12}(\\.\\d{1,2})?$")).nullable().optional(),
     "lines": z.array(z.object({
     "variant_id": z.number().int(),
     "quantity": z.number().int().min(1).max(1000000),
@@ -2842,6 +2845,7 @@ export const updatePurchaseRequestSchema = z.object({
     "expected_date": z.string().nullable().optional(),
     "supplier_invoice_no": z.string().max(64).nullable().optional(),
     "note": z.string().max(1000).nullable().optional(),
+    "discount": z.string().regex(new RegExp("^\\d{1,12}(\\.\\d{1,2})?$")).nullable().optional(),
     "lines": z.array(z.object({
     "variant_id": z.number().int(),
     "quantity": z.number().int().min(1).max(1000000),

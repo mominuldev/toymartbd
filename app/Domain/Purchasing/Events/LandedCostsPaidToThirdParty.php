@@ -8,7 +8,7 @@ use Illuminate\Contracts\Events\ShouldDispatchAfterCommit;
 use Illuminate\Foundation\Events\Dispatchable;
 
 /**
- * A receipt's landed costs (freight, customs/duty, other) were charged by someone other
+ * A receipt's landed costs (transport, labour, customs/duty, other) were charged by someone other
  * than the supplier — a freight forwarder or C&F agent — so the supplier payable does not
  * include them. Held until the receipt commits. Finance books one capitalised expense from
  * it: cash out when paid, never a recognised P&L cost (the costs are already in the stock's
@@ -34,5 +34,7 @@ final readonly class LandedCostsPaidToThirdParty implements ShouldDispatchAfterC
         /** An expense payment method value, or null when not paid yet. */
         public ?string $paymentMethod,
         public ?int $userId,
+        /** Added 2026-12-20; last with a default so events serialised before then still unserialise. */
+        public string $labourCost = '0.00',
     ) {}
 }

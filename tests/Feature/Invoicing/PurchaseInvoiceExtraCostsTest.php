@@ -55,13 +55,13 @@ it('lists only the supplier-charged extras and totals goods + those extras, in E
 
     $invoice = app(IssuePurchaseInvoice::class)->handle($po);
 
-    expect($invoice->issued_to['costs'])->toBe(['shipping_cost' => '100.00', 'customs_duty' => '0.00', 'other_cost' => '0.00'])
+    expect($invoice->issued_to['costs'])->toBe(['shipping_cost' => '100.00', 'labour_cost' => '0.00', 'customs_duty' => '0.00', 'other_cost' => '0.00'])
         ->and($invoice->subtotal->toDecimal())->toBe('5000.00')
         ->and($invoice->shipping->toDecimal())->toBe('100.00')
         ->and($invoice->total->toDecimal())->toBe('5100.00');
 
     $en = pdfOf($invoice, 'en');
-    expect($en)->toContain('Freight')->toContain('PO total ৳5,100')->not->toContain('Customs');
+    expect($en)->toContain('Transport')->toContain('PO total ৳5,100')->not->toContain('Customs')->not->toContain('Labour');
     $bn = PdfText::banglaLetters(pdfOf($invoice, 'bn'));
     expect($bn)->toContain(PdfText::banglaLetters('পরিবহন'))->not->toContain(PdfText::banglaLetters('কাস্টমস'))
         ->and(pdfOf($invoice, 'bn'))->toContain('৳5,100');
@@ -86,8 +86,8 @@ it('issues the same figures for a PO received under the old rule as under the ne
     foreach ([$old, $new] as $po) {
         $invoice = $issue->handle($po);
         expect($invoice->total->toDecimal())->toBe('5280.00')
-            ->and($invoice->issued_to['costs'])->toBe(['shipping_cost' => '200.00', 'customs_duty' => '80.00', 'other_cost' => '0.00'])
-            ->and(pdfOf($invoice, 'en'))->toContain('Freight')->toContain('Customs & duty')->toContain('PO total ৳5,280');
+            ->and($invoice->issued_to['costs'])->toBe(['shipping_cost' => '200.00', 'labour_cost' => '0.00', 'customs_duty' => '80.00', 'other_cost' => '0.00'])
+            ->and(pdfOf($invoice, 'en'))->toContain('Transport')->toContain('Customs & duty')->toContain('PO total ৳5,280');
     }
     $third = $issue->handle($oldThirdParty);
     expect($third->total->toDecimal())->toBe('5000.00')
