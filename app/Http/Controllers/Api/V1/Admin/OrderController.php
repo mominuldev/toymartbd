@@ -14,6 +14,7 @@ use App\Domain\Ordering\Enums\VerificationStatus;
 use App\Domain\Ordering\Models\Order;
 use App\Domain\Ordering\Queries\OrderAnomalies;
 use App\Domain\Payment\Enums\PaymentMethod;
+use App\Domain\Risk\Services\CourierFraudCheck;
 use App\Http\Controllers\Api\V1\ApiController;
 use App\Http\Resources\Admin\CourierRecordResource;
 use App\Http\Resources\Admin\OrderListItemResource;
@@ -83,6 +84,16 @@ final class OrderController extends ApiController
             ->withCount('items')
             ->cursorPaginate(self::PER_PAGE)
             ->withQueryString();
+
+        // The courier column's line (rule 24e): STORED BD Courier answers only — the board never
+        // calls BD Courier. Kept beside the risk score, never added to it (rule 24).
+        $courier = CourierFraudCheck::storedSummaries(array_map(
+            static fn (Order $o): string => (string) $o->shipping_phone,
+            $orders->items(),
+        ));
+        foreach ($orders->items() as $order) {
+            $order->setAttribute('courier_delivery', $courier[(string) $order->shipping_phone] ?? null);
+        }
 
         return OrderListItemResource::collection($orders)->additional(['meta' => ['counts' => $this->counts($request)]]);
     }

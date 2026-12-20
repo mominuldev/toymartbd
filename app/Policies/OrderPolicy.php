@@ -96,6 +96,12 @@ final class OrderPolicy extends Policy
         return $this->allows($user, Permission::OrdersView) && $this->allows($user, Permission::CustomersViewPii);
     }
 
+    /** Courier parcel labels: they carry the full phone and address, like the invoice (rule 20). */
+    public function printLabels(User $user): bool
+    {
+        return $this->printInvoices($user);
+    }
+
     /** Append an internal note (P4-ORD-05). */
     public function addNote(User $user, Order $order): bool
     {

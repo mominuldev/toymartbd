@@ -167,10 +167,44 @@ describe('edit order', () => {
         await screen.findByRole('heading', { level: 1 });
         expect(screen.getByRole('link', { name: 'Edit order' }).getAttribute('href')).toBe('/orders/126/edit');
         expect(screen.getByRole('button', { name: 'Print invoice' })).toBeTruthy();
+        // A pending order cannot get a courier label yet (can_print_label: false).
+        expect(screen.queryByRole('button', { name: 'Print label' })).toBeNull();
+    });
+
+    it('prints the courier label of a confirmed order from Order detail', async () => {
+        Object.assign(URL, { createObjectURL: () => 'blob:label', revokeObjectURL: () => undefined });
+        const calls = ordersApi(operator, (url) =>
+            url.endsWith('/orders/126') ? { status: 200, body: { ...detail, status: 'confirmed', can_print_label: true } } : url.endsWith('/orders/126/label') ? { status: 200, body: {} } : undefined,
+        );
+        renderApp('/orders/126');
+        await screen.findByRole('heading', { level: 1 });
+
+        fireEvent.click(screen.getByRole('button', { name: 'Print label' }));
+        await waitFor(() => expect(calls.mock.calls.some(([url]) => String(url).endsWith('/orders/126/label'))).toBe(true));
     });
 });
 
 describe('bulk processing', () => {
+    it('prints courier labels for the selected orders on the Confirmed tab only', async () => {
+        Object.assign(URL, { createObjectURL: () => 'blob:labels', revokeObjectURL: () => undefined });
+        const printer = { ...operator, permissions: [...operator.permissions, 'customers.view_pii'] };
+        const calls = ordersApi(printer, (url) => (url.endsWith('/orders/bulk/labels') ? { status: 200, body: {} } : undefined));
+        renderApp('/orders?tab=confirmed');
+        const table = await screen.findByRole('table');
+        fireEvent.click(within(table).getByRole('checkbox', { name: 'Select TMB-26-00126' }));
+        fireEvent.click(within(table).getByRole('checkbox', { name: 'Select TMB-26-00127' }));
+        const bar = screen.getByRole('region', { name: 'Bulk actions' });
+
+        fireEvent.click(within(bar).getByRole('button', { name: 'Print labels' }));
+        await waitFor(() => expect(postedTo(calls, '/orders/bulk/labels')).toEqual({ order_ids: [126, 127] }));
+        cleanup();
+
+        ordersApi(printer);
+        renderApp('/orders');
+        fireEvent.click(within(await screen.findByRole('table')).getByRole('checkbox', { name: 'Select TMB-26-00126' }));
+        expect(within(screen.getByRole('region', { name: 'Bulk actions' })).queryByRole('button', { name: 'Print labels' })).toBeNull();
+    });
+
     it('marks packed per order, keeps the failure selected, and offers courier booking only with shipments.book', async () => {
         const calls = composeApi();
         renderApp('/orders');

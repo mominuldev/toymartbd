@@ -71,6 +71,12 @@ it('guards opening a return with returns.manage', function (): void {
     ]), 201);
 });
 
+it('guards quoting a return with returns.manage', function (): void {
+    RoleMatrix::assert($this, Permission::ReturnsManage, fn () => $this->postJson("/api/v1/admin/orders/{$this->order->id}/returns/quote", [
+        'items' => [['order_item_id' => $this->line->id, 'quantity' => 1]],
+    ]));
+});
+
 it('guards receive, inspect and reject with returns.manage', function (string $step): void {
     RoleMatrix::assert($this, Permission::ReturnsManage, function () use ($step) {
         $return = rrMatrixReturn($this);
@@ -114,6 +120,7 @@ it('refuses a guest with 401 on every returns endpoint', function (string $metho
     ['POST', 'returns/1/reject'],
     ['GET', 'orders/1/returns'],
     ['POST', 'orders/1/returns'],
+    ['POST', 'orders/1/returns/quote'],
     ['POST', 'refunds/1/approve'],
     ['POST', 'refunds/1/reject'],
     ['POST', 'refunds/1/pay'],

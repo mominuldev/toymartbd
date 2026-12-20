@@ -3,11 +3,9 @@
 declare(strict_types=1);
 
 // Shipping label PDF (P6, resources/views/labels). Keys mirror lang/bn/labels.php.
-// Sender identity values are PLACEHOLDERS until the owner supplies them (UI-UX-DESIGN-SPEC §10).
+// The sender's name and hotline come from Settings › Business details (CompanyDetails).
 return [
     'from' => 'From',
-    'shop' => 'Smart Junior',
-    'hotline' => 'Hotline: [placeholder]',
     'to' => 'To',
     'phone' => 'Phone',
     'landmark' => 'Landmark',
@@ -21,5 +19,8 @@ return [
     'item' => '1 item',
     'weight' => 'Weight',
     'note' => 'Note',
+    'hotline_value' => 'Hotline: :phone',
+    'courier' => 'Courier',
+    'not_booked' => 'Not booked yet',
     'booked' => 'Booked',
 ];

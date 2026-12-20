@@ -14516,6 +14516,152 @@
                 }
             }
         },
+        "/admin/orders/bulk/labels": {
+            "post": {
+                "operationId": "v1.admin.orders.bulk.labels",
+                "summary": "`POST /orders/bulk/labels` \u2014 the selected orders' labels in one PDF, in the order requested.\nOrders that do not exist or are not printable (not confirmed yet, delivered, cancelled\u2026) are\nleft out and listed in `X-Orders-Skipped`; if nothing is printable it is a 409",
+                "tags": [
+                    "Admin"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/OrderLabelsRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "The labels PDF; header `X-Orders-Skipped` lists ids left out",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            },
+                            "application/pdf": {
+                                "schema": {
+                                    "type": "string",
+                                    "format": "binary"
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "None of the orders can be labelled (`conflict`)",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    }
+                }
+            }
+        },
+        "/admin/orders/{order}/label": {
+            "get": {
+                "operationId": "v1.admin.orders.label",
+                "summary": "`GET /orders/{order}/label` \u2014 one order's parcel label as `application/pdf`",
+                "tags": [
+                    "Admin"
+                ],
+                "parameters": [
+                    {
+                        "name": "order",
+                        "in": "path",
+                        "required": true,
+                        "description": "The order ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "order_ids[]",
+                        "in": "query",
+                        "required": true,
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "type": "integer",
+                                "minimum": 1
+                            },
+                            "minItems": 1,
+                            "maxItems": 100,
+                            "uniqueItems": true
+                        }
+                    },
+                    {
+                        "name": "locale",
+                        "in": "query",
+                        "schema": {
+                            "type": [
+                                "string",
+                                "null"
+                            ],
+                            "enum": [
+                                "en",
+                                "bn",
+                                null
+                            ]
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "The label PDF",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            },
+                            "application/pdf": {
+                                "schema": {
+                                    "type": "string",
+                                    "format": "binary"
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "The order is not confirmed yet, or already delivered or closed (`conflict`)",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    }
+                }
+            }
+        },
         "/admin/orders/{order}/invoice": {
             "get": {
                 "operationId": "v1.admin.orders.invoice",
@@ -16135,6 +16281,60 @@
                     },
                     "401": {
                         "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    }
+                }
+            }
+        },
+        "/admin/orders/{order}/returns/quote": {
+            "post": {
+                "operationId": "v1.admin.orders.returns.quote",
+                "summary": "`POST /orders/{order}/returns/quote` \u2014 what returning these units would refund, priced\nas inspection will price it (per line, the delivery charge once, capped at what is\nstill refundable). Changes nothing. Needs returns.manage; amounts need refunds.view",
+                "tags": [
+                    "Admin"
+                ],
+                "parameters": [
+                    {
+                        "name": "order",
+                        "in": "path",
+                        "required": true,
+                        "description": "The order ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/QuoteReturnRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "`ReturnQuote`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ReturnQuote"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
                     },
                     "403": {
                         "$ref": "#/components/responses/AuthorizationException"
@@ -24367,6 +24567,267 @@
                             "application/json": {
                                 "schema": {
                                     "$ref": "#/components/schemas/RiskRulesResource"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    }
+                }
+            }
+        },
+        "/admin/risk/fraud-check": {
+            "get": {
+                "operationId": "v1.admin.risk.fraud-check",
+                "summary": "`GET /risk/fraud-check?phone=\u2026&refresh=1` \u2014 needs risk.view",
+                "tags": [
+                    "Admin"
+                ],
+                "parameters": [
+                    {
+                        "name": "phone",
+                        "in": "query",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "maxLength": 32
+                        }
+                    },
+                    {
+                        "name": "refresh",
+                        "in": "query",
+                        "schema": {
+                            "type": "boolean"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "`CourierFraudCheck`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/CourierFraudCheck"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    }
+                }
+            }
+        },
+        "/admin/orders/{order}/fraud-check": {
+            "get": {
+                "operationId": "v1.admin.orders.fraud-check",
+                "summary": "`GET /orders/{order}/fraud-check?refresh=1` \u2014 needs orders.view on the order",
+                "tags": [
+                    "Admin"
+                ],
+                "parameters": [
+                    {
+                        "name": "order",
+                        "in": "path",
+                        "required": true,
+                        "description": "The order ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "refresh",
+                        "in": "query",
+                        "schema": {
+                            "type": "boolean"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "`CourierFraudCheck`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/CourierFraudCheck"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    }
+                }
+            }
+        },
+        "/admin/risk/providers/bdcourier": {
+            "get": {
+                "operationId": "v1.admin.risk.bdcourier.show",
+                "summary": "`GET /risk/providers/bdcourier` \u2014 the masked account; needs risk.view",
+                "tags": [
+                    "Admin"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "`BdCourierAccount`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/BdCourierAccount"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            },
+            "put": {
+                "operationId": "v1.admin.risk.bdcourier.update",
+                "summary": "`PUT /risk/providers/bdcourier` \u2014 save the key / base URL; needs risk.manage_rules. Audited without the key",
+                "tags": [
+                    "Admin"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/SaveBdCourierAccountRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "`BdCourierAccount`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/BdCourierAccount"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    }
+                }
+            },
+            "delete": {
+                "operationId": "v1.admin.risk.bdcourier.destroy",
+                "summary": "`DELETE /risk/providers/bdcourier` \u2014 forget the key; needs risk.manage_rules",
+                "tags": [
+                    "Admin"
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No content"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/admin/risk/fraud-check/settings": {
+            "put": {
+                "operationId": "v1.admin.risk.fraud-check.settings",
+                "summary": "`PUT /risk/fraud-check/settings` \u2014 the switch \"Use the connected couriers' own checks when\n     * BD Courier gives no answer\". Needs risk.manage_rules",
+                "tags": [
+                    "Admin"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/UpdateFraudCheckSettingsRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "`BdCourierAccount`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/BdCourierAccount"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    }
+                }
+            }
+        },
+        "/admin/risk/providers/bdcourier/test": {
+            "post": {
+                "operationId": "v1.admin.risk.bdcourier.test",
+                "summary": "`POST /risk/providers/bdcourier/test` \u2014 check a key without saving it; needs risk.manage_rules",
+                "tags": [
+                    "Admin"
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/TestBdCourierAccountRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "`BdCourierTest`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/BdCourierTest"
                                 }
                             }
                         }
@@ -50216,6 +50677,129 @@
                 ],
                 "title": "BannerRequest"
             },
+            "BdCourierAccount": {
+                "type": "object",
+                "properties": {
+                    "connected": {
+                        "type": "boolean"
+                    },
+                    "key_hint": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "base_url": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "default_base_url": {
+                        "type": "string"
+                    },
+                    "updated_at": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "use_courier_checks": {
+                        "type": "boolean",
+                        "description": "When BD Courier gives no answer (plan limit, down, no key), show the connected couriers' own checks."
+                    }
+                },
+                "required": [
+                    "connected",
+                    "key_hint",
+                    "base_url",
+                    "default_base_url",
+                    "updated_at",
+                    "use_courier_checks"
+                ],
+                "title": "BdCourierAccount"
+            },
+            "BdCourierTest": {
+                "type": "object",
+                "properties": {
+                    "ok": {
+                        "type": "boolean"
+                    },
+                    "reason": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "enum": [
+                            "no_key",
+                            "unreachable",
+                            "credentials_rejected",
+                            "limit_reached",
+                            "provider_error",
+                            null
+                        ]
+                    },
+                    "plan": {
+                        "type": [
+                            "object",
+                            "null"
+                        ],
+                        "properties": {
+                            "active": {
+                                "type": "boolean"
+                            },
+                            "name": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ]
+                            },
+                            "calls_used": {
+                                "type": [
+                                    "integer",
+                                    "null"
+                                ]
+                            },
+                            "call_limit": {
+                                "type": [
+                                    "integer",
+                                    "null"
+                                ]
+                            },
+                            "calls_left": {
+                                "type": [
+                                    "integer",
+                                    "null"
+                                ]
+                            },
+                            "expires_at": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ]
+                            }
+                        },
+                        "required": [
+                            "active",
+                            "name",
+                            "calls_used",
+                            "call_limit",
+                            "calls_left",
+                            "expires_at"
+                        ]
+                    },
+                    "tested_at": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "ok",
+                    "reason",
+                    "plan",
+                    "tested_at"
+                ],
+                "title": "BdCourierTest"
+            },
             "BkashReturnRequest": {
                 "type": "object",
                 "description": "The customer's browser came back from bKash to our callbackURL, which bKash suffixed with\n`paymentID`, `status` and `signature`; the storefront's route handler forwards those plus the\norder number from the URL path. bKash publishes no way to verify `signature`, so these only\nselect which of OUR payments to re-query and whether the customer said success (which allows\nthe Execute call) \u2014 never the payment's status or amount (rule 19,\ndocs/_research/bkash-api.md \u00a75).",
@@ -54481,6 +55065,223 @@
                     "sandbox"
                 ],
                 "title": "CourierConnectionCheck"
+            },
+            "CourierFraudCheck": {
+                "type": "object",
+                "properties": {
+                    "source": {
+                        "type": "string",
+                        "description": "Who answered: BD Courier, or \u2014 when it could not \u2014 our connected couriers' own checks.",
+                        "enum": [
+                            "bdcourier",
+                            "couriers"
+                        ]
+                    },
+                    "connected": {
+                        "type": "boolean"
+                    },
+                    "reason": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "enum": [
+                            "not_connected",
+                            "credentials_rejected",
+                            "limit_reached",
+                            "provider_error",
+                            null
+                        ]
+                    },
+                    "fallback_from": {
+                        "type": [
+                            "object",
+                            "null"
+                        ],
+                        "description": "Set when this is the connected couriers' answer standing in for BD Courier, with why\nBD Courier gave none (e.g. its plan limit was reached).",
+                        "properties": {
+                            "source": {
+                                "type": "string",
+                                "const": "bdcourier"
+                            },
+                            "reason": {
+                                "type": "string",
+                                "enum": [
+                                    "not_connected",
+                                    "credentials_rejected",
+                                    "limit_reached",
+                                    "provider_error"
+                                ]
+                            }
+                        },
+                        "required": [
+                            "source",
+                            "reason"
+                        ]
+                    },
+                    "fetched_at": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "summary": {
+                        "type": [
+                            "object",
+                            "null"
+                        ],
+                        "properties": {
+                            "parcels": {
+                                "type": "integer"
+                            },
+                            "delivered": {
+                                "type": "integer"
+                            },
+                            "returned": {
+                                "type": "integer"
+                            },
+                            "rate": {
+                                "type": [
+                                    "integer",
+                                    "null"
+                                ]
+                            },
+                            "band": {
+                                "type": "string",
+                                "enum": [
+                                    "trusted",
+                                    "good",
+                                    "watch",
+                                    "risky",
+                                    "no_record"
+                                ]
+                            },
+                            "couriers_with_history": {
+                                "type": "integer"
+                            }
+                        },
+                        "required": [
+                            "parcels",
+                            "delivered",
+                            "returned",
+                            "rate",
+                            "band",
+                            "couriers_with_history"
+                        ]
+                    },
+                    "couriers": {
+                        "type": "array",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "code": {
+                                    "type": "string"
+                                },
+                                "name": {
+                                    "type": "string"
+                                },
+                                "parcels": {
+                                    "type": "integer"
+                                },
+                                "delivered": {
+                                    "type": "integer"
+                                },
+                                "returned": {
+                                    "type": "integer"
+                                },
+                                "rate": {
+                                    "type": [
+                                        "integer",
+                                        "null"
+                                    ]
+                                },
+                                "band": {
+                                    "type": "string",
+                                    "enum": [
+                                        "trusted",
+                                        "good",
+                                        "watch",
+                                        "risky",
+                                        "no_record"
+                                    ]
+                                },
+                                "rate_only": {
+                                    "type": "boolean"
+                                },
+                                "parcel_range": {
+                                    "type": [
+                                        "string",
+                                        "null"
+                                    ]
+                                },
+                                "counted_on": {
+                                    "type": [
+                                        "string",
+                                        "null"
+                                    ]
+                                }
+                            },
+                            "required": [
+                                "code",
+                                "name",
+                                "parcels",
+                                "delivered",
+                                "returned",
+                                "rate",
+                                "band",
+                                "rate_only",
+                                "parcel_range",
+                                "counted_on"
+                            ]
+                        }
+                    },
+                    "reports": {
+                        "type": "array",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "courier": {
+                                    "type": [
+                                        "string",
+                                        "null"
+                                    ]
+                                },
+                                "courier_name": {
+                                    "type": [
+                                        "string",
+                                        "null"
+                                    ]
+                                },
+                                "details": {
+                                    "type": "string"
+                                },
+                                "reported_at": {
+                                    "type": [
+                                        "string",
+                                        "null"
+                                    ]
+                                }
+                            },
+                            "required": [
+                                "courier",
+                                "courier_name",
+                                "details",
+                                "reported_at"
+                            ]
+                        }
+                    }
+                },
+                "required": [
+                    "source",
+                    "connected",
+                    "reason",
+                    "fallback_from",
+                    "fetched_at",
+                    "summary",
+                    "couriers",
+                    "reports"
+                ],
+                "title": "CourierFraudCheck"
             },
             "CourierLocation": {
                 "type": "object",
@@ -71795,6 +72596,13 @@
                         "items": {
                             "type": "object",
                             "properties": {
+                                "image_url": {
+                                    "type": [
+                                        "string",
+                                        "null"
+                                    ],
+                                    "description": "The line's photo at order time (`image_path` snapshot), else the product's primary\nimage; a 160 px rendition. Null when the product has none or it is still processing."
+                                },
                                 "id": {
                                     "type": "integer"
                                 },
@@ -71854,6 +72662,7 @@
                                 }
                             },
                             "required": [
+                                "image_url",
                                 "id",
                                 "variant_id",
                                 "product_id",
@@ -72239,6 +73048,10 @@
                         "type": "boolean",
                         "description": "Whether this user may print the invoice / packing slip (orders.view + customers.view_pii)."
                     },
+                    "can_print_label": {
+                        "type": "boolean",
+                        "description": "A courier parcel label can be printed: the viewer may print labels and the order is confirmed and not yet delivered or closed."
+                    },
                     "customer_note": {
                         "type": [
                             "string",
@@ -72317,6 +73130,7 @@
                     "accepts_return_charge",
                     "editable",
                     "can_print_invoice",
+                    "can_print_label",
                     "customer_note",
                     "internal_note",
                     "cancel_reason",
@@ -72626,6 +73440,37 @@
                 ],
                 "title": "OrderInvoicesRequest"
             },
+            "OrderLabelsRequest": {
+                "type": "object",
+                "description": "`GET /orders/{order}/label` and `POST /orders/bulk/labels` \u2014 the courier parcel label PDF\n(owner request 2026-12-19). Needs orders.view AND customers.view_pii: the label carries the\nfull phone and street address the courier needs (rule 20). `locale` picks the caption\nlanguage (default: Settings \u203a Invoices, receipts & labels \u203a Courier labels).",
+                "properties": {
+                    "order_ids": {
+                        "type": "array",
+                        "items": {
+                            "type": "integer",
+                            "minimum": 1
+                        },
+                        "minItems": 1,
+                        "maxItems": 100,
+                        "uniqueItems": true
+                    },
+                    "locale": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "enum": [
+                            "en",
+                            "bn",
+                            null
+                        ]
+                    }
+                },
+                "required": [
+                    "order_ids"
+                ],
+                "title": "OrderLabelsRequest"
+            },
             "OrderListItem": {
                 "type": "object",
                 "properties": {
@@ -72747,6 +73592,43 @@
                             null
                         ]
                     },
+                    "courier_delivery": {
+                        "type": [
+                            "object",
+                            "null"
+                        ],
+                        "description": "BD Courier's stored record of this phone across couriers (rule 24e) \u2014 external\nevidence shown beside the risk score, never added to it (rule 24). Null when the\nphone was never checked. Rate and band are the server's.",
+                        "properties": {
+                            "rate": {
+                                "type": [
+                                    "integer",
+                                    "null"
+                                ]
+                            },
+                            "parcels": {
+                                "type": "integer"
+                            },
+                            "band": {
+                                "type": "string",
+                                "enum": [
+                                    "trusted",
+                                    "good",
+                                    "watch",
+                                    "risky",
+                                    "no_record"
+                                ]
+                            },
+                            "fetched_at": {
+                                "type": "string"
+                            }
+                        },
+                        "required": [
+                            "rate",
+                            "parcels",
+                            "band",
+                            "fetched_at"
+                        ]
+                    },
                     "verification_status": {
                         "type": "string",
                         "enum": [
@@ -72803,6 +73685,7 @@
                     "refunded_total",
                     "risk_score",
                     "risk_level",
+                    "courier_delivery",
                     "verification_status",
                     "anomaly",
                     "placed_at",
@@ -73135,6 +74018,13 @@
                             "null"
                         ]
                     },
+                    "shipping_charge": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "The delivery charge the customer paid \u2014 what \"also refund delivery\" would add."
+                    },
                     "lines": {
                         "type": "array",
                         "items": {
@@ -73167,6 +74057,12 @@
                                 "quantity_returned": {
                                     "type": "integer"
                                 },
+                                "unit_price": {
+                                    "type": [
+                                        "string",
+                                        "null"
+                                    ]
+                                },
                                 "returnable": {
                                     "type": "integer"
                                 }
@@ -73179,6 +74075,7 @@
                                 "sku",
                                 "quantity",
                                 "quantity_returned",
+                                "unit_price",
                                 "returnable"
                             ]
                         }
@@ -73213,6 +74110,7 @@
                     "shipping_claimed",
                     "captured",
                     "refundable",
+                    "shipping_charge",
                     "lines",
                     "returns",
                     "refunds",
@@ -76911,6 +77809,51 @@
                             "generate_missing"
                         ]
                     },
+                    "courier_label": {
+                        "type": "object",
+                        "description": "The courier parcel label. The recipient, phone, address, landmark and the amount to\ncollect always print; these choose the rest.",
+                        "properties": {
+                            "paper": {
+                                "type": "string",
+                                "enum": [
+                                    "100x150",
+                                    "100x100",
+                                    "75x100"
+                                ]
+                            },
+                            "language": {
+                                "type": "string",
+                                "enum": [
+                                    "en",
+                                    "bn"
+                                ]
+                            },
+                            "show_hotline": {
+                                "type": "boolean"
+                            },
+                            "show_order_barcode": {
+                                "type": "boolean"
+                            },
+                            "show_items": {
+                                "type": "boolean"
+                            },
+                            "show_weight": {
+                                "type": "boolean"
+                            },
+                            "show_note": {
+                                "type": "boolean"
+                            }
+                        },
+                        "required": [
+                            "paper",
+                            "language",
+                            "show_hotline",
+                            "show_order_barcode",
+                            "show_items",
+                            "show_weight",
+                            "show_note"
+                        ]
+                    },
                     "saved": {
                         "type": "array",
                         "description": "Documents saved at least once; the others print with the defaults.",
@@ -76919,7 +77862,8 @@
                             "enum": [
                                 "invoice",
                                 "receipt",
-                                "labels"
+                                "labels",
+                                "courier_label"
                             ]
                         }
                     }
@@ -76928,6 +77872,7 @@
                     "invoice",
                     "receipt",
                     "labels",
+                    "courier_label",
                     "saved"
                 ],
                 "title": "PrintSettings"
@@ -80789,6 +81734,43 @@
                 ],
                 "title": "QuoteReplenishmentRequest"
             },
+            "QuoteReturnRequest": {
+                "type": "object",
+                "description": "`POST /orders/{order}/returns/quote` \u2014 what a return of these units would refund. Needs\nreturns.manage (the same people who can open one); the amounts need refunds.view too.\nAn empty `items` list is allowed: it quotes the delivery charge alone.",
+                "properties": {
+                    "items": {
+                        "type": "array",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "order_item_id": {
+                                    "type": "integer",
+                                    "minimum": 1
+                                },
+                                "quantity": {
+                                    "type": "integer",
+                                    "minimum": 1,
+                                    "maximum": 10000
+                                }
+                            },
+                            "required": [
+                                "order_item_id",
+                                "quantity"
+                            ]
+                        },
+                        "maxItems": 100,
+                        "uniqueItems": true
+                    },
+                    "refund_shipping": {
+                        "type": "boolean",
+                        "description": "Also refund the delivery charge (at most once per order)."
+                    }
+                },
+                "required": [
+                    "items"
+                ],
+                "title": "QuoteReturnRequest"
+            },
             "ReceivePurchaseRequest": {
                 "type": "object",
                 "description": "`POST /purchases/{purchase}/receipts` and `\u2026/receipts/quote` \u2014 the units arriving per\nPO line, where they go, and the landed costs to split across them. The quote takes\nthe same body and returns every figure the receipt would write; needs\npurchasing.receive. Over-receipt and unknown lines are 422s from ReceiptCalculator.",
@@ -82942,6 +83924,81 @@
                 ],
                 "title": "RetargetingTestRequest"
             },
+            "ReturnQuote": {
+                "type": "object",
+                "properties": {
+                    "lines": {
+                        "type": "array",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "order_item_id": {
+                                    "type": "integer"
+                                },
+                                "quantity": {
+                                    "type": "integer"
+                                },
+                                "amount": {
+                                    "type": [
+                                        "string",
+                                        "null"
+                                    ]
+                                }
+                            },
+                            "required": [
+                                "order_item_id",
+                                "quantity",
+                                "amount"
+                            ]
+                        }
+                    },
+                    "goods": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "shipping": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "computed": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "What the units and delivery come to before the cap."
+                    },
+                    "refundable": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "total": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "What the refund will be: `computed`, capped at `refundable`."
+                    },
+                    "capped": {
+                        "type": "boolean"
+                    }
+                },
+                "required": [
+                    "lines",
+                    "goods",
+                    "shipping",
+                    "computed",
+                    "refundable",
+                    "total",
+                    "capped"
+                ],
+                "title": "ReturnQuote"
+            },
             "ReturnReason": {
                 "type": "string",
                 "description": "Why a customer sent goods back. Counted by cause, so a fixed list; `other` needs a note.\n",
@@ -84755,6 +85812,28 @@
                     "api_key"
                 ],
                 "title": "SaveAiKeyRequest"
+            },
+            "SaveBdCourierAccountRequest": {
+                "type": "object",
+                "description": "`PUT /risk/providers/bdcourier` \u2014 save the BD Courier API key and base URL (Risk rules page).\nThe key is required only when none is saved yet; a blank key keeps the saved one. The base URL\nmust be https. Needs risk.manage_rules.",
+                "properties": {
+                    "api_key": {
+                        "type": "string",
+                        "maxLength": 500
+                    },
+                    "base_url": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "format": "uri",
+                        "maxLength": 255
+                    }
+                },
+                "required": [
+                    "api_key"
+                ],
+                "title": "SaveBdCourierAccountRequest"
             },
             "SaveCustomerChildRequest": {
                 "type": "object",
@@ -86768,7 +87847,7 @@
             },
             "ShipmentLabelsRequest": {
                 "type": "object",
-                "description": "`GET /shipments/{shipment}/label` and `POST /shipments/labels` \u2014 shipping label PDFs.\nNeeds shipments.view AND customers.view_pii: the label carries the full phone and street\naddress the courier needs (rule 20, like the packing slip). `locale` picks the label's\nprinted captions (default English; the address is printed as the customer typed it).",
+                "description": "`GET /shipments/{shipment}/label` and `POST /shipments/labels` \u2014 shipping label PDFs.\nNeeds shipments.view AND customers.view_pii: the label carries the full phone and street\naddress the courier needs (rule 20, like the packing slip). `locale` picks the label's\nprinted captions (default: the Courier labels setting; the address is printed as the customer typed it).",
                 "properties": {
                     "shipment_ids": {
                         "type": "array",
@@ -95779,6 +96858,28 @@
                 ],
                 "title": "SupplierStatus"
             },
+            "TestBdCourierAccountRequest": {
+                "type": "object",
+                "description": "`POST /risk/providers/bdcourier/test` \u2014 check a key (the one typed, else the saved one) against\nBD Courier without saving it. Needs risk.manage_rules.",
+                "properties": {
+                    "api_key": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 500
+                    },
+                    "base_url": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "format": "uri",
+                        "maxLength": 255
+                    }
+                },
+                "title": "TestBdCourierAccountRequest"
+            },
             "TestInboxAutoReplyRequest": {
                 "type": "object",
                 "description": "`POST /settings/inbox-auto-reply/test` \u2014 settings.manage_integrations (each run is a paid AI call).",
@@ -98137,6 +99238,19 @@
                 ],
                 "title": "UpdateDeliverySettingsRequest"
             },
+            "UpdateFraudCheckSettingsRequest": {
+                "type": "object",
+                "description": "`PUT /risk/fraud-check/settings` \u2014 `use_courier_checks`: when BD Courier gives no answer (plan\nlimit reached, down, key refused or missing), show the connected couriers' own official\nchecks instead. Needs risk.manage_rules.",
+                "properties": {
+                    "use_courier_checks": {
+                        "type": "boolean"
+                    }
+                },
+                "required": [
+                    "use_courier_checks"
+                ],
+                "title": "UpdateFraudCheckSettingsRequest"
+            },
             "UpdateInboxAutoReplyRequest": {
                 "type": "object",
                 "description": "`PUT /settings/inbox-auto-reply` \u2014 settings.manage_integrations: it lets the shop answer customers by itself.",
@@ -99444,7 +100558,7 @@
             },
             "UpdatePrintSettingsRequest": {
                 "type": "object",
-                "description": "`PUT /settings/print` \u2014 Settings \u203a Invoices, receipts & labels; needs settings.update. Send one\nor more whole documents (`invoice`, `receipt`, `labels`); each replaces what is stored for it.",
+                "description": "`PUT /settings/print` \u2014 Settings \u203a Invoices, receipts & labels; needs settings.update. Send one\nor more whole documents (`invoice`, `receipt`, `labels`, `courier_label`); each replaces what is stored for it.",
                 "properties": {
                     "invoice": {
                         "type": "object",
@@ -99611,6 +100725,44 @@
                                 "type": "boolean"
                             },
                             "generate_missing": {
+                                "type": "boolean"
+                            }
+                        }
+                    },
+                    "courier_label": {
+                        "type": "object",
+                        "description": "The courier parcel label stuck on each parcel.",
+                        "properties": {
+                            "paper": {
+                                "type": "string",
+                                "description": "Label size in mm: `100x150` (4 \u00d7 6 in), `100x100` or `75x100`.",
+                                "enum": [
+                                    "100x150",
+                                    "100x100",
+                                    "75x100"
+                                ]
+                            },
+                            "language": {
+                                "type": "string",
+                                "description": "Captions in `en` or `bn`; the address prints as the customer typed it.",
+                                "enum": [
+                                    "en",
+                                    "bn"
+                                ]
+                            },
+                            "show_hotline": {
+                                "type": "boolean"
+                            },
+                            "show_order_barcode": {
+                                "type": "boolean"
+                            },
+                            "show_items": {
+                                "type": "boolean"
+                            },
+                            "show_weight": {
+                                "type": "boolean"
+                            },
+                            "show_note": {
                                 "type": "boolean"
                             }
                         }

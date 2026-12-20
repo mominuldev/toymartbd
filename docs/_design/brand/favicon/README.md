@@ -18,7 +18,10 @@ vector or a 1024 px export if a larger size is ever needed.
 
 ## How it reaches the storefront
 
-No static favicon ships with the storefront (`lib/seo/favicon.ts` in the storefront repo). The icon is
-a **setting**: upload `smart-junior-favicon-512.png` in the admin at Store settings › Site &
+The storefront ships the same icon set as the admin (`public/favicon.ico`, `favicon-32.png`,
+`apple-touch-icon.png` here) plus 192/512 PNGs, in its `public/images/brand/icons/`, as the default
+(`lib/seo/favicon.ts` in the storefront repo): until the owner sets a store icon, every page links
+those and `/favicon.ico` redirects to the built-in ICO. Re-export → copy them there too. The owner's
+icon is a **setting** and replaces the default: upload `smart-junior-favicon-512.png` in the admin at Store settings › Site &
 branding › Store icon. The upload must be square and at least 512 × 512. `RenderStoreFavicons` then
 renders the 32/180/192/512 PNGs, and `/favicon.ico` redirects to the 32 px one.

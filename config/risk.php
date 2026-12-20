@@ -45,4 +45,15 @@ return [
         'medium' => 40,
         'high' => 70,
     ],
+
+    // BD Courier — a courier fraud-check aggregator with its own published, key-based API
+    // (DATABASE-DESIGN §3.6, CLAUDE.md rule 24e). One call answers a phone's delivery history
+    // at every courier. The key is saved in Fraud & risk › Risk rules (encrypted, rule 20); its
+    // answer is shown beside our score and never added to it (rule 24).
+    'bdcourier' => [
+        'base_url' => env('BDCOURIER_BASE_URL', 'https://api.bdcourier.com'),
+        // How long a stored answer is reused before BD Courier is asked again (each call is billed).
+        'ttl_hours' => (int) env('BDCOURIER_TTL_HOURS', 24),
+        'timeout' => 10,
+    ],
 ];

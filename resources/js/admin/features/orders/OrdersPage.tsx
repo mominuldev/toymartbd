@@ -20,6 +20,7 @@ import {
     WarningCircleIcon,
     WarningIcon,
     XIcon,
+    TagIcon,
 } from '@phosphor-icons/react';
 import { useI18n } from '@/i18n/I18nProvider';
 import type { MessageKey } from '@/i18n/messages';
@@ -52,11 +53,15 @@ import {
     type PaymentStatus,
     type RiskLevel,
 } from './api';
-import { openInvoices, useBulkPack } from './composeApi';
+import { openInvoices, openOrderLabels, useBulkPack } from './composeApi';
 import { useBulkFulfil, type FulfilMove } from './fulfilmentApi';
 import { CourierBookingPanel } from '@/features/couriers';
 import { Taka, ageLabel, dhakaDate, dhakaParts, isZeroAmount, rangeLabel } from './format';
 import { OrderStatusBadge, PaymentChip, RiskPill, paymentLabel, sourceLabel } from './parts';
+
+/** Order statuses that can get a courier parcel label (OrderLabelController::PRINTABLE); the server decides. */
+const LABEL_STATUSES = new Set<string>(['confirmed', 'processing', 'ready_to_ship', 'shipped']);
+import { CourierDeliveryLine } from '@/features/risk/CourierFraudCheck';
 
 /** Status tabs in Figma 370:66878 order, with On hold and Processing kept so every pre-ship order has a home. */
 const tabs: BoardTab[] = ['all', 'pending', 'verify', 'on_hold', 'confirmed', 'processing', 'ready_to_ship', 'shipped', 'delivered', 'returned', 'cancelled'];
@@ -248,6 +253,17 @@ export function OrdersPage() {
         });
     };
 
+    const [labelling, setLabelling] = useState(false);
+    const printLabels = (ids: number[]) => {
+        setLabelling(true);
+        openOrderLabels(ids)
+            .then(({ skipped }) => {
+                if (skipped.length > 0) toast.notify(t('courierLabel.bulkSkipped', { count: skipped.length }), 'danger');
+            })
+            .catch((error: unknown) => toast.notify(error instanceof ApiError ? (error.problem.detail ?? error.problem.title) : t('courierLabel.failed'), 'danger'))
+            .finally(() => setLabelling(false));
+    };
+
     const print = (ids: number[]) => {
         setPrinting(true);
         openInvoices(ids)
@@ -282,6 +298,7 @@ export function OrdersPage() {
         ...(canConfirm && row.status === 'pending' ? [{ key: 'confirm', label: t('orders.action.confirm'), icon: <CheckIcon size={16} aria-hidden />, onSelect: () => confirmOne(row) }] : []),
         ...(canFulfil && bookable.has(row.status) ? [{ key: 'book', label: t('orders.bulk.bookCourier'), icon: <TruckIcon size={16} aria-hidden />, onSelect: () => setBooking([row.id]) }] : []),
         ...(canPrint ? [{ key: 'print', label: t('orders.invoice.print'), icon: <PrinterIcon size={16} aria-hidden />, onSelect: () => print([row.id]) }] : []),
+        ...(canPrint && LABEL_STATUSES.has(row.status) ? [{ key: 'label', label: t('courierLabel.print'), icon: <TagIcon size={16} aria-hidden />, onSelect: () => printLabels([row.id]) }] : []),
         { key: 'copy', label: t('orders.row.copy'), icon: <CopyIcon size={16} aria-hidden />, onSelect: () => copyNumber(row) },
     ];
 
@@ -551,6 +568,9 @@ export function OrdersPage() {
                     canPack={canPack}
                     canFulfil={canFulfil}
                     canPrint={canPrint}
+                    canLabel={canPrint && LABEL_STATUSES.has(tab)}
+                    labelling={labelling}
+                    onLabels={() => printLabels([...selected])}
                     canBook={canFulfil}
                     result={result}
                     onConfirm={confirmSelected}
@@ -780,6 +800,7 @@ function OrderCardView({ row, selectable, selected, onToggle }: { row: OrderRow;
                 extra={
                     <>
                         <RiskPill level={row.risk_level} score={row.risk_score} />
+                        <CourierDeliveryLine delivery={row.courier_delivery} />
                         {verify && <VerifyFirst />}
                     </>
                 }
@@ -878,6 +899,10 @@ function OrderRowView({
             {shows('risk') && (
                 <td className={cell}>
                     <RiskPill level={row.risk_level} score={row.risk_score} />
+                    {/* Variation 2 (Figma 810:79355): the stored BD Courier rate under our pill, never blended (rule 24). */}
+                    <span className="mt-1 block" title={t('fraud.title')}>
+                        <CourierDeliveryLine delivery={row.courier_delivery} />
+                    </span>
                     {verify && <p className="mt-1 t-admin-caption text-fg-tertiary xl:hidden">{t('orders.courier.verifyFirst')}</p>}
                 </td>
             )}
@@ -917,6 +942,9 @@ function BulkActionBar({
     canPack,
     canFulfil,
     canPrint,
+    canLabel,
+    labelling,
+    onLabels,
     canBook,
     result,
     onConfirm,
@@ -938,6 +966,10 @@ function BulkActionBar({
     canPack: boolean;
     canFulfil: boolean;
     canPrint: boolean;
+    /** The Confirmed, Processing and Ready to ship tabs: their orders can get a courier label. */
+    canLabel: boolean;
+    labelling: boolean;
+    onLabels: () => void;
     canBook: boolean;
     result: { done: number; failed: BulkResult[] } | null;
     onConfirm: () => void;
@@ -966,6 +998,12 @@ function BulkActionBar({
         <Button variant="outline" onClick={onPrint} disabled={count === 0 || printing} aria-busy={printing || undefined} className={grow}>
             <PrinterIcon size={16} aria-hidden />
             {printing ? t('orders.invoice.printing') : docked ? t('orders.bulk.print') : t('orders.bulk.printInvoices')}
+        </Button>
+    );
+    const labels = canLabel && (
+        <Button variant="outline" onClick={onLabels} disabled={count === 0 || labelling} aria-busy={labelling || undefined} className={grow}>
+            <TagIcon size={16} aria-hidden />
+            {labelling ? t('courierLabel.printing') : t('courierLabel.bulk')}
         </Button>
     );
     const more = canFulfil && (
@@ -1019,6 +1057,7 @@ function BulkActionBar({
                 <div className="flex items-center gap-2">
                     {confirm}
                     {packButton}
+                    {labels}
                     {print}
                     {more}
                 </div>
@@ -1057,6 +1096,7 @@ function BulkActionBar({
                             {t('orders.bulk.bookCourier')}
                         </Button>
                     )}
+                    {labels}
                     {print}
                     {more}
                 </div>

@@ -1,6 +1,7 @@
 /**
  * Test fixtures for the order board and detail (Vitest only). Bangla names in every fixture (rule 34).
  */
+import { fraudNotConnected } from '@/features/risk/fixtures';
 import { mockApi, viewer } from '@/test/renderApp';
 import type { Me } from '@/features/auth/api';
 import type { BulkResult, Order, OrderRow, OrdersPage } from './api';
@@ -31,6 +32,7 @@ export const pendingRow: OrderRow = {
     refunded_total: '0.00',
     risk_score: 80,
     risk_level: 'high',
+    courier_delivery: { rate: 33, parcels: 12, band: 'risky', fetched_at: '2026-11-17T08:18:00Z' },
     verification_status: 'pending',
     anomaly: null,
     placed_at: '2026-11-07T14:08:00Z',
@@ -110,6 +112,7 @@ export const detail: Order = {
     items: [
         {
             id: 1,
+            image_url: '/storage/products/demo/160.webp',
             variant_id: 11,
             product_id: 1,
             product_name: 'Plush Teddy Bear 45cm',
@@ -149,6 +152,7 @@ export const detail: Order = {
     accepts_return_charge: false,
     editable: true,
     can_print_invoice: true,
+    can_print_label: false,
     customer_note: null,
     internal_note: null,
     cancel_reason: null,
@@ -169,6 +173,7 @@ export function ordersApi(me: Me, override?: Override) {
         const custom = override?.(url, init);
         if (custom) return custom;
         if (url.endsWith('/auth/me')) return { status: 200, body: me };
+        if (url.endsWith('/fraud-check')) return { status: 200, body: fraudNotConnected };
         if (url.endsWith('/courier-record'))
             return {
                 status: 200,

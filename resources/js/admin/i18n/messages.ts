@@ -15,6 +15,7 @@ import { mediaPickerBn, mediaPickerEn } from './messages.mediaPicker';
 import { notificationsBn, notificationsEn } from './messages.notifications';
 import { orderComposeBn, orderComposeEn } from './messages.orderCompose';
 import { ordersBn, ordersEn } from './messages.orders';
+import { orderDetailBn, orderDetailEn } from './messages.orderDetail';
 import { productsBn, productsEn } from './messages.products';
 import { returnsBn, returnsEn } from './messages.returns';
 import { purchasingBn, purchasingEn } from './messages.purchasing';
@@ -27,6 +28,7 @@ import { courierLocationsBn, courierLocationsEn } from './messages.courierLocati
 import { integrationsBn, integrationsEn } from './messages.integrations';
 import { couriersBn, couriersEn } from './messages.couriers';
 import { riskBn, riskEn } from './messages.risk';
+import { fraudBn, fraudEn } from './messages.fraud';
 import { settlementsBn, settlementsEn } from './messages.settlements';
 import { financePagesBn, financePagesEn } from './messages.financePages';
 import { seoBn, seoEn } from './messages.seo';
@@ -66,6 +68,7 @@ import { printBn, printEn } from './messages.print';
 import { printInvoiceBn, printInvoiceEn } from './messages.printInvoice';
 import { printReceiptBn, printReceiptEn } from './messages.printReceipt';
 import { printLabelsBn, printLabelsEn } from './messages.printLabels';
+import { courierLabelBn, courierLabelEn } from './messages.courierLabel';
 import { inboxBn, inboxEn } from './messages.inbox';
 import { savedRepliesBn, savedRepliesEn } from './messages.savedReplies';
 import { inboxFollowUpsBn, inboxFollowUpsEn } from './messages.inboxFollowUps';
@@ -90,6 +93,7 @@ export const en = {
     ...inventoryEn,
     ...purchasingEn,
     ...ordersEn,
+    ...orderDetailEn,
     ...orderComposeEn,
     ...notificationsEn,
     ...catalogIoEn,
@@ -103,6 +107,7 @@ export const en = {
     ...integrationsEn,
     ...couriersEn,
     ...riskEn,
+    ...fraudEn,
     ...settlementsEn,
     ...financePagesEn,
     ...seoEn,
@@ -133,6 +138,7 @@ export const en = {
     ...printInvoiceEn,
     ...printReceiptEn,
     ...printLabelsEn,
+    ...courierLabelEn,
     ...inboxEn,
     ...savedRepliesEn,
     ...inboxFollowUpsEn,
@@ -447,6 +453,7 @@ export const bn: Messages = {
     ...inventoryBn,
     ...purchasingBn,
     ...ordersBn,
+    ...orderDetailBn,
     ...orderComposeBn,
     ...notificationsBn,
     ...catalogIoBn,
@@ -460,6 +467,7 @@ export const bn: Messages = {
     ...integrationsBn,
     ...couriersBn,
     ...riskBn,
+    ...fraudBn,
     ...settlementsBn,
     ...financePagesBn,
     ...seoBn,
@@ -490,6 +498,7 @@ export const bn: Messages = {
     ...printInvoiceBn,
     ...printReceiptBn,
     ...printLabelsBn,
+    ...courierLabelBn,
     ...inboxBn,
     ...savedRepliesBn,
     ...inboxFollowUpsBn,

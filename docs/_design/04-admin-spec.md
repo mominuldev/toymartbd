@@ -652,6 +652,8 @@ Verified: **Pathao's bulk endpoint responds `202` with no consignment IDs, and S
 | Label printing | **disabled**, tooltip "A label cannot be printed before the consignment ID arrives" | enabled |
 | Order status | stays `ready_to_ship` | moves to `shipped` when the first pickup event arrives, not at booking |
 
+**Order parcel label (owner decision 2026-12-19).** The rule above is about the *shipment's* courier label. Separately, an order can print its own parcel label from the moment it is confirmed until it ships — Order detail › **Print label** (after Print invoice) and the Orders board's Confirmed, Processing and Ready to ship tabs › **Print labels** (`GET /orders/{id}/label`, `POST /orders/bulk/labels`, orders.view + customers.view_pii). Before booking it carries our order number as its barcode and the order's due total as the amount to collect; once the consignment id exists it carries that barcode and the shipment's COD, exactly like the shipment label. Both use one template (`labels/courier.blade.php`) and Settings › Invoices, receipts & labels › **Courier labels** (size 100 × 150 / 100 × 100 / 75 × 100 mm, caption language, hotline, order barcode, item list, weight, customer note; recipient, phone, address, landmark and the amount always print).
+
 A `submitted` shipment surfaces in three places so it cannot be forgotten: the "Submitted — awaiting confirmation" tab of the booking queue with a live count, a topbar notification at the 6-hour threshold, and a dashboard `StatCard` footnote.
 
 #### `bulk` mode

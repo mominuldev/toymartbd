@@ -230,3 +230,103 @@ export function useSaveRules() {
         onSuccess: invalidate,
     });
 }
+
+/*
+ * Courier fraud check (rule 24e, Figma `FraudCheck / Panel` 810:2912): BD Courier's cross-courier
+ * record of a phone — or, when BD Courier cannot answer (its plan limit, an outage, no key) and the
+ * owner's switch is on, our connected couriers' own official checks (`source: 'couriers'`,
+ * `fallback_from`). Rates and bands are the server's; this record is never merged into our score.
+ */
+export type CourierFraudCheck = Schema<'CourierFraudCheck'>;
+export type FraudCourierRow = CourierFraudCheck['couriers'][number];
+export type DeliveryBand = FraudCourierRow['band'];
+export type BdCourierAccount = Schema<'BdCourierAccount'>;
+export type BdCourierTest = Schema<'BdCourierTest'>;
+export type CourierDelivery = { rate: number | null; parcels: number; band: DeliveryBand; fetched_at: string };
+
+const fraudKeys = {
+    all: ['risk', 'fraud-check'] as const,
+    phone: (phone: string) => ['risk', 'fraud-check', 'phone', phone] as const,
+    order: (id: number) => ['risk', 'fraud-check', 'order', id] as const,
+    account: ['risk', 'fraud-check', 'bdcourier'] as const,
+};
+
+/** For a phone typed on Create order. `refresh` asks BD Courier again instead of the 24 h cache. */
+export async function fetchPhoneFraudCheck(phone: string, refresh = false): Promise<CourierFraudCheck> {
+    return api<CourierFraudCheck>(`/risk/fraud-check?phone=${encodeURIComponent(phone)}${refresh ? '&refresh=1' : ''}`);
+}
+
+export function usePhoneFraudCheck(phone: string | null) {
+    return useQuery({
+        queryKey: fraudKeys.phone(phone ?? ''),
+        queryFn: () => fetchPhoneFraudCheck(phone ?? ''),
+        enabled: phone !== null && phone !== '',
+        retry: false,
+        staleTime: 5 * 60_000,
+    });
+}
+
+export function useOrderFraudCheck(orderId: number | null) {
+    return useQuery({
+        queryKey: fraudKeys.order(orderId ?? 0),
+        queryFn: () => api<CourierFraudCheck>(`/orders/${orderId}/fraud-check`),
+        enabled: orderId !== null,
+        retry: false,
+        staleTime: 5 * 60_000,
+    });
+}
+
+/** Re-check: asks the provider now and puts the fresh answer in the query's cache. */
+export function useRecheckFraud() {
+    const client = useQueryClient();
+    return useMutation({
+        mutationFn: ({ phone, orderId }: { phone?: string | null; orderId?: number | null }) =>
+            orderId ? api<CourierFraudCheck>(`/orders/${orderId}/fraud-check?refresh=1`) : fetchPhoneFraudCheck(phone ?? '', true),
+        onSuccess: (data, { phone, orderId }) => {
+            if (orderId) client.setQueryData(fraudKeys.order(orderId), data);
+            if (phone) client.setQueryData(fraudKeys.phone(phone), data);
+        },
+    });
+}
+
+export function useBdCourierAccount(enabled = true) {
+    return useQuery({ queryKey: fraudKeys.account, queryFn: () => api<BdCourierAccount>('/risk/providers/bdcourier'), enabled });
+}
+
+function useFraudInvalidate() {
+    const client = useQueryClient();
+    return () => void client.invalidateQueries({ queryKey: fraudKeys.all });
+}
+
+export function useSaveBdCourier() {
+    const invalidate = useFraudInvalidate();
+    return useMutation({
+        mutationFn: (input: { api_key?: string; base_url?: string | null }) =>
+            api<BdCourierAccount>('/risk/providers/bdcourier', { method: 'PUT', body: JSON.stringify(input) }),
+        onSuccess: invalidate,
+    });
+}
+
+export function useRemoveBdCourier() {
+    const invalidate = useFraudInvalidate();
+    return useMutation({
+        mutationFn: () => api<null>('/risk/providers/bdcourier', { method: 'DELETE' }),
+        onSuccess: invalidate,
+    });
+}
+
+export function useTestBdCourier() {
+    return useMutation({
+        mutationFn: (input: { api_key?: string; base_url?: string | null }) =>
+            api<BdCourierTest>('/risk/providers/bdcourier/test', { method: 'POST', body: JSON.stringify(input) }),
+    });
+}
+
+export function useSaveFraudCheckSettings() {
+    const invalidate = useFraudInvalidate();
+    return useMutation({
+        mutationFn: (input: { use_courier_checks: boolean }) =>
+            api<BdCourierAccount>('/risk/fraud-check/settings', { method: 'PUT', body: JSON.stringify(input) }),
+        onSuccess: invalidate,
+    });
+}

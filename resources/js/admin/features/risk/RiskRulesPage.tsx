@@ -12,6 +12,7 @@ import { ApiError } from '@/lib/api';
 import { TAKA } from '@/lib/money';
 import { factorCodes, useRiskRules, useSaveRules, type RiskRules, type RulesInput } from './api';
 import { RiskTabs, cardClass, crumbs } from './parts';
+import { BdCourierCard } from './BdCourierCard';
 
 type Draft = Record<string, string>;
 type FactorCode = (typeof factorCodes)[number];
@@ -264,6 +265,8 @@ export function RiskRulesPage() {
                     </div>
                 )}
             </form>
+            {/* Courier fraud check — BD Courier (Figma B · 40 V2, 812:79687): its own saves, outside the rules form. */}
+            <BdCourierCard />
         </div>
     );
 }

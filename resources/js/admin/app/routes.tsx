@@ -42,6 +42,7 @@ import { InvoicesPage } from '@/features/invoices/InvoicesPage';
 import { InvoicePrintTab } from '@/features/print/InvoicePrintTab';
 import { ReceiptPrintTab } from '@/features/print/ReceiptPrintTab';
 import { LabelsPrintTab } from '@/features/print/LabelsPrintTab';
+import { CourierLabelsPrintTab } from '@/features/print/CourierLabelsPrintTab';
 import { TrackingDiagnosticsPage, TrackingSettingsPage } from '@/features/settings/tracking';
 import { PeopleTab, RolesTab, StaffPage } from '@/features/staff';
 import { ActivityLogPage } from '@/features/audit/ActivityLogPage';
@@ -358,6 +359,7 @@ export const routes: RouteObject[] = [
                             { path: 'invoice', element: <InvoicePrintTab /> },
                             { path: 'invoice/receipt', element: <ReceiptPrintTab /> },
                             { path: 'invoice/labels', element: <LabelsPrintTab /> },
+                            { path: 'invoice/courier-labels', element: <CourierLabelsPrintTab /> },
                         ],
                     },
                     // P7 server-side tracking: Tracking & pixels (Figma B · 25 241:31086) and its Diagnostics (no frame).

@@ -48,6 +48,18 @@ it('saves the receipt with Bangla footer text and trims blanks to null', functio
         ->assertJsonPath('labels.show_store', false);
 });
 
+it('saves the courier label document on its own', function (): void {
+    Support::actingAs(Role::Manager);
+    $label = [...PrintSettings::DEFAULTS['courier_label'], 'paper' => '75x100', 'language' => 'bn', 'show_items' => true, 'show_hotline' => false];
+
+    $this->putJson(PRINT_SETTINGS_URL, ['courier_label' => $label])->assertOk()
+        ->assertJsonPath('courier_label', $label)
+        ->assertJsonPath('labels', PrintSettings::DEFAULTS['labels'])
+        ->assertJsonPath('saved', ['courier_label']);
+
+    expect(app(PrintSettings::class)->courierLabel()['paper'])->toBe('75x100');
+});
+
 it('falls back to the default for a stored value no longer allowed', function (): void {
     Setting::put('print.labels', ['template' => 'roll_99x99', 'show_price' => 'yes'], App\Models\Enums\SettingGroup::Store);
 
@@ -64,6 +76,8 @@ it('rejects values outside the allow-lists', function (array $body, string $fiel
     'template' => [['labels' => [...PrintSettings::DEFAULTS['labels'], 'template' => 'a4_99']], 'labels.template'],
     'unknown field' => [['invoice' => [...PrintSettings::DEFAULTS['invoice'], 'show_logo_big' => true]], 'invoice'],
     'unknown document' => [['labels' => PrintSettings::DEFAULTS['labels'], 'envelope' => []], 'envelope'],
+    'courier paper' => [['courier_label' => [...PrintSettings::DEFAULTS['courier_label'], 'paper' => 'a4']], 'courier_label.paper'],
+    'courier language' => [['courier_label' => [...PrintSettings::DEFAULTS['courier_label'], 'language' => 'both']], 'courier_label.language'],
     'empty' => [[], 'invoice'],
     'long footer' => [['receipt' => [...PrintSettings::DEFAULTS['receipt'], 'footer_en' => str_repeat('x', 161)]], 'receipt.footer_en'],
 ]);

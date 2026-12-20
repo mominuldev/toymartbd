@@ -8,6 +8,7 @@ export type PrintSettings = Schema<'PrintSettings'>;
 export type InvoicePrint = PrintSettings['invoice'];
 export type ReceiptPrint = PrintSettings['receipt'];
 export type LabelsPrint = PrintSettings['labels'];
+export type CourierLabelPrint = PrintSettings['courier_label'];
 /** The PUT body — the generated request type (rule 27). */
 export type PrintSettingsInput = UpdatePrintSettingsRequestInput;
 

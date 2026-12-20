@@ -1,11 +1,13 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { Schema } from '@toymart/api-types';
-import type { InspectReturnRequestInput, PayRefundRequestInput, StoreReturnRequestInput } from '@toymart/api-types/zod';
+import type { InspectReturnRequestInput, PayRefundRequestInput, QuoteReturnRequestInput, StoreReturnRequestInput } from '@toymart/api-types/zod';
 import { api } from '@/lib/api';
 
 export type OrderReturn = Schema<'OrderReturn'>;
 export type Refund = Schema<'Refund'>;
 export type RefundPanel = Schema<'OrderRefundPanel'>;
+export type ReturnQuote = Schema<'ReturnQuote'>;
+export type QuoteInput = QuoteReturnRequestInput;
 export type ReturnStatus = OrderReturn['status'];
 export type ReturnReason = OrderReturn['reason'];
 export type RefundStatus = Refund['status'];
@@ -28,6 +30,7 @@ export const returnKeys = {
     list: (status: ReturnStatus, search: string, cursor: string | null) => ['returns', 'list', status, search, cursor] as const,
     detail: (id: number) => ['returns', 'detail', id] as const,
     panel: (orderId: number) => ['returns', 'order', orderId] as const,
+    quote: (orderId: number, input: QuoteInput) => ['returns', 'order', orderId, 'quote', input] as const,
 };
 
 /** Status and search are server-side allowlisted filters (rule 16). */
@@ -54,8 +57,22 @@ export function useReturn(id: number | null) {
     });
 }
 
-export function useRefundPanel(orderId: number) {
-    return useQuery({ queryKey: returnKeys.panel(orderId), queryFn: () => api<RefundPanel>(`/orders/${orderId}/returns`) });
+export function useRefundPanel(orderId: number, enabled = true) {
+    return useQuery({ queryKey: returnKeys.panel(orderId), queryFn: () => api<RefundPanel>(`/orders/${orderId}/returns`), enabled });
+}
+
+/**
+ * What returning these units would refund, priced by the server exactly as inspection will
+ * book it (rule 1). Read-only, so it is a query: the previous answer stays on screen while
+ * the next selection is priced.
+ */
+export function useReturnQuote(orderId: number, input: QuoteInput, enabled: boolean) {
+    return useQuery({
+        queryKey: returnKeys.quote(orderId, input),
+        queryFn: () => api<ReturnQuote>(`/orders/${orderId}/returns/quote`, { method: 'POST', body: JSON.stringify(input) }),
+        enabled,
+        placeholderData: keepPreviousData,
+    });
 }
 
 /** Every step can move stock, the order's statuses and money: refresh returns and orders after it. */

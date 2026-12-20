@@ -138,6 +138,21 @@ it('shows full phone and address to a role with customers.view_pii', function ()
         ->and($json['timeline'][0]['type'])->toBe('placed');
 });
 
+it('sends each item\'s product photo: the image snapshotted at order time, else the primary, else null', function (): void {
+    ordActingAs(Role::OrderOperator);
+    $ready = ['rendition_widths' => [160, 320], 'width' => 800, 'height' => 800, 'processing_status' => App\Domain\Catalog\Enums\ImageProcessingStatus::Ready];
+    $withPhoto = OrderFixtures::stockedVariant();
+    App\Domain\Catalog\Models\ProductImage::factory()->create(['product_id' => $withPhoto->product_id, 'position' => 0, 'is_primary' => true, 'path' => 'products/9/primary', ...$ready]);
+    $bare = OrderFixtures::stockedVariant();
+    App\Domain\Catalog\Models\ProductImage::query()->where('product_id', $bare->product_id)->delete();
+    $order = OrderFixtures::place([$withPhoto->id => 1, $bare->id => 1]);
+
+    $items = collect($this->getJson("/api/v1/admin/orders/{$order->id}")->assertOk()->json('items'))->keyBy('variant_id');
+
+    expect($items[$withPhoto->id]['image_url'])->toContain('products/9/primary')->toContain('160')
+        ->and($items[$bare->id]['image_url'])->toBeNull();
+});
+
 it('masks phone and street address for a role without customers.view_pii', function (Role $role): void {
     ordActingAs($role);
     $variant = OrderFixtures::stockedVariant();

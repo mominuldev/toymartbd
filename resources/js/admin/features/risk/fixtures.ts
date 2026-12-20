@@ -1,6 +1,6 @@
 import type { Me } from '@/features/auth/api';
 import { mockApi, viewer } from '@/test/renderApp';
-import type { HeldOrderDetail, PhoneRisk, QueueRow, RiskRules } from './api';
+import type { BdCourierAccount, CourierFraudCheck, HeldOrderDetail, PhoneRisk, QueueRow, RiskRules } from './api';
 
 export const operator: Me = {
     ...viewer,
@@ -131,6 +131,57 @@ export const rules: RiskRules = {
     can_edit: true,
 };
 
+/** BD Courier's answer, shaped as the server's CourierFraudCheck (Bangla report text: rule 34). */
+export const fraudCheck: CourierFraudCheck = {
+    source: 'bdcourier',
+    connected: true,
+    reason: null,
+    fallback_from: null,
+    fetched_at: '2026-12-19T08:30:00Z',
+    summary: { parcels: 75, delivered: 71, returned: 4, rate: 95, band: 'trusted', couriers_with_history: 4 },
+    couriers: [
+        { code: 'steadfast', name: 'Steadfast', parcels: 1, delivered: 1, returned: 0, rate: 100, band: 'trusted', rate_only: false, parcel_range: null, counted_on: '2026-12-06' },
+        { code: 'pathao', name: 'Pathao', parcels: 40, delivered: 36, returned: 4, rate: 90, band: 'trusted', rate_only: false, parcel_range: null, counted_on: '2026-12-06' },
+        { code: 'redx', name: 'RedX', parcels: 33, delivered: 33, returned: 0, rate: 100, band: 'trusted', rate_only: false, parcel_range: null, counted_on: '2026-12-06' },
+        { code: 'paperfly', name: 'Paperfly', parcels: 1, delivered: 1, returned: 0, rate: 100, band: 'trusted', rate_only: false, parcel_range: null, counted_on: '2026-12-06' },
+        { code: 'ecourier', name: 'eCourier', parcels: 0, delivered: 0, returned: 0, rate: null, band: 'no_record', rate_only: false, parcel_range: null, counted_on: null },
+        { code: 'carrybee', name: 'CarryBee', parcels: 0, delivered: 0, returned: 0, rate: null, band: 'no_record', rate_only: false, parcel_range: null, counted_on: null },
+    ],
+    reports: [{ courier: 'redx', courier_name: 'RedX', details: 'দুইবার পার্সেল নেননি', reported_at: '2026-11-12T10:00:00Z' }],
+};
+
+/** BD Courier's plan is used up; Steadfast's own official check stands in. */
+export const fraudFallback: CourierFraudCheck = {
+    source: 'couriers',
+    connected: true,
+    reason: null,
+    fallback_from: { source: 'bdcourier', reason: 'limit_reached' },
+    fetched_at: '2026-12-19T08:30:00Z',
+    summary: { parcels: 0, delivered: 0, returned: 0, rate: null, band: 'no_record', couriers_with_history: 1 },
+    couriers: [{ code: 'steadfast', name: 'Steadfast', parcels: 0, delivered: 0, returned: 0, rate: 10, band: 'risky', rate_only: true, parcel_range: '10+', counted_on: '2026-12-19' }],
+    reports: [],
+};
+
+export const fraudNotConnected: CourierFraudCheck = {
+    source: 'bdcourier',
+    connected: false,
+    reason: 'not_connected',
+    fallback_from: null,
+    fetched_at: null,
+    summary: null,
+    couriers: [],
+    reports: [],
+};
+
+export const bdCourierAccount: BdCourierAccount = {
+    connected: true,
+    key_hint: '••••a1f3',
+    base_url: 'https://api.bdcourier.com',
+    default_base_url: 'https://api.bdcourier.com',
+    updated_at: '2026-12-18T08:00:00Z',
+    use_courier_checks: true,
+};
+
 export function riskApi(me: Me, handler?: (url: string, init?: RequestInit) => { status: number; body?: unknown } | undefined) {
     return mockApi((url, init) => {
         const custom = handler?.(url, init);
@@ -148,6 +199,7 @@ export function riskApi(me: Me, handler?: (url: string, init?: RequestInit) => {
         if (/\/risk\/orders\/126$/.test(url)) return { status: 200, body: detail };
         if (url.includes('/risk/lookup')) return { status: 200, body: phoneRisk };
         if (url.endsWith('/risk/rules')) return { status: 200, body: rules };
+        if (url.endsWith('/risk/providers/bdcourier')) return { status: 200, body: bdCourierAccount };
         if (url.includes('/risk/orders/126/'))
             return {
                 status: 200,

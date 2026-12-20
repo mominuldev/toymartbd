@@ -181,3 +181,29 @@ describe('risk rules', () => {
         expect(posts(calls)[0]?.body).toMatchObject({ rapid_repeat_minutes: 20, value_norm_multiplier: 2, weights: { address_quality: 15 } });
     });
 });
+
+describe('courier fraud check — BD Courier', () => {
+    it('shows the saved key only as its last four characters and switches the courier fallback', async () => {
+        const calls = riskApi(manager);
+        renderApp('/risk/rules');
+        const card = await screen.findByRole('region', { name: 'Courier fraud check — BD Courier' });
+        const key = (await within(card).findByLabelText('API key')) as HTMLInputElement;
+        expect(key.value).toBe('');
+        expect(key.placeholder).toBe('••••a1f3');
+        expect(within(card).getByText('Connected')).toBeTruthy();
+
+        const fallback = within(card).getByRole('switch', { name: 'Use the connected couriers’ own checks when BD Courier can’t answer' });
+        expect(fallback.getAttribute('aria-checked')).toBe('true');
+        fireEvent.click(fallback);
+        await waitFor(() => expect(posts(calls).some((p) => p.url === '/api/v1/admin/risk/fraud-check/settings')).toBe(true));
+        expect(posts(calls).find((p) => p.url === '/api/v1/admin/risk/fraud-check/settings')?.body).toEqual({ use_courier_checks: false });
+    });
+
+    it('is read-only without risk.manage_rules', async () => {
+        riskApi(operator);
+        renderApp('/risk/rules');
+        const card = await screen.findByRole('region', { name: 'Courier fraud check — BD Courier' });
+        expect(within(card).queryByRole('switch')).toBeNull();
+        expect(within(card).queryByRole('button', { name: 'Save' })).toBeNull();
+    });
+});

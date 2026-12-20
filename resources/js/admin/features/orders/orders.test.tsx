@@ -4,6 +4,7 @@ import { renderApp, viewer } from '@/test/renderApp';
 import { ageLabel, formatMoney } from './format';
 import { buildTracks } from './Stepper';
 import { detail, operator, ordersApi, postedTo } from './fixtures';
+import { fraudCheck, fraudFallback } from '@/features/risk/fixtures';
 
 afterEach(() => {
     cleanup();
@@ -157,27 +158,47 @@ describe('order board', () => {
 });
 
 describe('order detail', () => {
-    it('shows what Steadfast reports about this order’s phone once it is connected', async () => {
-        const calls = ordersApi(operator, (url) =>
-            url.endsWith('/orders/126/courier-record')
-                ? {
-                      status: 200,
-                      body: {
-                          checked_at: '2026-11-17T08:18:00Z',
-                          providers: [
-                              { provider: 'steadfast', name: 'Steadfast', name_bn: null, connected: true, reason: null, total_parcels: null, total_delivered: null, total_cancelled: null, total_fraud_reports: 4, delivery_ratio: '0.3500', cancellation_ratio: '0.6400', volume: '100+', fetched_at: '2026-11-17T08:18:00Z' },
-                              { provider: 'pathao', name: 'Pathao', name_bn: null, connected: false, reason: 'no_official_api', total_parcels: null, total_delivered: null, total_cancelled: null, total_fraud_reports: null, delivery_ratio: null, cancellation_ratio: null, volume: null, fetched_at: null },
-                          ],
-                      },
-                  }
-                : undefined,
-        );
+    it('shows each item’s product photo, and the package icon only for an item without one', async () => {
+        ordersApi(operator);
+        const { container } = renderApp('/orders/126');
+        await screen.findByRole('heading', { level: 1, name: 'TMB-26-00126' });
+        const photos = [...container.querySelectorAll('section[aria-labelledby="order-items"] img')];
+        expect(photos.map((img) => img.getAttribute('src'))).toContain('/storage/products/demo/160.webp');
+    });
+
+    it('shows the courier fraud check from BD Courier at the top of the order', async () => {
+        const calls = ordersApi(operator, (url) => (url.endsWith('/orders/126/fraud-check') ? { status: 200, body: fraudCheck } : undefined));
         renderApp('/orders/126');
-        const courier = await screen.findByRole('region', { name: 'Courier-verified delivery record' });
-        expect(await within(courier).findByText('35%')).toBeTruthy();
-        expect(within(courier).getByText('64%')).toBeTruthy();
-        expect(within(courier).queryByText('Provider not connected')).toBeNull();
-        expect(calls.mock.calls.some(([u]) => String(u).endsWith('/orders/126/courier-record'))).toBe(true);
+        await screen.findByRole('heading', { level: 1, name: 'TMB-26-00126' });
+        // Nothing is asked until the dropdown opens: viewing an order never spends a BD Courier call.
+        expect(calls.mock.calls.some(([u]) => String(u).endsWith('/fraud-check'))).toBe(false);
+        const toggle = screen.getByRole('button', { name: 'Check fraud' });
+        fireEvent.click(toggle);
+        expect(toggle.getAttribute('aria-expanded')).toBe('true');
+        const panel = await screen.findByRole('dialog', { name: 'Courier fraud check' });
+        expect(await within(panel).findByText('95%')).toBeTruthy();
+        expect(within(panel).getByText('Very good delivery record')).toBeTruthy();
+        expect(within(panel).getByText('CarryBee')).toBeTruthy();
+        // A courier with no parcels is "No record", never 0 % (rule 33b).
+        expect(within(panel).getAllByText('No record').length).toBe(2);
+        expect(within(panel).getByText(/দুইবার পার্সেল নেননি/)).toBeTruthy();
+        // Our score stays its own card (rule 24).
+        expect(screen.getByText('High risk · 80 / 100')).toBeTruthy();
+        expect(calls.mock.calls.some(([u]) => String(u).endsWith('/orders/126/fraud-check'))).toBe(true);
+        fireEvent.keyDown(document, { key: 'Escape' });
+        await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Courier fraud check' })).toBeNull());
+        expect(document.activeElement).toBe(toggle);
+    });
+
+    it('labels the connected couriers’ own checks when the BD Courier plan has run out', async () => {
+        ordersApi(operator, (url) => (url.endsWith('/orders/126/fraud-check') ? { status: 200, body: fraudFallback } : undefined));
+        renderApp('/orders/126');
+        fireEvent.click(await screen.findByRole('button', { name: 'Check fraud' }));
+        const panel = await screen.findByRole('dialog', { name: 'Courier fraud check' });
+        expect(await within(panel).findByText('BD Courier’s plan has no calls left')).toBeTruthy();
+        expect(within(panel).getByText('10%')).toBeTruthy();
+        expect(within(panel).getByText('Rate only · no parcel counts')).toBeTruthy();
+        expect(within(panel).getByText(/our connected couriers’ official fraud checks/)).toBeTruthy();
     });
 
     it('shows the stepper, our risk score apart from the courier panel, and masked PII', async () => {
@@ -188,8 +209,9 @@ describe('order detail', () => {
         expect(screen.getByText('Where this order is')).toBeTruthy();
         expect(screen.getByText('Smart Junior risk score')).toBeTruthy();
         expect(screen.getByText('High risk · 80 / 100')).toBeTruthy();
-        // Rule 33b: the courier panel says "not connected", never a zero.
-        expect(await screen.findByText('Provider not connected')).toBeTruthy();
+        // Rule 33b: the fraud check says "not connected", never a zero.
+        fireEvent.click(screen.getByRole('button', { name: 'Check fraud' }));
+        expect(await screen.findByText('BD Courier is not connected')).toBeTruthy();
         // P6: the shipment card needs shipments.view, which this operator fixture lacks.
         expect(screen.getByText('You do not have access to shipments.')).toBeTruthy();
         expect(screen.getByText('Phone masked — needs the customer PII permission.')).toBeTruthy();

@@ -1,0 +1,20 @@
+{
+    "status": "success",
+    "data": {
+        "has_subscription": false,
+        "plan_id": null,
+        "plan_name": null,
+        "plan_type": null,
+        "is_free": null,
+        "status": "inactive",
+        "next_due_date": null,
+        "expires_at": null,
+        "days_remaining": null,
+        "frequency": null,
+        "price": null,
+        "api_calls": 0,
+        "paid_calls": 0,
+        "call_limit": null,
+        "paid_limit": null
+    }
+}

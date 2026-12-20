@@ -352,6 +352,9 @@ Route::middleware(['auth:sanctum', EnsureActiveStaffSession::class, EnsureTwoFac
     Route::put('/orders/{order}', [OrderEditController::class, 'update'])->name('orders.update');
     Route::post('/orders/bulk/pack', [OrderPackingController::class, 'bulkPack'])->name('orders.bulk.pack');
     Route::post('/orders/bulk/invoices', [OrderInvoiceController::class, 'bulk'])->name('orders.bulk.invoices');
+    // Courier parcel labels (owner request 2026-12-19): from confirmed until shipped, booked or not.
+    Route::post('/orders/bulk/labels', [App\Http\Controllers\Api\V1\Admin\OrderLabelController::class, 'bulk'])->name('orders.bulk.labels');
+    Route::get('/orders/{order}/label', [App\Http\Controllers\Api\V1\Admin\OrderLabelController::class, 'show'])->name('orders.label');
     Route::get('/orders/{order}/invoice', [OrderInvoiceController::class, 'show'])->name('orders.invoice');
 
     // Invoices (P8, PRD N-13): issued on first print, gap-free INV-/PINV- numbers, immutable
@@ -384,6 +387,7 @@ Route::middleware(['auth:sanctum', EnsureActiveStaffSession::class, EnsureTwoFac
     Route::post('/returns/{orderReturn}/reject', [ReturnController::class, 'reject'])->name('returns.reject');
     Route::get('/orders/{order}/returns', [ReturnController::class, 'forOrder'])->name('orders.returns.index');
     Route::post('/orders/{order}/returns', [ReturnController::class, 'store'])->name('orders.returns.store');
+    Route::post('/orders/{order}/returns/quote', [ReturnController::class, 'quote'])->name('orders.returns.quote');
     Route::post('/refunds/{refund}/approve', [RefundController::class, 'approve'])->name('refunds.approve');
     Route::post('/refunds/{refund}/reject', [RefundController::class, 'reject'])->name('refunds.reject');
     Route::post('/refunds/{refund}/pay', [RefundController::class, 'pay'])->middleware('idempotent')->name('refunds.pay');
@@ -550,6 +554,15 @@ Route::middleware(['auth:sanctum', EnsureActiveStaffSession::class, EnsureTwoFac
     Route::put('/risk/phone-status', [App\Http\Controllers\Api\V1\Admin\RiskPhoneController::class, 'setStatus'])->name('risk.phone-status');
     Route::get('/risk/rules', [App\Http\Controllers\Api\V1\Admin\RiskRulesController::class, 'show'])->name('risk.rules.show');
     Route::put('/risk/rules', [App\Http\Controllers\Api\V1\Admin\RiskRulesController::class, 'update'])->name('risk.rules.update');
+    // Courier fraud check through BD Courier (rule 24e): a phone's record at every courier, and the
+    // BD Courier key on the Risk rules page. External evidence — never added to our score (rule 24).
+    Route::get('/risk/fraud-check', [App\Http\Controllers\Api\V1\Admin\CourierFraudCheckController::class, 'phone'])->middleware('throttle:60,1')->name('risk.fraud-check');
+    Route::get('/orders/{order}/fraud-check', [App\Http\Controllers\Api\V1\Admin\CourierFraudCheckController::class, 'order'])->whereNumber('order')->middleware('throttle:60,1')->name('orders.fraud-check');
+    Route::get('/risk/providers/bdcourier', [App\Http\Controllers\Api\V1\Admin\CourierFraudCheckController::class, 'account'])->name('risk.bdcourier.show');
+    Route::put('/risk/providers/bdcourier', [App\Http\Controllers\Api\V1\Admin\CourierFraudCheckController::class, 'save'])->name('risk.bdcourier.update');
+    Route::delete('/risk/providers/bdcourier', [App\Http\Controllers\Api\V1\Admin\CourierFraudCheckController::class, 'remove'])->name('risk.bdcourier.destroy');
+    Route::put('/risk/fraud-check/settings', [App\Http\Controllers\Api\V1\Admin\CourierFraudCheckController::class, 'settings'])->name('risk.fraud-check.settings');
+    Route::post('/risk/providers/bdcourier/test', [App\Http\Controllers\Api\V1\Admin\CourierFraudCheckController::class, 'test'])->middleware('throttle:10,1')->name('risk.bdcourier.test');
 
     // Phase 10 batch 2 — one file per screen, so parallel work never shares a file.
     require __DIR__.'/api_v1_admin_audit.php';

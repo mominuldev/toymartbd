@@ -67,6 +67,7 @@ const print: PrintSettings = {
         footer_bn: null,
     },
     labels: { template: 'roll_50x25', show_name: true, show_options: true, show_price: true, show_store: true, show_digits: true, generate_missing: true },
+    courier_label: { paper: '100x150', language: 'en', show_hotline: true, show_order_barcode: true, show_items: false, show_weight: true, show_note: true },
     saved: [],
 } as PrintSettings;
 

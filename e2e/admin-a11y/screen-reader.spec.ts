@@ -356,12 +356,13 @@ test('orders board → order detail: filters, table, the three tracks, and the h
       - button "Print invoice"
       - region "Where this order is":
         - heading "Where this order is" [level=2]
-        - list:
-          - listitem /Pending — (done|current)/
-        - list:
-          - listitem /Unpaid — (done|current)/
-        - list:
-          - listitem /Not sent — (done|current)/
+        - button "Show every step"
+        - article "Order":
+          - heading "Order" [level=3]
+        - article "Payment":
+          - heading "Payment" [level=3]
+        - article "Parcel":
+          - heading "Parcel" [level=3]
       - region /Items \\(\\d+\\)/:
         - heading /Items \\(\\d+\\)/ [level=2]
       - region "Payments"

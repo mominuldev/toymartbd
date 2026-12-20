@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\Admin;
 
+use App\Domain\Catalog\Models\Product;
+use App\Domain\Catalog\Models\ProductImage;
 use App\Domain\Ordering\Actions\EditOrder;
 use App\Domain\Ordering\Actions\RecordReturnToOrigin;
 use App\Domain\Ordering\Enums\OrderStatus;
@@ -13,6 +15,7 @@ use App\Domain\Ordering\Models\OrderItem;
 use App\Domain\Ordering\Models\OrderNote;
 use App\Domain\Ordering\Queries\OrderAnomalies;
 use App\Domain\Payment\Models\Payment;
+use App\Http\Controllers\Api\V1\Admin\OrderLabelController;
 use App\Http\Resources\ApiResource;
 use App\Models\Enums\Permission;
 use App\Models\User;
@@ -45,6 +48,7 @@ final class OrderResource extends ApiResource
         $notes = OrderNote::query()->where('order_id', $order->id)->orderBy('id')->get();
         $names = self::actorNames([...$order->events->pluck('user_id')->all(), ...$notes->pluck('user_id')->all()]);
         $actions = self::availableActions($order, $user instanceof User ? $user : null);
+        $images = self::itemImages($order);
 
         return [
             'id' => $order->id,
@@ -117,6 +121,13 @@ final class OrderResource extends ApiResource
                 'refunded_total' => $order->refunded_total->toDecimal(),
             ],
             'items' => $order->items->map(static fn (OrderItem $item): array => [
+                /**
+                 * The line's photo at order time (`image_path` snapshot), else the product's primary
+                 * image; a 160 px rendition. Null when the product has none or it is still processing.
+                 *
+                 * @var string|null
+                 */
+                'image_url' => $images[$item->id] ?? null,
                 'id' => $item->id,
                 /** @var int|null */
                 'variant_id' => $item->variant_id,
@@ -242,6 +253,8 @@ final class OrderResource extends ApiResource
             'editable' => $user instanceof User && EditOrder::isEditable($order) && $user->can('update', $order),
             /** Whether this user may print the invoice / packing slip (orders.view + customers.view_pii). */
             'can_print_invoice' => $user instanceof User && $user->can('printInvoices', Order::class),
+            /** A courier parcel label can be printed: the viewer may print labels and the order is confirmed and not yet delivered or closed. */
+            'can_print_label' => $user instanceof User && $user->can('printLabels', Order::class) && OrderLabelController::printable($order),
             /** @var string|null */
             'customer_note' => $order->customer_note,
             /** @var string|null */
@@ -329,5 +342,36 @@ final class OrderResource extends ApiResource
             'status_reason' => $profile->status_reason,
             'status_set_at' => $profile->status_set_at?->toIso8601String(),
         ];
+    }
+
+    /**
+     * One query for every line's product images: the snapshot path when that image still exists,
+     * else the primary, else the first (same rule as the storefront order page).
+     *
+     * @return array<int, string|null> keyed by order item id
+     */
+    private static function itemImages(Order $order): array
+    {
+        $ids = $order->items->pluck('product_id')->filter()->unique()->values()->all();
+        if ($ids === []) {
+            return [];
+        }
+        $products = Product::query()->withTrashed()->with('images')->whereKey($ids)->get()->keyBy('id');
+        $out = [];
+        foreach ($order->items as $item) {
+            /** @var Product|null $product */
+            $product = $item->product_id !== null ? $products->get($item->product_id) : null;
+            if ($product === null) {
+                continue;
+            }
+            $images = $product->images->sortBy('position');
+            /** @var ProductImage|null $image */
+            $image = ($item->image_path !== null ? $images->firstWhere('path', $item->image_path) : null)
+                ?? $images->firstWhere('is_primary', true)
+                ?? $images->first();
+            $out[$item->id] = $image?->url(160);
+        }
+
+        return $out;
     }
 }

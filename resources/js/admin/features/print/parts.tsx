@@ -20,6 +20,7 @@ export function PrintTabs() {
             <TabLink to="/settings/invoice" end label={t('print.tab.invoice')} />
             <TabLink to="/settings/invoice/receipt" label={t('print.tab.receipt')} />
             <TabLink to="/settings/invoice/labels" label={t('print.tab.labels')} />
+            <TabLink to="/settings/invoice/courier-labels" label={t('print.tab.courier')} />
         </TabList>
     );
 }

@@ -1,0 +1,11 @@
+{
+    "status": "success",
+    "message": "API connection successful",
+    "data": {
+        "connected": true,
+        "authenticated": true,
+        "user_id": 123,
+        "timestamp": "2026-12-07T18:50:08.621400Z",
+        "server_time": "2026-12-08 00:50:08"
+    }
+}

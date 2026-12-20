@@ -14,6 +14,7 @@ const settings = (labels: LabelsPrint = defaults): PrintSettings =>
         invoice: { paper: 'a4', language: 'en', colour: 'brand', show_bin: true, show_barcode: true, show_phone: true, show_email: false, show_sku: true, show_options: true, show_payment_stamp: true, show_track_qr: true, show_signatures: true },
         receipt: { paper: '80', language: 'ask', text_size: 'normal', auto_print: true, show_logo: true, show_branch: true, show_bin: true, show_cashier: true, show_customer_name: false, show_sku: false, show_barcode: true, show_whatsapp_qr: true, show_cut_line: true, footer_en: null, footer_bn: null },
         labels,
+        courier_label: { paper: '100x150', language: 'en', show_hotline: true, show_order_barcode: true, show_items: false, show_weight: true, show_note: true },
         saved: [],
     }) as PrintSettings;
 

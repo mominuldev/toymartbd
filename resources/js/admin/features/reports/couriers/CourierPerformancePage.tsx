@@ -1,9 +1,10 @@
 import { useId, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router';
-import { CaretDownIcon, TruckIcon } from '@phosphor-icons/react';
+import { CaretDownIcon } from '@phosphor-icons/react';
 import { useI18n } from '@/i18n/I18nProvider';
 import type { MessageKey } from '@/i18n/messages';
 import { can, useMe } from '@/features/auth/api';
+import { CourierLogo } from '@/features/couriers/logos/CourierLogo';
 import { ContentHeader } from '@/components/shell/ContentHeader';
 import { dataTable } from '@/components/ui/DataTable';
 import { EmptyState } from '@/components/ui/EmptyState';
@@ -237,7 +238,7 @@ export function CourierPerformancePage() {
 
                     <ul className="grid grid-cols-1 gap-4 lg:grid-cols-2" aria-label={t('courierReport.compare')}>
                         {data.providers.map((row) => (
-                            <CourierCard key={row.provider.code} name={name(row.provider.name, row.provider.name_bn)} metrics={row} />
+                            <CourierCard key={row.provider.code} code={row.provider.code} name={name(row.provider.name, row.provider.name_bn)} metrics={row} />
                         ))}
                     </ul>
                     <MetricsTable
@@ -266,7 +267,7 @@ export function CourierPerformancePage() {
 }
 
 /** One courier side by side with the others (Figma 518:79744): delivered and came-back bars, then speed, cost and cash. */
-function CourierCard({ name, metrics }: { name: string; metrics: Metrics }) {
+function CourierCard({ code, name, metrics }: { code: string; name: string; metrics: Metrics }) {
     const { t } = useI18n();
     const bars: [MessageKey, string | null, string][] = [
         ['courierReport.card.delivered', metrics.delivery_rate, 'bg-feedback-success'],
@@ -282,7 +283,7 @@ function CourierCard({ name, metrics }: { name: string; metrics: Metrics }) {
         <li className="flex flex-col gap-4 rounded-md border border-line-default bg-surface p-5 shadow-e1" aria-label={name}>
             <div className="flex items-center gap-3">
                 <span aria-hidden className="grid size-9 shrink-0 place-items-center rounded-sm bg-subtle">
-                    <TruckIcon size={18} className="text-fg-primary" />
+                    <CourierLogo code={code} className="size-5" />
                 </span>
                 <h3 className="flex-1 t-admin-section text-fg-primary">{name}</h3>
                 <span className="t-admin-caption tabular text-fg-secondary">{t('courierReport.card.booked', { booked: count(metrics.booked), inFlight: count(metrics.in_flight) })}</span>

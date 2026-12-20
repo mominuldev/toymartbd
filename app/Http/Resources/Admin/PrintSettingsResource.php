@@ -12,7 +12,7 @@ use Illuminate\Http\Request;
  * Settings › Invoices, receipts & labels: what each printed document shows. Every field always
  * has a value (the Figma default until saved); `saved` lists the documents saved at least once.
  *
- * @property array{invoice: array<string, mixed>, receipt: array<string, mixed>, labels: array<string, mixed>, saved: list<string>} $resource
+ * @property array{invoice: array<string, mixed>, receipt: array<string, mixed>, labels: array<string, mixed>, courier_label: array<string, mixed>, saved: list<string>} $resource
  */
 #[SchemaName('PrintSettings')]
 final class PrintSettingsResource extends ApiResource
@@ -44,9 +44,16 @@ final class PrintSettingsResource extends ApiResource
              */
             'labels' => $l,
             /**
+             * The courier parcel label. The recipient, phone, address, landmark and the amount to
+             * collect always print; these choose the rest.
+             *
+             * @var array{paper: '100x150'|'100x100'|'75x100', language: 'en'|'bn', show_hotline: bool, show_order_barcode: bool, show_items: bool, show_weight: bool, show_note: bool}
+             */
+            'courier_label' => $this->resource['courier_label'],
+            /**
              * Documents saved at least once; the others print with the defaults.
              *
-             * @var list<'invoice'|'receipt'|'labels'>
+             * @var list<'invoice'|'receipt'|'labels'|'courier_label'>
              */
             'saved' => $this->resource['saved'],
         ];

@@ -152,6 +152,32 @@ export function useBulkPack() {
  * Fetch the invoice PDF (one order, or many in one file) and open it in a new tab for the
  * browser's print dialog. Returns the ids the server reported missing.
  */
+/**
+ * Courier parcel labels as one PDF, sent to the print dialog: `GET /orders/{id}/label` for one,
+ * `POST /orders/bulk/labels` for several. Returns the ids the server left out (not confirmed yet,
+ * delivered, cancelled…) from `X-Orders-Skipped`.
+ */
+export async function openOrderLabels(orderIds: number[]): Promise<{ skipped: number[] }> {
+    const single = orderIds.length === 1;
+    const response = await fetch(single ? `/api/v1/admin/orders/${orderIds[0]}/label` : '/api/v1/admin/orders/bulk/labels', {
+        method: single ? 'GET' : 'POST',
+        credentials: 'same-origin',
+        headers: {
+            Accept: 'application/pdf, application/problem+json',
+            'Accept-Language': apiLocale(),
+            ...(single ? {} : { 'Content-Type': 'application/json', 'X-XSRF-TOKEN': csrfToken() }),
+        },
+        body: single ? undefined : JSON.stringify({ order_ids: orderIds }),
+    });
+    if (!response.ok) {
+        const payload: unknown = await response.json().catch(() => null);
+        throw new ApiError(response.status, isProblem(payload) ? payload : { type: 'about:blank', title: response.statusText, status: response.status });
+    }
+    printPdfBlob(await response.blob());
+    const skipped = response.headers.get('X-Orders-Skipped');
+    return { skipped: skipped ? skipped.split(',').map(Number) : [] };
+}
+
 export async function openInvoices(orderIds: number[]): Promise<{ missing: number[]; notInvoiced: number[] }> {
     const single = orderIds.length === 1;
     const response = await fetch(single ? `/api/v1/admin/orders/${orderIds[0]}/invoice` : '/api/v1/admin/orders/bulk/invoices', {

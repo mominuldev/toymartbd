@@ -12,7 +12,7 @@ use Dedoc\Scramble\Attributes\Response as OpenApiResponse;
 use Illuminate\Http\Response;
 
 /**
- * Shipping labels (P6). A label needs the courier's consignment id — a `submitted` shipment
+ * Shipping labels (P6), printed through {@see CourierLabelPdf} on the Courier labels settings. A label needs the courier's consignment id — a `submitted` shipment
  * has none yet (rule 24d: bulk booking returns no ids), so it cannot be labelled
  * (04-admin-spec A16: "A label cannot be printed before the consignment ID arrives").
  */
@@ -21,11 +21,12 @@ final class ShipmentLabelController extends ApiController
     /** `GET /shipments/{shipment}/label` — one label as `application/pdf`; 409 before the consignment id exists. */
     #[OpenApiResponse(200, 'The label PDF', mediaType: 'application/pdf', type: 'string', format: 'binary')]
     #[OpenApiResponse(409, 'No consignment id yet (`conflict`)')]
-    public function show(ShipmentLabelsRequest $request, Shipment $shipment, ShipmentLabelPdf $pdf): Response
+    public function show(ShipmentLabelsRequest $request, Shipment $shipment, CourierLabelPdf $pdf): Response
     {
         abort_if($shipment->consignment_id === null, 409, 'A label cannot be printed before the courier issues a consignment ID.');
         $order = Order::query()->findOrFail($shipment->order_id);
         $shipment->loadMissing('provider');
+        $order->loadMissing('items');
 
         return self::pdf($pdf->render([['shipment' => $shipment, 'order' => $order]], $request->labelLocale()), 'label-'.$shipment->number.'.pdf', []);
     }
@@ -37,11 +38,11 @@ final class ShipmentLabelController extends ApiController
      */
     #[OpenApiResponse(200, 'The labels PDF', mediaType: 'application/pdf', type: 'string', format: 'binary')]
     #[OpenApiResponse(409, 'None of the shipments has a consignment id (`conflict`)')]
-    public function bulk(ShipmentLabelsRequest $request, ShipmentLabelPdf $pdf): Response
+    public function bulk(ShipmentLabelsRequest $request, CourierLabelPdf $pdf): Response
     {
         $ids = $request->shipmentIds();
         $shipments = Shipment::query()->with('provider')->whereKey($ids)->whereNotNull('consignment_id')->get()->keyBy('id');
-        $orders = Order::query()->whereKey($shipments->pluck('order_id')->unique()->all())->get()->keyBy('id');
+        $orders = Order::query()->with('items')->whereKey($shipments->pluck('order_id')->unique()->all())->get()->keyBy('id');
         $skipped = array_values(array_filter($ids, static fn (int $id): bool => ! $shipments->has($id)));
         abort_if($shipments->isEmpty(), 409, 'None of these shipments has a consignment ID yet.');
 

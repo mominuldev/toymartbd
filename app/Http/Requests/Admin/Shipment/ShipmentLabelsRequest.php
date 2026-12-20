@@ -12,7 +12,7 @@ use Illuminate\Validation\Rule;
  * `GET /shipments/{shipment}/label` and `POST /shipments/labels` — shipping label PDFs.
  * Needs shipments.view AND customers.view_pii: the label carries the full phone and street
  * address the courier needs (rule 20, like the packing slip). `locale` picks the label's
- * printed captions (default English; the address is printed as the customer typed it).
+ * printed captions (default: the Courier labels setting; the address is printed as the customer typed it).
  */
 final class ShipmentLabelsRequest extends ApiFormRequest
 {
@@ -44,8 +44,11 @@ final class ShipmentLabelsRequest extends ApiFormRequest
         return array_map(intval(...), $ids);
     }
 
-    public function labelLocale(): string
+    /** The caption language asked for, or null for the one saved in Settings › Courier labels. */
+    public function labelLocale(): ?string
     {
-        return $this->input('locale') === 'bn' ? 'bn' : 'en';
+        $locale = $this->input('locale');
+
+        return in_array($locale, ['en', 'bn'], true) ? $locale : null;
     }
 }

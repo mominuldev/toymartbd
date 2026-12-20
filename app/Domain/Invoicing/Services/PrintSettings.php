@@ -9,8 +9,8 @@ use App\Models\Setting;
 
 /**
  * What the printed documents show (owner request 2026-11-17, Figma "Invoices, receipts &
- * labels" 528:81351 / 529:81638 / 529:82666): the A4 customer invoice, the POS counter receipt
- * and product barcode labels. One `settings` row per document (group `store`, keys
+ * labels" 528:81351 / 529:81638 / 529:82666): the A4 customer invoice, the POS counter receipt,
+ * product barcode labels and (owner request 2026-12-19) the courier parcel label. One `settings` row per document (group `store`, keys
  * `print.invoice`, `print.receipt`, `print.labels`), each a JSON object merged over
  * {@see self::DEFAULTS}, so a key added later starts at its default without a migration.
  *
@@ -65,6 +65,15 @@ final class PrintSettings
             'show_digits' => 'bool',
             'generate_missing' => 'bool',
         ],
+        'courier_label' => [
+            'paper' => ['100x150', '100x100', '75x100'],
+            'language' => ['en', 'bn'],
+            'show_hotline' => 'bool',
+            'show_order_barcode' => 'bool',
+            'show_items' => 'bool',
+            'show_weight' => 'bool',
+            'show_note' => 'bool',
+        ],
     ];
 
     /** The Figma defaults — what prints until the owner saves anything. */
@@ -84,6 +93,10 @@ final class PrintSettings
         'labels' => [
             'template' => 'roll_50x25', 'show_name' => true, 'show_options' => true, 'show_price' => true,
             'show_store' => true, 'show_digits' => true, 'generate_missing' => true,
+        ],
+        'courier_label' => [
+            'paper' => '100x150', 'language' => 'en', 'show_hotline' => true, 'show_order_barcode' => true,
+            'show_items' => false, 'show_weight' => true, 'show_note' => true,
         ],
     ];
 
@@ -108,10 +121,16 @@ final class PrintSettings
         return $this->document('labels');
     }
 
-    /** @return array{invoice: array<string, string|bool|null>, receipt: array<string, string|bool|null>, labels: array<string, string|bool|null>} */
+    /** @return array<string, string|bool|null> */
+    public function courierLabel(): array
+    {
+        return $this->document('courier_label');
+    }
+
+    /** @return array{invoice: array<string, string|bool|null>, receipt: array<string, string|bool|null>, labels: array<string, string|bool|null>, courier_label: array<string, string|bool|null>} */
     public function all(): array
     {
-        return ['invoice' => $this->invoice(), 'receipt' => $this->receipt(), 'labels' => $this->labels()];
+        return ['invoice' => $this->invoice(), 'receipt' => $this->receipt(), 'labels' => $this->labels(), 'courier_label' => $this->courierLabel()];
     }
 
     /**

@@ -1,6 +1,8 @@
 import { useEffect, useId, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { can, useMe } from '@/features/auth/api';
+import { PhoneFraudCheck } from '@/features/risk/CourierFraudCheck';
 import {
     CheckIcon,
     ClipboardTextIcon,
@@ -191,6 +193,7 @@ export function OrderComposer({ mode }: { mode: Mode }) {
         });
     };
 
+    const { data: me } = useMe();
     const phoneDigits = form.phone.replace(/[\s-]/g, '');
     const phoneValid = PHONE_PATTERN.test(phoneDigits);
     const lookup = useCustomerLookup(mode.kind === 'create' ? phoneDigits : '');
@@ -476,6 +479,9 @@ export function OrderComposer({ mode }: { mode: Mode }) {
                             </div>
                         )}
                     </FormSection>
+
+                    {/* Variation 2 (Figma 810:77702): the courier fraud check once the phone is valid — advisory, beside our score (rules 23, 24). */}
+                    {mode.kind === 'create' && can(me, 'risk.view') && <PhoneFraudCheck phone={phoneValid ? phoneDigits : null} phoneLabel={phoneValid ? phoneDigits : null} />}
 
                     {/* 2 · Delivery address */}
                     <FormSection title={t('orders.compose.address')} description={t('orders.compose.addressHint')}>

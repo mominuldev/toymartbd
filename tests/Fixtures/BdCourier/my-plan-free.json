@@ -1,0 +1,26 @@
+{
+    "status": "success",
+    "data": {
+        "has_subscription": true,
+        "plan_id": 1,
+        "plan_name": "Free Basic",
+        "plan_type": "free",
+        "is_free": true,
+        "status": "active",
+        "next_due_date": null,
+        "expires_at": null,
+        "days_remaining": null,
+        "frequency": null,
+        "price": null,
+        "api_calls": 6,
+        "paid_calls": 0,
+        "call_limit": 50,
+        "paid_limit": 0,
+        "wordpress_site_limit": null,
+        "remaining_free_calls": 44,
+        "remaining_paid_calls": null,
+        "wordpress_sites": [],
+        "wordpress_sites_count": 0,
+        "remaining_wordpress_sites": null
+    }
+}

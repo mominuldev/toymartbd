@@ -11,13 +11,16 @@ use App\Domain\Ordering\Actions\Returns\RequestReturn;
 use App\Domain\Ordering\Enums\ReturnStatus;
 use App\Domain\Ordering\Models\Order;
 use App\Domain\Ordering\Models\OrderReturn;
+use App\Domain\Ordering\Services\ReturnQuote;
 use App\Http\Controllers\Api\V1\ApiController;
 use App\Http\Requests\Admin\Returns\InspectReturnRequest;
+use App\Http\Requests\Admin\Returns\QuoteReturnRequest;
 use App\Http\Requests\Admin\Returns\RejectReturnRequest;
 use App\Http\Requests\Admin\Returns\ReturnWorkflowRequest;
 use App\Http\Requests\Admin\Returns\StoreReturnRequest;
 use App\Http\Resources\Admin\OrderRefundPanelResource;
 use App\Http\Resources\Admin\OrderReturnResource;
+use App\Http\Resources\Admin\ReturnQuoteResource;
 use Dedoc\Scramble\Attributes\QueryParameter;
 use Dedoc\Scramble\Attributes\Response as OpenApiResponse;
 use Illuminate\Database\Eloquent\Builder;
@@ -76,6 +79,16 @@ final class ReturnController extends ApiController
         $this->authorize('viewAny', OrderReturn::class);
 
         return new OrderRefundPanelResource($order->load('items'));
+    }
+
+    /**
+     * `POST /orders/{order}/returns/quote` — what returning these units would refund, priced
+     * as inspection will price it (per line, the delivery charge once, capped at what is
+     * still refundable). Changes nothing. Needs returns.manage; amounts need refunds.view.
+     */
+    public function quote(QuoteReturnRequest $request, Order $order, ReturnQuote $quote): ReturnQuoteResource
+    {
+        return new ReturnQuoteResource($quote->quote($order, $request->lines(), $request->boolean('refund_shipping')));
     }
 
     /**

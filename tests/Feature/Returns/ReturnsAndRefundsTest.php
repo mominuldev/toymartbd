@@ -357,3 +357,44 @@ it('lists returns with per-status counts and an allowlisted filter', function ()
     $this->getJson('/api/v1/admin/returns?filter[phone]=1')->assertStatus(400);
     $this->getJson('/api/v1/admin/returns/'.$return->id)->assertOk()->assertJsonMissingPath('order.shipping_phone');
 });
+
+it('quotes a return the way inspection will book it, and changes nothing', function (): void {
+    ReturnsKit::actingAs(Role::Manager);
+
+    $quote = $this->postJson("/api/v1/admin/orders/{$this->order->id}/returns/quote", [
+        'items' => [['order_item_id' => $this->lineA->id, 'quantity' => 1], ['order_item_id' => $this->lineB->id, 'quantity' => 1]],
+        'refund_shipping' => true,
+    ])->assertOk();
+
+    $quote->assertJsonPath('lines.0.amount', '1250.00')
+        ->assertJsonPath('lines.1.amount', '500.00')
+        ->assertJsonPath('goods', '1750.00')
+        ->assertJsonPath('shipping', '70.00')
+        ->assertJsonPath('total', '1820.00')
+        ->assertJsonPath('refundable', '3070.00')
+        ->assertJsonPath('capped', false);
+    expect(OrderReturn::query()->count())->toBe(0);
+
+    // Over-return lines are left out, not priced; the panel carries the delivery charge and unit prices.
+    $this->postJson("/api/v1/admin/orders/{$this->order->id}/returns/quote", ['items' => [['order_item_id' => $this->lineA->id, 'quantity' => 5]]])
+        ->assertOk()->assertJsonPath('lines', [])->assertJsonPath('total', '0.00');
+    $this->getJson("/api/v1/admin/orders/{$this->order->id}/returns")
+        ->assertOk()->assertJsonPath('shipping_charge', '70.00')->assertJsonPath('lines.0.unit_price', '1250.00');
+
+    // The figure booked at inspection is the figure quoted.
+    $return = rrOpenReturn($this->order, [['order_item_id' => $this->lineA->id, 'quantity' => 1]]);
+    $refund = rrInspect($return, [['order_item_id' => $this->lineA->id, 'resellable' => 1, 'damaged' => 0]]);
+    expect($refund->amount->toDecimal())->toBe('1250.00');
+});
+
+it('hides the quote amounts from staff who cannot see refunds', function (): void {
+    $user = ReturnsKit::actingAs(Role::OrderOperator);
+    $role = Spatie\Permission\Models\Role::findByName(Role::OrderOperator->value, 'web');
+    $role->revokePermissionTo(App\Models\Enums\Permission::RefundsView->value);
+    app(Spatie\Permission\PermissionRegistrar::class)->forgetCachedPermissions();
+    auth()->forgetGuards();
+    $this->actingAs($user->refresh(), 'web');
+
+    $this->postJson("/api/v1/admin/orders/{$this->order->id}/returns/quote", ['items' => [['order_item_id' => $this->lineA->id, 'quantity' => 1]]])
+        ->assertOk()->assertJsonPath('lines.0.quantity', 1)->assertJsonPath('lines.0.amount', null)->assertJsonPath('total', null)->assertJsonPath('capped', false);
+});

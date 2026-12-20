@@ -3014,6 +3014,44 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/orders/bulk/labels": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * `POST /orders/bulk/labels` — the selected orders' labels in one PDF, in the order requested.
+         *     Orders that do not exist or are not printable (not confirmed yet, delivered, cancelled…) are
+         *     left out and listed in `X-Orders-Skipped`; if nothing is printable it is a 409
+         */
+        post: operations["v1.admin.orders.bulk.labels"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/orders/{order}/label": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** `GET /orders/{order}/label` — one order's parcel label as `application/pdf` */
+        get: operations["v1.admin.orders.label"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/orders/{order}/invoice": {
         parameters: {
             query?: never;
@@ -3354,6 +3392,27 @@ export interface paths {
          *     not delivered is a 409
          */
         post: operations["v1.admin.orders.returns.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/orders/{order}/returns/quote": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * `POST /orders/{order}/returns/quote` — what returning these units would refund, priced
+         *     as inspection will price it (per line, the delivery charge once, capped at what is
+         *     still refundable). Changes nothing. Needs returns.manage; amounts need refunds.view
+         */
+        post: operations["v1.admin.orders.returns.quote"];
         delete?: never;
         options?: never;
         head?: never;
@@ -5135,6 +5194,96 @@ export interface paths {
         /** `PUT /risk/rules` — needs risk.manage_rules. Only future scores change */
         put: operations["v1.admin.risk.rules.update"];
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/risk/fraud-check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** `GET /risk/fraud-check?phone=…&refresh=1` — needs risk.view */
+        get: operations["v1.admin.risk.fraud-check"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/orders/{order}/fraud-check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** `GET /orders/{order}/fraud-check?refresh=1` — needs orders.view on the order */
+        get: operations["v1.admin.orders.fraud-check"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/risk/providers/bdcourier": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** `GET /risk/providers/bdcourier` — the masked account; needs risk.view */
+        get: operations["v1.admin.risk.bdcourier.show"];
+        /** `PUT /risk/providers/bdcourier` — save the key / base URL; needs risk.manage_rules. Audited without the key */
+        put: operations["v1.admin.risk.bdcourier.update"];
+        post?: never;
+        /** `DELETE /risk/providers/bdcourier` — forget the key; needs risk.manage_rules */
+        delete: operations["v1.admin.risk.bdcourier.destroy"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/risk/fraud-check/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * `PUT /risk/fraud-check/settings` — the switch "Use the connected couriers' own checks when
+         *          * BD Courier gives no answer". Needs risk.manage_rules
+         */
+        put: operations["v1.admin.risk.fraud-check.settings"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/risk/providers/bdcourier/test": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** `POST /risk/providers/bdcourier/test` — check a key without saving it; needs risk.manage_rules */
+        post: operations["v1.admin.risk.bdcourier.test"];
         delete?: never;
         options?: never;
         head?: never;
@@ -11134,6 +11283,31 @@ export interface components {
             /** Format: date-time */
             ends_at?: string | null;
         };
+        /** BdCourierAccount */
+        BdCourierAccount: {
+            connected: boolean;
+            key_hint: string | null;
+            base_url: string | null;
+            default_base_url: string;
+            updated_at: string | null;
+            /** @description When BD Courier gives no answer (plan limit, down, no key), show the connected couriers' own checks. */
+            use_courier_checks: boolean;
+        };
+        /** BdCourierTest */
+        BdCourierTest: {
+            ok: boolean;
+            /** @enum {string|null} */
+            reason: "no_key" | "unreachable" | "credentials_rejected" | "limit_reached" | "provider_error" | null;
+            plan: {
+                active: boolean;
+                name: string | null;
+                calls_used: number | null;
+                call_limit: number | null;
+                calls_left: number | null;
+                expires_at: string | null;
+            } | null;
+            tested_at: string;
+        };
         /**
          * BkashReturnRequest
          * @description The customer's browser came back from bKash to our callbackURL, which bKash suffixed with
@@ -12312,6 +12486,56 @@ export interface components {
             store_name: string | null;
             /** @description Pathao: the check ran against Pathao's test server. */
             sandbox: boolean;
+        };
+        /** CourierFraudCheck */
+        CourierFraudCheck: {
+            /**
+             * @description Who answered: BD Courier, or — when it could not — our connected couriers' own checks.
+             * @enum {string}
+             */
+            source: "bdcourier" | "couriers";
+            connected: boolean;
+            /** @enum {string|null} */
+            reason: "not_connected" | "credentials_rejected" | "limit_reached" | "provider_error" | null;
+            /**
+             * @description Set when this is the connected couriers' answer standing in for BD Courier, with why
+             *     BD Courier gave none (e.g. its plan limit was reached).
+             */
+            fallback_from: {
+                /** @constant */
+                source: "bdcourier";
+                /** @enum {string} */
+                reason: "not_connected" | "credentials_rejected" | "limit_reached" | "provider_error";
+            } | null;
+            fetched_at: string | null;
+            summary: {
+                parcels: number;
+                delivered: number;
+                returned: number;
+                rate: number | null;
+                /** @enum {string} */
+                band: "trusted" | "good" | "watch" | "risky" | "no_record";
+                couriers_with_history: number;
+            } | null;
+            couriers: {
+                code: string;
+                name: string;
+                parcels: number;
+                delivered: number;
+                returned: number;
+                rate: number | null;
+                /** @enum {string} */
+                band: "trusted" | "good" | "watch" | "risky" | "no_record";
+                rate_only: boolean;
+                parcel_range: string | null;
+                counted_on: string | null;
+            }[];
+            reports: {
+                courier: string | null;
+                courier_name: string | null;
+                details: string;
+                reported_at: string | null;
+            }[];
         };
         /** CourierLocation */
         CourierLocation: {
@@ -16695,6 +16919,11 @@ export interface components {
                 refunded_total: string;
             };
             items: {
+                /**
+                 * @description The line's photo at order time (`image_path` snapshot), else the product's primary
+                 *     image; a 160 px rendition. Null when the product has none or it is still processing.
+                 */
+                image_url: string | null;
                 id: number;
                 variant_id: number | null;
                 product_id: number | null;
@@ -16794,6 +17023,8 @@ export interface components {
             editable: boolean;
             /** @description Whether this user may print the invoice / packing slip (orders.view + customers.view_pii). */
             can_print_invoice: boolean;
+            /** @description A courier parcel label can be printed: the viewer may print labels and the order is confirmed and not yet delivered or closed. */
+            can_print_label: boolean;
             customer_note: string | null;
             internal_note: string | null;
             cancel_reason: string | null;
@@ -16874,6 +17105,18 @@ export interface components {
             /** @enum {string|null} */
             locale?: "en" | "bn" | null;
         };
+        /**
+         * OrderLabelsRequest
+         * @description `GET /orders/{order}/label` and `POST /orders/bulk/labels` — the courier parcel label PDF
+         *     (owner request 2026-12-19). Needs orders.view AND customers.view_pii: the label carries the
+         *     full phone and street address the courier needs (rule 20). `locale` picks the caption
+         *     language (default: Settings › Invoices, receipts & labels › Courier labels).
+         */
+        OrderLabelsRequest: {
+            order_ids: number[];
+            /** @enum {string|null} */
+            locale?: "en" | "bn" | null;
+        };
         /** OrderListItem */
         OrderListItem: {
             id: number;
@@ -16899,6 +17142,18 @@ export interface components {
             risk_score: number | null;
             /** @enum {string|null} */
             risk_level: "low" | "medium" | "high" | null;
+            /**
+             * @description BD Courier's stored record of this phone across couriers (rule 24e) — external
+             *     evidence shown beside the risk score, never added to it (rule 24). Null when the
+             *     phone was never checked. Rate and band are the server's.
+             */
+            courier_delivery: {
+                rate: number | null;
+                parcels: number;
+                /** @enum {string} */
+                band: "trusted" | "good" | "watch" | "risky" | "no_record";
+                fetched_at: string;
+            } | null;
             /** @enum {string} */
             verification_status: "not_required" | "pending" | "verified" | "failed";
             /**
@@ -16986,6 +17241,8 @@ export interface components {
             shipping_claimed: boolean;
             captured: string | null;
             refundable: string | null;
+            /** @description The delivery charge the customer paid — what "also refund delivery" would add. */
+            shipping_charge: string | null;
             lines: {
                 order_item_id: number;
                 product_name: string;
@@ -16994,6 +17251,7 @@ export interface components {
                 sku: string;
                 quantity: number;
                 quantity_returned: number;
+                unit_price: string | null;
                 returnable: number;
             }[];
             returns: components["schemas"]["OrderReturn"][];
@@ -17976,8 +18234,23 @@ export interface components {
                 show_digits: boolean;
                 generate_missing: boolean;
             };
+            /**
+             * @description The courier parcel label. The recipient, phone, address, landmark and the amount to
+             *     collect always print; these choose the rest.
+             */
+            courier_label: {
+                /** @enum {string} */
+                paper: "100x150" | "100x100" | "75x100";
+                /** @enum {string} */
+                language: "en" | "bn";
+                show_hotline: boolean;
+                show_order_barcode: boolean;
+                show_items: boolean;
+                show_weight: boolean;
+                show_note: boolean;
+            };
             /** @description Documents saved at least once; the others print with the defaults. */
-            saved: ("invoice" | "receipt" | "labels")[];
+            saved: ("invoice" | "receipt" | "labels" | "courier_label")[];
         };
         /**
          * ProblemDetails
@@ -19018,6 +19291,20 @@ export interface components {
             variant_ids: number[];
         };
         /**
+         * QuoteReturnRequest
+         * @description `POST /orders/{order}/returns/quote` — what a return of these units would refund. Needs
+         *     returns.manage (the same people who can open one); the amounts need refunds.view too.
+         *     An empty `items` list is allowed: it quotes the delivery charge alone.
+         */
+        QuoteReturnRequest: {
+            items: {
+                order_item_id: number;
+                quantity: number;
+            }[];
+            /** @description Also refund the delivery charge (at most once per order). */
+            refund_shipping?: boolean;
+        };
+        /**
          * ReceivePurchaseRequest
          * @description `POST /purchases/{purchase}/receipts` and `…/receipts/quote` — the units arriving per
          *     PO line, where they go, and the landed costs to split across them. The quote takes
@@ -19635,6 +19922,22 @@ export interface components {
             stop_on_order: boolean;
             stop_on_reply: boolean;
         };
+        /** ReturnQuote */
+        ReturnQuote: {
+            lines: {
+                order_item_id: number;
+                quantity: number;
+                amount: string | null;
+            }[];
+            goods: string | null;
+            shipping: string | null;
+            /** @description What the units and delivery come to before the cap. */
+            computed: string | null;
+            refundable: string | null;
+            /** @description What the refund will be: `computed`, capped at `refundable`. */
+            total: string | null;
+            capped: boolean;
+        };
         /**
          * ReturnReason
          * @description Why a customer sent goods back. Counted by cause, so a fixed list; `other` needs a note.
@@ -20112,6 +20415,17 @@ export interface components {
         SaveAiKeyRequest: {
             /** @description The provider's secret API key. Checked with a real call before it is saved; never returned. */
             api_key: string;
+        };
+        /**
+         * SaveBdCourierAccountRequest
+         * @description `PUT /risk/providers/bdcourier` — save the BD Courier API key and base URL (Risk rules page).
+         *     The key is required only when none is saved yet; a blank key keeps the saved one. The base URL
+         *     must be https. Needs risk.manage_rules.
+         */
+        SaveBdCourierAccountRequest: {
+            api_key: string;
+            /** Format: uri */
+            base_url?: string | null;
         };
         /**
          * SaveCustomerChildRequest
@@ -20716,7 +21030,7 @@ export interface components {
          * @description `GET /shipments/{shipment}/label` and `POST /shipments/labels` — shipping label PDFs.
          *     Needs shipments.view AND customers.view_pii: the label carries the full phone and street
          *     address the courier needs (rule 20, like the packing slip). `locale` picks the label's
-         *     printed captions (default English; the address is printed as the customer typed it).
+         *     printed captions (default: the Courier labels setting; the address is printed as the customer typed it).
          */
         ShipmentLabelsRequest: {
             shipment_ids: number[];
@@ -22991,6 +23305,16 @@ export interface components {
          */
         SupplierStatus: "active" | "archived";
         /**
+         * TestBdCourierAccountRequest
+         * @description `POST /risk/providers/bdcourier/test` — check a key (the one typed, else the saved one) against
+         *     BD Courier without saving it. Needs risk.manage_rules.
+         */
+        TestBdCourierAccountRequest: {
+            api_key?: string | null;
+            /** Format: uri */
+            base_url?: string | null;
+        };
+        /**
          * TestInboxAutoReplyRequest
          * @description `POST /settings/inbox-auto-reply/test` — settings.manage_integrations (each run is a paid AI call).
          */
@@ -23672,6 +23996,15 @@ export interface components {
             free_shipping_threshold: string | null;
         };
         /**
+         * UpdateFraudCheckSettingsRequest
+         * @description `PUT /risk/fraud-check/settings` — `use_courier_checks`: when BD Courier gives no answer (plan
+         *     limit reached, down, key refused or missing), show the connected couriers' own official
+         *     checks instead. Needs risk.manage_rules.
+         */
+        UpdateFraudCheckSettingsRequest: {
+            use_courier_checks: boolean;
+        };
+        /**
          * UpdateInboxAutoReplyRequest
          * @description `PUT /settings/inbox-auto-reply` — settings.manage_integrations: it lets the shop answer customers by itself.
          */
@@ -24149,7 +24482,7 @@ export interface components {
         /**
          * UpdatePrintSettingsRequest
          * @description `PUT /settings/print` — Settings › Invoices, receipts & labels; needs settings.update. Send one
-         *     or more whole documents (`invoice`, `receipt`, `labels`); each replaces what is stored for it.
+         *     or more whole documents (`invoice`, `receipt`, `labels`, `courier_label`); each replaces what is stored for it.
          */
         UpdatePrintSettingsRequest: {
             /** @description The A4 customer invoice. */
@@ -24224,6 +24557,24 @@ export interface components {
                 show_store?: boolean;
                 show_digits?: boolean;
                 generate_missing?: boolean;
+            };
+            /** @description The courier parcel label stuck on each parcel. */
+            courier_label?: {
+                /**
+                 * @description Label size in mm: `100x150` (4 × 6 in), `100x100` or `75x100`.
+                 * @enum {string}
+                 */
+                paper?: "100x150" | "100x100" | "75x100";
+                /**
+                 * @description Captions in `en` or `bn`; the address prints as the customer typed it.
+                 * @enum {string}
+                 */
+                language?: "en" | "bn";
+                show_hotline?: boolean;
+                show_order_barcode?: boolean;
+                show_items?: boolean;
+                show_weight?: boolean;
+                show_note?: boolean;
             };
         };
         /**
@@ -32637,6 +32988,83 @@ export interface operations {
             422: components["responses"]["ValidationException"];
         };
     };
+    "v1.admin.orders.bulk.labels": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OrderLabelsRequest"];
+            };
+        };
+        responses: {
+            /** @description The labels PDF; header `X-Orders-Skipped` lists ids left out */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": string;
+                    "application/pdf": string;
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            /** @description None of the orders can be labelled (`conflict`) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "v1.admin.orders.label": {
+        parameters: {
+            query: {
+                "order_ids[]": number[];
+                locale?: "en" | "bn" | null;
+            };
+            header?: never;
+            path: {
+                /** @description The order ID */
+                order: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The label PDF */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": string;
+                    "application/pdf": string;
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            /** @description The order is not confirmed yet, or already delivered or closed (`conflict`) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            422: components["responses"]["ValidationException"];
+        };
+    };
     "v1.admin.orders.invoice": {
         parameters: {
             query: {
@@ -33410,6 +33838,37 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "v1.admin.orders.returns.quote": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The order ID */
+                order: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["QuoteReturnRequest"];
+            };
+        };
+        responses: {
+            /** @description `ReturnQuote` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReturnQuote"];
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
             422: components["responses"]["ValidationException"];
         };
     };
@@ -37918,6 +38377,184 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RiskRulesResource"];
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "v1.admin.risk.fraud-check": {
+        parameters: {
+            query: {
+                phone: string;
+                refresh?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `CourierFraudCheck` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CourierFraudCheck"];
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "v1.admin.orders.fraud-check": {
+        parameters: {
+            query?: {
+                refresh?: boolean;
+            };
+            header?: never;
+            path: {
+                /** @description The order ID */
+                order: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `CourierFraudCheck` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CourierFraudCheck"];
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "v1.admin.risk.bdcourier.show": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `BdCourierAccount` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BdCourierAccount"];
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+        };
+    };
+    "v1.admin.risk.bdcourier.update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveBdCourierAccountRequest"];
+            };
+        };
+        responses: {
+            /** @description `BdCourierAccount` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BdCourierAccount"];
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "v1.admin.risk.bdcourier.destroy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+        };
+    };
+    "v1.admin.risk.fraud-check.settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateFraudCheckSettingsRequest"];
+            };
+        };
+        responses: {
+            /** @description `BdCourierAccount` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BdCourierAccount"];
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "v1.admin.risk.bdcourier.test": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["TestBdCourierAccountRequest"];
+            };
+        };
+        responses: {
+            /** @description `BdCourierTest` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BdCourierTest"];
                 };
             };
             401: components["responses"]["AuthenticationException"];

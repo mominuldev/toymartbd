@@ -35,6 +35,7 @@ const settings: PrintSettings = {
     invoice: { paper: 'a4', language: 'en', colour: 'brand', show_bin: true, show_barcode: true, show_phone: true, show_email: false, show_sku: true, show_options: true, show_payment_stamp: true, show_track_qr: true, show_signatures: true },
     receipt,
     labels: { template: 'roll_50x25', show_name: true, show_options: true, show_price: true, show_store: true, show_digits: true, generate_missing: true },
+    courier_label: { paper: '100x150', language: 'en', show_hotline: true, show_order_barcode: true, show_items: false, show_weight: true, show_note: true },
     saved: [],
 };
 

@@ -11,6 +11,7 @@ import {
     NoteIcon,
     PackageIcon,
     PhoneIcon,
+    PlusIcon,
     TruckIcon,
     WarningIcon,
 } from '@phosphor-icons/react';
@@ -25,22 +26,25 @@ import { QueryError } from '@/components/ui/QueryError';
 import { Select } from '@/components/ui/Select';
 import { useToast } from '@/components/ui/Toast';
 import { storeOrderNoteRequestSchema } from '@toymart/api-types/zod';
-import { useAddNote, useOrder, useOrderCourierRecord, useVerifyPayment, type Order, type RiskLevel } from './api';
+import { useAddNote, useOrder, useVerifyPayment, type Order, type RiskLevel } from './api';
 import { Taka, dhakaParts, initials, isZeroAmount, takaText } from './format';
 import { OrderActions, problemText } from './OrderActions';
 import { OrderStatusBadge, PaymentChip, methodLabel, paymentLabel, riskTint, sourceLabel, statusLabel } from './parts';
-import { OrderStepper } from './Stepper';
-import { OrderRefundPanel } from '@/features/returns';
+import { OrderStatusSummary } from './OrderStatusSummary';
+import { RecordPaymentDialog } from './RecordPaymentDialog';
+import { IssueRefundDialog, OrderRefundPanel } from '@/features/returns';
+import { can, useMe } from '@/features/auth/api';
 import { ShipmentCard } from '@/features/couriers';
-import { CourierPanel } from '@/features/risk';
 
 const card = 'flex flex-col gap-4 rounded-md border border-line-default bg-surface p-5 shadow-e1';
 
 /**
- * Order detail (Figma "03 Order detail" 206:1475, Theme B colours): header with the inline
- * triad and the server's available actions, the three-track OrderStatusStepper, then a 744
+ * Order detail (Figma "03 Order detail" 206:1475, Theme B colours; V3 824:81263): header with
+ * the inline triad and the server's available actions, the friendly OrderStatusSummary (Right
+ * now, then Order / Payment / Parcel cards; every step on demand), then a 744
  * main column (items + totals, payments, shipment, activity) and a 376 rail (customer,
- * delivery address, our risk score and the courier-evidence panel). Single column below lg.
+ * delivery address, our risk score). The courier fraud check (BD Courier, rule 24e) opens from
+ * the header's "Check fraud" button, after Edit order. Single column below lg.
  */
 export function OrderDetailPage() {
     const { t, locale } = useI18n();
@@ -92,7 +96,7 @@ export function OrderDetailPage() {
                 </p>
             )}
 
-            <OrderStepper order={o} />
+            <OrderStatusSummary order={o} />
 
             <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_17.5rem] xl:grid-cols-[minmax(0,1fr)_23.5rem]">
                 <div className="flex min-w-0 flex-col gap-6">
@@ -105,14 +109,24 @@ export function OrderDetailPage() {
                 <div className="flex min-w-0 flex-col gap-6">
                     <CustomerCard order={o} />
                     <AddressCard order={o} />
-                    {/* Figma RiskScoreCard / Compact: our panel and the courier panel, 16 apart, never merged (rule 24). */}
-                    <div className="flex min-w-0 flex-col gap-4">
-                        <RiskCard order={o} />
-                        <CourierEvidenceCard orderId={o.id} />
-                    </div>
+                    {/* Our score only; the courier record is the fraud-check panel in the main column (rule 24). */}
+                    <RiskCard order={o} />
                 </div>
             </div>
         </section>
+    );
+}
+
+/** The line's product photo; the package icon when there is none or the file fails to load. */
+function ItemThumb({ src }: { src: string | null }) {
+    const [failed, setFailed] = useState(false);
+    if (src && !failed) {
+        return <img src={src} alt="" loading="lazy" decoding="async" onError={() => setFailed(true)} className="size-12 rounded-sm border border-line-default bg-subtle object-cover" />;
+    }
+    return (
+        <span aria-hidden className="grid size-12 place-items-center rounded-sm bg-subtle text-fg-tertiary">
+            <PackageIcon size={22} />
+        </span>
     );
 }
 
@@ -146,9 +160,7 @@ function ItemsCard({ order }: { order: Order }) {
                     const name = locale === 'bn' ? (item.product_name_bn ?? item.product_name) : item.product_name;
                     return (
                         <li key={item.id} className="grid grid-cols-[3rem_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 border-t border-line-default py-3 first:border-t-0 sm:grid-cols-[3rem_minmax(0,1fr)_minmax(0,13.75rem)_auto]">
-                            <span aria-hidden className="grid size-12 place-items-center rounded-sm bg-subtle text-fg-tertiary">
-                                <PackageIcon size={22} />
-                            </span>
+                            <ItemThumb src={item.image_url} />
                             <div className="min-w-0">
                                 <p className="truncate t-admin-body-strong text-fg-primary">
                                     {name}
@@ -236,13 +248,48 @@ function GatewayLine({ payment }: { payment: Order['payments'][number] }) {
     );
 }
 
+/**
+ * Figma V3 Payments card: Record payment (outline) and Issue refund (ghost) in the header.
+ * Record payment is cash that reached us outside a courier settlement, so it is offered on a
+ * delivered COD order with money still due, to staff who reconcile COD; Issue refund opens
+ * a return, offered on a delivered order to staff who manage returns. The server re-checks
+ * both — these only decide which buttons to draw.
+ */
+const receivable: Order['status'][] = ['delivered', 'partially_returned', 'completed'];
+
 function PaymentsCard({ order }: { order: Order }) {
     const { t, locale } = useI18n();
     const verify = useVerifyPayment(order.id);
     const toast = useToast();
+    const { data: me } = useMe();
+    const [dialog, setDialog] = useState<'record' | 'refund' | null>(null);
+    const canRecord = can(me, 'finance.reconcile_cod') && order.payment_method === 'cod' && receivable.includes(order.status) && !isZeroAmount(order.totals.due_total);
+    const canRefund = can(me, 'returns.manage') && (order.status === 'delivered' || order.status === 'partially_returned');
     return (
         <section className={card} aria-labelledby="order-payments">
-            <CardHeader id="order-payments" title={t('orders.payments.title')} />
+            <CardHeader
+                id="order-payments"
+                title={t('orders.payments.title')}
+                action={
+                    (canRecord || canRefund) && (
+                        <div className="flex flex-wrap gap-2">
+                            {canRecord && (
+                                <Button variant="outline" size="sm" onClick={() => setDialog('record')}>
+                                    <PlusIcon size={16} aria-hidden />
+                                    {t('orderPayments.record')}
+                                </Button>
+                            )}
+                            {canRefund && (
+                                <Button variant="ghost" size="sm" onClick={() => setDialog('refund')}>
+                                    {t('orderPayments.refund')}
+                                </Button>
+                            )}
+                        </div>
+                    )
+                }
+            />
+            {canRecord && <RecordPaymentDialog open={dialog === 'record'} order={order} onClose={() => setDialog(null)} />}
+            {canRefund && <IssueRefundDialog open={dialog === 'refund'} order={order} onClose={() => setDialog(null)} />}
             {order.payments.length === 0 ? (
                 <p className="rounded-sm bg-subtle px-4 py-3 t-admin-body text-fg-secondary">
                     {order.payment_method === 'cod' ? t('orders.payments.noneCod') : t('orders.payments.none')}
@@ -660,20 +707,3 @@ function RiskLevelChip({ level, score }: { level: RiskLevel; score: number }) {
     );
 }
 
-/**
- * Panel B: EXTERNAL evidence — what the couriers officially report about this phone, from
- * `GET /orders/{id}/courier-record` (the same lookup as Fraud & risk › Phone lookup). A courier
- * that cannot answer says why, never a zero (rule 33b); never merged with our score (rule 24).
- */
-function CourierEvidenceCard({ orderId }: { orderId: number }) {
-    const { t } = useI18n();
-    const record = useOrderCourierRecord(orderId);
-    if (record.isError) return <QueryError error={record.error} onRetry={() => void record.refetch()} />;
-    if (!record.data)
-        return (
-            <p aria-busy="true" className="rounded-md border border-dashed border-line-strong bg-surface p-5 t-admin-caption text-fg-tertiary">
-                {t('common.loading')}
-            </p>
-        );
-    return <CourierPanel checkedAt={record.data.checked_at} providers={record.data.providers} variant="order" />;
-}

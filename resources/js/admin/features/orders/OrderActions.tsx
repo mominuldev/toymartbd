@@ -1,16 +1,17 @@
 import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { Link } from 'react-router';
-import { ArrowClockwiseIcon, CheckIcon, PackageIcon, PauseIcon, PencilSimpleIcon, PlayIcon, PrinterIcon, ProhibitIcon, WarningIcon } from '@phosphor-icons/react';
+import { ArrowClockwiseIcon, CheckIcon, PackageIcon, PauseIcon, PencilSimpleIcon, PlayIcon, PrinterIcon, ProhibitIcon, TagIcon, WarningIcon } from '@phosphor-icons/react';
 import { cancelOrderRequestSchema, holdOrderRequestSchema } from '@toymart/api-types/zod';
 import { useI18n } from '@/i18n/I18nProvider';
 import type { MessageKey } from '@/i18n/messages';
 import { Button, buttonClass } from '@/components/ui/Button';
+import { OrderFraudCheckButton } from '@/features/risk/CourierFraudCheck';
 import { Field, inputClass, monoInputClass } from '@/components/ui/Field';
 import { Select } from '@/components/ui/Select';
 import { useToast } from '@/components/ui/Toast';
 import { ApiError } from '@/lib/api';
 import { cancelReasons, useOrderMove, type CancelReason, type Order, type WorkflowMove } from './api';
-import { openInvoices } from './composeApi';
+import { openInvoices, openOrderLabels } from './composeApi';
 import { FulfilmentActions } from './FulfilmentDialogs';
 
 /** A refused move (409) or any other API failure, as one sentence for a toast. */
@@ -55,6 +56,14 @@ export function OrderActions({ order }: { order: Order }) {
             .finally(() => setPrinting(false));
     };
 
+    const [labelling, setLabelling] = useState(false);
+    const printLabel = () => {
+        setLabelling(true);
+        openOrderLabels([order.id])
+            .catch((error: unknown) => toast.notify(problemText(error, t('courierLabel.failed')), 'danger'))
+            .finally(() => setLabelling(false));
+    };
+
     return (
         <>
             {order.can_print_invoice && (
@@ -63,12 +72,21 @@ export function OrderActions({ order }: { order: Order }) {
                     {printing ? t('orders.invoice.printing') : t('orders.invoice.print')}
                 </Button>
             )}
+            {/* Courier parcel label: from confirmed until shipped, before or after booking (server decides). */}
+            {order.can_print_label && (
+                <Button variant="outline" onClick={printLabel} disabled={labelling} aria-busy={labelling || undefined}>
+                    <TagIcon size={16} aria-hidden />
+                    {labelling ? t('courierLabel.printing') : t('courierLabel.print')}
+                </Button>
+            )}
             {order.editable && (
                 <Link to={`/orders/${order.id}/edit`} className={buttonClass('outline')}>
                     <PencilSimpleIcon size={16} aria-hidden />
                     {t('orders.edit.action')}
                 </Link>
             )}
+            {/* Courier fraud check (rule 24e): a dropdown after Edit order, never an action on the order. */}
+            <OrderFraudCheckButton orderId={order.id} phoneLabel={order.shipping.phone} />
             {actions.includes('cancel') && (
                 <Button variant="outline" onClick={() => setDialog('cancel')}>
                     <ProhibitIcon size={16} aria-hidden className="text-feedback-danger" />

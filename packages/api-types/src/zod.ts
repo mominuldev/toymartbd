@@ -810,6 +810,13 @@ export const orderInvoicesRequestSchema = z.object({
 });
 export type OrderInvoicesRequestInput = z.input<typeof orderInvoicesRequestSchema>;
 
+/** `GET /orders/{order}/label` and `POST /orders/bulk/labels` — the courier parcel label PDF */
+export const orderLabelsRequestSchema = z.object({
+    "order_ids": z.array(z.number().int().min(1)).min(1).max(100),
+    "locale": z.enum(["en","bn"]).nullable().optional(),
+});
+export type OrderLabelsRequestInput = z.input<typeof orderLabelsRequestSchema>;
+
 /** `POST /orders/quote` — price a new staff order through the checkout pipeline without */
 export const orderQuoteRequestSchema = z.object({
     "lines": z.array(z.object({
@@ -969,6 +976,16 @@ export const quoteReplenishmentRequestSchema = z.object({
     "variant_ids": z.array(z.number().int()).min(1).max(100),
 });
 export type QuoteReplenishmentRequestInput = z.input<typeof quoteReplenishmentRequestSchema>;
+
+/** `POST /orders/{order}/returns/quote` — what a return of these units would refund. Needs */
+export const quoteReturnRequestSchema = z.object({
+    "items": z.array(z.object({
+    "order_item_id": z.number().int().min(1),
+    "quantity": z.number().int().min(1).max(10000),
+})).max(100),
+    "refund_shipping": z.boolean().optional(),
+});
+export type QuoteReturnRequestInput = z.input<typeof quoteReturnRequestSchema>;
 
 /** `POST /purchases/{purchase}/receipts` and `…/receipts/quote` — the units arriving per */
 export const receivePurchaseRequestSchema = z.object({
@@ -1246,6 +1263,13 @@ export const saveAiKeyRequestSchema = z.object({
     "api_key": z.string().min(16).max(300).regex(new RegExp("^\\S+$")),
 });
 export type SaveAiKeyRequestInput = z.input<typeof saveAiKeyRequestSchema>;
+
+/** `PUT /risk/providers/bdcourier` — save the BD Courier API key and base URL (Risk rules page). */
+export const saveBdCourierAccountRequestSchema = z.object({
+    "api_key": z.string().min(1).max(500),
+    "base_url": z.url().max(255).nullable().optional(),
+});
+export type SaveBdCourierAccountRequestInput = z.input<typeof saveBdCourierAccountRequestSchema>;
 
 /** `POST /customers/{customer}/children` and `PATCH …/children/{child}` (P8 batch 3) — staff add */
 export const saveCustomerChildRequestSchema = z.object({
@@ -2018,6 +2042,13 @@ export const submitSitemapSearchConsoleRequestSchema = z.object({
 });
 export type SubmitSitemapSearchConsoleRequestInput = z.input<typeof submitSitemapSearchConsoleRequestSchema>;
 
+/** `POST /risk/providers/bdcourier/test` — check a key (the one typed, else the saved one) against */
+export const testBdCourierAccountRequestSchema = z.object({
+    "api_key": z.string().max(500).nullable().optional(),
+    "base_url": z.url().max(255).nullable().optional(),
+});
+export type TestBdCourierAccountRequestInput = z.input<typeof testBdCourierAccountRequestSchema>;
+
 /** `POST /settings/inbox-auto-reply/test` — settings.manage_integrations (each run is a paid AI call). */
 export const testInboxAutoReplyRequestSchema = z.object({
     "message": z.string().min(1).max(1000),
@@ -2301,6 +2332,12 @@ export const updateDeliverySettingsRequestSchema = z.object({
     "free_shipping_threshold": z.string().min(1).regex(new RegExp("^\\d{1,7}(\\.\\d{1,2})?$")).nullable(),
 });
 export type UpdateDeliverySettingsRequestInput = z.input<typeof updateDeliverySettingsRequestSchema>;
+
+/** `PUT /risk/fraud-check/settings` — `use_courier_checks`: when BD Courier gives no answer (plan */
+export const updateFraudCheckSettingsRequestSchema = z.object({
+    "use_courier_checks": z.boolean(),
+});
+export type UpdateFraudCheckSettingsRequestInput = z.input<typeof updateFraudCheckSettingsRequestSchema>;
 
 /** `PUT /settings/inbox-auto-reply` — settings.manage_integrations: it lets the shop answer customers by itself. */
 export const updateInboxAutoReplyRequestSchema = z.object({
@@ -2638,6 +2675,15 @@ export const updatePrintSettingsRequestSchema = z.object({
     "show_store": z.boolean().optional(),
     "show_digits": z.boolean().optional(),
     "generate_missing": z.boolean().optional(),
+}).optional(),
+    "courier_label": z.object({
+    "paper": z.enum(["100x150","100x100","75x100"]).optional(),
+    "language": z.enum(["en","bn"]).optional(),
+    "show_hotline": z.boolean().optional(),
+    "show_order_barcode": z.boolean().optional(),
+    "show_items": z.boolean().optional(),
+    "show_weight": z.boolean().optional(),
+    "show_note": z.boolean().optional(),
 }).optional(),
 });
 export type UpdatePrintSettingsRequestInput = z.input<typeof updatePrintSettingsRequestSchema>;

@@ -8,6 +8,7 @@ use App\Domain\Ordering\Enums\OrderStatus;
 use App\Domain\Ordering\Models\Order;
 use App\Domain\Ordering\Models\OrderItem;
 use App\Domain\Ordering\Models\OrderReturn;
+use App\Domain\Ordering\Services\RefundCalculator;
 use App\Domain\Ordering\Services\ReturnQuantities;
 use App\Domain\Payment\Models\Refund;
 use App\Http\Resources\ApiResource;
@@ -47,6 +48,12 @@ final class OrderRefundPanelResource extends ApiResource
             'captured' => $seesMoney ? $quantities->captured($order->id)->toDecimal() : null,
             /** @var string|null */
             'refundable' => $seesMoney ? $quantities->refundable($order->id)->toDecimal() : null,
+            /**
+             * The delivery charge the customer paid — what "also refund delivery" would add.
+             *
+             * @var string|null
+             */
+            'shipping_charge' => $seesMoney ? app(RefundCalculator::class)->shipping($order)->toDecimal() : null,
             'lines' => $order->items->map(static fn (OrderItem $item): array => [
                 'order_item_id' => $item->id,
                 'product_name' => $item->product_name,
@@ -57,6 +64,8 @@ final class OrderRefundPanelResource extends ApiResource
                 'sku' => $item->sku,
                 'quantity' => $item->quantity,
                 'quantity_returned' => $item->quantity_returned,
+                /** @var string|null */
+                'unit_price' => $seesMoney ? $item->unit_price->toDecimal() : null,
                 /** @var int */
                 'returnable' => $returnable[$item->id] ?? 0,
             ])->values()->all(),

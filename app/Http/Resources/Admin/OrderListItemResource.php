@@ -55,6 +55,14 @@ final class OrderListItemResource extends ApiResource
             'risk_score' => $order->risk_score,
             /** @var 'low'|'medium'|'high'|null */
             'risk_level' => $order->risk_level?->value,
+            /**
+             * BD Courier's stored record of this phone across couriers (rule 24e) — external
+             * evidence shown beside the risk score, never added to it (rule 24). Null when the
+             * phone was never checked. Rate and band are the server's.
+             *
+             * @var array{rate: int|null, parcels: int, band: 'trusted'|'good'|'watch'|'risky'|'no_record', fetched_at: string}|null
+             */
+            'courier_delivery' => $order->getAttribute('courier_delivery'),
             /** @var 'not_required'|'pending'|'verified'|'failed' */
             'verification_status' => $order->verification_status->value,
             /**

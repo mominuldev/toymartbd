@@ -1,9 +1,10 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
-import { EyeIcon, PlugsIcon, ProhibitIcon, SealCheckIcon, ShieldIcon, ShieldWarningIcon, TruckIcon, WifiSlashIcon } from '@phosphor-icons/react';
+import { EyeIcon, PlugsIcon, ProhibitIcon, SealCheckIcon, ShieldIcon, ShieldWarningIcon, WifiSlashIcon } from '@phosphor-icons/react';
 import { useI18n } from '@/i18n/I18nProvider';
 import type { MessageKey } from '@/i18n/messages';
 import { can, useMe } from '@/features/auth/api';
+import { CourierLogo } from '@/features/couriers/logos/CourierLogo';
 import { TabLink, TabList } from '@/components/ui/Tabs';
 import { Button } from '@/components/ui/Button';
 import { Field } from '@/components/ui/Field';
@@ -235,7 +236,7 @@ function CourierCard({ p, compact }: { p: CourierRecord; compact: boolean }) {
     return (
         <div className="flex flex-col gap-3 rounded-md border border-line-default bg-surface p-4">
             <div className="flex items-center gap-2">
-                <TruckIcon size={18} aria-hidden className="text-fg-secondary" />
+                <CourierLogo code={p.provider} className="size-5" />
                 <p className="flex-1 t-admin-body-strong text-fg-primary">{name}</p>
                 <StatusChip label={t('risk.courier.connected')} tone="success" />
             </div>

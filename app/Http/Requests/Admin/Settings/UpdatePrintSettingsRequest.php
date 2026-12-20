@@ -12,7 +12,7 @@ use Illuminate\Validation\Validator;
 
 /**
  * `PUT /settings/print` — Settings › Invoices, receipts & labels; needs settings.update. Send one
- * or more whole documents (`invoice`, `receipt`, `labels`); each replaces what is stored for it.
+ * or more whole documents (`invoice`, `receipt`, `labels`, `courier_label`); each replaces what is stored for it.
  */
 final class UpdatePrintSettingsRequest extends ApiFormRequest
 {
@@ -76,6 +76,18 @@ final class UpdatePrintSettingsRequest extends ApiFormRequest
             'labels.show_store' => ['required_with:labels', 'boolean:strict'],
             'labels.show_digits' => ['required_with:labels', 'boolean:strict'],
             'labels.generate_missing' => ['required_with:labels', 'boolean:strict'],
+
+            /** The courier parcel label stuck on each parcel. */
+            'courier_label' => ['sometimes', 'array:'.implode(',', array_keys(PrintSettings::SCHEMA['courier_label']))],
+            /** Label size in mm: `100x150` (4 × 6 in), `100x100` or `75x100`. */
+            'courier_label.paper' => ['required_with:courier_label', 'string', Rule::in(PrintSettings::SCHEMA['courier_label']['paper'])],
+            /** Captions in `en` or `bn`; the address prints as the customer typed it. */
+            'courier_label.language' => ['required_with:courier_label', 'string', Rule::in(PrintSettings::SCHEMA['courier_label']['language'])],
+            'courier_label.show_hotline' => ['required_with:courier_label', 'boolean:strict'],
+            'courier_label.show_order_barcode' => ['required_with:courier_label', 'boolean:strict'],
+            'courier_label.show_items' => ['required_with:courier_label', 'boolean:strict'],
+            'courier_label.show_weight' => ['required_with:courier_label', 'boolean:strict'],
+            'courier_label.show_note' => ['required_with:courier_label', 'boolean:strict'],
         ];
     }
 
@@ -89,8 +101,8 @@ final class UpdatePrintSettingsRequest extends ApiFormRequest
                         $validator->errors()->add((string) $key, 'This field is not accepted.');
                     }
                 }
-                if ($this->input('invoice') === null && $this->input('receipt') === null && $this->input('labels') === null) {
-                    $validator->errors()->add('invoice', 'Send at least one of invoice, receipt or labels.');
+                if ($this->input('invoice') === null && $this->input('receipt') === null && $this->input('labels') === null && $this->input('courier_label') === null) {
+                    $validator->errors()->add('invoice', 'Send at least one of invoice, receipt, labels or courier_label.');
                 }
             },
         ];
