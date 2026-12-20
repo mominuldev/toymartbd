@@ -4,10 +4,9 @@ declare(strict_types=1);
 
 namespace App\Domain\Fulfilment\Drivers\Carrybee;
 
-use Illuminate\Http\Client\ConnectionException;
+use App\Domain\Fulfilment\Drivers\CourierHttpClient;
 use Illuminate\Http\Client\Factory as HttpFactory;
-use Illuminate\Http\Client\PendingRequest;
-use Illuminate\Http\Client\Response;
+use Throwable;
 
 /**
  * HTTP for the Carrybee Developers API v2.0 (docs/_research/carrybee-api.md). Static
@@ -16,63 +15,49 @@ use Illuminate\Http\Client\Response;
  *
  * A transport failure (connection error, timeout, 5xx, 429) is THROWN as
  * {@see CarrybeeException}; a 401/403 is thrown as `auth` (retrying cannot fix it); any
- * other 4xx is returned for the caller to read.
+ * other 4xx is returned for the caller to read ({@see CourierHttpClient}).
  */
-final readonly class CarrybeeClient
+final readonly class CarrybeeClient extends CourierHttpClient
 {
-    private const string PREFIX = '/api/v2';
-
     public function __construct(
-        private HttpFactory $http,
+        HttpFactory $http,
         private CarrybeeCredentials $credentials,
-    ) {}
+    ) {
+        parent::__construct($http);
+    }
 
     public function credentials(): CarrybeeCredentials
     {
         return $this->credentials;
     }
 
-    /** @param  array<string, scalar>  $query */
-    public function get(string $path, string $operation, array $query = []): Response
+    protected function prefix(): string
     {
-        return $this->send('GET', $path, $query, $operation);
+        return '/api/v2';
     }
 
-    /** @param  array<int|string, mixed>  $body */
-    public function post(string $path, array $body, string $operation): Response
+    protected function configKey(): string
     {
-        return $this->send('POST', $path, $body, $operation);
+        return 'carrybee';
     }
 
-    /** @param  array<int|string, mixed>  $data */
-    private function send(string $method, string $path, array $data, string $operation): Response
+    protected function host(): string
     {
-        try {
-            $request = $this->request();
-            $response = $method === 'GET'
-                ? $request->get(self::PREFIX.$path, $data)
-                : $request->post(self::PREFIX.$path, $data);
-        } catch (ConnectionException $e) {
-            throw CarrybeeException::transport($operation, previous: $e);
-        }
-
-        if ($response->serverError() || $response->status() === 429) {
-            throw CarrybeeException::transport($operation, $response->status());
-        }
-        if ($response->status() === 401 || $response->status() === 403) {
-            throw CarrybeeException::auth($operation);
-        }
-
-        return $response;
+        return $this->credentials->host();
     }
 
-    private function request(): PendingRequest
+    protected function headers(): array
     {
-        return $this->http->baseUrl($this->credentials->host())
-            ->withHeaders($this->credentials->headers())
-            ->acceptJson()
-            ->asJson()
-            ->timeout((int) config('couriers.carrybee.timeout', 20))
-            ->connectTimeout((int) config('couriers.carrybee.connect_timeout', 5));
+        return $this->credentials->headers();
+    }
+
+    protected function transportFailure(string $operation, ?int $status = null, ?Throwable $previous = null): CarrybeeException
+    {
+        return CarrybeeException::transport($operation, $status, $previous);
+    }
+
+    protected function authFailure(string $operation): CarrybeeException
+    {
+        return CarrybeeException::auth($operation);
     }
 }

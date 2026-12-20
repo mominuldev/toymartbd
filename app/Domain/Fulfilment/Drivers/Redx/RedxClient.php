@@ -4,71 +4,57 @@ declare(strict_types=1);
 
 namespace App\Domain\Fulfilment\Drivers\Redx;
 
-use Illuminate\Http\Client\ConnectionException;
+use App\Domain\Fulfilment\Drivers\CourierHttpClient;
 use Illuminate\Http\Client\Factory as HttpFactory;
-use Illuminate\Http\Client\PendingRequest;
-use Illuminate\Http\Client\Response;
+use Throwable;
 
 /**
  * HTTP for the RedX OpenAPI `v1.0.0-beta` (docs/_research/redx-api.md). One header on every
  * call: `API-ACCESS-TOKEN: Bearer <jwt>`. A transport failure (connection, timeout, 5xx, 429)
- * is THROWN; a 401/403 is thrown as `auth`; any other answer is returned for the caller.
+ * is THROWN; a 401/403 is thrown as `auth`; any other answer is returned for the caller
+ * ({@see CourierHttpClient}).
  */
-final readonly class RedxClient
+final readonly class RedxClient extends CourierHttpClient
 {
-    private const string PREFIX = '/v1.0.0-beta';
-
     public function __construct(
-        private HttpFactory $http,
+        HttpFactory $http,
         private RedxCredentials $credentials,
-    ) {}
+    ) {
+        parent::__construct($http);
+    }
 
     public function credentials(): RedxCredentials
     {
         return $this->credentials;
     }
 
-    /** @param  array<string, scalar>  $query */
-    public function get(string $path, string $operation, array $query = []): Response
+    protected function prefix(): string
     {
-        return $this->send('GET', $path, $query, $operation);
+        return '/v1.0.0-beta';
     }
 
-    /** @param  array<string, mixed>  $body */
-    public function post(string $path, array $body, string $operation): Response
+    protected function configKey(): string
     {
-        return $this->send('POST', $path, $body, $operation);
+        return 'redx';
     }
 
-    /** @param  array<string, mixed>  $data */
-    private function send(string $method, string $path, array $data, string $operation): Response
+    protected function host(): string
     {
-        try {
-            $request = $this->request();
-            $response = $method === 'GET'
-                ? $request->get(self::PREFIX.$path, $data)
-                : $request->post(self::PREFIX.$path, $data);
-        } catch (ConnectionException $e) {
-            throw RedxException::transport($operation, previous: $e);
-        }
-
-        if ($response->serverError() || $response->status() === 429) {
-            throw RedxException::transport($operation, $response->status());
-        }
-        if ($response->status() === 401 || $response->status() === 403) {
-            throw RedxException::auth($operation);
-        }
-
-        return $response;
+        return $this->credentials->host();
     }
 
-    private function request(): PendingRequest
+    protected function headers(): array
     {
-        return $this->http->baseUrl($this->credentials->host())
-            ->withHeaders(['API-ACCESS-TOKEN' => 'Bearer '.$this->credentials->apiToken])
-            ->acceptJson()
-            ->asJson()
-            ->timeout((int) config('couriers.redx.timeout', 20))
-            ->connectTimeout((int) config('couriers.redx.connect_timeout', 5));
+        return ['API-ACCESS-TOKEN' => 'Bearer '.$this->credentials->apiToken];
+    }
+
+    protected function transportFailure(string $operation, ?int $status = null, ?Throwable $previous = null): RedxException
+    {
+        return RedxException::transport($operation, $status, $previous);
+    }
+
+    protected function authFailure(string $operation): RedxException
+    {
+        return RedxException::auth($operation);
     }
 }
