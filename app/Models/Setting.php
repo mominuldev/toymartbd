@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Crypt;
 
@@ -50,15 +51,30 @@ class Setting extends Model
         bool $encrypted = false,
         ?int $updatedBy = null,
     ): self {
-        $setting = static::query()->findOrNew($key);
-        $setting->key = $key;
-        $setting->group = $group;
-        $setting->is_encrypted = $encrypted;
-        $setting->value = $value;
-        $setting->updated_by = $updatedBy;
-        $setting->save();
+        $write = static function (self $setting) use ($key, $value, $group, $encrypted, $updatedBy): self {
+            $setting->key = $key;
+            $setting->group = $group;
+            $setting->is_encrypted = $encrypted; // before value: the value mutator reads it
+            $setting->value = $value;
+            $setting->updated_by = $updatedBy;
+            $setting->save();
 
-        return $setting;
+            return $setting;
+        };
+
+        $setting = static::query()->findOrNew($key);
+        if ($setting->exists) {
+            return $write($setting);
+        }
+
+        try {
+            return $write($setting);
+        } catch (UniqueConstraintViolationException) {
+            // Another writer inserted this key between our read and our insert (two workers
+            // writing the same new key). The failed INSERT changed nothing; write over the row it
+            // made, as an update — last writer wins, as it would have one statement later.
+            return $write(static::query()->findOrFail($key));
+        }
     }
 
     /**

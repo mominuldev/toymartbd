@@ -35,6 +35,9 @@ final readonly class GenerateVariantBarcodes
     /** Candidates checked against existing barcodes per query. */
     private const int BATCH = 200;
 
+    /** The unique index on product_variants.barcode (MySQL names it; SQLite names the column). */
+    private const string BARCODE_INDEX = 'product_variants_barcode_unique';
+
     /** Transaction attempts: a deadlock against a concurrent product save is retried. */
     private const int ATTEMPTS = 3;
 
@@ -86,8 +89,14 @@ final readonly class GenerateVariantBarcodes
 
                 return $variants;
             }, self::ATTEMPTS);
-        } catch (UniqueConstraintViolationException) {
-            // A barcode typed into another product between our existence check and the write.
+        } catch (UniqueConstraintViolationException $e) {
+            // Only the barcode index means "taken": a barcode typed into another product between
+            // our existence check and the write (the transaction rolled back). Any other unique
+            // violation — e.g. from an after-commit listener, when our barcodes are already
+            // saved — is not ours to explain away.
+            if (! str_contains($e->getMessage(), self::BARCODE_INDEX) && ! str_contains($e->getMessage(), 'product_variants.barcode')) {
+                throw $e;
+            }
             throw new CatalogConflict('A generated barcode was taken by another product at the same moment. Try again.');
         }
     }

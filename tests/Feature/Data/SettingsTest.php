@@ -70,3 +70,35 @@ it('updates in place by key and records the editor', function (): void {
 it('returns the default for a missing key', function (): void {
     expect(Setting::get('missing.key', 'fallback'))->toBe('fallback');
 });
+
+it('writes over a row another worker inserted between its read and its insert', function (): void {
+    // Two workers writing the same new key: the other one's INSERT lands after our read.
+    $raced = false;
+    Setting::creating(static function (Setting $setting) use (&$raced): void {
+        if (! $raced && $setting->key === 'test.raced') {
+            $raced = true;
+            DB::table('settings')->insert(['key' => 'test.raced', 'group' => 'system', 'is_encrypted' => false, 'value' => '"theirs"', 'created_at' => now(), 'updated_at' => now()]);
+        }
+    });
+
+    $setting = Setting::put('test.raced', 'ours', SettingGroup::System);
+
+    expect($raced)->toBeTrue()
+        ->and($setting->exists)->toBeTrue()
+        ->and(Setting::get('test.raced'))->toBe('ours')
+        ->and(DB::table('settings')->where('key', 'test.raced')->count())->toBe(1);
+});
+
+it('still encrypts a value written over a raced row', function (): void {
+    Setting::creating(static function (Setting $setting): void {
+        if ($setting->key === 'test.raced_secret' && ! DB::table('settings')->where('key', 'test.raced_secret')->exists()) {
+            DB::table('settings')->insert(['key' => 'test.raced_secret', 'group' => 'system', 'is_encrypted' => false, 'value' => '"plain"', 'created_at' => now(), 'updated_at' => now()]);
+        }
+    });
+
+    Setting::put('test.raced_secret', 'api-key-1234', SettingGroup::System, encrypted: true);
+
+    $raw = (string) DB::table('settings')->where('key', 'test.raced_secret')->value('value');
+    expect($raw)->not->toContain('api-key-1234')
+        ->and(Setting::get('test.raced_secret'))->toBe('api-key-1234');
+});

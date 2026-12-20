@@ -11,6 +11,7 @@ use App\Domain\Catalog\Services\Ean13;
 use App\Models\Enums\Role;
 use App\Models\User;
 use Database\Seeders\RolesAndPermissionsSeeder;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Http;
@@ -99,6 +100,34 @@ describe('GenerateVariantBarcodes', function (): void {
 
         expect($made->pluck('barcode')->all())->toBe(['2000000000015', '2000000000046', '2000000000053'])
             ->and(ProductVariant::query()->whereNotNull('barcode')->count())->toBe(ProductVariant::query()->whereNotNull('barcode')->distinct()->count('barcode'));
+    });
+
+    it('reports a barcode taken by another product meanwhile as a conflict, and saves nothing', function (): void {
+        $product = barcodeProduct(1);
+        $other = barcodeProduct(1)->variants()->firstOrFail();
+        // Inside the generator's transaction, before its UPDATE: another product takes the code.
+        ProductVariant::updating(static function (ProductVariant $variant) use ($other): void {
+            if ($variant->id !== $other->id && $variant->isDirty('barcode')) {
+                DB::table('product_variants')->where('id', $other->id)->update(['barcode' => $variant->barcode]);
+            }
+        });
+
+        expect(fn () => app(GenerateVariantBarcodes::class)->handle([$product->id]))
+            ->toThrow(CatalogConflict::class, 'taken by another product');
+        expect($product->variants()->firstOrFail()->barcode)->toBeNull();
+    });
+
+    it('never blames the barcode for a unique violation that is not on the barcode', function (): void {
+        $product = barcodeProduct(1);
+        // An after-commit listener failing on another table (before the fix: the sitemap manifest
+        // setting, written by eight workers at once) — the barcodes are already saved.
+        Event::listen(ProductChanged::class, static function (): void {
+            throw new UniqueConstraintViolationException('sqlite', 'insert into "settings" ...', [], new PDOException('UNIQUE constraint failed: settings.key'));
+        });
+
+        expect(fn () => app(GenerateVariantBarcodes::class)->handle([$product->id]))
+            ->toThrow(UniqueConstraintViolationException::class);
+        expect($product->variants()->firstOrFail()->barcode)->not->toBeNull();
     });
 
     it('carries on from the counter across calls and does not move it when nothing needs a code', function (): void {
