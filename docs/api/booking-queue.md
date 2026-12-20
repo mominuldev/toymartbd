@@ -1,7 +1,7 @@
 # Courier booking queue — backend contract (Phase 10, Figma B · 07 241:34046)
 
 Admin screen: `/admin/shipments/booking` (`resources/js/admin/features/shipments/BookingQueuePage.tsx`).
-Code: `app/Http/Controllers/Api/V1/Admin/BookingQueue/` (controller + `BookingQueueReadModel`),
+Code: `app/Http/Controllers/Api/V1/Admin/BookingQueue/` (controller), `app/Domain/Ordering/Queries/BookingQueueReadModel.php`,
 resources in `app/Http/Resources/Admin/BookingQueue/`, routes in
 `routes/api_v1_admin_booking_queue.php`.
 

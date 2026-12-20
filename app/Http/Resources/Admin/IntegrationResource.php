@@ -10,7 +10,7 @@ use Illuminate\Http\Request;
 
 /**
  * One outside service on the Integrations hub (Figma B · 37). Every field is derived from
- * stored state by {@see \App\Http\Integrations\IntegrationHub}; no credential, hint or
+ * stored state by {@see \App\Domain\Monitoring\Queries\IntegrationHub}; no credential, hint or
  * secret is ever part of it — only note codes such as `no_credentials`.
  *
  * @property array{key: string, name: string, category: string, status: string, notes: list<string>, attention: ?string, bookings_count: ?int, enabled: ?bool, courier_provider_id: ?int, can_toggle: bool, settings_path: ?string} $resource

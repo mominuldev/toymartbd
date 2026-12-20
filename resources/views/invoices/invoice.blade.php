@@ -98,7 +98,7 @@
         $logo = \App\Domain\Invoicing\Services\InvoiceLogo::localPath($by);
         $to = $invoice->issued_to;
         $missing = (array) ($by['placeholders'] ?? []);
-        $trackingCode = $sales ? \App\Http\Controllers\Api\V1\Admin\OrderInvoicePdf::trackingCode($invoice) : null;
+        $trackingCode = $sales ? \App\Domain\Invoicing\Pdf\OrderInvoicePdf::trackingCode($invoice) : null;
         $field = static fn (string $key): string => in_array($key, $missing, true) || ($by[$key] ?? null) === null ? $tr('placeholder') : (string) $by[$key];
         $phone = static fn (?string $p): string => $p === null ? '' : (\App\Support\PhoneNumber::tryParse($p)?->national() ?? $p);
         $date = static fn (?string $iso): string => $iso === null ? '' : \App\Support\Locale\Formatter::date(\Carbon\CarbonImmutable::parse($iso), $locale);
@@ -282,7 +282,7 @@
                 <td style="width: 34%; vertical-align: bottom">
                     @if ($show('show_track_qr'))
                         {{-- The storefront's track page with the order number filled in — never the phone (rule 22 still asks for it). --}}
-                        <img class="track-qr" src="{{ \App\Http\Controllers\Api\V1\Admin\OrderInvoicePdf::qrDataUri(\App\Http\Controllers\Api\V1\Admin\OrderInvoicePdf::trackUrl($invoice->reference, $bn, $trackingCode)) }}" alt="" style="width: 20mm; height: 20mm" />
+                        <img class="track-qr" src="{{ \App\Domain\Invoicing\Pdf\OrderInvoicePdf::qrDataUri(\App\Domain\Invoicing\Pdf\OrderInvoicePdf::trackUrl($invoice->reference, $bn, $trackingCode)) }}" alt="" style="width: 20mm; height: 20mm" />
                         <div class="muted">{{ $lb('print.track') }}</div>
                     @endif
                 </td>

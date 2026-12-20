@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Http\Controllers\Api\V1\Admin\BookingQueue;
+namespace App\Domain\Ordering\Queries;
 
 use App\Domain\Catalog\Models\ProductVariant;
 use App\Domain\Customer\Models\District;
@@ -20,7 +20,6 @@ use App\Domain\Fulfilment\Support\CourierCredentialFields;
 use App\Domain\Ordering\Enums\OrderStatus;
 use App\Domain\Ordering\Models\Order;
 use App\Domain\Ordering\Models\OrderItem;
-use App\Domain\Ordering\Queries\EloquentShippableOrders;
 use App\Support\DhakaDate;
 use App\Support\Money;
 use Illuminate\Database\Eloquent\Builder;

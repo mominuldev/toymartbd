@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Http\Integrations;
+namespace App\Domain\Monitoring\Queries;
 
 use App\Domain\Ai\Enums\AiProvider;
 use App\Domain\Ai\Services\AiSettings;
@@ -38,8 +38,9 @@ use Carbon\CarbonImmutable;
  * (`/integrations/payments`, owner request 2026-11-19: keys per mode, sandbox or live switched
  * in the admin); verifying a gateway for live money stays an owner action on the CLI.
  *
- * A service with no driver in the codebase (RedX, bKash, Nagad, Google Search Console) is
- * listed as `not_available` — honest "not built yet", never "not connected", which would
+ * A service with no driver registered (a payment method with no gateway — Nagad today — or an
+ * inbox channel with no summary) is listed as `not_available` — honest "not built yet", never
+ * "not connected", which would
  * imply the owner could connect it today. No accounting provider is named anywhere in the
  * docs, so that category is omitted rather than invented. No balance, token expiry or count is reported that the database does not hold.
  *

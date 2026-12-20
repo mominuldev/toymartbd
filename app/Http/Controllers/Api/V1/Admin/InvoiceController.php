@@ -8,6 +8,7 @@ use App\Domain\Invoicing\Actions\IssuePurchaseInvoice;
 use App\Domain\Invoicing\Enums\InvoiceKind;
 use App\Domain\Invoicing\Enums\InvoiceType;
 use App\Domain\Invoicing\Models\Invoice;
+use App\Domain\Invoicing\Pdf\OrderInvoicePdf;
 use App\Domain\Purchasing\Models\Purchase;
 use App\Http\Controllers\Api\V1\ApiController;
 use App\Http\Requests\Admin\Invoicing\InvoicePdfRequest;

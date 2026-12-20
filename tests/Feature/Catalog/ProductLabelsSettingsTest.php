@@ -190,12 +190,12 @@ it('rejects a non-boolean toggle', function (string $field): void {
 })->with(['show_options', 'show_store', 'show_digits']);
 
 it('gives the barcode all the height that is left, so no label ends in a blank band', function (LabelTemplate $template, bool $store, bool $name, bool $price): void {
-    $pdf = app(App\Http\Controllers\Api\V1\Admin\ProductLabelPdf::class);
-    $mpdf = new Mpdf\Mpdf(['tempDir' => App\Support\MpdfCache::path(), 'fontDir' => [...(new Mpdf\Config\ConfigVariables)->getDefaults()['fontDir'], resource_path('fonts/invoice')], 'fontdata' => (new Mpdf\Config\FontVariables)->getDefaults()['fontdata'] + [App\Http\Controllers\Api\V1\Admin\OrderInvoicePdf::FONT => ['R' => 'HindSiliguri-Regular.ttf', 'B' => 'HindSiliguri-SemiBold.ttf']]]);
+    $pdf = app(App\Domain\Invoicing\Pdf\ProductLabelPdf::class);
+    $mpdf = new Mpdf\Mpdf(['tempDir' => App\Support\MpdfCache::path(), 'fontDir' => [...(new Mpdf\Config\ConfigVariables)->getDefaults()['fontDir'], resource_path('fonts/invoice')], 'fontdata' => (new Mpdf\Config\FontVariables)->getDefaults()['fontdata'] + [App\Domain\Invoicing\Pdf\OrderInvoicePdf::FONT => ['R' => 'HindSiliguri-Regular.ttf', 'B' => 'HindSiliguri-SemiBold.ttf']]]);
     $label = ['name' => 'Kids Tricycle with Push Handle and Bell', 'variant' => 'Red · 2–5 years', 'price' => '৳4,900', 'sku' => 'TRI-RED', 'barcode' => '2000000001173'];
 
     [$box] = $pdf->boxes($mpdf, $template, [$label], 'en', $price, $name, true, $store ? 'Smart Junior' : null, true);
-    $style = App\Http\Controllers\Api\V1\Admin\ProductLabelPdf::style($template);
+    $style = App\Domain\Invoicing\Pdf\ProductLabelPdf::style($template);
     $innerH = $template->labelSize()[1] - 2 * $style['padding'];
     $mm = 25.4 / 72;
     $head = max($style['store_pt'], $style['sku_pt']) * $mm * 1.15 + ($store ? 0.18 : 0.0);

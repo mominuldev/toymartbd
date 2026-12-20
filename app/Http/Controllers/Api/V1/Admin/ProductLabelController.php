@@ -8,6 +8,7 @@ use App\Domain\Catalog\Actions\GenerateVariantBarcodes;
 use App\Domain\Catalog\Enums\LabelTemplate;
 use App\Domain\Catalog\Models\Product;
 use App\Domain\Catalog\Models\ProductVariant;
+use App\Domain\Invoicing\Pdf\ProductLabelPdf;
 use App\Domain\Invoicing\Services\CompanyDetails;
 use App\Http\Controllers\Api\V1\ApiController;
 use App\Http\Requests\Admin\Product\PrintLabelsRequest;

@@ -6,6 +6,7 @@ namespace App\Http\Controllers\Api\V1\Admin;
 
 use App\Domain\Invoicing\Enums\CreditNoteReason;
 use App\Domain\Invoicing\Models\CreditNote;
+use App\Domain\Invoicing\Pdf\OrderInvoicePdf;
 use App\Http\Controllers\Api\V1\ApiController;
 use App\Http\Requests\Admin\Invoicing\InvoicePdfRequest;
 use App\Http\Resources\Admin\CreditNoteListItemResource;

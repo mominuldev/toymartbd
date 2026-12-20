@@ -5,10 +5,10 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Api\V1\Admin\Settings;
 
 use App\Domain\Invoicing\Actions\UpdatePrintSettings;
+use App\Domain\Invoicing\Pdf\OrderInvoicePdf;
 use App\Domain\Invoicing\Services\PrintSettings;
 use App\Domain\Invoicing\Services\SampleInvoice;
 use App\Http\Controllers\Api\V1\Admin\OrderInvoiceController;
-use App\Http\Controllers\Api\V1\Admin\OrderInvoicePdf;
 use App\Http\Controllers\Api\V1\ApiController;
 use App\Http\Requests\Admin\Settings\InvoicePreviewRequest;
 use App\Http\Requests\Admin\Settings\UpdatePrintSettingsRequest;

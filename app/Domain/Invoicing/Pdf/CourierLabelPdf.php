@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Http\Controllers\Api\V1\Admin;
+namespace App\Domain\Invoicing\Pdf;
 
 use App\Domain\Fulfilment\Models\Shipment;
 use App\Domain\Invoicing\Services\CompanyDetails;

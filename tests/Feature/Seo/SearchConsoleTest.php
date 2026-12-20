@@ -2,8 +2,8 @@
 
 declare(strict_types=1);
 
+use App\Domain\Monitoring\Queries\IntegrationHub;
 use App\Domain\Seo\SearchConsole\SearchConsoleSettings;
-use App\Http\Integrations\IntegrationHub;
 use App\Models\Enums\Permission;
 use App\Models\Enums\Role;
 use App\Models\User;

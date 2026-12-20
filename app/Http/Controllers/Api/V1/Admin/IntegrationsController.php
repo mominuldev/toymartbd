@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\V1\Admin;
 
+use App\Domain\Monitoring\Queries\IntegrationHub;
 use App\Http\Controllers\Api\V1\ApiController;
-use App\Http\Integrations\IntegrationHub;
 use App\Http\Resources\Admin\IntegrationResource;
 use App\Models\Enums\Permission;
 use App\Models\User;

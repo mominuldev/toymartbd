@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 use App\Domain\Invoicing\Actions\IssueSalesInvoice;
 use App\Domain\Invoicing\Models\Invoice;
+use App\Domain\Invoicing\Pdf\OrderInvoicePdf;
 use App\Domain\Invoicing\Services\PrintSettings;
 use App\Domain\Invoicing\Services\SampleInvoice;
 use App\Domain\Ordering\Models\Order;
 use App\Domain\Ordering\Models\OrderItem;
-use App\Http\Controllers\Api\V1\Admin\OrderInvoicePdf;
 use App\Models\Enums\Permission;
 use App\Models\Enums\Role;
 use App\Models\Enums\SettingGroup;

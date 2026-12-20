@@ -8,7 +8,7 @@ use App\Domain\Customer\Models\District;
 use App\Domain\Customer\Models\Upazila;
 use App\Domain\Ordering\Enums\OrderStatus;
 use App\Domain\Ordering\Models\Order;
-use App\Http\Controllers\Api\V1\Admin\BookingQueue\BookingQueueReadModel;
+use App\Domain\Ordering\Queries\BookingQueueReadModel;
 use App\Http\Resources\ApiResource;
 use Dedoc\Scramble\Attributes\SchemaName;
 use Illuminate\Http\Request;

@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Api\V1\Admin;
 use App\Domain\Invoicing\Actions\IssueSalesInvoice;
 use App\Domain\Invoicing\Exceptions\InvoiceNotIssuable;
 use App\Domain\Invoicing\Models\Invoice;
+use App\Domain\Invoicing\Pdf\OrderInvoicePdf;
 use App\Domain\Ordering\Models\Order;
 use App\Http\Controllers\Api\V1\ApiController;
 use App\Http\Requests\Admin\Order\OrderInvoicesRequest;

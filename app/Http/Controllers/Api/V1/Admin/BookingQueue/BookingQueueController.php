@@ -6,6 +6,7 @@ namespace App\Http\Controllers\Api\V1\Admin\BookingQueue;
 
 use App\Domain\Fulfilment\Models\Shipment;
 use App\Domain\Ordering\Models\Order;
+use App\Domain\Ordering\Queries\BookingQueueReadModel;
 use App\Http\Controllers\Api\V1\ApiController;
 use App\Http\Resources\Admin\BookingQueue\BookingQueueOrderResource;
 use App\Http\Resources\Admin\BookingQueue\BookingQueueShipmentResource;

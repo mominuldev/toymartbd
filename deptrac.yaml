@@ -230,9 +230,13 @@ deptrac:
     Reporting: [Support, Models, DomainEvents, Catalog, Customer, Ordering, Finance, Inventory, Fulfilment, Inbox, NotificationContracts]
     # Credit notes (P8 batch 2) read the paid refund (Payment\Models\Refund) they credit.
     # Invoicing owns the store identity, so it also provides the homepage's SEO subject (HomeSeoSubjects).
-    Invoicing: [Support, Models, DomainEvents, Catalog, Customer, Ordering, Purchasing, Payment, SeoContracts]
+    # Its PDF renderers (moved out of app/Http, audit batch 8) include the courier label, which prints
+    # the shipment's consignment (Fulfilment\Models\Shipment).
+    Invoicing: [Support, Models, DomainEvents, Catalog, Customer, Ordering, Purchasing, Payment, SeoContracts, Fulfilment]
     # Monitoring reads the domains it watches (P10); nothing depends on it except Http and Providers.
-    Monitoring: [Support, Models, DomainEvents, Catalog, Customer, Ordering, Fulfilment, Notification, NotificationContracts]
+    # Its IntegrationHub query (moved out of app/Http, audit batch 8) reads every outside service's
+    # settings and health: AI providers, inbox channels, payment gateways, Search Console, tracking.
+    Monitoring: [Support, Models, DomainEvents, Catalog, Customer, Ordering, Fulfilment, Notification, NotificationContracts, Ai, Inbox, Payment, Seo, Tracking]
     # Staff reads Catalog's ImagePipeline/MediaUrls to sanitise a profile photo (My account, B · 40).
     Staff: [Support, Models, Catalog]
     # Inbox reads the approved WhatsApp templates through NotificationContracts (WhatsAppTemplateLibrary).
