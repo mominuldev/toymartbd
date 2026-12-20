@@ -23,7 +23,8 @@ use Illuminate\Support\Facades\DB;
  *   2. a short transaction: PaymentTransitions::apply;
  *   3. a refused `paid` (amount or currency mismatch, or the attempt already closed) is
  *      NEVER written as paid: the payment is flagged for review instead, and Ordering
- *      holds the order.
+ *      holds the order — or, when the order is already closed, opens a refund for the
+ *      money that arrived after close (audit C-1).
  *
  * Returns what happened, for the webhook receipt and the caller.
  */
@@ -54,7 +55,14 @@ final readonly class ReconcileOnlinePayment
             return $this->flag($payment, $answer->failureReason === 'currency_mismatch' ? 'currency_mismatch' : 'amount_mismatch');
         } catch (InvalidPaymentTransition) {
             if ($answer->status === PaymentStatus::Paid) {
-                return $this->flag($payment, 'paid_after_close');
+                // The transition was refused before the amount was compared: compare it now. Only
+                // an exact amount is "paid after close" — the money a refund then goes back
+                // through (audit C-1); anything else stays a mismatch for a person.
+                if ($answer->amount === null || ! $answer->amount->equals($payment->amount)) {
+                    return $this->flag($payment, 'amount_mismatch');
+                }
+
+                return $this->flag($payment, Payment::PAID_AFTER_CLOSE, $answer);
             }
 
             return ['outcome' => self::IGNORED, 'payment' => $payment->refresh(), 'reason' => 'closed'];
@@ -68,9 +76,9 @@ final readonly class ReconcileOnlinePayment
     }
 
     /** @return array{outcome: string, payment: Payment, reason: string} */
-    private function flag(Payment $payment, string $reason): array
+    private function flag(Payment $payment, string $reason, ?GatewayResult $answer = null): array
     {
-        $flagged = DB::transaction(fn (): Payment => $this->transitions->flagForReview($payment, $reason));
+        $flagged = DB::transaction(fn (): Payment => $this->transitions->flagForReview($payment, $reason, $answer));
 
         return ['outcome' => self::FLAGGED, 'payment' => $flagged, 'reason' => $reason];
     }

@@ -83,7 +83,8 @@ final class Support
 
         expect($order->grand_total->equals($order->subtotal->minus($order->discount_total)->plus($order->shipping_charge)->plus($order->tax_total)))->toBeTrue()
             ->and($lineSum->equals($order->subtotal->minus($order->discount_total)))->toBeTrue()
-            ->and($order->due_total->equals($order->grand_total->minus($order->paid_total)))->toBeTrue();
+            // §7.4 (audit C-3): what is still owed for the goods kept — nothing once cancelled.
+            ->and($order->due_total->equals(app(\App\Domain\Ordering\Services\OrderBalance::class)->due($order, $order->paid_total, $order->refunded_total)))->toBeTrue();
         foreach ($order->payments as $payment) {
             expect($payment->amount->equals($order->grand_total))->toBeTrue();
         }

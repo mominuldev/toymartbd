@@ -96,7 +96,7 @@ final readonly class RecordCourierReturn
                 $this->transitions->transitionFulfillment($locked, FulfillmentStatus::Returned, $userId);
             }
 
-            return $this->transitions->transition($locked, OrderStatus::Returned, $userId, meta: array_filter([
+            $this->transitions->transition($locked, OrderStatus::Returned, $userId, meta: array_filter([
                 'courier_return' => true,
                 'manual' => $reason !== null ? true : null,
                 'failed_delivery_reason' => $reason?->value,
@@ -106,6 +106,10 @@ final readonly class RecordCourierReturn
                 // The courier's return charge as staff typed it (who: the row's user_id).
                 'entered_return_charge' => $enteredReturnCharge?->toDecimal(),
             ], static fn (mixed $v): bool => $v !== null), description: $note);
+
+            // Returned undelivered: the customer owes nothing (§7.4). Money already taken gets a
+            // refund from OpenRefundForUndeliveredOrder after commit (audit C-1).
+            return $this->syncPayment->handle($locked->id);
         });
     }
 }

@@ -54,7 +54,7 @@ final readonly class PaymentTransitions
      * or money changes (rule 19); the payment is marked for a human and
      * PaymentFlaggedForReview tells Ordering to hold the order. Idempotent per reason.
      */
-    public function flagForReview(Payment $payment, string $reason): Payment
+    public function flagForReview(Payment $payment, string $reason, ?GatewayResult $answer = null): Payment
     {
         self::guard();
 
@@ -65,6 +65,13 @@ final readonly class PaymentTransitions
         }
         $locked->review_reason = mb_substr($reason, 0, 64);
         $locked->review_flagged_at = now();
+        // Money that arrived after the attempt closed keeps the provider's ids, so a refund can
+        // go back through the same transaction (audit C-1). The status stays closed: it is
+        // never written as paid.
+        if ($answer !== null) {
+            $locked->transaction_id ??= $answer->transactionId;
+            $locked->gateway_reference ??= $answer->gatewayReference;
+        }
         $locked->save();
 
         PaymentFlaggedForReview::dispatch($locked->id, $locked->order_id, $locked->method->value, $locked->review_reason);

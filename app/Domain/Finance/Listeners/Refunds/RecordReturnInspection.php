@@ -22,6 +22,9 @@ use InvalidArgumentException;
  *   inventory_write_off  out  the damaged units at the same snapshot cost — they came back
  *                             but cannot be sold (the P&L's "damaged stock written off")
  *
+ *   refund               out  the value credited against what the customer still owed
+ *                             (audit C-3) — revenue reversed without a cash refund
+ *
  * Net effect: only resellable units improve profit; a damaged unit costs exactly what it
  * did before, but is shown as a write-off rather than a sale. Both recognised, neither
  * cash (rule 10). Skipped for an order never delivered: no COGS was booked (§7.6).
@@ -62,6 +65,13 @@ final readonly class RecordReturnInspection
             $entries[] = $entry(LedgerEntryType::InventoryWriteOff, Direction::Out, $damaged, 'Returned damaged — written off');
         }
 
+        // Returned goods credited against the due (audit C-3): no refund is paid for them, so
+        // the revenue goes back here — recognised, never cash (rule 10). Same `refund` type the
+        // approval of a refund uses, so the P&L nets both the same way.
+        $credited = Money::of($event->creditedAmount);
+        if (! $credited->isZero()) {
+            $entries[] = $entry(LedgerEntryType::Refund, Direction::Out, $credited, 'Returned goods credited against the amount due');
+        }
         if ($entries !== []) {
             $this->ledger->record(...$entries);
         }

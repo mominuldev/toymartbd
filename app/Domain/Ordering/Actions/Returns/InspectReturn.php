@@ -6,6 +6,7 @@ namespace App\Domain\Ordering\Actions\Returns;
 
 use App\Domain\Inventory\Actions\RestockReturnedItems;
 use App\Domain\Inventory\Queries\SaleLocation;
+use App\Domain\Ordering\Actions\SyncOrderPaymentStatus;
 use App\Domain\Ordering\Enums\FulfillmentStatus;
 use App\Domain\Ordering\Enums\OrderEventType;
 use App\Domain\Ordering\Enums\OrderStatus;
@@ -16,6 +17,7 @@ use App\Domain\Ordering\Models\Order;
 use App\Domain\Ordering\Models\OrderEvent;
 use App\Domain\Ordering\Models\OrderItem;
 use App\Domain\Ordering\Models\OrderReturn;
+use App\Domain\Ordering\Services\OrderBalance;
 use App\Domain\Ordering\Services\OrderDispatcher;
 use App\Domain\Ordering\Services\OrderTransitions;
 use App\Domain\Ordering\Services\RefundCalculator;
@@ -43,12 +45,15 @@ use Illuminate\Validation\ValidationException;
  *   order status → partially_returned, or returned once every unit is back; fulfilment →
  *     returned with it →
  *   a refund in `requested` for the server-computed amount (RefundCalculator: the units'
- *     share of the goods paid, plus the delivery charge if claimed), capped at what is
- *     still refundable on captured payments, with refund_items and an audit_sensitive row.
- *     Nothing captured (or nothing left) → no refund, the return closes.
+ *     share of the goods paid, plus the delivery charge if claimed), capped at what the
+ *     customer paid beyond what they still owe for the goods they kept (OrderBalance —
+ *     returned goods reduce the due first, audit C-3), with refund_items and an
+ *     audit_sensitive row. Nothing paid beyond that → no refund, the return closes →
+ *   the order's due_total / payment_status re-derived (SyncOrderPaymentStatus).
  *
- * ReturnInspected (after commit) lets Finance reverse COGS at the snapshot cost (rule 7)
- * and write the damaged units off.
+ * ReturnInspected (after commit) lets Finance reverse COGS at the snapshot cost (rule 7),
+ * write the damaged units off, and reverse the revenue of the part credited against the
+ * due (`creditedAmount`; the refunded part is reversed when the refund is approved).
  */
 final readonly class InspectReturn
 {
@@ -58,6 +63,8 @@ final readonly class InspectReturn
         private RefundCalculator $calculator,
         private ReturnQuantities $quantities,
         private SaleLocation $saleLocation,
+        private OrderBalance $balance,
+        private SyncOrderPaymentStatus $syncPayment,
     ) {}
 
     /**
@@ -129,7 +136,7 @@ final readonly class InspectReturn
             // Back in where the sale took the goods from (a POS sale: its branch — audit C-2).
             $this->restock->handle($restock, OrderReturn::REFERENCE_TYPE, $locked->id, $userId, $this->saleLocation->of(OrderDispatcher::STOCK_REFERENCE, $order->id));
 
-            $refund = $this->openRefund($order, $locked, $goods, $refundLines, $userId);
+            [$refund, $credited] = $this->openRefund($order, $locked, $goods, $refundLines, $userId);
 
             $locked->status = $refund === null ? ReturnStatus::Closed : ReturnStatus::Inspected;
             $locked->inspected_by = $userId;
@@ -140,6 +147,8 @@ final readonly class InspectReturn
             $locked->save();
 
             $this->moveOrder($order, $locked, $userId);
+            // due_total and payment_status now count the returned goods (§7.4, audit C-3).
+            $this->syncPayment->handle($order->id);
 
             OrderEvent::query()->create([
                 'order_id' => $order->id,
@@ -162,28 +171,44 @@ final readonly class InspectReturn
                 DhakaDate::today(),
                 $order->delivered_at !== null,
                 $refund?->id,
+                $credited->toDecimal(),
             );
 
             return $locked->load(['items', 'refund.items']);
         });
     }
 
-    /** @param  array<int, array{quantity: int, amount: Money}>  $lines */
-    private function openRefund(Order $order, OrderReturn $return, Money $goods, array $lines, ?int $userId): ?Refund
+    /**
+     * Returned goods reduce what is owed first (audit C-3, owner decision 2026-12-21): a refund
+     * is only owed for what the customer paid beyond what they now owe for the goods they kept.
+     * The rest of the return's value is credited against the due — returned as the second
+     * element, for Finance to reverse that revenue without moving cash (rule 10).
+     *
+     * @param  array<int, array{quantity: int, amount: Money}>  $lines
+     * @return array{0: Refund|null, 1: Money} the refund, and the value credited against the due
+     */
+    private function openRefund(Order $order, OrderReturn $return, Money $goods, array $lines, ?int $userId): array
     {
         $payment = $this->quantities->capturedPayment($order->id);
-        $shipping = $return->refund_shipping && ! $this->shippingRefunded($order->id)
+        $shipping = $return->refund_shipping && ! $this->shippingRefunded($order->id) && ! $this->balance->shippingCredited($order->id)
             ? $this->calculator->shipping($order)
             : Money::zero();
         $computed = $goods->plus($shipping);
         $refundable = $this->quantities->refundable($order->id);
 
-        if ($payment === null || $refundable->isZero() || $computed->isZero()) {
-            return null;
+        // What the customer owes once these goods are back (this return is not inspected yet,
+        // so OrderBalance does not count it), and what they paid beyond that.
+        $owedBefore = $this->balance->owed($order);
+        $owedAfter = $owedBefore->greaterThan($computed) ? $owedBefore->minus($computed) : Money::zero();
+        $excess = $refundable->minus($owedAfter);
+        $owing = $excess->isNegative() ? Money::zero() : $excess;
+
+        if ($payment === null || $owing->isZero() || $computed->isZero()) {
+            return [null, $computed];
         }
 
-        $capped = $computed->greaterThan($refundable);
-        $amount = $capped ? $refundable : $computed;
+        $capped = $computed->greaterThan($owing);
+        $amount = $capped ? $owing : $computed;
         $everythingBack = $order->items->every(static fn (OrderItem $i): bool => $i->quantity_returned >= $i->quantity);
 
         $refund = Refund::query()->create([
@@ -197,7 +222,7 @@ final readonly class InspectReturn
             'status' => RefundStatus::Requested,
             'restock' => $return->items->contains(static fn ($l): bool => ($l->quantity_resellable ?? 0) > 0),
             'requested_by' => $userId,
-            'note' => $capped ? "Capped at the ৳{$refundable} still refundable (computed ৳{$computed})." : null,
+            'note' => $capped ? "Capped at the ৳{$owing} paid beyond what is still owed (computed ৳{$computed}; the rest is credited against the due)." : null,
         ]);
 
         foreach ($lines as $itemId => $line) {
@@ -214,7 +239,7 @@ final readonly class InspectReturn
             'after' => ['order_id' => $order->id, 'amount' => $amount->toDecimal(), 'return' => $return->number],
         ]);
 
-        return $refund;
+        return [$refund, $computed->minus($amount)];
     }
 
     private function shippingRefunded(int $orderId): bool

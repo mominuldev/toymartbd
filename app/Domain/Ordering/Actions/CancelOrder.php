@@ -23,8 +23,10 @@ use InvalidArgumentException;
  *
  * Coupon-usage reversal and the risk profile's cancelled_count are owned by Marketing and
  * Risk; they react to {@see \App\Domain\Ordering\Events\OrderCancelled}, dispatched after
- * commit (cross-domain writes go through events, rule 2). Money already taken online is
- * not refunded here — `OrderCancelled::$paidTotal` > 0 flags it for the refund flow.
+ * commit (cross-domain writes go through events, rule 2). Money already taken is not
+ * refunded here: the queued OpenRefundForUndeliveredOrder listener opens a `requested`
+ * refund for it after commit (audit C-1). The order's due is re-derived — a cancelled order
+ * owes nothing (§7.4).
  */
 final readonly class CancelOrder
 {
@@ -32,6 +34,7 @@ final readonly class CancelOrder
         private OrderTransitions $transitions,
         private ReleaseStock $releaseStock,
         private PaymentTransitions $payments,
+        private SyncOrderPaymentStatus $syncPayment,
     ) {}
 
     /** @throws OrderNotCancellable */
@@ -57,7 +60,7 @@ final readonly class CancelOrder
 
             $this->payments->cancelOpen($locked->id, 'order_cancelled');
 
-            return $this->transitions->transition(
+            $this->transitions->transition(
                 $locked,
                 OrderStatus::Cancelled,
                 $userId,
@@ -65,6 +68,9 @@ final readonly class CancelOrder
                 meta: ['reason' => $reason->value, 'released' => $lines],
                 description: $note,
             );
+
+            // due_total → 0: the customer keeps nothing (§7.4, audit C-3).
+            return $this->syncPayment->handle($locked->id);
         });
     }
 }

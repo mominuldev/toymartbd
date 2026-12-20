@@ -15,7 +15,8 @@ namespace App\Domain\Ordering\Events;
  *    weigh `fake_order` / `customer_unreachable` differently from `customer_request`.
  *  - **Customer** refreshes the aggregate projection (wired today).
  *
- * `paidTotal` > 0 means money was taken online and a refund (Phase 5) is owed.
+ * `paidTotal` > 0 means money was taken online and a refund is owed: Ordering's queued
+ * OpenRefundForUndeliveredOrder opens it as `requested` (audit C-1).
  */
 final readonly class OrderCancelled extends OrderStatusChanged
 {

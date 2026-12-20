@@ -17,8 +17,8 @@ use Illuminate\Support\Collection;
  * A customer's due (baki) at the counter — owner decision 2026-11-15. Due is the UNPAID PART
  * OF A POS ORDER: no ledger row and no table of its own holds it; `orders.due_total` does.
  *
- *   open due = Σ due_total of the customer's POS orders that were handed over (`delivered`)
- *              and still owe something (due_total > 0).
+ *   open due = Σ due_total of the customer's POS orders that were handed over (`delivered`,
+ *              or `partially_returned` — the kept goods) and still owe something (due_total > 0).
  *
  * Only POS orders count: a storefront COD order in transit also has due_total > 0, but the
  * courier collects that, never the counter — counting it would refuse credit for a parcel on
@@ -34,6 +34,14 @@ use Illuminate\Support\Collection;
  */
 final readonly class PosDues
 {
+    /**
+     * Handed over and possibly still owing: a partly returned sale keeps the due for the goods
+     * the customer kept (audit C-3, owner decision 2026-12-21) — the returned goods were
+     * already taken off its due_total (OrderBalance), so CollectDue can still collect the rest
+     * and it still uses the customer's limit. A fully returned sale owes nothing.
+     */
+    private const array OWING_STATUSES = [OrderStatus::Delivered->value, OrderStatus::PartiallyReturned->value];
+
     public function __construct(private PosDueSettings $settings) {}
 
     public function limit(): Money
@@ -85,7 +93,7 @@ final readonly class PosDues
         $rows = Order::query()->toBase()
             ->whereIn('customer_id', $customerIds)
             ->where('source', OrderSource::Pos->value)
-            ->where('status', OrderStatus::Delivered->value)
+            ->whereIn('status', self::OWING_STATUSES)
             ->where('due_total', '>', 0)
             ->groupBy('customer_id')
             ->selectRaw('customer_id, SUM(due_total) as total')
@@ -142,7 +150,7 @@ final readonly class PosDues
         return Order::query()
             ->where('customer_id', $customerId)
             ->where('source', OrderSource::Pos->value)
-            ->where('status', OrderStatus::Delivered->value)
+            ->whereIn('status', self::OWING_STATUSES)
             ->where('due_total', '>', 0);
     }
 

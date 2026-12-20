@@ -281,7 +281,7 @@ final readonly class SslcommerzGateway implements ChecksConfiguration, ChecksCon
     {
         $credentials = SslcommerzCredentials::resolve();
         $bankTranId = $payment->gateway_reference;
-        if ($credentials === null || $payment->status !== PaymentStatus::Paid || $bankTranId === null) {
+        if ($credentials === null || ! $payment->isCaptured() || $bankTranId === null) {
             return new RefundResult(RefundStatus::Failed, payload: ['driver' => self::PROVIDER, 'error' => 'not_refundable']);
         }
         // Unique per request, ≤ 30 chars (refund_trans_id, added to the v4 API 2025-02-24).

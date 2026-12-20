@@ -16,7 +16,7 @@ use App\Support\Money;
  * every method, COD included:
  *
  *   refunded > 0                      → refunded (≥ paid) | partially_refunded
- *   paid ≥ grand_total, paid > 0      → paid
+ *   paid ≥ payable, paid > 0          → paid   (payable = grand_total − returned value, §7.4)
  *   paid > 0                          → partially_paid
  *   an online payment initiated/authorised → pending (the customer is at the gateway)
  *   the latest payment failed/expired → failed
@@ -24,8 +24,10 @@ use App\Support\Money;
  */
 final class OrderPaymentStatusResolver
 {
-    public function resolve(Order $order): DerivedPaymentState
+    /** @param  Money|null  $payable  grand_total less returned goods (OrderBalance::payable); null = grand_total */
+    public function resolve(Order $order, ?Money $payable = null): DerivedPaymentState
     {
+        $payable ??= $order->grand_total;
         $paid = Money::zero();
         $refunded = Money::zero();
         $atGateway = false;
@@ -49,7 +51,7 @@ final class OrderPaymentStatusResolver
 
         $status = match (true) {
             ! $refunded->isZero() => $refunded->compareTo($paid) >= 0 ? OrderPaymentStatus::Refunded : OrderPaymentStatus::PartiallyRefunded,
-            ! $paid->isZero() && $paid->compareTo($order->grand_total) >= 0 => OrderPaymentStatus::Paid,
+            ! $paid->isZero() && $paid->compareTo($payable) >= 0 => OrderPaymentStatus::Paid,
             ! $paid->isZero() => OrderPaymentStatus::PartiallyPaid,
             $atGateway => OrderPaymentStatus::Pending,
             $latest !== null && in_array($latest->status, [PaymentStatus::Failed, PaymentStatus::Expired], true) => OrderPaymentStatus::Failed,

@@ -47,7 +47,7 @@ Admin API under `/api/v1/admin`, Sanctum cookie session. Schema in `docs/api/ope
 - `due` is a tender that settles part of the total with no money: no payment row, no cash. The order is delivered as usual (revenue recognised) with `due_total` > 0 and `payment_status` partially paid / unpaid. `tendered` counts money only: `tendered + due − change = total`.
 - At most one due tender; non-cash tenders and due together may not exceed the total.
 - Refused on `tenders.{i}.method` (422) when: the cashier lacks `pos.sell_on_due` (also enforced at Charge, not only by hiding the button); there is no phone, or no real name (the customer's, or `customer_name` — a "Walk-in customer" placeholder is replaced by the first name typed); the customer's open due + this due exceeds the limit ("Over the due limit — ৳X available."). The limit is re-checked under the customer row lock.
-- Open due = Σ `due_total` of the customer's delivered POS orders still owing. Limit: `settings` `checkout.pos_due_limit`, default ৳5,000 (placeholder; no edit screen yet).
+- Open due = Σ `due_total` of the customer's delivered or partially returned POS orders still owing (a return takes the returned goods off the due first). Limit: `settings` `checkout.pos_due_limit`, default ৳5,000 (placeholder; no edit screen yet).
 - Collection: money tenders only (`due` → 422 on `tenders.{i}.method`); non-cash ≤ open due; cash may be over-tendered (change from cash); a partial collection is allowed. Applied FIFO, oldest order first; each slice is a real payment, booked as `pos_receipt`. Counted in the collecting drawer's totals and expected cash.
 
 ## Not built / open

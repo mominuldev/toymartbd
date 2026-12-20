@@ -173,8 +173,8 @@ No restructure is justified. Two targeted moves: read models and PDF renderers f
 
 ## 10. Owner decisions needed before the affected batches
 
-1. **C-1** — how a paid-but-undelivered order is refunded (manual refund action on cancel/RTO? automatic gateway refund?).
-2. **C-3** — POS due after a partial return, and the `due_total` formula.
+1. **C-1** — how a paid-but-undelivered order is refunded (manual refund action on cancel/RTO? automatic gateway refund?). **Decided 2026-12-21 (option A):** a `requested` full refund opens automatically on cancel, return to origin and payment-after-close; staff approve and pay it through the existing flow; no automatic gateway refund. Done in Batch 9.
+2. **C-3** — POS due after a partial return, and the `due_total` formula. **Decided 2026-12-21 (option A):** returned goods reduce what is owed first — due = max(0, grand_total − returned goods value − paid + refunded); a refund only for what was paid beyond that; partly returned POS sales stay collectable. Done in Batch 9.
 3. **D-4** — book online-gateway captures as cash on capture, or on settlement?
 4. **A-4/D-18** — retention periods per table (suggested: tracking 90 d, recommendation events 180 d, notification logs 365 d, webhook payloads 30 d then strip PII).
 5. **F-1** — re-enable the Pest suite in CI (sharded, ~14 min locally), or at minimum the role-matrix and invariant tests.

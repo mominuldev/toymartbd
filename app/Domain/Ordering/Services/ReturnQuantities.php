@@ -76,11 +76,17 @@ final class ReturnQuantities
         return $left->isNegative() ? Money::zero() : $left;
     }
 
-    /** Σ paid payments of the order. */
+    /**
+     * Σ money the customer handed over: paid payments, plus attempts the provider reported paid
+     * (exact amount) after we had closed them — never written as paid, but refundable (audit C-1).
+     */
     public function captured(int $orderId): Money
     {
-        return Payment::query()->where('order_id', $orderId)->where('status', PaymentStatus::Paid->value)
-            ->get(['amount'])
+        return Payment::query()->where('order_id', $orderId)
+            ->where(static fn ($q) => $q->where('status', PaymentStatus::Paid->value)
+                ->orWhere('review_reason', Payment::PAID_AFTER_CLOSE))
+            ->get(['amount', 'status', 'review_reason'])
+            ->filter(static fn (Payment $p): bool => $p->isCaptured())
             ->reduce(static fn (Money $c, Payment $p): Money => $c->plus($p->amount), Money::zero());
     }
 

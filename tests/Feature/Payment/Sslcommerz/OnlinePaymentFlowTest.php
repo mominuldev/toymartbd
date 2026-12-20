@@ -337,6 +337,41 @@ it('flags a payment that arrives after its attempt expired, instead of reopening
     expect($order->events()->where('type', 'note')->where('description', 'like', '%paid_after_close%')->exists())->toBeTrue();
 });
 
+it('opens a refund for money that arrives after the order closed, kept on the closed attempt (audit C-1)', function (): void {
+    [$order, $cart] = sslOnlineOrder();
+    sslFakeSession();
+    sslStartPayment($order, $cart)->assertOk();
+    $payment = Fixtures::initiatedPayment($order);
+    $values = Fixtures::values($payment);
+    Http::fake([Fixtures::SANDBOX.'/validator/api/merchantTransIDvalidationAPI.php*' => Http::response(Fixtures::load('query.empty'))]);
+    $this->travel(2)->hours();
+    $this->artisan('toymart:payments:expire')->assertSuccessful();
+    expect($order->refresh()->status)->toBe(OrderStatus::Cancelled)
+        ->and(App\Domain\Payment\Models\Refund::query()->where('order_id', $order->id)->exists())->toBeFalse();
+
+    Http::fake([Fixtures::SANDBOX.'/validator/api/validationserverAPI.php*' => Http::response(Fixtures::load('validation.valid', $values))]);
+    sslIpn(Fixtures::signedNotification('ipn.valid', $values))->assertOk();
+
+    // Never written as paid; the provider's ids are kept so the refund can go back through them.
+    $payment->refresh();
+    expect($payment->status)->toBe(PaymentStatus::Expired)
+        ->and($payment->review_reason)->toBe(Payment::PAID_AFTER_CLOSE)
+        ->and($payment->gateway_reference)->not->toBeNull()
+        ->and($payment->isCaptured())->toBeTrue();
+
+    $refund = App\Domain\Payment\Models\Refund::query()->where('order_id', $order->id)->sole();
+    expect($refund->payment_id)->toBe($payment->id)
+        ->and($refund->status)->toBe(App\Domain\Payment\Enums\RefundStatus::Requested)
+        ->and($refund->type)->toBe(App\Domain\Payment\Enums\RefundType::Full)
+        ->and($refund->amount->equals($payment->amount))->toBeTrue()
+        ->and($refund->reason)->toContain('paid_after_close')
+        ->and(app(App\Domain\Ordering\Services\ReturnQuantities::class)->refundable($order->id)->isZero())->toBeTrue();
+
+    // A replayed IPN opens nothing more.
+    sslIpn(Fixtures::signedNotification('ipn.valid', $values))->assertOk();
+    expect(App\Domain\Payment\Models\Refund::query()->where('order_id', $order->id)->count())->toBe(1);
+});
+
 it('refuses an IPN from outside the configured source-IP allowlist before reading it', function (): void {
     config(['payments.sslcommerz.ipn_allowed_ips' => ['103.26.139.87']]);
 

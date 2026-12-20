@@ -52,8 +52,10 @@ status except pending, on_hold, processing, ready_to_ship.
 | refunded | — |
 
 Derived, never set by hand: `SyncOrderPaymentStatus` re-computes it (and `paid_total`,
-`refunded_total`, `due_total` per §7.4) from the order's payments and completed refunds
-whenever a `PaymentStatusChanged` arrives, and applies the result through the table above.
+`refunded_total`, `due_total` per DATABASE-DESIGN §7 invariant 4 — returned goods reduce the due
+first, a cancelled or never-delivered returned order owes nothing, never negative) from the order's
+payments, completed refunds and inspected returns whenever a `PaymentStatusChanged` arrives, a return
+is inspected, an order is cancelled or comes back to origin, and applies the result through the table above.
 COD before collection is `unpaid`; an online payment at the gateway is `pending`.
 
 ### `fulfillment_status`

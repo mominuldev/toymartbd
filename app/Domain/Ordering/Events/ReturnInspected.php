@@ -15,6 +15,10 @@ use Illuminate\Foundation\Events\Dispatchable;
  * writes the damaged units off — `returnedCost` and `damagedCost` are those snapshot
  * figures (decimal strings, BDT). `recognised` is false when the order never reached
  * delivery, so no revenue or COGS was ever booked for it (§7.6).
+ *
+ * `creditedAmount` is the part of the return's value NOT refunded because it was credited
+ * against what the customer still owed (audit C-3) — Finance reverses that revenue at
+ * inspection; the refunded part is reversed when its refund is approved.
  */
 final readonly class ReturnInspected implements ShouldDispatchAfterCommit
 {
@@ -28,5 +32,6 @@ final readonly class ReturnInspected implements ShouldDispatchAfterCommit
         public string $occurredOn,
         public bool $recognised,
         public ?int $refundId = null,
+        public string $creditedAmount = '0.00',
     ) {}
 }

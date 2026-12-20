@@ -47,6 +47,24 @@ final class Payment extends Model
     /** @use HasFactory<PaymentFactory> */
     use HasFactory;
 
+    /**
+     * review_reason of an attempt the provider reports paid, for exactly its amount, after we
+     * had closed it (expired / cancelled / failed). Never written as paid (rule 19), but the
+     * money was taken: it counts as captured for a refund (audit C-1).
+     */
+    public const string PAID_AFTER_CLOSE = 'paid_after_close';
+
+    /** Money the customer handed over: a paid payment, or one that arrived after close. */
+    public function isCaptured(): bool
+    {
+        return $this->status === PaymentStatus::Paid || $this->isPaidAfterClose();
+    }
+
+    public function isPaidAfterClose(): bool
+    {
+        return $this->status !== PaymentStatus::Paid && $this->review_reason === self::PAID_AFTER_CLOSE;
+    }
+
     /** @var list<string> */
     protected $fillable = [
         'order_id', 'method', 'gateway', 'amount', 'currency', 'status', 'transaction_id',
