@@ -11,6 +11,7 @@ import type {
     UpdateShipmentRiderRequestInput,
 } from '@toymart/api-types/zod';
 import { api, csrfToken, apiLocale } from '@/lib/api';
+import { orderKeys } from '@/features/orders/api';
 
 /*
  * Courier settings, the booking panel's server preview and the shipment endpoints (P6).
@@ -145,7 +146,7 @@ export type BulkBookInput = BulkRequestShipmentsRequestInput;
 
 function invalidateShipments(client: ReturnType<typeof useQueryClient>) {
     void client.invalidateQueries({ queryKey: ['shipments'] });
-    void client.invalidateQueries({ queryKey: ['orders'] });
+    void client.invalidateQueries({ queryKey: orderKeys.all });
 }
 
 export function useBookShipment(orderId: number) {

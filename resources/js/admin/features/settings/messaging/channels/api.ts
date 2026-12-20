@@ -2,6 +2,8 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import type { Schema } from '@toymart/api-types';
 import { api } from '@/lib/api';
 import type { InboxChannelSettings, InboxChannelSettingsInput } from '../api';
+import { inboxKeys } from '@/features/inbox/api';
+import { integrationKeys } from '@/features/integrations/api';
 
 export type Channel = 'whatsapp' | 'messenger';
 export type MessengerLoginStart = Schema<'MessengerLoginStart'>;
@@ -14,8 +16,8 @@ function useStoreSettings() {
     return (saved: InboxChannelSettings) => {
         client.setQueryData(settingsKey, saved);
         // The Integrations hub and the Inbox read the same readiness.
-        void client.invalidateQueries({ queryKey: ['integrations'] });
-        void client.invalidateQueries({ queryKey: ['inbox'] });
+        void client.invalidateQueries({ queryKey: integrationKeys.all });
+        void client.invalidateQueries({ queryKey: inboxKeys.all });
     };
 }
 

@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { Schema } from '@toymart/api-types';
 import type { SaveKnowledgeEntryRequestInput, TestInboxAutoReplyRequestInput, UpdateInboxAutoReplyRequestInput } from '@toymart/api-types/zod';
 import { api } from '@/lib/api';
+import { inboxKeys } from '@/features/inbox/api';
 
 /** Integrations › AI › Auto-reply (Figma B · 45). The whole settings document, with 7-day stats and what the viewer may change. */
 export type AutoReplySettings = Schema<'InboxAutoReplySettings'>;
@@ -24,7 +25,7 @@ export function useSaveAutoReply() {
         onSuccess: (next) => {
             client.setQueryData(autoReplyKey, next);
             // Every conversation's AI state depends on it.
-            void client.invalidateQueries({ queryKey: ['inbox'] });
+            void client.invalidateQueries({ queryKey: inboxKeys.all });
         },
     });
 }

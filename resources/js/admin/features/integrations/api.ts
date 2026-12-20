@@ -9,10 +9,10 @@ export type IntegrationStatus = Integration['status'];
 
 export const integrationCategories: IntegrationCategory[] = ['couriers', 'payments', 'messaging', 'marketing', 'ai'];
 
-const key = ['integrations'] as const;
+export const integrationKeys = { all: ['integrations'] as const };
 
 export function useIntegrations(enabled: boolean) {
-    return useQuery({ queryKey: key, queryFn: () => api<{ data: Integration[] }>('/integrations').then((r) => r.data), enabled });
+    return useQuery({ queryKey: integrationKeys.all, queryFn: () => api<{ data: Integration[] }>('/integrations').then((r) => r.data), enabled });
 }
 
 /**
@@ -27,7 +27,7 @@ export function useToggleCourier() {
         mutationFn: ({ id, active }: { id: number; active: boolean }) =>
             api<unknown>(`/settings/couriers/${id}`, { method: 'PATCH', body: JSON.stringify({ is_active: active }) }),
         onSettled: () => {
-            void client.invalidateQueries({ queryKey: key });
+            void client.invalidateQueries({ queryKey: integrationKeys.all });
             void client.invalidateQueries({ queryKey: ['couriers', 'settings'] });
         },
     });

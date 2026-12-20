@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { Schema } from '@toymart/api-types';
 import type { UpdateAiSettingsRequestInput } from '@toymart/api-types/zod';
 import { api } from '@/lib/api';
+import { integrationKeys } from '@/features/integrations/api';
 
 /**
  * Integrations › AI assistant (Figma 536:82215). Every answer is the whole `AiSettings`
@@ -27,7 +28,7 @@ function useStore() {
     return (next: AiSettings) => {
         client.setQueryData(aiSettingsKey, next);
         // The Integrations hub shows the AI providers' status too.
-        void client.invalidateQueries({ queryKey: ['integrations'] });
+        void client.invalidateQueries({ queryKey: integrationKeys.all });
     };
 }
 

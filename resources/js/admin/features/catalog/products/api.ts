@@ -46,7 +46,7 @@ export type ProductFilters = {
 
 type Page<T> = { data: T[]; meta: { next_cursor?: string | null }; links: { next?: string | null } };
 
-const keys = {
+export const productKeys = {
     all: ['products'] as const,
     list: (filters: ProductFilters) => ['products', 'list', filters] as const,
     one: (id: number) => ['products', 'one', id] as const,
@@ -69,7 +69,7 @@ export function listPath(filters: ProductFilters, cursor: string | null): string
 
 export function useProducts(filters: ProductFilters) {
     return useInfiniteQuery({
-        queryKey: keys.list(filters),
+        queryKey: productKeys.list(filters),
         queryFn: ({ pageParam }) => api<Page<ProductListItem>>(listPath(filters, pageParam)),
         initialPageParam: null as string | null,
         getNextPageParam: (last) => last.meta.next_cursor ?? null,
@@ -79,7 +79,7 @@ export function useProducts(filters: ProductFilters) {
 
 export function useProduct(id: number | null) {
     return useQuery({
-        queryKey: keys.one(id ?? 0),
+        queryKey: productKeys.one(id ?? 0),
         queryFn: () => api<Product>(`/products/${id}`),
         enabled: id !== null,
     });
@@ -95,8 +95,8 @@ export function useSaveProduct(id: number | null) {
                 ? api<Product>('/products', { method: 'POST', body: JSON.stringify(input) })
                 : api<Product>(`/products/${id}`, { method: 'PUT', body: JSON.stringify(input) }),
         onSuccess: (product) => {
-            client.setQueryData(keys.one(product.id), product);
-            void client.invalidateQueries({ queryKey: [...keys.all, 'list'] });
+            client.setQueryData(productKeys.one(product.id), product);
+            void client.invalidateQueries({ queryKey: [...productKeys.all, 'list'] });
         },
     });
 }
@@ -108,8 +108,8 @@ export function useDuplicateProduct(id?: number) {
     return useMutation({
         mutationFn: (target?: number) => api<Product>(`/products/${target ?? id}/duplicate`, { method: 'POST' }),
         onSuccess: (copy) => {
-            client.setQueryData(keys.one(copy.id), copy);
-            void client.invalidateQueries({ queryKey: [...keys.all, 'list'] });
+            client.setQueryData(productKeys.one(copy.id), copy);
+            void client.invalidateQueries({ queryKey: [...productKeys.all, 'list'] });
         },
     });
 }
@@ -120,14 +120,14 @@ export function useArchiveProduct(id?: number) {
 
     return useMutation({
         mutationFn: (target?: number) => api<void>(`/products/${target ?? id}`, { method: 'DELETE' }),
-        onSuccess: () => void client.invalidateQueries({ queryKey: keys.all }),
+        onSuccess: () => void client.invalidateQueries({ queryKey: productKeys.all }),
     });
 }
 
 /** Product search for the relation picker (server-side `filter[search]`). */
 export function useProductSearch(term: string) {
     return useQuery({
-        queryKey: keys.picker(term),
+        queryKey: productKeys.picker(term),
         queryFn: () => api<Page<ProductListItem>>(listPath({ search: term, status: '', type: '', brand: '', category: '', sort: 'name' }, null)).then((page) => page.data),
         enabled: term.length >= 2,
         placeholderData: keepPreviousData,
@@ -208,7 +208,7 @@ export function useSeoMeasure(title: string, description: string) {
 export const certificateUrl = (productId: number) => `/api/v1/admin/products/${productId}/compliance/certificate`;
 
 function patchCompliance(client: ReturnType<typeof useQueryClient>, productId: number, compliance: ProductCompliance) {
-    client.setQueryData<Product>(keys.one(productId), (current) => (current ? { ...current, compliance } : current));
+    client.setQueryData<Product>(productKeys.one(productId), (current) => (current ? { ...current, compliance } : current));
 }
 
 /** Attach or replace the BSTI certificate PDF (multipart; content-sniffed by the server). */
@@ -261,10 +261,10 @@ export function useGenerateBarcodes(productId: number) {
             api<{ data: GeneratedBarcode[] }>(`/products/${productId}/barcodes`, { method: 'POST', body: JSON.stringify(variantIds ? { variant_ids: variantIds } : {}) }).then((r) => r.data),
         onSuccess: (generated) => {
             const codes = new Map(generated.map((g) => [g.id, g.barcode]));
-            client.setQueryData<Product>(keys.one(productId), (current) =>
+            client.setQueryData<Product>(productKeys.one(productId), (current) =>
                 current ? { ...current, variants: current.variants.map((v) => (codes.has(v.id) ? { ...v, barcode: codes.get(v.id) ?? v.barcode } : v)) } : current,
             );
-            void client.invalidateQueries({ queryKey: [...keys.all, 'list'] });
+            void client.invalidateQueries({ queryKey: [...productKeys.all, 'list'] });
         },
     });
 }
@@ -282,7 +282,7 @@ export function useLabelTemplates(enabled = true) {
 /** The full product documents for a list selection (cached per product), for the label dialog. */
 export function useProductsById(ids: number[], enabled: boolean) {
     return useQueries({
-        queries: ids.map((id) => ({ queryKey: keys.one(id), queryFn: () => api<Product>(`/products/${id}`), enabled })),
+        queries: ids.map((id) => ({ queryKey: productKeys.one(id), queryFn: () => api<Product>(`/products/${id}`), enabled })),
     });
 }
 
@@ -308,7 +308,7 @@ export function usePrintLabels() {
         },
         onSuccess: (_, input) => {
             // generate_missing wrote barcodes: refetch what shows them.
-            if (input.generate_missing) void client.invalidateQueries({ queryKey: keys.all });
+            if (input.generate_missing) void client.invalidateQueries({ queryKey: productKeys.all });
         },
     });
 }

@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { Schema } from '@toymart/api-types';
 import type { SendTestSmsRequestInput, UpdateInboxChannelSettingsRequestInput, UpdateMessagingSettingsRequestInput } from '@toymart/api-types/zod';
 import { api } from '@/lib/api';
+import { integrationKeys } from '@/features/integrations/api';
 
 /** What GET returns: effective values; secrets only as set / source / last-4 hint, never the value. */
 export type MessagingSettings = Schema<'MessagingSettings'>;
@@ -107,7 +108,7 @@ export function useSaveInboxChannelSettings() {
         onSuccess: (saved) => {
             client.setQueryData(inboxKey, saved);
             // The Integrations hub reads the same readiness.
-            void client.invalidateQueries({ queryKey: ['integrations'] });
+            void client.invalidateQueries({ queryKey: integrationKeys.all });
         },
     });
 }

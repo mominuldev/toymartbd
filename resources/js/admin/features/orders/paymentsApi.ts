@@ -3,6 +3,7 @@ import type { Schema } from '@toymart/api-types';
 import type { RecordCodReceiptRequestInput } from '@toymart/api-types/zod';
 import { api } from '@/lib/api';
 import { orderKeys } from './api';
+import { financeKeys } from '@/features/finance/api';
 
 export type CodReceipt = Schema<'ManualCodReceipt'>;
 
@@ -18,7 +19,7 @@ export function useRecordPayment(orderId: number) {
             api<CodReceipt>(`/finance/orders/${orderId}/cod-receipts`, { method: 'POST', body: JSON.stringify(input), headers: { 'Idempotency-Key': idempotencyKey } }),
         onSuccess: () => {
             void client.invalidateQueries({ queryKey: orderKeys.all });
-            void client.invalidateQueries({ queryKey: ['finance'] });
+            void client.invalidateQueries({ queryKey: financeKeys.all });
         },
     });
 }

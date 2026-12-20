@@ -2,6 +2,7 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tansta
 import type { Schema } from '@toymart/api-types';
 import type { InspectReturnRequestInput, PayRefundRequestInput, QuoteReturnRequestInput, StoreReturnRequestInput } from '@toymart/api-types/zod';
 import { api } from '@/lib/api';
+import { orderKeys } from '@/features/orders/api';
 
 export type OrderReturn = Schema<'OrderReturn'>;
 export type Refund = Schema<'Refund'>;
@@ -80,7 +81,7 @@ function useInvalidate() {
     const client = useQueryClient();
     return () => {
         void client.invalidateQueries({ queryKey: returnKeys.all });
-        void client.invalidateQueries({ queryKey: ['orders'] });
+        void client.invalidateQueries({ queryKey: orderKeys.all });
     };
 }
 

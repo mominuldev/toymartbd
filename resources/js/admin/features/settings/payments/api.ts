@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { Schema } from '@toymart/api-types';
 import type { UpdatePaymentGatewayRequestInput } from '@toymart/api-types/zod';
 import { api } from '@/lib/api';
+import { integrationKeys } from '@/features/integrations/api';
 
 /** One online gateway (SSLCommerz, PayStation): mode, on/off, and per-mode keys — secrets only as `set`. */
 export type PaymentGateway = Schema<'PaymentGatewaySettings'>;
@@ -29,7 +30,7 @@ export function useSavePaymentGateway() {
         onSuccess: (saved) => {
             client.setQueryData<PaymentGateway[]>(key, (rows) => rows?.map((row) => (row.code === saved.code ? saved : row)));
             // The Integrations hub and checkout settings read the same switchboard.
-            void client.invalidateQueries({ queryKey: ['integrations'] });
+            void client.invalidateQueries({ queryKey: integrationKeys.all });
         },
     });
 }

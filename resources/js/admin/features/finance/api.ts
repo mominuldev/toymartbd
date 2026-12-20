@@ -53,7 +53,7 @@ export type LedgerFilters = { type: LedgerType | ''; cash: '' | 'true' | 'false'
 
 type Page<T> = { data: T[]; meta: { next_cursor?: string | null } };
 
-const keys = {
+export const financeKeys = {
     all: ['finance'] as const,
     expenses: (f: ExpenseFilters) => ['finance', 'expenses', f] as const,
     summary: (from: string, to: string) => ['finance', 'expenses-summary', from, to] as const,
@@ -101,7 +101,7 @@ export function receiptUrl(id: number): string {
 
 export function useExpenses(filters: ExpenseFilters) {
     return useInfiniteQuery({
-        queryKey: keys.expenses(filters),
+        queryKey: financeKeys.expenses(filters),
         queryFn: ({ pageParam }) => api<Page<Expense>>(expensesPath(filters, pageParam)),
         initialPageParam: null as string | null,
         getNextPageParam: (last) => last.meta.next_cursor ?? null,
@@ -111,7 +111,7 @@ export function useExpenses(filters: ExpenseFilters) {
 
 export function useExpenseSummary(from: string, to: string) {
     return useQuery({
-        queryKey: keys.summary(from, to),
+        queryKey: financeKeys.summary(from, to),
         queryFn: () => api<ExpenseSummary>(`/finance/expenses/summary${query({ 'filter[from]': from, 'filter[to]': to })}`),
         placeholderData: keepPreviousData,
     });
@@ -123,17 +123,17 @@ export type CategoryList = { data: ExpenseCategory[]; meta: { category_count: nu
 const fetchCategories = () => api<CategoryList>('/finance/expense-categories');
 
 export function useExpenseCategories() {
-    return useQuery({ queryKey: keys.categories, queryFn: fetchCategories, staleTime: 60_000, select: (r) => r.data });
+    return useQuery({ queryKey: financeKeys.categories, queryFn: fetchCategories, staleTime: 60_000, select: (r) => r.data });
 }
 
 /** The same request as `useExpenseCategories`, keeping `meta` for the categories caption. */
 export function useExpenseCategoryList() {
-    return useQuery({ queryKey: keys.categories, queryFn: fetchCategories, staleTime: 60_000 });
+    return useQuery({ queryKey: financeKeys.categories, queryFn: fetchCategories, staleTime: 60_000 });
 }
 
 export function useLedger(filters: LedgerFilters) {
     return useInfiniteQuery({
-        queryKey: keys.ledger(filters),
+        queryKey: financeKeys.ledger(filters),
         queryFn: ({ pageParam }) => api<Page<LedgerEntry>>(ledgerPath(filters, pageParam)),
         initialPageParam: null as string | null,
         getNextPageParam: (last) => last.meta.next_cursor ?? null,
@@ -144,7 +144,7 @@ export function useLedger(filters: LedgerFilters) {
 /** COD receivables as at the end of a Dhaka date (`asOf`, default today) — the server's figure. */
 export function useReceivables(asOf?: string, enabled = true) {
     return useQuery({
-        queryKey: [...keys.receivables, asOf ?? 'today'],
+        queryKey: [...financeKeys.receivables, asOf ?? 'today'],
         queryFn: () => api<Receivables>(`/finance/receivables${asOf ? `?as_of=${encodeURIComponent(asOf)}` : ''}`),
         enabled,
     });
@@ -153,7 +153,7 @@ export function useReceivables(asOf?: string, enabled = true) {
 /** "Owed back to a customer": refunds approved but not paid out, as at a Dhaka date (default today). */
 export function useRefundsOwed(asOf?: string, enabled = true) {
     return useQuery({
-        queryKey: [...keys.refundsOwed, asOf ?? 'today'],
+        queryKey: [...financeKeys.refundsOwed, asOf ?? 'today'],
         queryFn: () => api<RefundsOwed>(`/finance/reports/refunds-owed${asOf ? `?as_of=${encodeURIComponent(asOf)}` : ''}`),
         enabled,
     });
@@ -192,7 +192,7 @@ function receiptForm(receipt: File): FormData {
 
 function useInvalidate() {
     const client = useQueryClient();
-    return () => void client.invalidateQueries({ queryKey: keys.all });
+    return () => void client.invalidateQueries({ queryKey: financeKeys.all });
 }
 
 /** Create (multipart, with an optional receipt) or edit (JSON) an expense. */

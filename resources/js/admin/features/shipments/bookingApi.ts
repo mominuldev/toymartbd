@@ -2,6 +2,7 @@ import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tansta
 import type { Schema } from '@toymart/api-types';
 import type { BulkRequestShipmentsRequestInput } from '@toymart/api-types/zod';
 import { api } from '@/lib/api';
+import { orderKeys } from '@/features/orders/api';
 
 /*
  * Courier booking queue (Figma B · 07, docs/api/booking-queue.md). Everything shown — counts,
@@ -79,7 +80,7 @@ export function useQueueBulkBook() {
             api<BulkResponse>('/shipments/bulk', { method: 'POST', body: JSON.stringify(input), headers: { 'Idempotency-Key': idempotencyKey } }),
         onSettled: () => {
             void client.invalidateQueries({ queryKey: ['shipments'] });
-            void client.invalidateQueries({ queryKey: ['orders'] });
+            void client.invalidateQueries({ queryKey: orderKeys.all });
         },
     });
 }

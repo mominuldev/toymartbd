@@ -10,6 +10,7 @@ import type {
     UpdateSupplierRequestInput,
 } from '@toymart/api-types/zod';
 import { api } from '@/lib/api';
+import { inventoryKeys } from '@/features/inventory/api';
 
 export type Supplier = Schema<'Supplier'>;
 export type Purchase = Schema<'Purchase'>;
@@ -178,7 +179,7 @@ function useInvalidate() {
     return () => {
         void client.invalidateQueries({ queryKey: keys.all });
         // A receipt moves stock: the inventory screens refetch too.
-        void client.invalidateQueries({ queryKey: ['inventory'] });
+        void client.invalidateQueries({ queryKey: inventoryKeys.all });
     };
 }
 

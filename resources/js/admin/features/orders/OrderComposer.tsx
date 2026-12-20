@@ -50,6 +50,7 @@ import { Taka, initials, takaText } from './format';
 import { statusLabel } from './parts';
 import { unfinishedKeys, useUnfinishedOrder } from './unfinishedApi';
 import { useDebouncedValue } from '@/lib/useDebouncedValue';
+import { inboxKeys } from '@/features/inbox/api';
 
 /** What the operator sees for a line before the quote answers: the picker's row (display only). */
 type LineInfo = { name: string; sku: string; image: string | null; price: string; available: number | null };
@@ -342,7 +343,7 @@ export function OrderComposer({ mode }: { mode: Mode }) {
                     // placed either way; a failed link only warns.
                     if (conversationParam > 0) {
                         api(`/inbox/conversations/${conversationParam}/customer`, { method: 'POST', body: JSON.stringify({ customer_id: created.customer.id }) }).then(
-                            () => void queryClient.invalidateQueries({ queryKey: ['inbox'] }),
+                            () => void queryClient.invalidateQueries({ queryKey: inboxKeys.all }),
                             () => toast.notify(t('orders.compose.chatLinkFailed'), 'danger'),
                         );
                     }

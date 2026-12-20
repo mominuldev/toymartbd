@@ -61,7 +61,7 @@ export type AlertFilters = { kind: AlertKind | '' };
 type Page<T> = { data: T[]; meta: { next_cursor?: string | null } };
 type CountedPage<T, C> = Page<T> & { meta: { counts: C } };
 
-const keys = {
+export const inventoryKeys = {
     all: ['inventory'] as const,
     summary: (location: string) => ['inventory', 'summary', location] as const,
     lowStockCount: ['inventory', 'low-stock-count'] as const,
@@ -121,7 +121,7 @@ export function movementsPath(filters: MovementFilters, cursor: string | null, w
 
 export function useInventorySummary(location: string) {
     return useQuery({
-        queryKey: keys.summary(location),
+        queryKey: inventoryKeys.summary(location),
         queryFn: () => api<InventorySummary>(`/inventory/summary${query({ 'filter[location_id]': location })}`),
         placeholderData: keepPreviousData,
         // The overview is a live picture of the shelves: coming back to the tab re-reads it.
@@ -136,7 +136,7 @@ export function useInventorySummary(location: string) {
  */
 export function useLowStockCount(enabled: boolean) {
     return useQuery({
-        queryKey: keys.lowStockCount,
+        queryKey: inventoryKeys.lowStockCount,
         queryFn: () => api<LowStockCount>('/inventory/low-stock-count'),
         enabled,
         staleTime: 60_000,
@@ -146,7 +146,7 @@ export function useLowStockCount(enabled: boolean) {
 
 export function useStock(filters: StockFilters, enabled = true) {
     return useInfiniteQuery({
-        queryKey: keys.stock(filters),
+        queryKey: inventoryKeys.stock(filters),
         queryFn: ({ pageParam }) => api<Page<StockRow>>(stockPath(filters, pageParam)),
         initialPageParam: null as string | null,
         getNextPageParam: (last) => last.meta.next_cursor ?? null,
@@ -163,7 +163,7 @@ export function useStock(filters: StockFilters, enabled = true) {
  */
 export function useReplenishmentQuote(input: ReplenishmentInput | null) {
     return useQuery({
-        queryKey: keys.quote(input ?? { variant_ids: [] }),
+        queryKey: inventoryKeys.quote(input ?? { variant_ids: [] }),
         queryFn: () => api<ReplenishmentQuote>('/inventory/replenishment/quote', { method: 'POST', body: JSON.stringify(input) }),
         enabled: input !== null && input.variant_ids.length > 0,
         placeholderData: keepPreviousData,
@@ -173,7 +173,7 @@ export function useReplenishmentQuote(input: ReplenishmentInput | null) {
 export function useMovements(filters: MovementFilters, enabled = true) {
     return useInfiniteQuery({
         enabled,
-        queryKey: keys.movements(filters),
+        queryKey: inventoryKeys.movements(filters),
         queryFn: ({ pageParam }) => api<Page<Movement>>(`/inventory/movements${movementsPath(filters, pageParam)}`),
         initialPageParam: null as string | null,
         getNextPageParam: (last) => last.meta.next_cursor ?? null,
@@ -184,7 +184,7 @@ export function useMovements(filters: MovementFilters, enabled = true) {
 /** The type filter never applies: an opening/closing balance needs every movement. */
 export function useReconciliation(filters: MovementFilters) {
     return useQuery({
-        queryKey: keys.reconciliation({ ...filters, type: '', reason: '' }),
+        queryKey: inventoryKeys.reconciliation({ ...filters, type: '', reason: '' }),
         queryFn: () => api<Reconciliation>(`/inventory/movements/reconciliation${movementsPath(filters, null, false)}`),
         placeholderData: keepPreviousData,
     });
@@ -204,7 +204,7 @@ export function useAdjustStock() {
                 body: JSON.stringify(input),
                 headers: { 'Idempotency-Key': idempotencyKey },
             }),
-        onSuccess: () => void client.invalidateQueries({ queryKey: keys.all }),
+        onSuccess: () => void client.invalidateQueries({ queryKey: inventoryKeys.all }),
     });
 }
 
@@ -214,7 +214,7 @@ export type AlertCounts = Record<AlertKind, number>;
 /** The adjustment list; `filter[status]=pending` is the approval queue. `meta.counts.pending` is the queue size. */
 export function useAdjustments(filters: AdjustmentFilters, enabled = true) {
     return useInfiniteQuery({
-        queryKey: keys.adjustments(filters),
+        queryKey: inventoryKeys.adjustments(filters),
         queryFn: ({ pageParam }) =>
             api<CountedPage<Adjustment, AdjustmentCounts>>(`/inventory/adjustments${query({ 'filter[status]': filters.status, cursor: pageParam })}`),
         initialPageParam: null as string | null,
@@ -246,7 +246,7 @@ export function useDecideAdjustment() {
                 body: JSON.stringify(input),
                 headers: decision === 'approve' ? { 'Idempotency-Key': idempotencyKey } : {},
             }),
-        onSuccess: () => void client.invalidateQueries({ queryKey: keys.all }),
+        onSuccess: () => void client.invalidateQueries({ queryKey: inventoryKeys.all }),
     });
 }
 
@@ -261,14 +261,14 @@ export function useTransferStock() {
                 body: JSON.stringify(input),
                 headers: { 'Idempotency-Key': idempotencyKey },
             }),
-        onSuccess: () => void client.invalidateQueries({ queryKey: keys.all }),
+        onSuccess: () => void client.invalidateQueries({ queryKey: inventoryKeys.all }),
     });
 }
 
 /** Open inventory alerts (drift from the nightly reconciliation, low / out of stock); `meta.counts` per kind. */
 export function useAlerts(filters: AlertFilters, enabled = true) {
     return useInfiniteQuery({
-        queryKey: keys.alerts(filters),
+        queryKey: inventoryKeys.alerts(filters),
         queryFn: ({ pageParam }) => api<CountedPage<InventoryAlert, AlertCounts>>(`/inventory/alerts${query({ 'filter[kind]': filters.kind, cursor: pageParam })}`),
         initialPageParam: null as string | null,
         getNextPageParam: (last) => last.meta.next_cursor ?? null,
@@ -283,6 +283,6 @@ export function useAcknowledgeAlert() {
     return useMutation({
         mutationFn: ({ id, input }: { id: number; input: AcknowledgeInventoryAlertRequestInput }) =>
             api<InventoryAlert>(`/inventory/alerts/${id}/acknowledge`, { method: 'POST', body: JSON.stringify(input) }),
-        onSuccess: () => void client.invalidateQueries({ queryKey: keys.all }),
+        onSuccess: () => void client.invalidateQueries({ queryKey: inventoryKeys.all }),
     });
 }

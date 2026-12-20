@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { Schema } from '@toymart/api-types';
 import type { UpdateLiveChatSettingsRequestInput } from '@toymart/api-types/zod';
 import { api } from '@/lib/api';
+import { integrationKeys } from '@/features/integrations/api';
 
 /** Integrations › Live chat (Figma B · 56, docs/api/live-chat.md). */
 export type LiveChatSettings = Schema<'LiveChatSettings'>;
@@ -23,7 +24,7 @@ export function useSaveLiveChatSettings() {
         onSuccess: (next) => {
             client.setQueryData(liveChatSettingsKey, next);
             // The Integrations hub row and the Auto-reply live-chat switch read the same settings.
-            void client.invalidateQueries({ queryKey: ['integrations'] });
+            void client.invalidateQueries({ queryKey: integrationKeys.all });
             void client.invalidateQueries({ queryKey: ['ai', 'auto-reply'] });
         },
     });

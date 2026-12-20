@@ -1,5 +1,6 @@
 import { keepPreviousData, useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, apiLocale, ApiError, csrfToken, isProblem, type ProblemDetails } from '@/lib/api';
+import { productKeys } from '@/features/catalog/products/api';
 
 /*
  * Media library client — docs/api/media-library.md is the contract. Every shape below
@@ -212,7 +213,7 @@ export function useUpdateMedia() {
             void client.invalidateQueries({ queryKey: mediaKeys.lists });
             void client.invalidateQueries({ queryKey: mediaKeys.counts });
             // Alt text is shared with every product image that uses this file.
-            void client.invalidateQueries({ queryKey: ['products'] });
+            void client.invalidateQueries({ queryKey: productKeys.all });
         },
     });
 }
@@ -373,7 +374,7 @@ export function useReplaceMedia() {
         onSuccess: (detail) => client.setQueryData(mediaKeys.detail(detail.id), detail),
         onSettled: () => {
             void client.invalidateQueries({ queryKey: mediaKeys.all });
-            void client.invalidateQueries({ queryKey: ['products'] });
+            void client.invalidateQueries({ queryKey: productKeys.all });
         },
     });
 }

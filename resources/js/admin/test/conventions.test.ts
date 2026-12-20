@@ -39,4 +39,23 @@ describe('admin source conventions', () => {
         );
         expect(offenders).toEqual([]);
     });
+
+    it("invalidates another feature's queries through its key factory, never a literal key (AUDIT F-12)", () => {
+        // Root key → the feature folder that owns it and exports its factory (`orderKeys.all` …).
+        // A literal in another feature silently stops invalidating once the owner renames its key.
+        const owners: Record<string, string> = {
+            orders: 'features/orders/',
+            products: 'features/catalog/products/',
+            inventory: 'features/inventory/',
+            inbox: 'features/inbox/',
+            integrations: 'features/integrations/',
+            finance: 'features/finance/',
+        };
+        const offenders = sources.flatMap(({ path, text }) =>
+            [...text.matchAll(/queryKey: \['([a-z-]+)'\]/g)]
+                .filter((m) => owners[m[1]!] !== undefined && !path.startsWith(owners[m[1]!]!))
+                .map((m) => `${path}: ${m[0]}`),
+        );
+        expect(offenders).toEqual([]);
+    });
 });
