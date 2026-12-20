@@ -6,6 +6,7 @@ namespace App\Domain\Risk\Services;
 
 use App\Domain\Risk\DTOs\CourierHistoryAnswer;
 use App\Domain\Risk\Exceptions\FraudCheckUnavailable;
+use App\Support\Logging\ExceptionContext;
 use App\Support\PhoneNumber;
 use Carbon\CarbonImmutable;
 use DateTimeImmutable;
@@ -334,7 +335,8 @@ final readonly class BdCourierClient
         Log::warning('risk.bdcourier.failed', [
             'stage' => $stage,
             'phone' => $phone->masked(),
-            'error' => $previous === null ? null : mb_substr(str_replace($key, '***', $previous->getMessage()), 0, 300),
+            'exception' => $previous === null ? null : $previous::class,
+            'error' => $previous === null ? null : str_replace($key, '***', ExceptionContext::message($previous)),
         ]);
 
         return FraudCheckUnavailable::providerError($stage, $previous);

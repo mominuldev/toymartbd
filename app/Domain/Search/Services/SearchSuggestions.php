@@ -14,6 +14,7 @@ use App\Domain\Search\Exceptions\SearchUnavailable;
 use App\Domain\Search\Support\FilterGroups;
 use App\Domain\Search\Support\MeilisearchClients;
 use App\Domain\Search\Support\SearchText;
+use App\Support\Logging\ExceptionContext;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\Log;
 
@@ -63,7 +64,7 @@ final readonly class SearchSuggestions
                     'degraded' => false,
                 ];
             } catch (SearchUnavailable $e) {
-                Log::warning('Search suggestions fell back to the database.', ['reason' => $e->getMessage()]);
+                Log::warning('Search suggestions fell back to the database.', ['reason' => ExceptionContext::message($e)]);
             }
         }
 

@@ -8,6 +8,7 @@ use App\Domain\Fulfilment\DTOs\BookingResult;
 use App\Domain\Fulfilment\Enums\ShipmentStatus;
 use App\Domain\Fulfilment\Models\Shipment;
 use App\Domain\Fulfilment\Services\ShipmentBookingRecorder;
+use App\Support\Logging\ExceptionContext;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Throwable;
@@ -52,7 +53,7 @@ final readonly class CompleteShipmentBooking
                 );
             });
         } catch (Throwable $e) {
-            Log::error('courier.booking.completion_failed', ['shipment_id' => $shipmentId, 'exception' => $e::class, 'message' => $e->getMessage()]);
+            Log::error('courier.booking.completion_failed', ['shipment_id' => $shipmentId, ...ExceptionContext::of($e)]);
 
             return $this->keepConsignment($shipmentId, $result, $userId, $e);
         }

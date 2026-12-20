@@ -3566,7 +3566,7 @@
         "/admin/seo/redirects/import": {
             "post": {
                 "operationId": "v1.admin.seo.redirects.import",
-                "summary": "`POST /seo/redirects/import` \u2014 CSV, all or nothing. 200 with counts, or 422 with\nthe row errors (nothing saved)",
+                "summary": "`POST /seo/redirects/import` \u2014 CSV, all or nothing. 200 with counts, or a 422\n`validation-error` problem (nothing saved) whose `errors[]` carry each row's `line`,\n`field` and `message`, with `created: 0, updated: 0` alongside (audit S-10: the same\nfields as before, now inside an RFC 9457 document)",
                 "tags": [
                     "Admin"
                 ],
@@ -3582,55 +3582,27 @@
                 },
                 "responses": {
                     "200": {
-                        "description": "",
+                        "description": "`RedirectImport`",
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "type": "object",
-                                    "properties": {
-                                        "created": {
-                                            "type": "integer"
-                                        },
-                                        "updated": {
-                                            "type": "integer"
-                                        },
-                                        "errors": {
-                                            "type": "array",
-                                            "items": {
-                                                "type": "object",
-                                                "properties": {
-                                                    "line": {
-                                                        "type": "integer"
-                                                    },
-                                                    "field": {
-                                                        "type": "string"
-                                                    },
-                                                    "message": {
-                                                        "type": "string"
-                                                    }
-                                                },
-                                                "required": [
-                                                    "line",
-                                                    "field",
-                                                    "message"
-                                                ]
-                                            }
-                                        }
-                                    },
-                                    "required": [
-                                        "created",
-                                        "updated",
-                                        "errors"
-                                    ]
+                                    "$ref": "#/components/schemas/RedirectImport"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "`validation-error`; `errors[]` is `{line, field, message}` per bad row, plus `created`/`updated` (0)",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
                                 }
                             }
                         }
                     },
                     "401": {
                         "$ref": "#/components/responses/AuthenticationException"
-                    },
-                    "422": {
-                        "$ref": "#/components/responses/ValidationException"
                     },
                     "403": {
                         "$ref": "#/components/responses/AuthorizationException"
@@ -4022,52 +3994,11 @@
                 ],
                 "responses": {
                     "200": {
-                        "description": "",
+                        "description": "`SearchConsoleSettings`",
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "type": "object",
-                                    "properties": {
-                                        "enabled": {
-                                            "type": "boolean"
-                                        },
-                                        "property_url": {
-                                            "type": [
-                                                "string",
-                                                "null"
-                                            ]
-                                        },
-                                        "verification_code": {
-                                            "type": [
-                                                "string",
-                                                "null"
-                                            ]
-                                        },
-                                        "has_credentials": {
-                                            "type": "boolean"
-                                        },
-                                        "client_email_hint": {
-                                            "type": [
-                                                "string",
-                                                "null"
-                                            ]
-                                        },
-                                        "is_connected": {
-                                            "type": "boolean"
-                                        },
-                                        "demo_mode": {
-                                            "type": "boolean"
-                                        }
-                                    },
-                                    "required": [
-                                        "enabled",
-                                        "property_url",
-                                        "verification_code",
-                                        "has_credentials",
-                                        "client_email_hint",
-                                        "is_connected",
-                                        "demo_mode"
-                                    ]
+                                    "$ref": "#/components/schemas/SearchConsoleSettings"
                                 }
                             }
                         }
@@ -4097,52 +4028,11 @@
                 },
                 "responses": {
                     "200": {
-                        "description": "",
+                        "description": "`SearchConsoleSettings`",
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "type": "object",
-                                    "properties": {
-                                        "enabled": {
-                                            "type": "boolean"
-                                        },
-                                        "property_url": {
-                                            "type": [
-                                                "string",
-                                                "null"
-                                            ]
-                                        },
-                                        "verification_code": {
-                                            "type": [
-                                                "string",
-                                                "null"
-                                            ]
-                                        },
-                                        "has_credentials": {
-                                            "type": "boolean"
-                                        },
-                                        "client_email_hint": {
-                                            "type": [
-                                                "string",
-                                                "null"
-                                            ]
-                                        },
-                                        "is_connected": {
-                                            "type": "boolean"
-                                        },
-                                        "demo_mode": {
-                                            "type": "boolean"
-                                        }
-                                    },
-                                    "required": [
-                                        "enabled",
-                                        "property_url",
-                                        "verification_code",
-                                        "has_credentials",
-                                        "client_email_hint",
-                                        "is_connected",
-                                        "demo_mode"
-                                    ]
+                                    "$ref": "#/components/schemas/SearchConsoleSettings"
                                 }
                             }
                         }
@@ -4168,32 +4058,23 @@
                 ],
                 "responses": {
                     "200": {
-                        "description": "",
+                        "description": "`SearchConsoleTest`",
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "type": "object",
-                                    "properties": {
-                                        "success": {
-                                            "type": "boolean"
-                                        },
-                                        "message": {
-                                            "type": "string"
-                                        }
-                                    },
-                                    "required": [
-                                        "success",
-                                        "message"
-                                    ]
+                                    "$ref": "#/components/schemas/SearchConsoleTest"
                                 }
                             }
                         }
                     },
-                    "403": {
-                        "$ref": "#/components/responses/AuthorizationException"
-                    },
                     "401": {
                         "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
                     }
                 }
             }
@@ -4201,193 +4082,65 @@
         "/admin/seo/search-console/performance": {
             "get": {
                 "operationId": "v1.admin.seo.search-console.performance",
-                "summary": "`GET /seo/search-console/performance` \u2014 clicks, impressions, queries; needs seo.view",
+                "summary": "`GET /seo/search-console/performance` \u2014 clicks, impressions, queries; needs seo.view.\n`?days=` 7\u201390 (clamped, default 28). `?refresh=1` skips the one-hour cache, at most once a\nminute store-wide; past that it is served from the cache like a plain read",
                 "tags": [
                     "Admin"
                 ],
                 "parameters": [
                     {
+                        "name": "days",
+                        "in": "query",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
                         "name": "refresh",
                         "in": "query",
                         "schema": {
-                            "type": "boolean",
-                            "default": false
+                            "type": "boolean"
                         }
                     }
                 ],
                 "responses": {
                     "200": {
-                        "description": "",
+                        "description": "`SearchConsolePerformance`",
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "type": "object",
-                                    "properties": {
-                                        "summary": {
-                                            "type": "object",
-                                            "properties": {
-                                                "clicks": {
-                                                    "type": "integer"
-                                                },
-                                                "impressions": {
-                                                    "type": "integer"
-                                                },
-                                                "ctr": {
-                                                    "type": "number"
-                                                },
-                                                "position": {
-                                                    "type": "number"
-                                                },
-                                                "clicks_change": {
-                                                    "type": "number"
-                                                },
-                                                "impressions_change": {
-                                                    "type": "number"
-                                                }
-                                            },
-                                            "required": [
-                                                "clicks",
-                                                "impressions",
-                                                "ctr",
-                                                "position",
-                                                "clicks_change",
-                                                "impressions_change"
-                                            ]
-                                        },
-                                        "timeline": {
-                                            "type": "array",
-                                            "items": {
-                                                "type": "object",
-                                                "properties": {
-                                                    "date": {
-                                                        "type": "string"
-                                                    },
-                                                    "clicks": {
-                                                        "type": "integer"
-                                                    },
-                                                    "impressions": {
-                                                        "type": "integer"
-                                                    },
-                                                    "ctr": {
-                                                        "type": "number"
-                                                    },
-                                                    "position": {
-                                                        "type": "number"
-                                                    }
-                                                },
-                                                "required": [
-                                                    "date",
-                                                    "clicks",
-                                                    "impressions",
-                                                    "ctr",
-                                                    "position"
-                                                ]
-                                            }
-                                        },
-                                        "top_queries": {
-                                            "type": "array",
-                                            "items": {
-                                                "type": "object",
-                                                "properties": {
-                                                    "query": {
-                                                        "type": "string"
-                                                    },
-                                                    "clicks": {
-                                                        "type": "integer"
-                                                    },
-                                                    "impressions": {
-                                                        "type": "integer"
-                                                    },
-                                                    "ctr": {
-                                                        "type": "number"
-                                                    },
-                                                    "position": {
-                                                        "type": "number"
-                                                    }
-                                                },
-                                                "required": [
-                                                    "query",
-                                                    "clicks",
-                                                    "impressions",
-                                                    "ctr",
-                                                    "position"
-                                                ]
-                                            }
-                                        },
-                                        "top_pages": {
-                                            "type": "array",
-                                            "items": {
-                                                "type": "object",
-                                                "properties": {
-                                                    "page": {
-                                                        "type": "string"
-                                                    },
-                                                    "clicks": {
-                                                        "type": "integer"
-                                                    },
-                                                    "impressions": {
-                                                        "type": "integer"
-                                                    },
-                                                    "ctr": {
-                                                        "type": "number"
-                                                    },
-                                                    "position": {
-                                                        "type": "number"
-                                                    }
-                                                },
-                                                "required": [
-                                                    "page",
-                                                    "clicks",
-                                                    "impressions",
-                                                    "ctr",
-                                                    "position"
-                                                ]
-                                            }
-                                        },
-                                        "period": {
-                                            "type": "object",
-                                            "properties": {
-                                                "start_date": {
-                                                    "type": "string"
-                                                },
-                                                "end_date": {
-                                                    "type": "string"
-                                                },
-                                                "days": {
-                                                    "type": "integer"
-                                                }
-                                            },
-                                            "required": [
-                                                "start_date",
-                                                "end_date",
-                                                "days"
-                                            ]
-                                        },
-                                        "is_demo": {
-                                            "type": "boolean"
-                                        },
-                                        "fetched_at": {
-                                            "type": "string"
-                                        }
-                                    },
-                                    "required": [
-                                        "summary",
-                                        "timeline",
-                                        "top_queries",
-                                        "top_pages",
-                                        "period",
-                                        "is_demo",
-                                        "fetched_at"
-                                    ]
+                                    "$ref": "#/components/schemas/SearchConsolePerformance"
                                 }
                             }
                         }
                     },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
                     "403": {
                         "$ref": "#/components/responses/AuthorizationException"
                     },
-                    "401": {
-                        "$ref": "#/components/responses/AuthenticationException"
+                    "409": {
+                        "description": "Search Console is not connected and demo mode is off (`search-console-not-connected`)",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            }
+                        }
+                    },
+                    "503": {
+                        "description": "Google refused or could not be reached (`search-console-unavailable`; `errors[0].message` is the reason)",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -4410,74 +4163,11 @@
                 },
                 "responses": {
                     "200": {
-                        "description": "",
+                        "description": "`SearchConsoleSitemapSubmission`",
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "anyOf": [
-                                        {
-                                            "type": "object",
-                                            "properties": {
-                                                "status": {
-                                                    "type": "string",
-                                                    "const": "error"
-                                                },
-                                                "message": {
-                                                    "type": "string"
-                                                },
-                                                "submitted_at": {
-                                                    "type": "string"
-                                                }
-                                            },
-                                            "required": [
-                                                "status",
-                                                "message",
-                                                "submitted_at"
-                                            ]
-                                        },
-                                        {
-                                            "type": "object",
-                                            "properties": {
-                                                "status": {
-                                                    "type": "string",
-                                                    "const": "success"
-                                                },
-                                                "message": {
-                                                    "type": "string",
-                                                    "const": "Sitemap submitted to Google Search Console successfully."
-                                                },
-                                                "submitted_at": {
-                                                    "type": "string"
-                                                }
-                                            },
-                                            "required": [
-                                                "status",
-                                                "message",
-                                                "submitted_at"
-                                            ]
-                                        },
-                                        {
-                                            "type": "object",
-                                            "properties": {
-                                                "status": {
-                                                    "type": "string",
-                                                    "const": "submitted"
-                                                },
-                                                "message": {
-                                                    "type": "string",
-                                                    "const": "Sitemap submission simulated successfully (Demo mode)."
-                                                },
-                                                "submitted_at": {
-                                                    "type": "string"
-                                                }
-                                            },
-                                            "required": [
-                                                "status",
-                                                "message",
-                                                "submitted_at"
-                                            ]
-                                        }
-                                    ]
+                                    "$ref": "#/components/schemas/SearchConsoleSitemapSubmission"
                                 }
                             }
                         }
@@ -4490,6 +4180,16 @@
                     },
                     "403": {
                         "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "409": {
+                        "description": "Search Console is not connected and demo mode is off (`search-console-not-connected`)",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -10358,28 +10058,11 @@
                 },
                 "responses": {
                     "201": {
-                        "description": "",
+                        "description": "`CouponBatch`",
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "type": "object",
-                                    "properties": {
-                                        "batch": {
-                                            "type": "string"
-                                        },
-                                        "count": {
-                                            "type": "integer"
-                                        },
-                                        "codes": {
-                                            "type": "array",
-                                            "items": {}
-                                        }
-                                    },
-                                    "required": [
-                                        "batch",
-                                        "count",
-                                        "codes"
-                                    ]
+                                    "$ref": "#/components/schemas/CouponBatch"
                                 }
                             }
                         }
@@ -24175,46 +23858,11 @@
                 },
                 "responses": {
                     "200": {
-                        "description": "",
+                        "description": "`HeldOrderDecision`",
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "type": "object",
-                                    "properties": {
-                                        "id": {
-                                            "type": "integer"
-                                        },
-                                        "status": {
-                                            "type": "string",
-                                            "enum": [
-                                                "pending",
-                                                "on_hold",
-                                                "confirmed",
-                                                "processing",
-                                                "ready_to_ship",
-                                                "shipped",
-                                                "delivered",
-                                                "completed",
-                                                "cancelled",
-                                                "returned",
-                                                "partially_returned"
-                                            ]
-                                        },
-                                        "verification_status": {
-                                            "type": "string",
-                                            "enum": [
-                                                "not_required",
-                                                "pending",
-                                                "verified",
-                                                "failed"
-                                            ]
-                                        }
-                                    },
-                                    "required": [
-                                        "id",
-                                        "status",
-                                        "verification_status"
-                                    ]
+                                    "$ref": "#/components/schemas/HeldOrderDecision"
                                 }
                             }
                         }
@@ -24274,46 +23922,11 @@
                 },
                 "responses": {
                     "200": {
-                        "description": "",
+                        "description": "`HeldOrderDecision`",
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "type": "object",
-                                    "properties": {
-                                        "id": {
-                                            "type": "integer"
-                                        },
-                                        "status": {
-                                            "type": "string",
-                                            "enum": [
-                                                "pending",
-                                                "on_hold",
-                                                "confirmed",
-                                                "processing",
-                                                "ready_to_ship",
-                                                "shipped",
-                                                "delivered",
-                                                "completed",
-                                                "cancelled",
-                                                "returned",
-                                                "partially_returned"
-                                            ]
-                                        },
-                                        "verification_status": {
-                                            "type": "string",
-                                            "enum": [
-                                                "not_required",
-                                                "pending",
-                                                "verified",
-                                                "failed"
-                                            ]
-                                        }
-                                    },
-                                    "required": [
-                                        "id",
-                                        "status",
-                                        "verification_status"
-                                    ]
+                                    "$ref": "#/components/schemas/HeldOrderDecision"
                                 }
                             }
                         }
@@ -55005,6 +54618,29 @@
                 ],
                 "title": "Coupon"
             },
+            "CouponBatch": {
+                "type": "object",
+                "properties": {
+                    "batch": {
+                        "type": "string"
+                    },
+                    "count": {
+                        "type": "integer"
+                    },
+                    "codes": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        }
+                    }
+                },
+                "required": [
+                    "batch",
+                    "count",
+                    "codes"
+                ],
+                "title": "CouponBatch"
+            },
             "CouponType": {
                 "type": "string",
                 "description": "`coupons.type` (DATABASE-DESIGN \u00a73.8).\n| |\n|---|\n| `fixed` <br/> `value` taka off the eligible goods, never more than they cost. |\n| `percent` <br/> `value` percent off the eligible goods, capped at `max_discount`. |\n| `free_shipping` <br/> Delivery becomes free (DATABASE-DESIGN \u00a75.1 step 1); goods are not discounted. |",
@@ -61102,6 +60738,45 @@
                     "checked_at"
                 ],
                 "title": "HealthReportResource"
+            },
+            "HeldOrderDecision": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "integer"
+                    },
+                    "status": {
+                        "type": "string",
+                        "enum": [
+                            "pending",
+                            "on_hold",
+                            "confirmed",
+                            "processing",
+                            "ready_to_ship",
+                            "shipped",
+                            "delivered",
+                            "completed",
+                            "cancelled",
+                            "returned",
+                            "partially_returned"
+                        ]
+                    },
+                    "verification_status": {
+                        "type": "string",
+                        "enum": [
+                            "not_required",
+                            "pending",
+                            "verified",
+                            "failed"
+                        ]
+                    }
+                },
+                "required": [
+                    "id",
+                    "status",
+                    "verification_status"
+                ],
+                "title": "HeldOrderDecision"
             },
             "HeldOrderDetailResource": {
                 "type": "object",
@@ -82082,6 +81757,45 @@
                 ],
                 "title": "Redirect"
             },
+            "RedirectImport": {
+                "type": "object",
+                "properties": {
+                    "created": {
+                        "type": "integer"
+                    },
+                    "updated": {
+                        "type": "integer"
+                    },
+                    "errors": {
+                        "type": "array",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "line": {
+                                    "type": "integer"
+                                },
+                                "field": {
+                                    "type": "string"
+                                },
+                                "message": {
+                                    "type": "string"
+                                }
+                            },
+                            "required": [
+                                "line",
+                                "field",
+                                "message"
+                            ]
+                        }
+                    }
+                },
+                "required": [
+                    "created",
+                    "updated",
+                    "errors"
+                ],
+                "title": "RedirectImport"
+            },
             "Refund": {
                 "type": "object",
                 "properties": {
@@ -86351,6 +86065,264 @@
                     "scheduled_at"
                 ],
                 "title": "ScheduleInboxBroadcastRequest"
+            },
+            "SearchConsolePerformance": {
+                "type": "object",
+                "properties": {
+                    "summary": {
+                        "type": "object",
+                        "properties": {
+                            "clicks": {
+                                "type": "integer"
+                            },
+                            "impressions": {
+                                "type": "integer"
+                            },
+                            "ctr": {
+                                "type": "number"
+                            },
+                            "position": {
+                                "type": "number"
+                            },
+                            "clicks_change": {
+                                "type": "number"
+                            },
+                            "impressions_change": {
+                                "type": "number"
+                            }
+                        },
+                        "required": [
+                            "clicks",
+                            "impressions",
+                            "ctr",
+                            "position",
+                            "clicks_change",
+                            "impressions_change"
+                        ]
+                    },
+                    "timeline": {
+                        "type": "array",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "date": {
+                                    "type": "string"
+                                },
+                                "clicks": {
+                                    "type": "integer"
+                                },
+                                "impressions": {
+                                    "type": "integer"
+                                },
+                                "ctr": {
+                                    "type": "number"
+                                },
+                                "position": {
+                                    "type": "number"
+                                }
+                            },
+                            "required": [
+                                "date",
+                                "clicks",
+                                "impressions",
+                                "ctr",
+                                "position"
+                            ]
+                        }
+                    },
+                    "top_queries": {
+                        "type": "array",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "query": {
+                                    "type": "string"
+                                },
+                                "clicks": {
+                                    "type": "integer"
+                                },
+                                "impressions": {
+                                    "type": "integer"
+                                },
+                                "ctr": {
+                                    "type": "number"
+                                },
+                                "position": {
+                                    "type": "number"
+                                }
+                            },
+                            "required": [
+                                "query",
+                                "clicks",
+                                "impressions",
+                                "ctr",
+                                "position"
+                            ]
+                        }
+                    },
+                    "top_pages": {
+                        "type": "array",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "page": {
+                                    "type": "string"
+                                },
+                                "clicks": {
+                                    "type": "integer"
+                                },
+                                "impressions": {
+                                    "type": "integer"
+                                },
+                                "ctr": {
+                                    "type": "number"
+                                },
+                                "position": {
+                                    "type": "number"
+                                }
+                            },
+                            "required": [
+                                "page",
+                                "clicks",
+                                "impressions",
+                                "ctr",
+                                "position"
+                            ]
+                        }
+                    },
+                    "period": {
+                        "type": "object",
+                        "properties": {
+                            "start_date": {
+                                "type": "string"
+                            },
+                            "end_date": {
+                                "type": "string"
+                            },
+                            "days": {
+                                "type": "integer"
+                            }
+                        },
+                        "required": [
+                            "start_date",
+                            "end_date",
+                            "days"
+                        ]
+                    },
+                    "is_demo": {
+                        "type": "boolean"
+                    },
+                    "fetched_at": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "summary",
+                    "timeline",
+                    "top_queries",
+                    "top_pages",
+                    "period",
+                    "is_demo",
+                    "fetched_at"
+                ],
+                "title": "SearchConsolePerformance"
+            },
+            "SearchConsoleSettings": {
+                "type": "object",
+                "properties": {
+                    "enabled": {
+                        "type": "boolean"
+                    },
+                    "property_url": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "verification_code": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "has_credentials": {
+                        "type": "boolean"
+                    },
+                    "client_email_hint": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "is_connected": {
+                        "type": "boolean"
+                    },
+                    "demo_mode": {
+                        "type": "boolean"
+                    }
+                },
+                "required": [
+                    "enabled",
+                    "property_url",
+                    "verification_code",
+                    "has_credentials",
+                    "client_email_hint",
+                    "is_connected",
+                    "demo_mode"
+                ],
+                "title": "SearchConsoleSettings"
+            },
+            "SearchConsoleSitemapSubmission": {
+                "type": "object",
+                "properties": {
+                    "status": {
+                        "type": "string",
+                        "enum": [
+                            "success",
+                            "submitted",
+                            "error"
+                        ]
+                    },
+                    "message": {
+                        "type": "string"
+                    },
+                    "reason": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "submitted_at": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "status",
+                    "message",
+                    "reason",
+                    "submitted_at"
+                ],
+                "title": "SearchConsoleSitemapSubmission"
+            },
+            "SearchConsoleTest": {
+                "type": "object",
+                "properties": {
+                    "success": {
+                        "type": "boolean"
+                    },
+                    "message": {
+                        "type": "string"
+                    },
+                    "reason": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "success",
+                    "message",
+                    "reason"
+                ],
+                "title": "SearchConsoleTest"
             },
             "SendInboxBroadcastTestRequest": {
                 "type": "object",

@@ -6,6 +6,7 @@ namespace App\Policies;
 
 use App\Models\Enums\Permission;
 use App\Models\User;
+use App\Policies\Attributes\NeverAllowed;
 use Illuminate\Database\Eloquent\Model;
 
 /**
@@ -36,6 +37,7 @@ final class SeoPolicy extends Policy
         return $this->allows($user, Permission::SeoManage);
     }
 
+    #[NeverAllowed]
     public function delete(User $user, Model $model): bool
     {
         return false;

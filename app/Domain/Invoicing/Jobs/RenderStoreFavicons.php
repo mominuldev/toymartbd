@@ -10,6 +10,7 @@ use App\Domain\Catalog\Services\MediaUrls;
 use App\Domain\Invoicing\Services\StoreBranding;
 use App\Models\Enums\SettingGroup;
 use App\Models\Setting;
+use App\Support\Logging\ExceptionContext;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
@@ -89,6 +90,6 @@ final class RenderStoreFavicons implements ShouldQueue
 
     public function failed(?Throwable $e): void
     {
-        Log::error('Store favicons could not be rendered.', ['media_id' => $this->mediaId, 'error' => $e?->getMessage()]);
+        Log::error('Store favicons could not be rendered.', ['media_id' => $this->mediaId, ...($e === null ? [] : ExceptionContext::of($e))]);
     }
 }

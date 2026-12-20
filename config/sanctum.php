@@ -34,6 +34,11 @@ return [
     // rotated by re-running the artisan command with --rotate.
     'expiration' => env('SANCTUM_EXPIRATION') !== null ? (int) env('SANCTUM_EXPIRATION') : null,
 
+    // Days until a newly issued storefront server token expires (audit S-14); unset = never.
+    // `toymart:storefront-token --rotate --grace-hours=24` swaps it with no 401 window, and
+    // toymart:launch:check warns 14 days before it lapses.
+    'storefront_token_days' => env('STOREFRONT_TOKEN_TTL_DAYS'),
+
     // A fixed prefix lets secret scanners (GitHub, gitleaks) recognise a leaked token.
     'token_prefix' => env('SANCTUM_TOKEN_PREFIX', ''),
 

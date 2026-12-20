@@ -13,6 +13,7 @@ use App\Domain\Fulfilment\Events\ShipmentReturned;
 use App\Domain\Fulfilment\Models\Shipment;
 use App\Domain\Fulfilment\Services\ShipmentBookingRecorder;
 use App\Domain\Fulfilment\Services\ShipmentTransitions;
+use App\Support\Logging\ExceptionContext;
 use App\Support\Money;
 use Illuminate\Database\DeadlockException;
 use Illuminate\Support\Facades\DB;
@@ -164,7 +165,7 @@ final readonly class ApplyCourierStatus
             // outside it. Let the outer transaction retry (P9, LOAD-AND-CONCURRENCY F-5).
             throw $e;
         } catch (Throwable $e) {
-            Log::error('courier.status.completion_failed', ['shipment_id' => $locked->id, 'exception' => $e::class, 'message' => $e->getMessage()]);
+            Log::error('courier.status.completion_failed', ['shipment_id' => $locked->id, ...ExceptionContext::of($e)]);
             $locked->refresh();
             $locked->forceFill(array_filter([
                 'status' => $locked->status === ShipmentStatus::Booked ? null : ShipmentStatus::Booked,

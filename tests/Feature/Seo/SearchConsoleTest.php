@@ -7,7 +7,9 @@ use App\Http\Integrations\IntegrationHub;
 use App\Models\Enums\Permission;
 use App\Models\Enums\Role;
 use App\Models\User;
+use Carbon\CarbonImmutable;
 use Database\Seeders\RolesAndPermissionsSeeder;
+use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
 use Tests\Support\RoleMatrix;
 
@@ -45,6 +47,7 @@ test('staff without seo permissions receives 403', function (): void {
 });
 
 test('staff with seo.view can read settings and performance, but cannot mutate', function (): void {
+    app(SearchConsoleSettings::class)->save(['enabled' => true, 'demo_mode' => true]);
     $user = User::factory()->create()->refresh();
     $user->givePermissionTo('seo.view');
     test()->flushHeaders();
@@ -217,9 +220,193 @@ test('integration hub displays search console status dynamically', function (): 
 });
 
 test('guards every search console endpoint across the role matrix', function (): void {
+    // Demo mode, so an allowed role gets figures (200) rather than `search-console-not-connected`.
+    app(SearchConsoleSettings::class)->save(['enabled' => true, 'demo_mode' => true]);
     RoleMatrix::assert($this, Permission::SeoView, fn () => $this->getJson('/api/v1/admin/seo/search-console/settings'));
     RoleMatrix::assert($this, Permission::SeoView, fn () => $this->getJson('/api/v1/admin/seo/search-console/performance'));
     RoleMatrix::assert($this, Permission::SeoManage, fn () => $this->putJson('/api/v1/admin/seo/search-console/settings', ['enabled' => false]));
     RoleMatrix::assert($this, Permission::SeoManage, fn () => $this->postJson('/api/v1/admin/seo/search-console/test'));
     RoleMatrix::assert($this, Permission::SeoManage, fn () => $this->postJson('/api/v1/admin/seo/search-console/submit-sitemap'));
+});
+
+// ── Audit S-3: honest states, no made-up figures, no Google text ──────────────────────────────
+
+/** Saves a live (non-demo) connection with a real RSA key, so the JWT signs and Http::fake answers. */
+function gscConnect(): void
+{
+    $key = openssl_pkey_new(['private_key_bits' => 2048, 'private_key_type' => OPENSSL_KEYTYPE_RSA]);
+    openssl_pkey_export($key, $pem);
+
+    app(SearchConsoleSettings::class)->save([
+        'enabled' => true,
+        'demo_mode' => false,
+        'property_url' => 'sc-domain:smartjuniorbd.com',
+        'service_account_json' => json_encode([
+            'type' => 'service_account',
+            'client_email' => 'gsc@toymart-prod.iam.gserviceaccount.com',
+            'private_key' => $pem,
+        ], JSON_THROW_ON_ERROR),
+    ]);
+}
+
+const GSC_UPSTREAM_SECRET = 'upstream-body-with-internal-detail-7731';
+
+test('performance is a 409 not-connected problem, never demo figures, when not connected and demo mode is off', function (): void {
+    gscStaff(Role::ContentEditor);
+    app(SearchConsoleSettings::class)->save(['enabled' => true, 'demo_mode' => false]);
+
+    $this->getJson('/api/v1/admin/seo/search-console/performance')
+        ->assertStatus(409)
+        ->assertHeader('Content-Type', 'application/problem+json')
+        ->assertJsonPath('type', 'https://smartjunior.com.bd/problems/search-console-not-connected')
+        ->assertJsonMissingPath('summary')
+        ->assertJsonMissingPath('is_demo');
+});
+
+test('switching demo mode off does not keep serving cached demo figures', function (): void {
+    gscStaff(Role::ContentEditor);
+    app(SearchConsoleSettings::class)->save(['enabled' => true, 'demo_mode' => true]);
+    $this->getJson('/api/v1/admin/seo/search-console/performance')->assertOk()->assertJsonPath('is_demo', true);
+
+    app(SearchConsoleSettings::class)->save(['demo_mode' => false]);
+
+    $this->getJson('/api/v1/admin/seo/search-console/performance')->assertStatus(409);
+});
+
+test('a Google failure is a 503 unavailable problem with a reason, not demo figures or Google text', function (): void {
+    gscStaff(Role::ContentEditor);
+    gscConnect();
+    Http::fake([
+        'oauth2.googleapis.com/*' => Http::response(['access_token' => 'ya29.test', 'expires_in' => 3600]),
+        'searchconsole.googleapis.com/*' => Http::response(GSC_UPSTREAM_SECRET, 500),
+    ]);
+
+    $response = $this->getJson('/api/v1/admin/seo/search-console/performance')
+        ->assertStatus(503)
+        ->assertJsonPath('type', 'https://smartjunior.com.bd/problems/search-console-unavailable')
+        ->assertJsonPath('errors.0.message', 'provider_error')
+        ->assertJsonMissingPath('is_demo');
+
+    expect($response->getContent())->not->toContain(GSC_UPSTREAM_SECRET);
+});
+
+test('a refused service-account key is reported as auth_failed without the OAuth body', function (): void {
+    gscStaff(Role::ContentEditor);
+    gscConnect();
+    Http::fake(['oauth2.googleapis.com/*' => Http::response(['error' => 'invalid_grant', 'error_description' => GSC_UPSTREAM_SECRET], 400)]);
+
+    $response = $this->getJson('/api/v1/admin/seo/search-console/performance')
+        ->assertStatus(503)
+        ->assertJsonPath('errors.0.message', 'auth_failed');
+
+    expect($response->getContent())->not->toContain(GSC_UPSTREAM_SECRET);
+});
+
+test('live performance compares with the previous period instead of fixed change figures', function (): void {
+    gscStaff(Role::ContentEditor);
+    gscConnect();
+    $this->travelTo(CarbonImmutable::parse('2026-12-21 12:00', 'Asia/Dhaka'));
+    // days=7: this period 2026-12-12 … 2026-12-19 (8 dates), the previous one 2026-12-04 … 2026-12-11.
+    Http::fake([
+        'oauth2.googleapis.com/*' => Http::response(['access_token' => 'ya29.test', 'expires_in' => 3600]),
+        'searchconsole.googleapis.com/*' => function (Request $request) {
+            $dimension = $request->data()['dimensions'][0] ?? null;
+            if ($dimension === 'date') {
+                expect($request->data()['startDate'])->toBe('2026-12-04')
+                    ->and($request->data()['endDate'])->toBe('2026-12-19');
+
+                return Http::response(['rows' => [
+                    ['keys' => ['2026-12-05'], 'clicks' => 40, 'impressions' => 1000, 'ctr' => 0.04, 'position' => 9.0],
+                    ['keys' => ['2026-12-11'], 'clicks' => 10, 'impressions' => 1000, 'ctr' => 0.01, 'position' => 9.0],
+                    ['keys' => ['2026-12-12'], 'clicks' => 30, 'impressions' => 1500, 'ctr' => 0.02, 'position' => 8.0],
+                    ['keys' => ['2026-12-19'], 'clicks' => 45, 'impressions' => 1500, 'ctr' => 0.03, 'position' => 6.0],
+                ]]);
+            }
+
+            return Http::response(['rows' => [['keys' => [$dimension === 'query' ? 'wooden puzzle' : 'https://smartjuniorbd.com/'], 'clicks' => 5, 'impressions' => 50, 'ctr' => 0.1, 'position' => 3.0]]]);
+        },
+    ]);
+
+    $this->getJson('/api/v1/admin/seo/search-console/performance?days=7')
+        ->assertOk()
+        ->assertJsonPath('is_demo', false)
+        ->assertJsonPath('summary.clicks', 75)
+        ->assertJsonPath('summary.impressions', 3000)
+        ->assertJsonPath('summary.clicks_change', 50)       // 75 against 50
+        ->assertJsonPath('summary.impressions_change', 50)  // 3,000 against 2,000
+        ->assertJsonCount(2, 'timeline')
+        ->assertJsonPath('timeline.0.date', '2026-12-12')
+        ->assertJsonPath('top_queries.0.query', 'wooden puzzle');
+});
+
+test('a forced refresh reaches Google at most once a minute', function (): void {
+    gscStaff(Role::ContentEditor);
+    gscConnect();
+    Http::fake([
+        'oauth2.googleapis.com/*' => Http::response(['access_token' => 'ya29.test', 'expires_in' => 3600]),
+        'searchconsole.googleapis.com/*' => Http::response(['rows' => []]),
+    ]);
+
+    $this->getJson('/api/v1/admin/seo/search-console/performance')->assertOk();         // 3 queries, then cached
+    $this->getJson('/api/v1/admin/seo/search-console/performance?refresh=1')->assertOk(); // 3 more
+    $this->getJson('/api/v1/admin/seo/search-console/performance?refresh=1')->assertOk(); // throttled: cache
+
+    Http::assertSentCount(1 + 3 + 3); // one token exchange (cached), two rounds of three queries
+});
+
+test('performance refuses a non-integer days value and clamps an integer one', function (): void {
+    gscStaff(Role::ContentEditor);
+    app(SearchConsoleSettings::class)->save(['enabled' => true, 'demo_mode' => true]);
+
+    $this->getJson('/api/v1/admin/seo/search-console/performance?days=abc')->assertUnprocessable();
+    $this->getJson('/api/v1/admin/seo/search-console/performance?days=500')->assertOk()->assertJsonPath('period.days', 90);
+});
+
+test('the connection test answers a fixed message and a reason, never Google text', function (): void {
+    gscStaff(Role::SuperAdmin);
+    gscConnect();
+    Http::fake([
+        'oauth2.googleapis.com/*' => Http::response(['access_token' => 'ya29.test', 'expires_in' => 3600]),
+        'searchconsole.googleapis.com/*' => Http::response(GSC_UPSTREAM_SECRET, 403),
+    ]);
+
+    $response = $this->postJson('/api/v1/admin/seo/search-console/test')
+        ->assertOk()
+        ->assertJson(['success' => false, 'reason' => 'no_access']);
+
+    expect($response->getContent())->not->toContain(GSC_UPSTREAM_SECRET)
+        ->and($response->json('message'))->toBe(__('seo.search_console.test.no_access'));
+});
+
+test('the connection test is translated for a Bangla admin', function (): void {
+    gscStaff(Role::SuperAdmin);
+    app(SearchConsoleSettings::class)->save(['enabled' => true, 'demo_mode' => false]);
+
+    $this->withHeader('Accept-Language', 'bn')->postJson('/api/v1/admin/seo/search-console/test')
+        ->assertOk()
+        ->assertJson(['success' => false, 'reason' => 'no_credentials', 'message' => trans('seo.search_console.test.no_credentials', [], 'bn')]);
+});
+
+test('submitting a sitemap while not connected is a 409, not a simulated success', function (): void {
+    gscStaff(Role::SuperAdmin);
+    app(SearchConsoleSettings::class)->save(['enabled' => true, 'demo_mode' => false]);
+
+    $this->postJson('/api/v1/admin/seo/search-console/submit-sitemap')
+        ->assertStatus(409)
+        ->assertJsonPath('type', 'https://smartjunior.com.bd/problems/search-console-not-connected');
+});
+
+test('a failed sitemap submission keeps its shape with a reason and no Google text', function (): void {
+    gscStaff(Role::SuperAdmin);
+    gscConnect();
+    Http::fake([
+        'oauth2.googleapis.com/*' => Http::response(['access_token' => 'ya29.test', 'expires_in' => 3600]),
+        'searchconsole.googleapis.com/*' => Http::response(GSC_UPSTREAM_SECRET, 500),
+    ]);
+
+    $response = $this->postJson('/api/v1/admin/seo/search-console/submit-sitemap')
+        ->assertOk()
+        ->assertJson(['status' => 'error', 'reason' => 'provider_error']);
+
+    expect($response->getContent())->not->toContain(GSC_UPSTREAM_SECRET);
 });

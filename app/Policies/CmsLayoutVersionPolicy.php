@@ -7,6 +7,7 @@ namespace App\Policies;
 use App\Domain\Content\Blocks\Models\CmsLayoutVersion;
 use App\Models\Enums\Permission;
 use App\Models\User;
+use App\Policies\Attributes\NeverAllowed;
 
 /**
  * Published homepage versions. Listing needs content.view; publishing and reverting (which
@@ -29,11 +30,13 @@ final class CmsLayoutVersionPolicy extends Policy
         return $this->allows($user, Permission::ContentManage);
     }
 
+    #[NeverAllowed]
     public function update(User $user, CmsLayoutVersion $version): bool
     {
         return false;
     }
 
+    #[NeverAllowed]
     public function delete(User $user, CmsLayoutVersion $version): bool
     {
         return false;

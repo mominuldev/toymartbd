@@ -361,7 +361,7 @@ Browser fires GA4 and Meta Pixel with a generated `event_id`; the server fires t
 | Risk | Control |
 |---|---|
 | Mass assignment | `Model::preventSilentlyDiscardingAttributes()` and explicit `$fillable`; writes only through FormRequest-validated DTOs |
-| Broken authorisation | Policy on every model; `Gate::before` for super-admin only; `authorizeResource` in controllers; a feature test per role asserts 403 on every admin endpoint |
+| Broken authorisation | Policy on every model; `Gate::before` for super-admin only, which abstains on a policy method marked `#[NeverAllowed]` (an invariant such as "versions are immutable" holds for the owner too; audit S-6); `authorizeResource` in controllers; a feature test per role asserts 403 on every admin endpoint |
 | Credential exposure | Gateway keys in `encrypted` cast columns, decrypted only at call time; `APP_KEY` from the host secret store, never in the repo; secrets redacted in logs and in the activity log |
 | File upload abuse | Validate real MIME by content not extension; re-encode all raster images through Intervention (strips EXIF and any embedded payload); store outside webroot on S3-compatible storage; serve via CDN. SVG (media library only) is allowlist-sanitised, kept private and served only through `/m/` with a `sandbox` CSP. Built in P4-CAT-07: `docs/api/media.md`, `docs/api/media-library.md` decision 11 |
 | SQL injection | Eloquent/query builder only; `DB::raw` requires bindings and a code-review tag |

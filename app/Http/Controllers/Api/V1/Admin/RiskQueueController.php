@@ -21,6 +21,7 @@ use App\Http\Requests\Admin\Risk\LogVerificationCallRequest;
 use App\Http\Requests\Admin\Risk\RejectHeldOrderRequest;
 use App\Http\Requests\Admin\Risk\VerifyHeldOrderRequest;
 use App\Http\Resources\Admin\Risk\HeldOrder;
+use App\Http\Resources\Admin\Risk\HeldOrderDecisionResource;
 use App\Http\Resources\Admin\Risk\HeldOrderDetailResource;
 use App\Http\Resources\Admin\Risk\RiskQueueItemResource;
 use App\Http\Resources\Admin\Risk\RiskVerificationCallResource;
@@ -96,11 +97,9 @@ final class RiskQueueController extends ApiController
      * and orders.confirm.
      */
     #[OpenApiResponse(409, 'The order is not waiting for verification (`conflict`)')]
-    public function verify(VerifyHeldOrderRequest $request, Order $order, VerifyHeldOrder $verify): JsonResponse
+    public function verify(VerifyHeldOrderRequest $request, Order $order, VerifyHeldOrder $verify): HeldOrderDecisionResource
     {
-        $order = $verify->handle($order, $request->user()?->id, $request->note());
-
-        return response()->json(['id' => $order->id, 'status' => $order->status->value, 'verification_status' => $order->verification_status->value]);
+        return new HeldOrderDecisionResource($verify->handle($order, $request->user()?->id, $request->note()));
     }
 
     /**
@@ -108,11 +107,11 @@ final class RiskQueueController extends ApiController
      * verification is marked failed. Needs risk.verify and orders.cancel.
      */
     #[OpenApiResponse(409, 'The order is not waiting for verification (`conflict`)')]
-    public function reject(RejectHeldOrderRequest $request, Order $order, RejectHeldOrder $reject): JsonResponse
+    public function reject(RejectHeldOrderRequest $request, Order $order, RejectHeldOrder $reject): HeldOrderDecisionResource
     {
         $order = $reject->handle($order, $request->reason(), $request->note(), $request->user()?->id);
 
-        return response()->json(['id' => $order->id, 'status' => $order->status->value, 'verification_status' => $order->refresh()->verification_status->value]);
+        return new HeldOrderDecisionResource($order->refresh());
     }
 
     /** `POST /risk/orders/{order}/calls` — log a call outcome. Never moves the order. Needs risk.verify. */

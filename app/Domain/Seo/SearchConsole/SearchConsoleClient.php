@@ -5,19 +5,20 @@ declare(strict_types=1);
 namespace App\Domain\Seo\SearchConsole;
 
 use Carbon\CarbonImmutable;
+use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
-use RuntimeException;
-use Throwable;
 
 /**
  * Client for Google Search Console API (PRD S-06, S-04).
  *
  * Implements Google Service Account OAuth2 token exchange (RFC 7523) and calls the
  * Search Console SearchAnalytics API. Results are cached to avoid API rate limits.
- * In demo mode or when credentials are not configured, delivers high-fidelity demo
- * data matching the design specification.
+ * Demo mode (an explicit, labelled setting) delivers made-up figures marked `is_demo`; without
+ * it, "not connected" and every Google failure are SearchConsoleException reasons, never demo
+ * figures and never Google's own error text (audit S-3).
  */
 final readonly class SearchConsoleClient
 {
@@ -36,6 +37,11 @@ final readonly class SearchConsoleClient
     /**
      * Query search performance (clicks, impressions, ctr, position, timeline, top queries).
      *
+     * Demo mode — the owner's explicit, labelled switch — answers made-up figures with
+     * `is_demo: true`. Otherwise there is no fallback to made-up figures (audit S-3): not connected
+     * throws NOT_CONNECTED, and a Google failure throws its reason, so the admin shows why
+     * instead of numbers nobody measured.
+     *
      * @return array{
      *     summary: array{clicks: int, impressions: int, ctr: float, position: float, clicks_change: float, impressions_change: float},
      *     timeline: list<array{date: string, clicks: int, impressions: int, ctr: float, position: float}>,
@@ -45,60 +51,68 @@ final readonly class SearchConsoleClient
      *     is_demo: bool,
      *     fetched_at: string
      * }
+     *
+     * @throws SearchConsoleException
      */
     public function queryPerformance(int $days = 28, bool $forceRefresh = false): array
     {
-        $cacheKey = "search_console:performance:{$days}";
+        if ($this->settings->isDemoMode()) {
+            return $this->generateDemoPerformance($days);
+        }
 
-        if (! $forceRefresh && Cache::has($cacheKey)) {
+        if (! $this->settings->isConnected()) {
+            throw new SearchConsoleException(SearchConsoleException::NOT_CONNECTED);
+        }
+
+        // Keyed by property too: changing the property must not serve the old one's figures.
+        $cacheKey = 'search_console:performance:'.md5((string) $this->settings->propertyUrl()).":{$days}";
+
+        if (! $forceRefresh) {
             $cached = Cache::get($cacheKey);
             if (is_array($cached)) {
-                /** @var array<string, mixed> $cached */
+                /** @var array{summary: array{clicks: int, impressions: int, ctr: float, position: float, clicks_change: float, impressions_change: float}, timeline: list<array{date: string, clicks: int, impressions: int, ctr: float, position: float}>, top_queries: list<array{query: string, clicks: int, impressions: int, ctr: float, position: float}>, top_pages: list<array{page: string, clicks: int, impressions: int, ctr: float, position: float}>, period: array{start_date: string, end_date: string, days: int}, is_demo: bool, fetched_at: string} $cached */
                 return $cached;
             }
         }
 
-        // Return demo data if demo mode is enabled or credentials/property are not set
-        if ($this->settings->isDemoMode() || ! $this->settings->isConnected()) {
-            $data = $this->generateDemoPerformance($days);
-            Cache::put($cacheKey, $data, self::CACHE_TTL_SECONDS);
-
-            return $data;
-        }
-
         try {
             $data = $this->fetchFromGoogle($days);
-            Cache::put($cacheKey, $data, self::CACHE_TTL_SECONDS);
+        } catch (SearchConsoleException $e) {
+            Log::warning('seo.search_console.performance_failed', ['reason' => $e->reason, 'status' => $e->upstreamStatus]);
 
-            return $data;
-        } catch (Throwable $e) {
-            Log::warning('Search Console API fetch failed; falling back to demo performance.', [
-                'error' => $e->getMessage(),
-                'property' => $this->settings->propertyUrl(),
-            ]);
-
-            $demo = $this->generateDemoPerformance($days);
-            $demo['error_message'] = $e->getMessage();
-
-            return $demo;
+            throw $e;
         }
+
+        Cache::put($cacheKey, $data, self::CACHE_TTL_SECONDS);
+
+        return $data;
     }
 
     /**
      * Submit a sitemap URL to Google Search Console.
      *
-     * @return array{status: 'success'|'submitted'|'error', message: string, submitted_at: string}
+     * `message` is a fixed, translated sentence; `reason` says why it failed (null on success).
+     * Google's own error text never reaches the client.
+     *
+     * @return array{status: 'success'|'submitted'|'error', message: string, reason: ?string, submitted_at: string}
+     *
+     * @throws SearchConsoleException NOT_CONNECTED when not connected and demo mode is off
      */
     public function submitSitemap(string $sitemapUrl): array
     {
         $now = CarbonImmutable::now('Asia/Dhaka')->toIso8601String();
 
-        if ($this->settings->isDemoMode() || ! $this->settings->isConnected()) {
+        if ($this->settings->isDemoMode()) {
             return [
                 'status' => 'submitted',
-                'message' => 'Sitemap submission simulated successfully (Demo mode).',
+                'message' => (string) __('seo.search_console.sitemap.demo'),
+                'reason' => null,
                 'submitted_at' => $now,
             ];
+        }
+
+        if (! $this->settings->isConnected()) {
+            throw new SearchConsoleException(SearchConsoleException::NOT_CONNECTED);
         }
 
         try {
@@ -106,25 +120,27 @@ final readonly class SearchConsoleClient
             $property = rawurlencode((string) $this->settings->propertyUrl());
             $encodedFeed = rawurlencode($sitemapUrl);
 
-            $response = Http::withToken($token)
+            $response = $this->send(fn (): Response => Http::withToken($token)
                 ->timeout(15)
-                ->put(self::API_BASE."/sites/{$property}/sitemaps/{$encodedFeed}");
+                ->put(self::API_BASE."/sites/{$property}/sitemaps/{$encodedFeed}"));
 
-            if ($response->successful()) {
-                return [
-                    'status' => 'success',
-                    'message' => 'Sitemap submitted to Google Search Console successfully.',
-                    'submitted_at' => $now,
-                ];
+            if (! $response->successful()) {
+                throw SearchConsoleException::forStatus($response->status());
             }
 
-            throw new RuntimeException('Google API returned status '.$response->status().': '.$response->body());
-        } catch (Throwable $e) {
-            Log::error('Search Console sitemap submission failed', ['error' => $e->getMessage()]);
+            return [
+                'status' => 'success',
+                'message' => (string) __('seo.search_console.sitemap.success'),
+                'reason' => null,
+                'submitted_at' => $now,
+            ];
+        } catch (SearchConsoleException $e) {
+            Log::error('seo.search_console.sitemap_failed', ['reason' => $e->reason, 'status' => $e->upstreamStatus]);
 
             return [
                 'status' => 'error',
-                'message' => 'Failed to submit sitemap: '.$e->getMessage(),
+                'message' => (string) __('seo.search_console.sitemap.failed', ['why' => __('seo.search_console.reason.'.$e->reason)]),
+                'reason' => $e->reason,
                 'submitted_at' => $now,
             ];
         }
@@ -133,154 +149,208 @@ final readonly class SearchConsoleClient
     /**
      * Test connection to Google Search Console.
      *
-     * @return array{success: bool, message: string}
+     * `message` is a fixed, translated sentence and `reason` a stable code (`demo_mode`,
+     * `connected`, `no_credentials`, `no_property`, or a SearchConsoleException reason).
+     *
+     * @return array{success: bool, message: string, reason: string}
      */
     public function testConnection(): array
     {
         if ($this->settings->isDemoMode()) {
-            return [
-                'success' => true,
-                'message' => 'Connection successful (simulated in demo mode).',
-            ];
+            return self::testResult(true, 'demo_mode');
         }
 
         if (! $this->settings->hasCredentials()) {
-            return ['success' => false, 'message' => 'Service account JSON credentials not configured.'];
+            return self::testResult(false, 'no_credentials');
         }
 
         if ($this->settings->propertyUrl() === null) {
-            return ['success' => false, 'message' => 'Property URL not configured.'];
+            return self::testResult(false, 'no_property');
         }
 
         try {
             $token = $this->getAccessToken();
             $property = rawurlencode((string) $this->settings->propertyUrl());
 
-            $response = Http::withToken($token)
+            $response = $this->send(fn (): Response => Http::withToken($token)
                 ->timeout(10)
-                ->get(self::API_BASE."/sites/{$property}");
+                ->get(self::API_BASE."/sites/{$property}"));
 
-            if ($response->successful()) {
-                return ['success' => true, 'message' => 'Connected to Google Search Console successfully.'];
+            if (! $response->successful()) {
+                throw SearchConsoleException::forStatus($response->status());
             }
 
-            return ['success' => false, 'message' => 'Google returned error '.$response->status().': '.$response->body()];
-        } catch (Throwable $e) {
-            return ['success' => false, 'message' => 'Connection test failed: '.$e->getMessage()];
+            return self::testResult(true, 'connected');
+        } catch (SearchConsoleException $e) {
+            Log::warning('seo.search_console.test_failed', ['reason' => $e->reason, 'status' => $e->upstreamStatus]);
+
+            return self::testResult(false, $e->reason);
         }
+    }
+
+    /** @return array{success: bool, message: string, reason: string} */
+    private static function testResult(bool $success, string $reason): array
+    {
+        return [
+            'success' => $success,
+            'message' => (string) __('seo.search_console.test.'.$reason),
+            'reason' => $reason,
+        ];
+    }
+
+    /**
+     * One Search Console HTTP call; a transport failure becomes UNREACHABLE.
+     *
+     * @param  callable(): Response  $call
+     */
+    private function send(callable $call): Response
+    {
+        try {
+            return $call();
+        } catch (ConnectionException) {
+            throw new SearchConsoleException(SearchConsoleException::UNREACHABLE);
+        }
+    }
+
+    /**
+     * One searchAnalytics query; a non-2xx answer throws its reason.
+     *
+     * @param  array<string, mixed>  $body
+     * @return list<array<string, mixed>>
+     */
+    private function analytics(string $token, string $property, array $body): array
+    {
+        $response = $this->send(fn (): Response => Http::withToken($token)
+            ->timeout(20)
+            ->post(self::API_BASE."/sites/{$property}/searchAnalytics/query", $body));
+
+        if (! $response->successful()) {
+            throw SearchConsoleException::forStatus($response->status());
+        }
+
+        $rows = $response->json('rows');
+
+        /** @var list<array<string, mixed>> */
+        return is_array($rows) ? array_values(array_filter($rows, 'is_array')) : [];
+    }
+
+    /**
+     * @param  array<string, mixed>  $row
+     * @return array{key: string, clicks: int, impressions: int, ctr: float, position: float}
+     */
+    private static function row(array $row): array
+    {
+        $keys = is_array($row['keys'] ?? null) ? $row['keys'] : [];
+        $key = $keys[0] ?? '';
+
+        return [
+            'key' => is_scalar($key) ? (string) $key : '',
+            'clicks' => is_numeric($row['clicks'] ?? null) ? (int) $row['clicks'] : 0,
+            'impressions' => is_numeric($row['impressions'] ?? null) ? (int) $row['impressions'] : 0,
+            'ctr' => round((is_numeric($row['ctr'] ?? null) ? (float) $row['ctr'] : 0.0) * 100, 2),
+            'position' => round(is_numeric($row['position'] ?? null) ? (float) $row['position'] : 0.0, 1),
+        ];
+    }
+
+    /** Percent change from the previous period; 0 when there is nothing to compare with. */
+    private static function change(int $current, int $previous): float
+    {
+        return $previous > 0 ? round(($current - $previous) / $previous * 100, 1) : 0.0;
     }
 
     /**
      * Fetch real performance data from Google Search Console API.
      *
-     * @return array<string, mixed>
+     * The date query covers the period and the one before it (same length), so the summary's
+     * `clicks_change` / `impressions_change` compare real figures.
+     *
+     * @return array{
+     *     summary: array{clicks: int, impressions: int, ctr: float, position: float, clicks_change: float, impressions_change: float},
+     *     timeline: list<array{date: string, clicks: int, impressions: int, ctr: float, position: float}>,
+     *     top_queries: list<array{query: string, clicks: int, impressions: int, ctr: float, position: float}>,
+     *     top_pages: list<array{page: string, clicks: int, impressions: int, ctr: float, position: float}>,
+     *     period: array{start_date: string, end_date: string, days: int},
+     *     is_demo: bool,
+     *     fetched_at: string
+     * }
+     *
+     * @throws SearchConsoleException
      */
     private function fetchFromGoogle(int $days): array
     {
         $token = $this->getAccessToken();
         $property = rawurlencode((string) $this->settings->propertyUrl());
-        $endDate = CarbonImmutable::now('Asia/Dhaka')->subDays(2)->format('Y-m-d');
-        $startDate = CarbonImmutable::now('Asia/Dhaka')->subDays(2 + $days)->format('Y-m-d');
+        $today = CarbonImmutable::now('Asia/Dhaka');
+        $end = $today->subDays(2);
+        $start = $today->subDays(2 + $days);
+        $endDate = $end->format('Y-m-d');
+        $startDate = $start->format('Y-m-d');
+        // The previous period: the same number of days, ending the day before this one starts.
+        $span = (int) $start->diffInDays($end, true);
+        $previousStartDate = $start->subDays($span + 1)->format('Y-m-d');
 
-        // Query date timeline
-        $timelineRes = Http::withToken($token)
-            ->timeout(20)
-            ->post(self::API_BASE."/sites/{$property}/searchAnalytics/query", [
-                'startDate' => $startDate,
-                'endDate' => $endDate,
-                'dimensions' => ['date'],
-                'rowLimit' => $days,
-            ]);
-
-        if (! $timelineRes->successful()) {
-            throw new RuntimeException('Timeline query failed: '.$timelineRes->body());
-        }
-
-        // Query top queries
-        $queriesRes = Http::withToken($token)
-            ->timeout(20)
-            ->post(self::API_BASE."/sites/{$property}/searchAnalytics/query", [
-                'startDate' => $startDate,
-                'endDate' => $endDate,
-                'dimensions' => ['query'],
-                'rowLimit' => 20,
-            ]);
-
-        // Query top pages
-        $pagesRes = Http::withToken($token)
-            ->timeout(20)
-            ->post(self::API_BASE."/sites/{$property}/searchAnalytics/query", [
-                'startDate' => $startDate,
-                'endDate' => $endDate,
-                'dimensions' => ['page'],
-                'rowLimit' => 15,
-            ]);
-
-        /** @var array{rows?: list<array{keys: list<string>, clicks: int, impressions: int, ctr: float, position: float}>} $timelineData */
-        /** @var array{rows?: list<array<string, mixed>>} $timelineData */
-        $timelineData = $timelineRes->json();
-        $timelineRows = $timelineData['rows'] ?? [];
+        $dateRows = $this->analytics($token, $property, [
+            'startDate' => $previousStartDate,
+            'endDate' => $endDate,
+            'dimensions' => ['date'],
+            'rowLimit' => 2 * ($span + 1),
+        ]);
+        $queryRows = $this->analytics($token, $property, [
+            'startDate' => $startDate,
+            'endDate' => $endDate,
+            'dimensions' => ['query'],
+            'rowLimit' => 20,
+        ]);
+        $pageRows = $this->analytics($token, $property, [
+            'startDate' => $startDate,
+            'endDate' => $endDate,
+            'dimensions' => ['page'],
+            'rowLimit' => 15,
+        ]);
 
         $timeline = [];
         $totalClicks = 0;
         $totalImpressions = 0;
-        $weightedPositionSum = 0;
+        $previousClicks = 0;
+        $previousImpressions = 0;
+        $weightedPositionSum = 0.0;
 
-        foreach ($timelineRows as $row) {
-            $clicks = (int) ($row['clicks'] ?? 0);
-            $impressions = (int) ($row['impressions'] ?? 0);
-            $ctr = round(((float) ($row['ctr'] ?? 0)) * 100, 2);
-            $position = round((float) ($row['position'] ?? 0), 1);
-            /** @var list<string> $keys */
-            $keys = is_array($row['keys'] ?? null) ? $row['keys'] : [];
-            $date = (string) ($keys[0] ?? '');
+        foreach ($dateRows as $raw) {
+            $row = self::row($raw);
+
+            if ($row['key'] < $startDate) {
+                $previousClicks += $row['clicks'];
+                $previousImpressions += $row['impressions'];
+
+                continue;
+            }
 
             $timeline[] = [
-                'date' => $date,
-                'clicks' => $clicks,
-                'impressions' => $impressions,
-                'ctr' => $ctr,
-                'position' => $position,
+                'date' => $row['key'],
+                'clicks' => $row['clicks'],
+                'impressions' => $row['impressions'],
+                'ctr' => $row['ctr'],
+                'position' => $row['position'],
             ];
 
-            $totalClicks += $clicks;
-            $totalImpressions += $impressions;
-            $weightedPositionSum += $position * max(1, $impressions);
+            $totalClicks += $row['clicks'];
+            $totalImpressions += $row['impressions'];
+            $weightedPositionSum += $row['position'] * max(1, $row['impressions']);
         }
 
         $overallCtr = $totalImpressions > 0 ? round(($totalClicks / $totalImpressions) * 100, 2) : 0.0;
         $overallPosition = $totalImpressions > 0 ? round($weightedPositionSum / $totalImpressions, 1) : 0.0;
 
-        // Process top queries
-        /** @var array{rows?: list<array<string, mixed>>} $queriesData */
-        $queriesData = $queriesRes->json();
         $topQueries = [];
-        foreach ($queriesData['rows'] ?? [] as $row) {
-            /** @var list<string> $keys */
-            $keys = is_array($row['keys'] ?? null) ? $row['keys'] : [];
-            $topQueries[] = [
-                'query' => (string) ($keys[0] ?? ''),
-                'clicks' => (int) ($row['clicks'] ?? 0),
-                'impressions' => (int) ($row['impressions'] ?? 0),
-                'ctr' => round(((float) ($row['ctr'] ?? 0)) * 100, 2),
-                'position' => round((float) ($row['position'] ?? 0), 1),
-            ];
+        foreach ($queryRows as $raw) {
+            $row = self::row($raw);
+            $topQueries[] = ['query' => $row['key'], 'clicks' => $row['clicks'], 'impressions' => $row['impressions'], 'ctr' => $row['ctr'], 'position' => $row['position']];
         }
 
-        // Process top pages
-        /** @var array{rows?: list<array<string, mixed>>} $pagesData */
-        $pagesData = $pagesRes->json();
         $topPages = [];
-        foreach ($pagesData['rows'] ?? [] as $row) {
-            /** @var list<string> $keys */
-            $keys = is_array($row['keys'] ?? null) ? $row['keys'] : [];
-            $topPages[] = [
-                'page' => (string) ($keys[0] ?? ''),
-                'clicks' => (int) ($row['clicks'] ?? 0),
-                'impressions' => (int) ($row['impressions'] ?? 0),
-                'ctr' => round(((float) ($row['ctr'] ?? 0)) * 100, 2),
-                'position' => round((float) ($row['position'] ?? 0), 1),
-            ];
+        foreach ($pageRows as $raw) {
+            $row = self::row($raw);
+            $topPages[] = ['page' => $row['key'], 'clicks' => $row['clicks'], 'impressions' => $row['impressions'], 'ctr' => $row['ctr'], 'position' => $row['position']];
         }
 
         return [
@@ -289,8 +359,8 @@ final readonly class SearchConsoleClient
                 'impressions' => $totalImpressions,
                 'ctr' => $overallCtr,
                 'position' => $overallPosition,
-                'clicks_change' => 8.4, // Compared to previous period
-                'impressions_change' => 12.1,
+                'clicks_change' => self::change($totalClicks, $previousClicks),
+                'impressions_change' => self::change($totalImpressions, $previousImpressions),
             ],
             'timeline' => $timeline,
             'top_queries' => $topQueries,
@@ -301,7 +371,7 @@ final readonly class SearchConsoleClient
                 'days' => $days,
             ],
             'is_demo' => false,
-            'fetched_at' => CarbonImmutable::now('Asia/Dhaka')->toIso8601String(),
+            'fetched_at' => $today->toIso8601String(),
         ];
     }
 
@@ -318,7 +388,7 @@ final readonly class SearchConsoleClient
 
         $creds = $this->settings->serviceAccountData();
         if ($creds === null || empty($creds['client_email']) || empty($creds['private_key'])) {
-            throw new RuntimeException('Missing Service Account credentials');
+            throw new SearchConsoleException(SearchConsoleException::NOT_CONNECTED);
         }
 
         $now = time();
@@ -335,32 +405,32 @@ final readonly class SearchConsoleClient
         $encodedClaims = self::base64UrlEncode((string) json_encode($claims));
         $dataToSign = "{$encodedHeader}.{$encodedClaims}";
 
-        $privateKey = (string) $creds['private_key'];
+        // A key that does not parse is refused here, not as a PHP warning from openssl_sign().
+        $privateKey = openssl_pkey_get_private((string) $creds['private_key']);
         $signature = '';
-        $success = openssl_sign($dataToSign, $signature, $privateKey, OPENSSL_ALGO_SHA256);
-
-        if (! $success) {
-            throw new RuntimeException('Failed to sign JWT with service account private key: '.(openssl_error_string() ?: 'unknown error'));
+        if ($privateKey === false || ! openssl_sign($dataToSign, $signature, $privateKey, OPENSSL_ALGO_SHA256)) {
+            // The key in the saved JSON cannot sign: Google would refuse it the same way.
+            throw new SearchConsoleException(SearchConsoleException::AUTH);
         }
 
         $jwt = "{$dataToSign}.".self::base64UrlEncode($signature);
 
-        $response = Http::asForm()->timeout(15)->post(self::OAUTH_TOKEN_URL, [
+        $response = $this->send(fn (): Response => Http::asForm()->timeout(15)->post(self::OAUTH_TOKEN_URL, [
             'grant_type' => 'urn:ietf:params:oauth:grant-type:jwt-bearer',
             'assertion' => $jwt,
-        ]);
+        ]));
 
         if (! $response->successful()) {
-            throw new RuntimeException('OAuth2 token request failed ('.$response->status().'): '.$response->body());
+            // 400/401 here is Google refusing the key (invalid_grant); anything else is Google's side.
+            throw new SearchConsoleException($response->status() >= 500 ? SearchConsoleException::PROVIDER : SearchConsoleException::AUTH, $response->status());
         }
 
-        /** @var array{access_token?: string, expires_in?: int} $resData */
-        $resData = $response->json();
-        $token = $resData['access_token'] ?? '';
-        $expiresIn = (int) ($resData['expires_in'] ?? 3600);
+        $token = $response->json('access_token');
+        $expiresIn = $response->json('expires_in');
+        $expiresIn = is_numeric($expiresIn) ? (int) $expiresIn : 3600;
 
-        if ($token === '') {
-            throw new RuntimeException('Access token missing from Google response');
+        if (! is_string($token) || $token === '') {
+            throw new SearchConsoleException(SearchConsoleException::PROVIDER, $response->status());
         }
 
         // Cache slightly less than expiration time (e.g. 5 minutes buffer)
@@ -376,8 +446,17 @@ final readonly class SearchConsoleClient
 
     /**
      * Generate realistic demo performance data matching the Toy Mart / Smart Junior domain.
+     * Only for demo mode, the owner's explicit and labelled switch (`is_demo: true`).
      *
-     * @return array<string, mixed>
+     * @return array{
+     *     summary: array{clicks: int, impressions: int, ctr: float, position: float, clicks_change: float, impressions_change: float},
+     *     timeline: list<array{date: string, clicks: int, impressions: int, ctr: float, position: float}>,
+     *     top_queries: list<array{query: string, clicks: int, impressions: int, ctr: float, position: float}>,
+     *     top_pages: list<array{page: string, clicks: int, impressions: int, ctr: float, position: float}>,
+     *     period: array{start_date: string, end_date: string, days: int},
+     *     is_demo: bool,
+     *     fetched_at: string
+     * }
      */
     private function generateDemoPerformance(int $days): array
     {

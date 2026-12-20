@@ -15,6 +15,7 @@ use App\Domain\Catalog\Import\Services\ProductImportDocument;
 use App\Domain\Catalog\Import\Services\ProductSpreadsheet;
 use App\Domain\Catalog\Models\ProductVariant;
 use App\Models\User;
+use App\Support\Logging\ExceptionContext;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -238,7 +239,7 @@ final readonly class RunProductImport
     /** Mark an import failed after an unexpected error (the job's failed() hook). */
     public function abort(ProductImport $import, ?Throwable $e): void
     {
-        Log::error('Product import failed.', ['import_id' => $import->id, 'error' => $e?->getMessage()]);
+        Log::error('Product import failed.', ['import_id' => $import->id, ...($e === null ? [] : ExceptionContext::of($e))]);
 
         $this->fail($import, 'The import stopped unexpectedly. Rows already imported stay imported; upload the file again to finish.');
     }

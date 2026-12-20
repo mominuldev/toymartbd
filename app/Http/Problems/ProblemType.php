@@ -54,6 +54,10 @@ enum ProblemType: string
     case ConnectionCheckUnsupported = 'connection-check-unsupported';
     /** "Create an account" for a phone that already has one (storefront, owner decision 2026-11-20). */
     case PhoneAlreadyRegistered = 'phone-already-registered';
+    /** SEO › Search Console (audit S-3): not connected and demo mode off — never made-up figures instead. */
+    case SearchConsoleNotConnected = 'search-console-not-connected';
+    /** SEO › Search Console: Google refused or could not be reached; `errors[0].message` is the reason code. */
+    case SearchConsoleUnavailable = 'search-console-unavailable';
     case ServerError = 'server-error';
     /** Any other 4xx/5xx HttpException without a dedicated type. */
     case HttpError = 'http-error';
@@ -86,6 +90,8 @@ enum ProblemType: string
             self::AiUnavailable => 503,
             self::ConnectionCheckUnsupported => 422,
             self::PhoneAlreadyRegistered => 409,
+            self::SearchConsoleNotConnected => 409,
+            self::SearchConsoleUnavailable => 503,
             self::ServerError, self::HttpError => 500,
         };
     }
@@ -120,6 +126,8 @@ enum ProblemType: string
             self::AiUnavailable => 'AI is unavailable',
             self::ConnectionCheckUnsupported => 'Connection check not supported',
             self::PhoneAlreadyRegistered => 'Phone already registered',
+            self::SearchConsoleNotConnected => 'Search Console is not connected',
+            self::SearchConsoleUnavailable => 'Search Console is unavailable',
             self::ServerError => 'Server error',
             self::HttpError => 'HTTP error',
         };
@@ -156,6 +164,8 @@ enum ProblemType: string
             self::ConnectionCheckUnsupported => 'This gateway cannot check its keys yet. Save them, then try a sandbox payment.',
             self::PhoneAlreadyRegistered => 'This mobile number is already registered. Sign in, or reset your password.',
             self::AiNotShared => 'What this feature needs is not shared with AI. Turn it on in Integrations › AI assistant › What the AI can see.',
+            self::SearchConsoleNotConnected => 'Connect Google Search Console in SEO › Search Console settings, or switch on demo mode.',
+            self::SearchConsoleUnavailable => 'Google Search Console did not answer. Try again in a moment.',
             self::ServerError => 'An unexpected error occurred. Please try again later.',
             self::HttpError => 'The request could not be completed.',
         };

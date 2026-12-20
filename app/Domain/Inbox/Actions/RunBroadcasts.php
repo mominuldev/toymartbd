@@ -12,6 +12,7 @@ use App\Domain\Inbox\Models\ConversationMessage;
 use App\Domain\Inbox\Models\InboxBroadcast;
 use App\Domain\Inbox\Models\InboxBroadcastRecipient;
 use App\Domain\Ordering\Models\Order;
+use App\Support\Logging\ExceptionContext;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Log;
 
@@ -48,7 +49,7 @@ final readonly class RunBroadcasts
                     $this->start->handle($broadcast, true);
                     $started++;
                 } catch (BroadcastNotAllowed $e) {
-                    Log::warning('inbox.broadcast.not_started', ['broadcast_id' => $broadcast->id, 'reason' => $e->getMessage()]);
+                    Log::warning('inbox.broadcast.not_started', ['broadcast_id' => $broadcast->id, 'reason' => ExceptionContext::message($e)]);
                 }
             });
 

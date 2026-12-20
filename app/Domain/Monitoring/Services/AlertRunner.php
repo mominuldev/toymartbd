@@ -7,6 +7,7 @@ namespace App\Domain\Monitoring\Services;
 use App\Domain\Monitoring\Actions\RecordAlertOutcome;
 use App\Domain\Monitoring\DTOs\AlertResult;
 use App\Domain\Monitoring\Enums\AlertDecision;
+use App\Support\Logging\ExceptionContext;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Log;
 use Throwable;
@@ -43,7 +44,7 @@ final readonly class AlertRunner
                 $result = $check->evaluate($settings, $now);
                 $decision = $this->record->handle($check, $result, $now, $renotify);
             } catch (Throwable $e) {
-                Log::error('monitoring.alert.check_failed', ['alert' => $name, 'exception' => $e::class, 'message' => $e->getMessage()]);
+                Log::error('monitoring.alert.check_failed', ['alert' => $name, ...ExceptionContext::of($e)]);
                 $outcomes[$name] = ['result' => null, 'decision' => AlertDecision::None, 'error' => $e::class];
 
                 continue;

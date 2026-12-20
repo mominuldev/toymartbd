@@ -14,6 +14,7 @@ use App\Http\Controllers\Api\V1\ApiController;
 use App\Http\Requests\Admin\Coupon\GenerateCouponsRequest;
 use App\Http\Requests\Admin\Coupon\StoreCouponRequest;
 use App\Http\Requests\Admin\Coupon\UpdateCouponRequest;
+use App\Http\Resources\Admin\CouponBatchResource;
 use App\Http\Resources\Admin\CouponResource;
 use Dedoc\Scramble\Attributes\QueryParameter;
 use Dedoc\Scramble\Attributes\Response as OpenApiResponse;
@@ -100,11 +101,9 @@ final class CouponController extends ApiController
             $request->user()?->getAuthIdentifier(),
         );
 
-        return response()->json([
-            'batch' => $request->string('batch')->toString(),
-            'count' => count($coupons),
-            'codes' => array_map(static fn (Coupon $c): string => $c->code, $coupons),
-        ], 201);
+        return (new CouponBatchResource(['batch' => $request->string('batch')->toString(), 'coupons' => $coupons]))
+            ->response()
+            ->setStatusCode(201);
     }
 
     /**

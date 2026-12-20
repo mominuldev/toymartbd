@@ -44,4 +44,34 @@ return [
         'bad_content_signal' => 'লাইন :line: Content-Signal হবে কমা দিয়ে আলাদা search, ai-input বা ai-train-এর তালিকা, প্রতিটি =yes বা =no (যেমন "search=yes, ai-train=no")।',
         'blocks_everything' => 'লাইন :line: সব ক্রলারের জন্য "Disallow: /" পুরো দোকানকে সার্চ থেকে সরিয়ে দেবে।',
     ],
+    // SEO › Search Console (অডিট S-3): নির্দিষ্ট বাক্য; Google-এর নিজস্ব ত্রুটির লেখা অ্যাডমিনে যায় না।
+    'search_console' => [
+        'reason' => [
+            'not_connected' => 'Search Console সংযুক্ত নয়',
+            'auth_failed' => 'Google সার্ভিস-অ্যাকাউন্ট কী গ্রহণ করেনি',
+            'no_access' => 'এই প্রপার্টিতে সার্ভিস অ্যাকাউন্টের প্রবেশাধিকার নেই',
+            'provider_error' => 'Google একটি ত্রুটি জানিয়েছে',
+            'unreachable' => 'Google-এর সাথে যোগাযোগ করা যায়নি',
+        ],
+        'problem' => [
+            'not_connected' => 'Search Console সংযুক্ত নয়। Search Console সেটিংসে প্রপার্টি ও সার্ভিস-অ্যাকাউন্ট কী দিন, অথবা ডেমো মোড চালু করুন।',
+            'unavailable' => 'Search Console-এর তথ্য পাওয়া যাচ্ছে না: :why। একটু পরে আবার চেষ্টা করুন।',
+        ],
+        'test' => [
+            'demo_mode' => 'সংযোগ সফল (ডেমো মোডে অনুকরণ)।',
+            'connected' => 'Google Search Console-এর সাথে সফলভাবে সংযুক্ত হয়েছে।',
+            'no_credentials' => 'সার্ভিস অ্যাকাউন্টের JSON কী দেওয়া হয়নি।',
+            'no_property' => 'প্রপার্টি URL দেওয়া হয়নি।',
+            'not_connected' => 'Search Console সংযুক্ত নয়।',
+            'auth_failed' => 'সংযোগ পরীক্ষা ব্যর্থ: Google সার্ভিস-অ্যাকাউন্ট কী গ্রহণ করেনি। JSON কী যাচাই করুন।',
+            'no_access' => 'সংযোগ পরীক্ষা ব্যর্থ: এই প্রপার্টিতে সার্ভিস অ্যাকাউন্টের প্রবেশাধিকার নেই। Search Console-এ এর ই-মেইলটি ব্যবহারকারী হিসেবে যোগ করুন।',
+            'provider_error' => 'সংযোগ পরীক্ষা ব্যর্থ: Google একটি ত্রুটি জানিয়েছে। একটু পরে আবার চেষ্টা করুন।',
+            'unreachable' => 'সংযোগ পরীক্ষা ব্যর্থ: Google-এর সাথে যোগাযোগ করা যায়নি। একটু পরে আবার চেষ্টা করুন।',
+        ],
+        'sitemap' => [
+            'demo' => 'সাইটম্যাপ জমা দেওয়া অনুকরণ করা হয়েছে (ডেমো মোড)।',
+            'success' => 'সাইটম্যাপ Google Search Console-এ সফলভাবে জমা হয়েছে।',
+            'failed' => 'সাইটম্যাপ জমা দেওয়া যায়নি: :why।',
+        ],
+    ],
 ];

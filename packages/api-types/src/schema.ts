@@ -873,8 +873,10 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * `POST /seo/redirects/import` — CSV, all or nothing. 200 with counts, or 422 with
-         *     the row errors (nothing saved)
+         * `POST /seo/redirects/import` — CSV, all or nothing. 200 with counts, or a 422
+         *     `validation-error` problem (nothing saved) whose `errors[]` carry each row's `line`,
+         *     `field` and `message`, with `created: 0, updated: 0` alongside (audit S-10: the same
+         *     fields as before, now inside an RFC 9457 document)
          */
         post: operations["v1.admin.seo.redirects.import"];
         delete?: never;
@@ -1012,7 +1014,11 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** `GET /seo/search-console/performance` — clicks, impressions, queries; needs seo.view */
+        /**
+         * `GET /seo/search-console/performance` — clicks, impressions, queries; needs seo.view.
+         *     `?days=` 7–90 (clamped, default 28). `?refresh=1` skips the one-hour cache, at most once a
+         *     minute store-wide; past that it is served from the cache like a plain read
+         */
         get: operations["v1.admin.seo.search-console.performance"];
         put?: never;
         post?: never;
@@ -12462,6 +12468,12 @@ export interface components {
             created_at: string | null;
             updated_at: string | null;
         };
+        /** CouponBatch */
+        CouponBatch: {
+            batch: string;
+            count: number;
+            codes: string[];
+        };
         /**
          * CouponType
          * @description `coupons.type` (DATABASE-DESIGN §3.8).
@@ -13972,6 +13984,14 @@ export interface components {
             checked_at: string;
             /** @description Only with a valid `X-Health-Token`. */
             checks?: unknown[];
+        };
+        /** HeldOrderDecision */
+        HeldOrderDecision: {
+            id: number;
+            /** @enum {string} */
+            status: "pending" | "on_hold" | "confirmed" | "processing" | "ready_to_ship" | "shipped" | "delivered" | "completed" | "cancelled" | "returned" | "partially_returned";
+            /** @enum {string} */
+            verification_status: "not_required" | "pending" | "verified" | "failed";
         };
         /** HeldOrderDetailResource */
         HeldOrderDetailResource: {
@@ -19401,6 +19421,16 @@ export interface components {
             created_at: string | null;
             updated_at: string | null;
         };
+        /** RedirectImport */
+        RedirectImport: {
+            created: number;
+            updated: number;
+            errors: {
+                line: number;
+                field: string;
+                message: string;
+            }[];
+        };
         /** Refund */
         Refund: {
             id: number;
@@ -20610,6 +20640,69 @@ export interface components {
         ScheduleInboxBroadcastRequest: {
             /** @description Dhaka wall-clock time. */
             scheduled_at: string;
+        };
+        /** SearchConsolePerformance */
+        SearchConsolePerformance: {
+            summary: {
+                clicks: number;
+                impressions: number;
+                ctr: number;
+                position: number;
+                clicks_change: number;
+                impressions_change: number;
+            };
+            timeline: {
+                date: string;
+                clicks: number;
+                impressions: number;
+                ctr: number;
+                position: number;
+            }[];
+            top_queries: {
+                query: string;
+                clicks: number;
+                impressions: number;
+                ctr: number;
+                position: number;
+            }[];
+            top_pages: {
+                page: string;
+                clicks: number;
+                impressions: number;
+                ctr: number;
+                position: number;
+            }[];
+            period: {
+                start_date: string;
+                end_date: string;
+                days: number;
+            };
+            is_demo: boolean;
+            fetched_at: string;
+        };
+        /** SearchConsoleSettings */
+        SearchConsoleSettings: {
+            enabled: boolean;
+            property_url: string | null;
+            verification_code: string | null;
+            has_credentials: boolean;
+            client_email_hint: string | null;
+            is_connected: boolean;
+            demo_mode: boolean;
+        };
+        /** SearchConsoleSitemapSubmission */
+        SearchConsoleSitemapSubmission: {
+            /** @enum {string} */
+            status: "success" | "submitted" | "error";
+            message: string;
+            reason: string | null;
+            submitted_at: string;
+        };
+        /** SearchConsoleTest */
+        SearchConsoleTest: {
+            success: boolean;
+            message: string;
+            reason: string;
         };
         /**
          * SendInboxBroadcastTestRequest
@@ -27213,25 +27306,26 @@ export interface operations {
             };
         };
         responses: {
+            /** @description `RedirectImport` */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        created: number;
-                        updated: number;
-                        errors: {
-                            line: number;
-                            field: string;
-                            message: string;
-                        }[];
-                    };
+                    "application/json": components["schemas"]["RedirectImport"];
                 };
             };
             401: components["responses"]["AuthenticationException"];
             403: components["responses"]["AuthorizationException"];
-            422: components["responses"]["ValidationException"];
+            /** @description `validation-error`; `errors[]` is `{line, field, message}` per bad row, plus `created`/`updated` (0) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
         };
     };
     "v1.admin.seo.redirects.destroy": {
@@ -27443,20 +27537,13 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
+            /** @description `SearchConsoleSettings` */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        enabled: boolean;
-                        property_url: string | null;
-                        verification_code: string | null;
-                        has_credentials: boolean;
-                        client_email_hint: string | null;
-                        is_connected: boolean;
-                        demo_mode: boolean;
-                    };
+                    "application/json": components["schemas"]["SearchConsoleSettings"];
                 };
             };
             401: components["responses"]["AuthenticationException"];
@@ -27476,20 +27563,13 @@ export interface operations {
             };
         };
         responses: {
+            /** @description `SearchConsoleSettings` */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        enabled: boolean;
-                        property_url: string | null;
-                        verification_code: string | null;
-                        has_credentials: boolean;
-                        client_email_hint: string | null;
-                        is_connected: boolean;
-                        demo_mode: boolean;
-                    };
+                    "application/json": components["schemas"]["SearchConsoleSettings"];
                 };
             };
             401: components["responses"]["AuthenticationException"];
@@ -27506,24 +27586,24 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
+            /** @description `SearchConsoleTest` */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        success: boolean;
-                        message: string;
-                    };
+                    "application/json": components["schemas"]["SearchConsoleTest"];
                 };
             };
             401: components["responses"]["AuthenticationException"];
             403: components["responses"]["AuthorizationException"];
+            422: components["responses"]["ValidationException"];
         };
     };
     "v1.admin.seo.search-console.performance": {
         parameters: {
             query?: {
+                days?: number;
                 refresh?: boolean;
             };
             header?: never;
@@ -27532,53 +27612,36 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
+            /** @description `SearchConsolePerformance` */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        summary: {
-                            clicks: number;
-                            impressions: number;
-                            ctr: number;
-                            position: number;
-                            clicks_change: number;
-                            impressions_change: number;
-                        };
-                        timeline: {
-                            date: string;
-                            clicks: number;
-                            impressions: number;
-                            ctr: number;
-                            position: number;
-                        }[];
-                        top_queries: {
-                            query: string;
-                            clicks: number;
-                            impressions: number;
-                            ctr: number;
-                            position: number;
-                        }[];
-                        top_pages: {
-                            page: string;
-                            clicks: number;
-                            impressions: number;
-                            ctr: number;
-                            position: number;
-                        }[];
-                        period: {
-                            start_date: string;
-                            end_date: string;
-                            days: number;
-                        };
-                        is_demo: boolean;
-                        fetched_at: string;
-                    };
+                    "application/json": components["schemas"]["SearchConsolePerformance"];
                 };
             };
             401: components["responses"]["AuthenticationException"];
             403: components["responses"]["AuthorizationException"];
+            /** @description Search Console is not connected and demo mode is off (`search-console-not-connected`) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            422: components["responses"]["ValidationException"];
+            /** @description Google refused or could not be reached (`search-console-unavailable`; `errors[0].message` is the reason) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
         };
     };
     "v1.admin.seo.search-console.submit-sitemap": {
@@ -27594,33 +27657,26 @@ export interface operations {
             };
         };
         responses: {
+            /** @description `SearchConsoleSitemapSubmission` */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        /** @constant */
-                        status: "error";
-                        message: string;
-                        submitted_at: string;
-                    } | {
-                        /** @constant */
-                        status: "success";
-                        /** @constant */
-                        message: "Sitemap submitted to Google Search Console successfully.";
-                        submitted_at: string;
-                    } | {
-                        /** @constant */
-                        status: "submitted";
-                        /** @constant */
-                        message: "Sitemap submission simulated successfully (Demo mode).";
-                        submitted_at: string;
-                    };
+                    "application/json": components["schemas"]["SearchConsoleSitemapSubmission"];
                 };
             };
             401: components["responses"]["AuthenticationException"];
             403: components["responses"]["AuthorizationException"];
+            /** @description Search Console is not connected and demo mode is off (`search-console-not-connected`) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
             422: components["responses"]["ValidationException"];
         };
     };
@@ -30803,16 +30859,13 @@ export interface operations {
             };
         };
         responses: {
+            /** @description `CouponBatch` */
             201: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        batch: string;
-                        count: number;
-                        codes: unknown[];
-                    };
+                    "application/json": components["schemas"]["CouponBatch"];
                 };
             };
             401: components["responses"]["AuthenticationException"];
@@ -38166,18 +38219,13 @@ export interface operations {
             };
         };
         responses: {
+            /** @description `HeldOrderDecision` */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        id: number;
-                        /** @enum {string} */
-                        status: "pending" | "on_hold" | "confirmed" | "processing" | "ready_to_ship" | "shipped" | "delivered" | "completed" | "cancelled" | "returned" | "partially_returned";
-                        /** @enum {string} */
-                        verification_status: "not_required" | "pending" | "verified" | "failed";
-                    };
+                    "application/json": components["schemas"]["HeldOrderDecision"];
                 };
             };
             401: components["responses"]["AuthenticationException"];
@@ -38211,18 +38259,13 @@ export interface operations {
             };
         };
         responses: {
+            /** @description `HeldOrderDecision` */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        id: number;
-                        /** @enum {string} */
-                        status: "pending" | "on_hold" | "confirmed" | "processing" | "ready_to_ship" | "shipped" | "delivered" | "completed" | "cancelled" | "returned" | "partially_returned";
-                        /** @enum {string} */
-                        verification_status: "not_required" | "pending" | "verified" | "failed";
-                    };
+                    "application/json": components["schemas"]["HeldOrderDecision"];
                 };
             };
             401: components["responses"]["AuthenticationException"];

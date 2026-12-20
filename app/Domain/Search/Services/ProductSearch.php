@@ -18,6 +18,7 @@ use App\Domain\Search\Exceptions\SearchUnavailable;
 use App\Domain\Search\Support\FilterGroups;
 use App\Domain\Search\Support\MeilisearchClients;
 use App\Domain\Search\Support\SearchText;
+use App\Support\Logging\ExceptionContext;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\Log;
 
@@ -85,7 +86,7 @@ final class ProductSearch
                 // Logged, not reported: an outage would flood the error tracker on every search.
                 // The index-lag check and the health endpoint carry the alert.
                 Log::warning('Search fell back to the database.', [
-                    'reason' => $e->getMessage(),
+                    'reason' => ExceptionContext::message($e),
                     'exception' => $e->getPrevious() === null ? null : $e->getPrevious()::class,
                 ]);
             }

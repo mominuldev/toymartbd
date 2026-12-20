@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Console\Commands\Backup\RehearsalLog;
+use App\Console\Commands\Launch\InstalledPackages;
 use App\Console\Commands\Launch\LaunchChecks;
 use App\Domain\Catalog\Models\Product;
 use App\Domain\Content\Enums\PageStatus;
@@ -649,4 +650,30 @@ it('still fails APP_DEBUG=true in production after the boot guard forced it off'
 
     expect(config('app.debug'))->toBeFalse()
         ->and(launchStatus('env.app_debug'))->toBe('fail');
+});
+
+// Audit S-13: production is installed without dev packages (Telescope).
+it('fails while a require-dev package is installed and passes without them', function (): void {
+    // This checkout has dev packages (Pest, deptrac), so the failing case is real.
+    expect(launchStatus('app.no_dev_packages'))->toBe('fail')
+        ->and(launchDetail('app.no_dev_packages'))->toContain('deptrac/deptrac');
+
+    app()->instance(InstalledPackages::class, new class extends InstalledPackages
+    {
+        public function isInstalled(string $package): bool
+        {
+            return false;
+        }
+    });
+
+    expect(launchStatus('app.no_dev_packages'))->toBe('pass');
+});
+
+// Audit S-14: an expiring storefront token is flagged two weeks before it lapses.
+it('warns when the storefront token expires within 14 days', function (): void {
+    Artisan::call('toymart:storefront-token', ['--expires-days' => 10]);
+    expect(launchStatus('storefront.token'))->toBe('warn');
+
+    Artisan::call('toymart:storefront-token', ['--rotate' => true, '--expires-days' => 90]);
+    expect(launchStatus('storefront.token'))->toBe('pass');
 });

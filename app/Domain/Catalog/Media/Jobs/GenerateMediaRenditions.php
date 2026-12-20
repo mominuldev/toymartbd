@@ -7,6 +7,7 @@ namespace App\Domain\Catalog\Media\Jobs;
 use App\Domain\Catalog\Media\Actions\CompleteMediaRenditions;
 use App\Domain\Catalog\Media\Models\Media;
 use App\Domain\Catalog\Media\Services\RenditionWriter;
+use App\Support\Logging\ExceptionContext;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
@@ -56,7 +57,7 @@ final class GenerateMediaRenditions implements ShouldQueue
 
     public function failed(?Throwable $e): void
     {
-        Log::error('Media renditions failed.', ['media_id' => $this->mediaId, 'error' => $e?->getMessage()]);
+        Log::error('Media renditions failed.', ['media_id' => $this->mediaId, ...($e === null ? [] : ExceptionContext::of($e))]);
 
         app(CompleteMediaRenditions::class)->fail($this->mediaId);
     }

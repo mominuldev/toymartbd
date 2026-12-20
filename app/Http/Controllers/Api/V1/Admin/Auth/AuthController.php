@@ -16,6 +16,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpKernel\Exception\BadRequestHttpException;
 
@@ -51,7 +52,16 @@ final class AuthController extends ApiController
         $provider = $guard->getProvider();
         $user = $provider->retrieveByCredentials(['email' => $request->credentials()['email']]);
 
-        if (! $user instanceof User || ! $user->is_active || ! $provider->validateCredentials($user, $request->credentials())) {
+        // Same work whether or not the account exists or is active (audit S-7): an unknown e-mail
+        // costs one bcrypt check against a dummy hash, so the timing tells nothing.
+        if (! $user instanceof User) {
+            Hash::check($request->credentials()['password'], self::dummyHash());
+
+            throw ValidationException::withMessages(['email' => __('auth.failed')]);
+        }
+
+        // The password is checked before the active flag, so a deactivated account costs the same too.
+        if (! $provider->validateCredentials($user, $request->credentials()) || ! $user->is_active) {
             throw ValidationException::withMessages(['email' => __('auth.failed')]);
         }
 
@@ -127,5 +137,13 @@ final class AuthController extends ApiController
         $user = $request->user();
 
         return new AuthUserResource($user);
+    }
+
+    /** A bcrypt hash of a random string, made once per process (same cost as a real one). */
+    private static function dummyHash(): string
+    {
+        static $hash = null;
+
+        return $hash ??= Hash::make(bin2hex(random_bytes(16)));
     }
 }

@@ -73,12 +73,17 @@ transaction (`SaveProductWithSeo`); categories and brands are recorded from `Cat
 | POST | `/seo/redirects` | create (conflict-checked, chain-collapsed) |
 | PATCH | `/seo/redirects/{id}` | update |
 | DELETE | `/seo/redirects/{id}` | delete |
-| POST | `/seo/redirects/import` | CSV `from_path,to_path,status_code[,note]` (multipart `file`, ≤ 2,000 rows); all-or-nothing, row errors returned |
+| POST | `/seo/redirects/import` | CSV `from_path,to_path,status_code[,note]` (multipart `file`, ≤ 2,000 rows); all-or-nothing. 200 `{created, updated, errors: []}`, or a 422 `validation-error` problem whose `errors[]` are `{line, field, message}` with `created: 0, updated: 0` alongside (audit S-10) |
 | GET | `/seo/slug-history` | automatic redirects from slug changes (read-only); `filter[type]` |
 | GET | `/seo/sitemap` | last build: files (type, locale, part, url count), generated_at, errors |
 | POST | `/seo/sitemap/regenerate` | queue a rebuild (202) |
 | GET | `/seo/robots` | `{content, default_content, sitemap_url, served}` |
 | PUT | `/seo/robots` | `{content}` — validated directive by directive |
+| GET | `/seo/search-console/settings` | `SearchConsoleSettings` (never the key itself) |
+| PUT | `/seo/search-console/settings` | save property, verification code, service-account JSON (encrypted), `demo_mode` |
+| POST | `/seo/search-console/test` | `{success, message, reason}` — `message` is a fixed translated sentence, never Google's text; `reason` ∈ `connected, demo_mode, no_credentials, no_property, auth_failed, no_access, provider_error, unreachable` |
+| GET | `/seo/search-console/performance` | `?days=` 7–90 (clamped, default 28), `?refresh=1` skips the 1-hour cache at most once a minute store-wide. Demo mode → made-up figures with `is_demo: true`. Otherwise Google's figures, `clicks_change`/`impressions_change` against the previous period of the same length; **409 `search-console-not-connected`** when not connected, **503 `search-console-unavailable`** (`errors[0].message` = reason) when Google fails — never demo figures in their place (audit S-3) |
+| POST | `/seo/search-console/submit-sitemap` | `{status: submitted (demo) \| success \| error, message, reason, submitted_at}`; 409 `search-console-not-connected` when not connected and demo mode is off |
 
 `SeoDocument` fields: `type, id, slug, path, urls{en,bn}, is_live`, the stored overrides
 (`title, title_bn, description, description_bn, og_title, og_title_bn, og_description,

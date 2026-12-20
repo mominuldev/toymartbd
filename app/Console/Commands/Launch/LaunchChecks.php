@@ -95,6 +95,7 @@ final class LaunchChecks
             'secrets.env_file' => $this->envFile(...),
             'security.trusted_proxies' => $this->trustedProxies(...),
             'app.optimized' => $this->optimized(...),
+            'app.no_dev_packages' => $this->noDevPackages(...),
             'database.connection' => $this->database(...),
             'queue.connection' => $this->queueConnection(...),
             'queue.horizon' => $this->horizon(...),
@@ -317,6 +318,24 @@ final class LaunchChecks
             : CheckResult::warn('app.optimized', 'Config and routes cached', 'A9', 'Not cached: '.implode(', ', $missing).'.', 'The deploy runs `php artisan optimize`; run it by hand if this is a manual release.');
     }
 
+    /**
+     * `composer install --no-dev` (audit S-13): no require-dev package, and never Telescope, on a
+     * production host — Telescope's routes would register (still local-only, but one config
+     * change from open) and its recorder would log requests.
+     */
+    private function noDevPackages(): CheckResult
+    {
+        $composer = json_decode((string) @file_get_contents($this->app->basePath('composer.json')), true);
+        // Telescope by name too: not in require-dev today, but the one that would matter most.
+        $dev = array_values(array_unique(['laravel/telescope', ...(is_array($composer) && is_array($composer['require-dev'] ?? null) ? array_keys($composer['require-dev']) : [])]));
+        $packages = $this->app->make(InstalledPackages::class);
+        $installed = array_values(array_filter($dev, static fn (string $package): bool => $packages->isInstalled($package)));
+
+        return $installed === []
+            ? CheckResult::pass('app.no_dev_packages', 'No development packages installed', 'A11', 'Installed with `composer install --no-dev`.')
+            : CheckResult::fail('app.no_dev_packages', 'No development packages installed', 'A11', 'Development packages are installed: '.implode(', ', array_slice($installed, 0, 5)).(count($installed) > 5 ? ', …' : '').'.', 'Deploy with `composer install --no-dev --optimize-autoloader` (docs/ops/DEPLOYMENT.md).');
+    }
+
     private function database(): CheckResult
     {
         $connection = (string) config('database.default');
@@ -385,18 +404,27 @@ final class LaunchChecks
     private function storefrontToken(): CheckResult
     {
         $account = User::query()->where('email', IssueStorefrontToken::SERVICE_EMAIL)->first();
-        $count = $account === null ? 0 : $account->tokens()
+        $live = $account === null ? collect() : $account->tokens()
             ->where('name', IssueStorefrontToken::TOKEN_NAME)
             ->where(static fn ($q) => $q->whereNull('expires_at')->orWhere('expires_at', '>', now()))
-            ->count();
+            ->get(['id', 'expires_at']);
+        $count = $live->count();
 
         if ($count === 0) {
             return CheckResult::fail('storefront.token', 'Storefront server token issued', 'B5', 'No live storefront token: every storefront API read answers 401.', 'Run `php artisan toymart:storefront-token` once and put the printed value in the storefront\'s STOREFRONT_API_TOKEN (server-only env).');
         }
 
-        return $count === 1
-            ? CheckResult::pass('storefront.token', 'Storefront server token issued', 'B5', 'One live storefront token (value never stored in plain text).')
-            : CheckResult::warn('storefront.token', 'Storefront server token issued', 'B5', "{$count} live storefront tokens.", 'Rotate to exactly one: `php artisan toymart:storefront-token --rotate`, then update the storefront env.');
+        if ($count > 1) {
+            return CheckResult::warn('storefront.token', 'Storefront server token issued', 'B5', "{$count} live storefront tokens.", 'Rotate to exactly one: `php artisan toymart:storefront-token --rotate`, then update the storefront env.');
+        }
+
+        // Audit S-14: an expiring token must be rotated before it lapses, or the shop goes dark.
+        $expiresAt = $live->first()?->expires_at;
+        if ($expiresAt !== null && $expiresAt->lessThan(now()->addDays(14))) {
+            return CheckResult::warn('storefront.token', 'Storefront server token issued', 'B5', 'The storefront token expires '.$expiresAt->toIso8601String().'.', 'Rotate it: `php artisan toymart:storefront-token --rotate --grace-hours=24`, then update the storefront env within the grace period.');
+        }
+
+        return CheckResult::pass('storefront.token', 'Storefront server token issued', 'B5', 'One live storefront token (value never stored in plain text).');
     }
 
     private function maintenance(): CheckResult

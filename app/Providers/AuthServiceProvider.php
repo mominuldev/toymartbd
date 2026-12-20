@@ -39,8 +39,11 @@ use App\Domain\Payment\Models\RefundItem;
 use App\Domain\Seo\Models\Redirect;
 use App\Domain\Seo\Models\SeoMeta;
 use App\Domain\Seo\Models\SlugHistory;
+use App\Domain\Staff\Services\TwoFactor;
+use App\Models\Enums\Permission;
 use App\Models\Enums\Role;
 use App\Models\User;
+use App\Policies\Attributes\NeverAllowed;
 use App\Policies\BrandPolicy;
 use App\Policies\CartPolicy;
 use App\Policies\CategoryPolicy;
@@ -63,11 +66,16 @@ use App\Policies\RefundPolicy;
 use App\Policies\SeoPolicy;
 use App\Policies\StockPolicy;
 use App\Policies\UserPolicy;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
+use Laravel\Horizon\Horizon;
 
 class AuthServiceProvider extends ServiceProvider
 {
+    /** The Horizon dashboard gate (audit S-13). */
+    public const string VIEW_HORIZON = 'viewHorizon';
+
     /**
      * Every model has a Policy (CLAUDE.md rule 21). Registered explicitly rather
      * than left to auto-discovery, so a missing one is visible in review.
@@ -182,7 +190,8 @@ class AuthServiceProvider extends ServiceProvider
 
     /**
      * super_admin — and only super_admin — passes every gate and policy check
-     * (SYSTEM-ARCHITECTURE security table). Returning null for everyone else defers
+     * (SYSTEM-ARCHITECTURE security table), except a policy method marked
+     * #[NeverAllowed]: an invariant ("versions are immutable"), which holds for it too (audit S-6). Returning null for everyone else defers
      * to spatie/laravel-permission and the model policies.
      * Deactivated staff never get this far: EnsureActiveStaffSession refuses them
      * on every admin route.
@@ -193,8 +202,32 @@ class AuthServiceProvider extends ServiceProvider
             Gate::policy($model, $policy);
         }
 
-        Gate::before(static function (mixed $user): ?bool {
-            return $user instanceof User && $user->hasRole(Role::SuperAdmin) ? true : null;
+        // A policy method marked #[NeverAllowed] encodes an invariant, not a permission: the
+        // owner gets its `false` too (audit S-6).
+        Gate::before(static function (mixed $user, string $ability, array $arguments = []): ?bool {
+            if (! $user instanceof User || ! $user->hasRole(Role::SuperAdmin)) {
+                return null;
+            }
+
+            return NeverAllowed::covers($ability, array_values($arguments)) ? null : true;
+        });
+
+        // The Horizon dashboard (audit S-13): an active staff member with settings.view who has met
+        // the two-factor requirement — the same bar as the admin's own screens. Without this,
+        // Horizon's default lets only APP_ENV=local in, so production could never open it.
+        Gate::define(self::VIEW_HORIZON, static function (User $user): bool {
+            return $user->checkPermissionTo(Permission::SettingsView->value);
+        });
+        Horizon::auth(static function (Request $request): bool {
+            if (app()->environment('local')) {
+                return true;
+            }
+            $user = $request->user();
+
+            return $user instanceof User
+                && $user->is_active
+                && ($user->hasTwoFactor() || ! app(TwoFactor::class)->requiredFor($user))
+                && Gate::forUser($user)->allows(self::VIEW_HORIZON);
         });
     }
 }

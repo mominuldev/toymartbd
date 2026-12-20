@@ -45,4 +45,34 @@ return [
         'bad_content_signal' => 'Line :line: Content-Signal must be a comma-separated list of search, ai-input or ai-train, each =yes or =no (e.g. "search=yes, ai-train=no").',
         'blocks_everything' => 'Line :line: "Disallow: /" for every crawler would remove the whole shop from search.',
     ],
+    // SEO › Search Console (audit S-3): fixed sentences; Google's own error text never reaches the admin.
+    'search_console' => [
+        'reason' => [
+            'not_connected' => 'Search Console is not connected',
+            'auth_failed' => 'Google refused the service-account key',
+            'no_access' => 'the service account has no access to this property',
+            'provider_error' => 'Google answered with an error',
+            'unreachable' => 'Google could not be reached',
+        ],
+        'problem' => [
+            'not_connected' => 'Search Console is not connected. Add the property and the service-account key in Search Console settings, or switch on demo mode.',
+            'unavailable' => 'Search Console figures are unavailable: :why. Try again in a moment.',
+        ],
+        'test' => [
+            'demo_mode' => 'Connection successful (simulated in demo mode).',
+            'connected' => 'Connected to Google Search Console successfully.',
+            'no_credentials' => 'Service account JSON credentials not configured.',
+            'no_property' => 'Property URL not configured.',
+            'not_connected' => 'Search Console is not connected.',
+            'auth_failed' => 'Connection test failed: Google refused the service-account key. Check the JSON key.',
+            'no_access' => 'Connection test failed: the service account has no access to this property. Add its e-mail as a user in Search Console.',
+            'provider_error' => 'Connection test failed: Google answered with an error. Try again in a moment.',
+            'unreachable' => 'Connection test failed: Google could not be reached. Try again in a moment.',
+        ],
+        'sitemap' => [
+            'demo' => 'Sitemap submission simulated successfully (Demo mode).',
+            'success' => 'Sitemap submitted to Google Search Console successfully.',
+            'failed' => 'Failed to submit sitemap: :why.',
+        ],
+    ],
 ];

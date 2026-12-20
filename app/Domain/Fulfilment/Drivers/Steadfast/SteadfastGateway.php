@@ -22,6 +22,7 @@ use App\Domain\Fulfilment\Enums\ShipmentStatus;
 use App\Domain\Fulfilment\Models\CourierProvider;
 use App\Domain\Fulfilment\Services\DeliveryChargeResolver;
 use App\Domain\Fulfilment\Services\DeliverySettings;
+use App\Support\Logging\ExceptionContext;
 use App\Support\Money;
 use App\Support\PhoneNumber;
 use Carbon\CarbonImmutable;
@@ -482,7 +483,7 @@ final class SteadfastGateway implements ChecksConnection, CourierGateway, FraudL
             }
             $body = $this->decode('fraud_check', $response);
         } catch (SteadfastUnavailable $e) {
-            Log::warning('courier.steadfast.fraud_check_failed', ['phone' => $phone->masked(), 'error' => $e->getMessage()]);
+            Log::warning('courier.steadfast.fraud_check_failed', ['phone' => $phone->masked(), ...ExceptionContext::of($e)]);
 
             return FraudLookupResult::notConnected('provider_error');
         }

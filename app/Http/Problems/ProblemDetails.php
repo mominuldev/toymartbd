@@ -6,6 +6,7 @@ namespace App\Http\Problems;
 
 use App\Domain\Ai\Exceptions\AiException;
 use App\Domain\Customer\Exceptions\PhoneAlreadyRegistered;
+use App\Domain\Seo\SearchConsole\SearchConsoleException;
 use App\Support\Logging\RequestId;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Contracts\Support\Responsable;
@@ -30,7 +31,7 @@ final readonly class ProblemDetails implements Responsable
     public const string CONTENT_TYPE = 'application/problem+json';
 
     /**
-     * @param  list<array{field: string, message: string}>|null  $errors
+     * @param  list<array{field: string, message: string, line?: int}>|null  $errors  `line`: a file import's row (redirect CSV)
      * @param  array<string, string>  $headers
      * @param  array<string, mixed>|null  $debug  only ever set when app.debug is true
      * @param  array<string, mixed>  $extensions  RFC 9457 extension members for a specific `type` (e.g. `usages` on media-in-use)
@@ -69,6 +70,10 @@ final readonly class ProblemDetails implements Responsable
                 AiException::NOT_SHARED => self::make(ProblemType::AiNotShared, $e->getMessage()),
                 default => new self(ProblemType::AiUnavailable, 503, $e->getMessage(), [['field' => 'ai', 'message' => $e->reason]]),
             },
+            // Search Console (audit S-3): a fixed, translated detail and the reason code — never Google's text.
+            $e instanceof SearchConsoleException => $e->reason === SearchConsoleException::NOT_CONNECTED
+                ? self::make(ProblemType::SearchConsoleNotConnected, (string) __('seo.search_console.problem.not_connected'))
+                : new self(ProblemType::SearchConsoleUnavailable, 503, (string) __('seo.search_console.problem.unavailable', ['why' => __('seo.search_console.reason.'.$e->reason)]), [['field' => 'search_console', 'message' => $e->reason]]),
             $e instanceof HttpExceptionInterface => self::fromHttpException($e),
             default => self::make(ProblemType::ServerError),
         };

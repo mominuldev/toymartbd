@@ -51,6 +51,7 @@ Done first, on the production host, before any data goes in.
 | A8 | `TRUSTED_PROXIES` lists the reverse proxy and the storefront server (audit S-15) | Reported automatically. The IPs come from the hosting choice. | `security.trusted_proxies` | Dev | |
 | A9 | Config and routes cached | The deploy runs `php artisan optimize` | `app.optimized` | Dev | |
 | A10 | MySQL 8.4, `utf8mb4_0900_ai_ci` (rule 34) | Reported automatically | `database.connection` | Dev | |
+| A11 | Installed with `composer install --no-dev` — no Telescope or other dev package (audit S-13) | Reported automatically. The Horizon dashboard (`/horizon`) opens for active staff with `settings.view` who have met the two-factor rule | `app.no_dev_packages` | Dev | |
 
 ## B. Runtime
 

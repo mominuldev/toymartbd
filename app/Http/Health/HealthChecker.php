@@ -9,6 +9,7 @@ use App\Domain\Monitoring\Services\MonitoringSettings;
 use App\Domain\Monitoring\Services\QueueMonitor;
 use App\Domain\Search\Services\IndexLagCheck;
 use App\Models\SystemHeartbeat;
+use App\Support\Logging\ExceptionContext;
 use Closure;
 use DateTimeImmutable;
 use DateTimeInterface;
@@ -260,7 +261,7 @@ final readonly class HealthChecker
             $status = HealthStatus::Ok;
         } catch (Throwable $e) {
             // Logged, not reported: an outage would otherwise flood the error tracker on every poll.
-            Log::warning('Health check failed.', ['check' => $name, 'exception' => $e::class, 'message' => $e->getMessage()]);
+            Log::warning('Health check failed.', ['check' => $name, ...ExceptionContext::of($e)]);
             $status = HealthStatus::Fail;
         }
 

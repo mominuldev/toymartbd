@@ -8,6 +8,7 @@ use App\Domain\Catalog\Actions\CompleteImageRenditions;
 use App\Domain\Catalog\Media\Actions\CompleteMediaRenditions;
 use App\Domain\Catalog\Media\Services\RenditionWriter;
 use App\Domain\Catalog\Models\ProductImage;
+use App\Support\Logging\ExceptionContext;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
@@ -68,7 +69,7 @@ final class GenerateImageRenditions implements ShouldQueue
 
     public function failed(?Throwable $e): void
     {
-        Log::error('Product image renditions failed.', ['image_id' => $this->imageId, 'error' => $e?->getMessage()]);
+        Log::error('Product image renditions failed.', ['image_id' => $this->imageId, ...($e === null ? [] : ExceptionContext::of($e))]);
 
         $mediaId = ProductImage::query()->whereKey($this->imageId)->value('media_id');
 

@@ -84,3 +84,46 @@ it('refuses a bearer token on the admin API even when its owner is active staff'
         ->assertForbidden()
         ->assertJsonPath('type', 'https://smartjunior.com.bd/problems/forbidden');
 });
+
+// ── Audit S-14: split abilities (additive) and expiry ─────────────────────────────────────────
+
+it('grants storefront:write alongside storefront:read, so v2 can require it on writes', function (): void {
+    $token = PersonalAccessToken::findToken(issueStorefrontToken());
+
+    expect($token?->can('storefront:read'))->toBeTrue()
+        ->and($token?->can('storefront:write'))->toBeTrue();
+});
+
+it('issues a non-expiring token by default and an expiring one on request', function (): void {
+    expect(PersonalAccessToken::findToken(issueStorefrontToken())?->expires_at)->toBeNull();
+
+    $this->freezeSecond();
+    $token = PersonalAccessToken::findToken(issueStorefrontToken(['--expires-days' => 90]));
+    expect($token?->expires_at?->equalTo(now()->addDays(90)))->toBeTrue();
+
+    config(['sanctum.storefront_token_days' => '30']);
+    $token = PersonalAccessToken::findToken(issueStorefrontToken());
+    expect($token?->expires_at?->equalTo(now()->addDays(30)))->toBeTrue();
+});
+
+it('keeps the old token valid for the grace period on rotate, then refuses it', function (): void {
+    Route::middleware(['api', 'auth:sanctum', CheckAbilities::class.':storefront:read'])
+        ->get('/api/v1/storefront/_token-probe', fn () => ['ok' => true]);
+
+    $old = issueStorefrontToken();
+    $new = issueStorefrontToken(['--rotate' => true, '--grace-hours' => 24]);
+
+    $this->withToken($old)->getJson('/api/v1/storefront/_token-probe')->assertOk();
+    $this->withToken($new)->getJson('/api/v1/storefront/_token-probe')->assertOk();
+
+    $this->travel(25)->hours();
+    auth()->forgetGuards();
+    $this->withToken($old)->getJson('/api/v1/storefront/_token-probe')->assertUnauthorized();
+    auth()->forgetGuards();
+    $this->withToken($new)->getJson('/api/v1/storefront/_token-probe')->assertOk();
+});
+
+it('refuses a malformed expiry or grace', function (): void {
+    expect(Artisan::call('toymart:storefront-token', ['--expires-days' => '0']))->not->toBe(0)
+        ->and(Artisan::call('toymart:storefront-token', ['--rotate' => true, '--grace-hours' => 'soon']))->not->toBe(0);
+});

@@ -10,11 +10,15 @@ use App\Domain\Seo\Actions\SaveRedirect;
 use App\Domain\Seo\Models\Redirect;
 use App\Domain\Seo\Models\SlugHistory;
 use App\Http\Controllers\Api\V1\ApiController;
+use App\Http\Problems\ProblemDetails;
+use App\Http\Problems\ProblemType;
 use App\Http\Requests\Admin\Seo\ImportRedirectsRequest;
 use App\Http\Requests\Admin\Seo\SaveRedirectRequest;
+use App\Http\Resources\Admin\Seo\RedirectImportResource;
 use App\Http\Resources\Admin\Seo\RedirectResource;
 use App\Http\Resources\Admin\Seo\SlugHistoryResource;
 use Dedoc\Scramble\Attributes\QueryParameter;
+use Dedoc\Scramble\Attributes\Response as OpenApiResponse;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -101,18 +105,29 @@ final class RedirectController extends ApiController
     }
 
     /**
-     * `POST /seo/redirects/import` — CSV, all or nothing. 200 with counts, or 422 with
-     * the row errors (nothing saved).
-     *
-     * @response array{created: int, updated: int, errors: list<array{line: int, field: string, message: string}>}
+     * `POST /seo/redirects/import` — CSV, all or nothing. 200 with counts, or a 422
+     * `validation-error` problem (nothing saved) whose `errors[]` carry each row's `line`,
+     * `field` and `message`, with `created: 0, updated: 0` alongside (audit S-10: the same
+     * fields as before, now inside an RFC 9457 document).
      */
-    public function import(ImportRedirectsRequest $request, ImportRedirects $import): JsonResponse
+    #[OpenApiResponse(422, '`validation-error`; `errors[]` is `{line, field, message}` per bad row, plus `created`/`updated` (0)')]
+    public function import(ImportRedirectsRequest $request, ImportRedirects $import): RedirectImportResource|ProblemDetails
     {
         $file = $request->file('file');
         $path = $file instanceof UploadedFile ? (string) $file->getRealPath() : '';
         $result = $import->handle($path, $request->user()?->id);
 
-        return response()->json($result, $result['errors'] === [] ? 200 : 422);
+        if ($result['errors'] !== []) {
+            return new ProblemDetails(
+                ProblemType::ValidationError,
+                422,
+                ProblemType::ValidationError->defaultDetail(),
+                array_map(static fn (array $e): array => ['field' => $e['field'], 'message' => $e['message'], 'line' => $e['line']], $result['errors']),
+                extensions: ['created' => $result['created'], 'updated' => $result['updated']],
+            );
+        }
+
+        return new RedirectImportResource($result);
     }
 
     /** `GET /seo/slug-history` — automatic redirects from slug changes; needs seo.view. */

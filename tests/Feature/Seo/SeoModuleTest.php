@@ -325,7 +325,14 @@ it('imports a CSV all or nothing', function (): void {
     expect(Redirect::query()->where('source', 'import')->count())->toBe(2);
 
     $bad = UploadedFile::fake()->createWithContent('r.csv', "from_path,to_path,status_code\n/x3,/toys,301\n/cart,/toys,301\n/x1,/categories,301\n");
-    $res = $this->post('/api/v1/admin/seo/redirects/import', ['file' => $bad], ['Accept' => 'application/json'])->assertUnprocessable()->json();
+    // Audit S-10: an RFC 9457 validation problem, keeping the row fields and the counts the admin reads.
+    $res = $this->post('/api/v1/admin/seo/redirects/import', ['file' => $bad], ['Accept' => 'application/json'])
+        ->assertUnprocessable()
+        ->assertHeader('Content-Type', 'application/problem+json')
+        ->assertJsonPath('type', 'https://smartjunior.com.bd/problems/validation-error')
+        ->assertJsonPath('created', 0)
+        ->assertJsonPath('updated', 0)
+        ->json();
     expect($res['errors'][0])->toMatchArray(['line' => 3, 'field' => 'from_path']);
     expect(Redirect::query()->where('from_path', '/x3')->exists())->toBeFalse()
         ->and(Redirect::query()->where('from_path', '/x1')->value('to_path'))->toBe('/toys');
