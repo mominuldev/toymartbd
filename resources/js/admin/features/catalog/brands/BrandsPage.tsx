@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { Link } from 'react-router';
 import { PlusIcon } from '@phosphor-icons/react';
 import { useI18n } from '@/i18n/I18nProvider';
-import { can, useMe } from '@/features/auth/api';
+import { can, useMe } from '@/lib/auth';
 import { Button, buttonClass } from '@/components/ui/Button';
 import { SearchField } from '@/components/ui/SearchField';
 import { TabButton } from '@/components/ui/Tabs';

@@ -2,7 +2,7 @@
  * Test fixtures for the returns screens (Vitest only). Bangla names in every fixture (rule 34).
  */
 import { mockApi, viewer } from '@/test/renderApp';
-import type { Me } from '@/features/auth/api';
+import type { Me } from '@/lib/auth';
 import type { OrderReturn, Refund, RefundPanel } from './api';
 
 /** Order operator: opens and inspects returns, approves refunds up to the threshold, pays out. */

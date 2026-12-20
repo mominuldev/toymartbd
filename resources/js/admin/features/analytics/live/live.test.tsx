@@ -7,7 +7,7 @@ import {
 } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { mockApi, renderApp, viewer } from "@/test/renderApp";
-import type { Me } from "@/features/auth/api";
+import type { Me } from "@/lib/auth";
 import {
     LIVE_REFRESH_MS,
     liveRefetchInterval,

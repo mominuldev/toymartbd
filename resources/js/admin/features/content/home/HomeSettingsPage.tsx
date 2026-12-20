@@ -1,7 +1,7 @@
 import { Link } from 'react-router';
 import { SquaresFourIcon } from '@phosphor-icons/react';
 import { useI18n } from '@/i18n/I18nProvider';
-import { can, useMe } from '@/features/auth/api';
+import { can, useMe } from '@/lib/auth';
 import { buttonClass } from '@/components/ui/Button';
 import { ContentHeader } from '@/components/shell/ContentHeader';
 import { SeoPanel } from '@/features/seo';

@@ -5,7 +5,7 @@ import { RouterProvider, createMemoryRouter } from 'react-router';
 import { vi } from 'vitest';
 import { routes } from '@/app/routes';
 import { ToastProvider } from '@/components/ui/Toast';
-import type { Me } from '@/features/auth/api';
+import type { Me } from '@/lib/auth';
 import { I18nProvider, type Locale } from '@/i18n/I18nProvider';
 
 type Reply = { status: number; body?: unknown };

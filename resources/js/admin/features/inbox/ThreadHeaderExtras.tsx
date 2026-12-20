@@ -1,6 +1,6 @@
 import { EnvelopeSimpleIcon, UserMinusIcon, UserPlusIcon } from '@phosphor-icons/react';
 import { useI18n } from '@/i18n/I18nProvider';
-import { can, useMe } from '@/features/auth/api';
+import { can, useMe } from '@/lib/auth';
 import { ActionMenu, type ActionMenuItem } from '@/components/ui/ActionMenu';
 import { useToast } from '@/components/ui/Toast';
 import { useMarkUnread, useNotCustomer, type ConversationDetail } from './api';

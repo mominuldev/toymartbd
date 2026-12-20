@@ -3,7 +3,7 @@ import { useSearchParams } from 'react-router';
 import { ArrowsClockwiseIcon } from '@phosphor-icons/react';
 import { useI18n } from '@/i18n/I18nProvider';
 import { ApiError } from '@/lib/api';
-import { can, useMe } from '@/features/auth/api';
+import { can, useMe } from '@/lib/auth';
 import { Button } from '@/components/ui/Button';
 import { ContentHeader } from '@/components/shell/ContentHeader';
 import { DataTableFooter, dataTable } from '@/components/ui/DataTable';

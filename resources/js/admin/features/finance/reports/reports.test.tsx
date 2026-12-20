@@ -1,7 +1,7 @@
 import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { mockApi, renderApp, viewer } from '@/test/renderApp';
-import type { Me } from '@/features/auth/api';
+import type { Me } from '@/lib/auth';
 import type { InventoryValuation } from '@/features/reports/api';
 import type { PnlSeries, PnlStatement, ProfitabilityReport } from './api';
 import { formatAmount, presetRange } from './parts';

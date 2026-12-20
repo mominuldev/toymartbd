@@ -2,7 +2,7 @@
  * Test fixtures for the shipments board (Vitest only). Bangla names in every fixture (rule 34).
  */
 import { mockApi, viewer } from '@/test/renderApp';
-import type { Me } from '@/features/auth/api';
+import type { Me } from '@/lib/auth';
 import type { BoardIssues, BoardRow, BoardStats, ShipmentTracking } from './boardApi';
 
 /** Dispatcher: sees shipments, not customer PII. */

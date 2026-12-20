@@ -5,7 +5,7 @@ import { KpiCard } from '@/components/ui/KpiCard';
 import { QueryError } from '@/components/ui/QueryError';
 import { SegmentedControl } from '@/components/ui/SegmentedControl';
 import { Tag } from '@/components/ui/Tag';
-import { can, useMe } from '@/features/auth/api';
+import { can, useMe } from '@/lib/auth';
 import { useI18n } from '@/i18n/I18nProvider';
 import { formatCount } from '@/lib/money';
 import { useCustomerLedger, useCustomerLoyalty, useLoyaltySettings, type CustomerLoyalty } from './api';

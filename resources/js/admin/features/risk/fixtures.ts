@@ -1,4 +1,4 @@
-import type { Me } from '@/features/auth/api';
+import type { Me } from '@/lib/auth';
 import { mockApi, viewer } from '@/test/renderApp';
 import type { BdCourierAccount, CourierFraudCheck, HeldOrderDetail, PhoneRisk, QueueRow, RiskRules } from './api';
 

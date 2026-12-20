@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { Schema } from '@toymart/api-types';
 import type { UpdateBranchModeRequestInput } from '@toymart/api-types/zod';
 import { ApiError, api } from '@/lib/api';
-import { meQueryKey } from '@/features/auth/api';
+import { meQueryKey } from '@/lib/auth';
 import { useSettingsAccess } from './parts';
 
 export type BranchMode = Schema<'BranchMode'>;

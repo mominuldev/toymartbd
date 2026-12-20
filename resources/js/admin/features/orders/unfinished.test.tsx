@@ -1,6 +1,6 @@
 import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
-import type { Me } from '@/features/auth/api';
+import type { Me } from '@/lib/auth';
 import { renderApp, viewer } from '@/test/renderApp';
 import { detail, ordersApi, postedTo } from './fixtures';
 import type { UnfinishedOrder, UnfinishedOrderDetail, UnfinishedSummary } from './unfinishedApi';

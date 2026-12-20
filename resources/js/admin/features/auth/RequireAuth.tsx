@@ -1,6 +1,6 @@
 import { Suspense } from 'react';
 import { Navigate, Outlet, useLocation } from 'react-router';
-import { useMe, type Me } from './api';
+import { useMe, type Me } from '@/lib/auth';
 import { QueryError } from '@/components/ui/QueryError';
 
 /** Where someone who must set up two-factor is held (owner decision 2026-11-14). */

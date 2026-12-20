@@ -15,7 +15,7 @@ import {
 import { ApiError } from '@/lib/api';
 import { formatCount } from '@/lib/money';
 import { useI18n } from '@/i18n/I18nProvider';
-import { can, useMe } from '@/features/auth/api';
+import { can, useMe } from '@/lib/auth';
 import { IntegrationLogo } from '@/features/integrations/logos/IntegrationLogo';
 import { Button } from '@/components/ui/Button';
 import { dataTable } from '@/components/ui/DataTable';

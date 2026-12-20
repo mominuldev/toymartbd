@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { can, useMe } from '@/features/auth/api';
+import { can, useMe } from '@/lib/auth';
 import { useI18n } from '@/i18n/I18nProvider';
 import { Button } from '@/components/ui/Button';
 import { Field } from '@/components/ui/Field';

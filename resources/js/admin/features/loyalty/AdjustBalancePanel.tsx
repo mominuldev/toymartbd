@@ -9,7 +9,7 @@ import { Input } from '@/components/ui/Input';
 import { segmentGroupClass } from '@/components/ui/SegmentedControl';
 import { Select } from '@/components/ui/Select';
 import { useToast } from '@/components/ui/Toast';
-import { can, useMe } from '@/features/auth/api';
+import { can, useMe } from '@/lib/auth';
 import { useI18n } from '@/i18n/I18nProvider';
 import type { MessageKey } from '@/i18n/messages';
 import { ApiError } from '@/lib/api';

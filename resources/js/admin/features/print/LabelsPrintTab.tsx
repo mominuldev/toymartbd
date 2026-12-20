@@ -2,7 +2,7 @@ import { useEffect, useId, useState, type FormEvent } from 'react';
 import { updatePrintSettingsRequestSchema } from '@toymart/api-types/zod';
 import { QueryError } from '@/components/ui/QueryError';
 import { useToast } from '@/components/ui/Toast';
-import { can } from '@/features/auth/api';
+import { can } from '@/lib/auth';
 import { StickySaveBar, UnsavedChangesGuard, useChangeSummary, useSavedFlash, useSettingsAccess } from '@/features/storeSettings/parts';
 import { useI18n } from '@/i18n/I18nProvider';
 import { ApiError } from '@/lib/api';

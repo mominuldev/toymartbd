@@ -21,7 +21,7 @@ import {
 } from '@phosphor-icons/react';
 import { useI18n } from '@/i18n/I18nProvider';
 import type { MessageKey } from '@/i18n/messages';
-import { can, type Me } from '@/features/auth/api';
+import { can, type Me } from '@/lib/auth';
 import { Button, buttonClass } from '@/components/ui/Button';
 import { ActionMenu, type ActionMenuItem } from '@/components/ui/ActionMenu';
 import { StatusChip } from '@/components/ui/StatusChip';

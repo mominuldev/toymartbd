@@ -1,7 +1,7 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { mockApi, renderApp, viewer } from '@/test/renderApp';
-import type { Me } from '@/features/auth/api';
+import type { Me } from '@/lib/auth';
 import { I18nProvider } from '@/i18n/I18nProvider';
 import type { InboxMessage } from '../api';
 import type { SavedReply } from '../savedReplies/api';

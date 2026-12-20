@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { Schema } from '@toymart/api-types';
 import type { StoreStockLocationRequestInput, UpdateBusinessDetailsRequestInput, UpdateStockLocationRequestInput } from '@toymart/api-types/zod';
 import { api } from '@/lib/api';
-import { meQueryKey } from '@/features/auth/api';
+import { meQueryKey } from '@/lib/auth';
 
 export type BusinessDetails = Schema<'BusinessDetails'>;
 export type StoreLocation = Schema<'StoreLocation'>;

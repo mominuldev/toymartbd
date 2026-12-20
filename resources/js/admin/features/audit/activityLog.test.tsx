@@ -1,7 +1,7 @@
 import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { mockApi, renderApp, viewer } from '@/test/renderApp';
-import type { Me } from '@/features/auth/api';
+import type { Me } from '@/lib/auth';
 import { auditEn } from '@/i18n/messages.audit';
 import { auditBn } from '@/i18n/messages.audit.bn';
 import { daysBefore, dhakaToday, presetRange, type AuditEntry } from './api';

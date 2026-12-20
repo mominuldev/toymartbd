@@ -8,7 +8,7 @@ import { HandoverAlerts } from '@/features/inbox/analytics/HandoverAlerts';
 import { useWorkingBranch } from '@/components/shell/workingBranch';
 import { Topbar } from '@/components/shell/Topbar';
 import { AskAiPanel } from '@/features/ai/advisor/AskAiPanel';
-import { can, useLogout, useMe } from '@/features/auth/api';
+import { can, useLogout, useMe } from '@/lib/auth';
 import { useLowStockCount } from '@/features/inventory/api';
 import { useI18n } from '@/i18n/I18nProvider';
 import { IconButton } from '@/components/ui/IconButton';

@@ -10,7 +10,7 @@ import { Input } from '@/components/ui/Input';
 import { QueryError } from '@/components/ui/QueryError';
 import { StatusChip } from '@/components/ui/StatusChip';
 import { useToast } from '@/components/ui/Toast';
-import { useLogout } from './api';
+import { useLogout } from '@/lib/auth';
 import { SignInFrame } from './SignInFrame';
 import { useConfirmTwoFactor, useDisableTwoFactor, useNewRecoveryCodes, useStartTwoFactor, useTwoFactorStatus, type TwoFactorSetup } from './twoFactorApi';
 

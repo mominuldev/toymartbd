@@ -5,7 +5,7 @@ import { Link, useSearchParams } from 'react-router';
 import { useI18n } from '@/i18n/I18nProvider';
 import type { MessageKey } from '@/i18n/messages';
 import type { Schema } from '@toymart/api-types';
-import { can, useMe } from '@/features/auth/api';
+import { can, useMe } from '@/lib/auth';
 import { ContentHeader } from '@/components/shell/ContentHeader';
 import { buttonClass } from '@/components/ui/Button';
 import { dataTable } from '@/components/ui/DataTable';

@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { mockApi, renderApp, viewer } from '@/test/renderApp';
 import { en } from '@/i18n/messages';
 import { bn } from '@/i18n/messages.bn';
-import type { Me } from '@/features/auth/api';
+import type { Me } from '@/lib/auth';
 
 afterEach(() => {
     cleanup();

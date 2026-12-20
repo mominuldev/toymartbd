@@ -3,7 +3,7 @@ import { Link } from 'react-router';
 import { EyeIcon, PlugsIcon, ProhibitIcon, SealCheckIcon, ShieldIcon, ShieldWarningIcon, WifiSlashIcon } from '@phosphor-icons/react';
 import { useI18n } from '@/i18n/I18nProvider';
 import type { MessageKey } from '@/i18n/messages';
-import { can, useMe } from '@/features/auth/api';
+import { can, useMe } from '@/lib/auth';
 import { CourierLogo } from '@/features/couriers/logos/CourierLogo';
 import { TabLink, TabList } from '@/components/ui/Tabs';
 import { Button } from '@/components/ui/Button';

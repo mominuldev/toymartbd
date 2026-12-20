@@ -8,7 +8,7 @@ import { I18nProvider } from '@/i18n/I18nProvider';
 import { ToastProvider } from '@/components/ui/Toast';
 import { CourierBookingPanel } from './booking/CourierBookingPanel';
 import { ShipmentCard } from './shipment/ShipmentCard';
-import type { Me } from '@/features/auth/api';
+import type { Me } from '@/lib/auth';
 import { mockApi, renderApp } from '@/test/renderApp';
 import type { CourierProvider, Shipment, ShipmentQuote } from './api';
 

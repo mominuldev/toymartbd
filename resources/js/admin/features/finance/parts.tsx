@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, type ReactNode } from 'react';
 import { useI18n } from '@/i18n/I18nProvider';
 import type { MessageKey } from '@/i18n/messages';
-import { can, useMe } from '@/features/auth/api';
+import { can, useMe } from '@/lib/auth';
 import { TabLink, TabList } from '@/components/ui/Tabs';
 import { Button } from '@/components/ui/Button';
 import { TakaAmount } from '@/components/ui/TakaAmount';

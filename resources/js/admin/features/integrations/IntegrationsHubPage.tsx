@@ -26,7 +26,7 @@ import {
 import { ApiError } from '@/lib/api';
 import { useI18n } from '@/i18n/I18nProvider';
 import type { MessageKey } from '@/i18n/messages';
-import { can, useMe } from '@/features/auth/api';
+import { can, useMe } from '@/lib/auth';
 import { buttonClass } from '@/components/ui/Button';
 import { PaymentLogo, isPaymentLogoCode } from '@/features/settings/payments/logos/PaymentLogo';
 import { CourierLogo, isCourierLogoCode } from '@/features/couriers/logos/CourierLogo';

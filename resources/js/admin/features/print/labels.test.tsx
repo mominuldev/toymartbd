@@ -2,7 +2,7 @@ import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/re
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { printLabelsRequestSchema, updatePrintSettingsRequestSchema } from '@toymart/api-types/zod';
 import { mockApi, renderApp, viewer } from '@/test/renderApp';
-import type { Me } from '@/features/auth/api';
+import type { Me } from '@/lib/auth';
 import { listItem, product, variant } from '@/features/catalog/products/fixtures';
 import type { Product } from '@/features/catalog/products/api';
 import type { LabelsPrint, PrintSettings } from './api';

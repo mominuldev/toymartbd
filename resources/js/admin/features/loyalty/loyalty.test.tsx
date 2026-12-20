@@ -6,7 +6,7 @@ import { mockApi, renderApp, viewer } from '@/test/renderApp';
 import { createQueryClient } from '@/lib/queryClient';
 import { I18nProvider } from '@/i18n/I18nProvider';
 import { ToastProvider } from '@/components/ui/Toast';
-import type { Me } from '@/features/auth/api';
+import type { Me } from '@/lib/auth';
 import type { CustomerLoyalty, LoyaltyEntry, LoyaltyOverview, LoyaltySettings } from './api';
 import { CustomerLoyaltyCard } from './CustomerLoyaltyPanel';
 

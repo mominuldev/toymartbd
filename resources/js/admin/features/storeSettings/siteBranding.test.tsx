@@ -2,7 +2,7 @@ import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/re
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { updateStoreBrandingRequestSchema } from '@toymart/api-types/zod';
 import { renderApp, viewer } from '@/test/renderApp';
-import type { Me } from '@/features/auth/api';
+import type { Me } from '@/lib/auth';
 import { brickBox, mediaApi } from '@/features/media/fixtures';
 import type { StoreBranding } from './brandingApi';
 import { charCount } from './brandingParts';

@@ -4,7 +4,7 @@ import { NotePencilIcon, PaperPlaneTiltIcon, TrashIcon, WarningCircleIcon } from
 import { storePurchaseRequestSchema } from '@toymart/api-types/zod';
 import { ApiError } from '@/lib/api';
 import { useI18n } from '@/i18n/I18nProvider';
-import { can, useMe } from '@/features/auth/api';
+import { can, useMe } from '@/lib/auth';
 import { useWorkingBranch } from '@/components/shell/workingBranch';
 import { Button } from '@/components/ui/Button';
 import { ContentHeader } from '@/components/shell/ContentHeader';

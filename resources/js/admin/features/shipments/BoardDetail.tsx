@@ -3,7 +3,7 @@ import { useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import { ArrowSquareOutIcon, CaretDownIcon, CaretUpIcon, PrinterIcon } from '@phosphor-icons/react';
 import { useI18n } from '@/i18n/I18nProvider';
-import { can, useMe } from '@/features/auth/api';
+import { can, useMe } from '@/lib/auth';
 import { Button, buttonClass } from '@/components/ui/Button';
 import { QueryError } from '@/components/ui/QueryError';
 import { labelUrl, useShipmentTracking, type BoardEvent, type ShipmentTracking } from './boardApi';

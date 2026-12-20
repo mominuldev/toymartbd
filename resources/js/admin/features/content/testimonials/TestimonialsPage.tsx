@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link } from 'react-router';
 import { ArrowDownIcon, ArrowUpIcon, DotsSixVerticalIcon, PencilSimpleIcon, PlusIcon, StarIcon, UserIcon } from '@phosphor-icons/react';
 import { useI18n } from '@/i18n/I18nProvider';
-import { can, useMe } from '@/features/auth/api';
+import { can, useMe } from '@/lib/auth';
 import { buttonClass } from '@/components/ui/Button';
 import { IconButton, iconButtonClass } from '@/components/ui/IconButton';
 import { EmptyState } from '@/components/ui/EmptyState';

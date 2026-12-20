@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { Navigate, useLocation, useNavigate } from 'react-router';
-import { useLogin, useMe, useTwoFactorChallenge } from './api';
+import { useLogin, useTwoFactorChallenge } from './api';
+import { useMe } from '@/lib/auth';
 import { ApiError } from '@/lib/api';
 import { useI18n } from '@/i18n/I18nProvider';
 import { Button } from '@/components/ui/Button';

@@ -2,7 +2,7 @@
  * Test fixtures for the inventory screens (Vitest only). Bangla names in every fixture (rule 34).
  */
 import { mockApi, viewer } from '@/test/renderApp';
-import type { Me } from '@/features/auth/api';
+import type { Me } from '@/lib/auth';
 import type { Adjustment, InventoryAlert, InventorySummary, Movement, ReplenishmentQuote, Reconciliation, StockRow, Transfer } from './api';
 
 export const inventoryStaff: Me = {

@@ -14,7 +14,7 @@ import { StatusChip } from '@/components/ui/StatusChip';
 import { MediaPickerModal, type InsertFailure } from '@/features/media/picker';
 import type { Media } from '@/features/media/api';
 import { useToast } from '@/components/ui/Toast';
-import { useMe, type Me } from './api';
+import { useMe, type Me } from '@/lib/auth';
 import { useOwnAvatar, useUpdateOwnPassword, useUpdateOwnProfile } from './accountApi';
 
 type Errors = Partial<Record<string, string>>;

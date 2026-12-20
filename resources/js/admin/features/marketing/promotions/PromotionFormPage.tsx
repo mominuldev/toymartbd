@@ -4,7 +4,7 @@ import { GiftIcon, LightningIcon, PackageIcon, PercentIcon, StairsIcon, TrashIco
 import { storePromotionRequestSchema } from '@toymart/api-types/zod';
 import { useI18n } from '@/i18n/I18nProvider';
 import type { MessageKey } from '@/i18n/messages';
-import { can, useMe } from '@/features/auth/api';
+import { can, useMe } from '@/lib/auth';
 import { ContentHeader } from '@/components/shell/ContentHeader';
 import { Button, buttonClass } from '@/components/ui/Button';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';

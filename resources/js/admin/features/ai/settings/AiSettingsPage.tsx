@@ -20,7 +20,7 @@ import { timeAgo } from '@/lib/format';
 import { ProviderLogo } from '@/features/ai/logos/ProviderLogo';
 import { useI18n } from '@/i18n/I18nProvider';
 import type { MessageKey } from '@/i18n/messages';
-import { can, useMe } from '@/features/auth/api';
+import { can, useMe } from '@/lib/auth';
 import { ContentHeader } from '@/components/shell/ContentHeader';
 import { Button } from '@/components/ui/Button';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';

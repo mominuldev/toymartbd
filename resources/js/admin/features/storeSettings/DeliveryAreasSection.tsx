@@ -4,7 +4,7 @@ import { updateDeliveryAreasRequestSchema } from '@toymart/api-types/zod';
 import { ApiError } from '@/lib/api';
 import { useI18n } from '@/i18n/I18nProvider';
 import type { MessageKey } from '@/i18n/messages';
-import { can } from '@/features/auth/api';
+import { can } from '@/lib/auth';
 import { Field, controlHeight, inputClass } from '@/components/ui/Field';
 import { FormSection } from '@/components/ui/FormSection';
 import { Input } from '@/components/ui/Input';

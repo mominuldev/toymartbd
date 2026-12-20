@@ -8,7 +8,7 @@ import type {
     UpdateTwoFactorSettingRequestInput,
 } from '@toymart/api-types/zod';
 import { api } from '@/lib/api';
-import { meQueryKey } from '@/features/auth/api';
+import { meQueryKey } from '@/lib/auth';
 
 export type StaffMember = Schema<'StaffResource'>;
 export type StaffRole = Schema<'StaffRoleResource'>;

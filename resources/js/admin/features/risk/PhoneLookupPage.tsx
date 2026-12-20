@@ -3,7 +3,7 @@ import { Link, useSearchParams } from 'react-router';
 import { ArrowsClockwiseIcon, ListChecksIcon, MagnifyingGlassIcon, PhoneIcon, ShieldWarningIcon } from '@phosphor-icons/react';
 import { useI18n } from '@/i18n/I18nProvider';
 import type { MessageKey } from '@/i18n/messages';
-import { can, useMe } from '@/features/auth/api';
+import { can, useMe } from '@/lib/auth';
 import { ContentHeader } from '@/components/shell/ContentHeader';
 import { Button, buttonClass } from '@/components/ui/Button';
 import { dataTable } from '@/components/ui/DataTable';

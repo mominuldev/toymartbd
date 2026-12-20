@@ -8,7 +8,7 @@ import { IconButton } from '@/components/ui/IconButton';
 import { SearchField } from '@/components/ui/SearchField';
 import { Avatar } from './Avatar';
 import { LanguageSwitch } from './LanguageSwitch';
-import type { Me } from '@/features/auth/api';
+import type { Me } from '@/lib/auth';
 
 type TopbarProps = {
     me: Me;

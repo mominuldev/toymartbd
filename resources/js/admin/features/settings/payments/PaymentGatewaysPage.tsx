@@ -5,7 +5,7 @@ import { HandCoinsIcon, LockSimpleIcon } from '@phosphor-icons/react';
 import { updatePaymentGatewayRequestSchema } from '@toymart/api-types/zod';
 import { ApiError } from '@/lib/api';
 import { useI18n } from '@/i18n/I18nProvider';
-import { can, useMe } from '@/features/auth/api';
+import { can, useMe } from '@/lib/auth';
 import { Switch } from '@/features/settings/messaging/Switch';
 import { ContentHeader } from '@/components/shell/ContentHeader';
 import { QueryError } from '@/components/ui/QueryError';

@@ -2,7 +2,7 @@ import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/re
 import { afterEach, describe, expect, it } from 'vitest';
 import { updateDeliveryAreasRequestSchema } from '@toymart/api-types/zod';
 import { mockApi, renderApp, viewer } from '@/test/renderApp';
-import type { Me } from '@/features/auth/api';
+import type { Me } from '@/lib/auth';
 import type { LocationDistrict } from './api';
 import type { DeliveryAreas } from './deliveryAreasApi';
 

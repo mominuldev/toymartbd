@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link } from 'react-router';
 import { PlusIcon } from '@phosphor-icons/react';
 import { useI18n } from '@/i18n/I18nProvider';
-import { can, useMe } from '@/features/auth/api';
+import { can, useMe } from '@/lib/auth';
 import { buttonClass } from '@/components/ui/Button';
 import { dataTable, DataTableFooter } from '@/components/ui/DataTable';
 import { EmptyState } from '@/components/ui/EmptyState';

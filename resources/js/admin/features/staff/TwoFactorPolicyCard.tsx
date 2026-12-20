@@ -1,7 +1,7 @@
 import { ShieldCheckIcon } from '@phosphor-icons/react';
 import { useI18n } from '@/i18n/I18nProvider';
 import { ApiError } from '@/lib/api';
-import { can, useMe } from '@/features/auth/api';
+import { can, useMe } from '@/lib/auth';
 import { StatusChip } from '@/components/ui/StatusChip';
 import { useToast } from '@/components/ui/Toast';
 import { useSaveTwoFactorSetting, useTwoFactorSetting } from './api';

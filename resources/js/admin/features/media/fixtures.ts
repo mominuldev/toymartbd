@@ -4,7 +4,7 @@
  * product types, not real brands (lead decision 5).
  */
 import { mockApi, viewer } from '@/test/renderApp';
-import type { Me } from '@/features/auth/api';
+import type { Me } from '@/lib/auth';
 import type { BulkDeleteResult, Media, MediaCounts, MediaDetail, MediaFolder, MediaPage, MediaStorage, MediaUsage } from './api';
 
 /** Manager: view, manage and delete (contract decision 7). */

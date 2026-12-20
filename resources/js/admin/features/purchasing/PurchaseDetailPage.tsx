@@ -6,7 +6,7 @@ import { openPdf } from '@/lib/pdf';
 import { useI18n } from '@/i18n/I18nProvider';
 import type { MessageKey } from '@/i18n/messages';
 import { formatDhakaDate } from '@/lib/format';
-import { can, useMe } from '@/features/auth/api';
+import { can, useMe } from '@/lib/auth';
 import { useWorkingBranch } from '@/components/shell/workingBranch';
 import { ActionMenu, type ActionMenuItem } from '@/components/ui/ActionMenu';
 import { Button, buttonClass } from '@/components/ui/Button';

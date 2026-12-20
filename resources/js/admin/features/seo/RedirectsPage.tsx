@@ -4,7 +4,7 @@ import { saveRedirectRequestSchema } from '@toymart/api-types/zod';
 import { ApiError } from '@/lib/api';
 import { formatDhakaDate } from '@/lib/format';
 import { useI18n } from '@/i18n/I18nProvider';
-import { can, useMe } from '@/features/auth/api';
+import { can, useMe } from '@/lib/auth';
 import { ContentHeader } from '@/components/shell/ContentHeader';
 import { Button } from '@/components/ui/Button';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';

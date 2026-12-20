@@ -1,7 +1,7 @@
 import { Fragment, useMemo, useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import { ArrowClockwiseIcon, ArrowCounterClockwiseIcon, ArrowLeftIcon, CalendarBlankIcon, DesktopIcon, DeviceMobileIcon, EyeIcon } from '@phosphor-icons/react';
-import { can, useMe } from '@/features/auth/api';
+import { can, useMe } from '@/lib/auth';
 import { useI18n } from '@/i18n/I18nProvider';
 import { ApiError } from '@/lib/api';
 import type { Crumb } from '@/components/shell/ContentHeader';

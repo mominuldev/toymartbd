@@ -3,7 +3,7 @@ import { Link } from 'react-router';
 import { ArrowClockwiseIcon, CaretDownIcon, MegaphoneIcon, PlugsIcon, ShieldCheckIcon, WarningIcon, WifiSlashIcon } from '@phosphor-icons/react';
 import { useI18n } from '@/i18n/I18nProvider';
 import type { MessageKey } from '@/i18n/messages';
-import { can, useMe } from '@/features/auth/api';
+import { can, useMe } from '@/lib/auth';
 import { CourierLogo } from '@/features/couriers/logos/CourierLogo';
 import { Button, buttonClass } from '@/components/ui/Button';
 import { StatusChip, type StatusTone } from '@/components/ui/StatusChip';

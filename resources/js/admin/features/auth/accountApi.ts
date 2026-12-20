@@ -1,7 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import type { UpdateOwnPasswordRequestInput, UpdateOwnProfileRequestInput } from '@toymart/api-types/zod';
 import { api } from '@/lib/api';
-import { meQueryKey, type Me } from './api';
+import { meQueryKey, type Me } from '@/lib/auth';
 
 /** `PUT /auth/profile` — your own name and sign-in email; answers with the new `/auth/me`. */
 export function useUpdateOwnProfile() {

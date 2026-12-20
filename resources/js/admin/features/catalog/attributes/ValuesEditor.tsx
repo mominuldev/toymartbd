@@ -3,7 +3,7 @@ import { ArrowDownIcon, ArrowUpIcon, FloppyDiskIcon, PlusIcon, TrashIcon, Warnin
 import { storeAttributeValueRequestSchema } from '@toymart/api-types/zod';
 import { ApiError } from '@/lib/api';
 import { useI18n } from '@/i18n/I18nProvider';
-import { can, useMe } from '@/features/auth/api';
+import { can, useMe } from '@/lib/auth';
 import { Button } from '@/components/ui/Button';
 import { inputClass, monoInputClass } from '@/components/ui/Field';
 import { iconButtonClass } from '@/components/ui/IconButton';

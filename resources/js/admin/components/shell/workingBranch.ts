@@ -1,5 +1,5 @@
 import { useCallback, useSyncExternalStore } from 'react';
-import { useMe, type Me } from '@/features/auth/api';
+import { useMe, type Me } from '@/lib/auth';
 
 /** One active stock location, as `GET /auth/me` → `branches.locations` gives it. */
 export type WorkingBranchLocation = Me['branches']['locations'][number];

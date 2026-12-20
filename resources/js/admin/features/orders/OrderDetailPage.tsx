@@ -33,7 +33,7 @@ import { OrderStatusBadge, PaymentChip, methodLabel, paymentLabel, riskTint, sou
 import { OrderStatusSummary } from './OrderStatusSummary';
 import { RecordPaymentDialog } from './RecordPaymentDialog';
 import { IssueRefundDialog, OrderRefundPanel } from '@/features/returns';
-import { can, useMe } from '@/features/auth/api';
+import { can, useMe } from '@/lib/auth';
 import { ShipmentCard } from '@/features/couriers';
 
 const card = 'flex flex-col gap-4 rounded-md border border-line-default bg-surface p-5 shadow-e1';

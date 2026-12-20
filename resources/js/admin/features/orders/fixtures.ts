@@ -3,7 +3,7 @@
  */
 import { fraudNotConnected } from '@/features/risk/fixtures';
 import { mockApi, viewer } from '@/test/renderApp';
-import type { Me } from '@/features/auth/api';
+import type { Me } from '@/lib/auth';
 import type { BulkResult, Order, OrderRow, OrdersPage } from './api';
 
 /** Order operator: confirms, moves and cancels orders; sees masked PII only. */

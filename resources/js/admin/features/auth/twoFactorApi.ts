@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { Schema } from '@toymart/api-types';
 import type { TwoFactorCodeRequestInput } from '@toymart/api-types/zod';
 import { api } from '@/lib/api';
-import { meQueryKey } from './api';
+import { meQueryKey } from '@/lib/auth';
 
 export type TwoFactorStatus = Schema<'TwoFactorStatusResource'>;
 export type TwoFactorSetup = Schema<'TwoFactorSetupResource'>;

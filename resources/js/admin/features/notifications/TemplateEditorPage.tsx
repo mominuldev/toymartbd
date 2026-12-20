@@ -7,7 +7,7 @@ import { ArchiveIcon, ArrowCounterClockwiseIcon, ClockCounterClockwiseIcon, Warn
 import { useI18n } from '@/i18n/I18nProvider';
 import type { MessageKey } from '@/i18n/messages';
 import { ApiError } from '@/lib/api';
-import { can, useMe } from '@/features/auth/api';
+import { can, useMe } from '@/lib/auth';
 import { Button } from '@/components/ui/Button';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { ContentHeader } from '@/components/shell/ContentHeader';

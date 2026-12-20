@@ -3,7 +3,7 @@ import { Link } from 'react-router';
 import { GearSixIcon, InfoIcon, LockSimpleIcon, PencilSimpleIcon, ProhibitIcon, WifiSlashIcon } from '@phosphor-icons/react';
 import { useI18n } from '@/i18n/I18nProvider';
 import type { MessageKey } from '@/i18n/messages';
-import { can, type Me } from '@/features/auth/api';
+import { can, type Me } from '@/lib/auth';
 import { Button, buttonClass } from '@/components/ui/Button';
 import { StatusChip, type StatusTone } from '@/components/ui/StatusChip';
 import { useCustomerCourierRecord, useMessageConsents, useNotificationPreferences, type CourierProviderRecord, type CustomerProfile } from './api';

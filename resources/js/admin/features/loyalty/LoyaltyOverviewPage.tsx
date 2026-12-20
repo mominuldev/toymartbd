@@ -21,7 +21,7 @@ import { buttonClass } from '@/components/ui/Button';
 import { KpiCard } from '@/components/ui/KpiCard';
 import { QueryError } from '@/components/ui/QueryError';
 import { StatusChip } from '@/components/ui/StatusChip';
-import { can, useMe } from '@/features/auth/api';
+import { can, useMe } from '@/lib/auth';
 import { useI18n } from '@/i18n/I18nProvider';
 import { formatCount } from '@/lib/money';
 import { useLoyaltyOverview, useLoyaltySettings, type LoyaltyMember, type LoyaltyOverview, type LoyaltySettings, type LoyaltyTier } from './api';

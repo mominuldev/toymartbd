@@ -1,7 +1,7 @@
 import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { mockApi, renderApp, viewer } from '@/test/renderApp';
-import type { Me } from '@/features/auth/api';
+import type { Me } from '@/lib/auth';
 import type { Conversation, ConversationPage } from '../api';
 import type { InboxAnalytics } from './api';
 import { HANDOVER_ALERTS_KEY } from './HandoverAlerts';

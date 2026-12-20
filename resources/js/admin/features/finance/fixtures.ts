@@ -2,7 +2,7 @@
  * Test fixtures for the finance screens (Vitest only). Bangla names in every fixture (rule 34).
  */
 import { mockApi, viewer } from '@/test/renderApp';
-import type { Me } from '@/features/auth/api';
+import type { Me } from '@/lib/auth';
 import type { Expense, ExpenseCategory, ExpenseSummary, LedgerEntry, Receivables } from './api';
 
 type Reply = { status: number; body?: unknown };

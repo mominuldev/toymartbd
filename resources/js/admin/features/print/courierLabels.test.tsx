@@ -2,7 +2,7 @@ import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/re
 import { afterEach, describe, expect, it } from 'vitest';
 import { updatePrintSettingsRequestSchema } from '@toymart/api-types/zod';
 import { mockApi, renderApp, viewer } from '@/test/renderApp';
-import type { Me } from '@/features/auth/api';
+import type { Me } from '@/lib/auth';
 import type { CourierLabelPrint, PrintSettings } from './api';
 
 const defaults: CourierLabelPrint = { paper: '100x150', language: 'en', show_hotline: true, show_order_barcode: true, show_items: false, show_weight: true, show_note: true };

@@ -4,7 +4,7 @@ import { ArrowsClockwiseIcon, PlusCircleIcon, ShoppingCartIcon, WarningIcon, XCi
 import { ApiError } from '@/lib/api';
 import { formatCount } from '@/lib/money';
 import { useI18n } from '@/i18n/I18nProvider';
-import { can, useMe } from '@/features/auth/api';
+import { can, useMe } from '@/lib/auth';
 import { useSavePurchase } from '@/features/purchasing/api';
 import { AiByline, AiErrorNotice, AiPanel, modelLabel } from '@/features/ai/AiNotice';
 import { ContentHeader } from '@/components/shell/ContentHeader';

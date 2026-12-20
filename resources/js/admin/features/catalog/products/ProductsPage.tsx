@@ -3,7 +3,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router';
 import { ArchiveIcon, ArrowSquareOutIcon, CopyIcon, ExportIcon, ImageIcon, PencilSimpleIcon, PlusIcon, PrinterIcon } from '@phosphor-icons/react';
 import { useI18n } from '@/i18n/I18nProvider';
 import type { MessageKey } from '@/i18n/messages';
-import { can, useMe } from '@/features/auth/api';
+import { can, useMe } from '@/lib/auth';
 import { ActionMenu, type ActionMenuItem } from '@/components/ui/ActionMenu';
 import { Button, buttonClass } from '@/components/ui/Button';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
