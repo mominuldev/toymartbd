@@ -5,7 +5,6 @@ import { ArrowSquareOutIcon, ArrowUUpLeftIcon, CaretDownIcon, ChartLineUpIcon, C
 import { storeProductRequestSchema, updateProductRequestSchema } from '@toymart/api-types/zod';
 import { ApiError } from '@/lib/api';
 import { useI18n } from '@/i18n/I18nProvider';
-import type { MessageKey } from '@/i18n/messages';
 import { can, useMe } from '@/lib/auth';
 import { Button, buttonClass } from '@/components/ui/Button';
 import { Field, controlHeight, inputClass, monoInputClass } from '@/components/ui/Field';
@@ -34,8 +33,6 @@ import {
     type MatrixState,
     type PlacedErrors,
     type RelationRow,
-    type SalesChannels,
-    type VariantFields,
 } from './document';
 import { ProductStatusChip, TAKA } from './parts';
 import { Switch } from '@/components/ui/Switch';
@@ -49,77 +46,8 @@ import { SeoPanel } from './SeoPanel';
 import { DescriptionEditor } from './DescriptionEditor';
 import { WriteWithAiDialog, productFieldsFromCopy, type CopyTexts } from '@/features/ai/copy';
 import { CertificateFile, StockByBranchCard } from './RailCards';
-
-/** The section navigation of Figma "B · 12 Product edit" 241:37900, in Figma order. */
-type Section = 'general' | 'media' | 'pricing' | 'variants' | 'inventory' | 'seo' | 'related';
-
-const sectionLabel: Record<Section, MessageKey> = {
-    general: 'products.tab.general',
-    media: 'products.tab.images',
-    pricing: 'products.tab.pricing',
-    variants: 'products.tab.variants',
-    inventory: 'products.tab.inventory',
-    seo: 'products.tab.seo',
-    related: 'products.tab.related',
-};
-
-/** The Status & visibility switches (241:37946–37958), in Figma order. */
-const channels: { key: keyof SalesChannels; label: MessageKey }[] = [
-    { key: 'online_store', label: 'products.channel.onlineStore' },
-    { key: 'pos', label: 'products.channel.pos' },
-    { key: 'facebook_instagram', label: 'products.channel.facebookInstagram' },
-    { key: 'google_merchant', label: 'products.channel.googleMerchant' },
-];
-
-/** Fields edited outside the General card, so their dirty / error state belongs to another tab. */
-const notGeneral = new Set(['simple', 'seo', 'vat_rate', 'type']);
-
-/** One form per page, so plain ids; `?tab=` addresses the same sections. */
-const anchor = (section: Section) => `product-${section}`;
-
-const statusOption: Record<Product['status'], MessageKey> = {
-    active: 'products.status.active',
-    draft: 'products.status.draft',
-    archived: 'products.status.archived',
-};
-const genderOption: Record<(typeof genders)[number], MessageKey> = { boys: 'products.gender.boys', girls: 'products.gender.girls', unisex: 'products.gender.unisex' };
-
-/** The storefront product URL prefix (SlugField 198:1086); not translated — it is a URL. */
-const URL_PREFIX = 'smartjunior.com.bd/products/';
-
-/** Age steps for the Age range selects, in months (the API stores months). */
-const AGE_STEPS = [0, 3, 6, 9, 12, 18, 24, 36, 48, 60, 72, 84, 96, 108, 120, 144, 168, 192, 216];
-
-const noErrors: PlacedErrors = { form: [], rows: {}, relations: {}, matrix: [], other: [] };
-
-/** "06 Nov 2026, 4:30 pm" in Dhaka time, Western digits (rules 11, 36). Display only. */
-function formatDhakaDateTime(iso: string, locale: string): string {
-    return new Intl.DateTimeFormat(locale === 'bn' ? 'bn-BD' : 'en-GB', {
-        timeZone: 'Asia/Dhaka',
-        day: '2-digit',
-        month: 'short',
-        year: 'numeric',
-        hour: 'numeric',
-        minute: '2-digit',
-        hour12: true,
-        numberingSystem: 'latn',
-    }).format(new Date(iso));
-}
-
-/** A `YYYY-MM-DD` calendar date as "30 Jun 2027", Western digits (rule 36). Display only. */
-function formatDhakaDate(ymd: string, locale: string): string {
-    const [y, m, d] = ymd.split('-').map(Number);
-    if (!y || !m || !d) return ymd;
-    return new Intl.DateTimeFormat(locale === 'bn' ? 'bn-BD' : 'en-GB', { timeZone: 'UTC', day: '2-digit', month: 'short', year: 'numeric', numberingSystem: 'latn' }).format(new Date(Date.UTC(y, m - 1, d)));
-}
-
-/** The sticky topbar (h-15) plus the sticky tab strip, in px — the band the scroll-spy ignores. */
-const STICKY_OFFSET = 108;
-const SCROLL_KEYS = new Set(['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End', ' ']);
-
-function smoothScroll(): ScrollBehavior {
-    return typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
-}
+import { type Section, sectionLabel, channels, notGeneral, anchor, statusOption, genderOption, URL_PREFIX, AGE_STEPS, noErrors, formatDhakaDateTime, formatDhakaDate, STICKY_OFFSET, SCROLL_KEYS, smoothScroll } from './productFormModel';
+import { inputProps, MoneyField } from './ProductFormFields';
 
 /**
  * Product create / edit (B4, Figma "B · 12 Product edit" 241:37883; 768 · 230:22079).
@@ -1099,34 +1027,3 @@ function ProductForm({ id, product }: { id: number | null; product?: Product }) 
     );
 }
 
-function inputProps({ id, describedBy, invalid }: { id: string; describedBy: string | undefined; invalid: boolean }) {
-    return { id, 'aria-describedby': describedBy, 'aria-invalid': invalid || undefined };
-}
-
-type MoneyFieldProps = {
-    label: string;
-    hint?: string;
-    field: Extract<keyof VariantFields, 'price' | 'compare_at_price' | 'cost_price' | 'wholesale_price'>;
-    readOnly?: boolean;
-    required?: boolean;
-    error?: string;
-    form: ReturnType<typeof useForm<FormValues>>;
-};
-
-function MoneyField({ label, hint, field, readOnly, required, error, form }: MoneyFieldProps) {
-    return (
-        <Field label={label} hint={hint} error={error} required={required}>
-            {(ids) => (
-                <Input
-                    {...inputProps(ids)}
-                    prefix={TAKA}
-                    inputMode="decimal"
-                    autoComplete="off"
-                    readOnly={readOnly}
-                    className={`[&_input]:tabular-nums ${readOnly ? 'bg-subtle!' : ''}`}
-                    {...form.register(`simple.${field}`)}
-                />
-            )}
-        </Field>
-    );
-}
