@@ -6,6 +6,7 @@ namespace App\Domain\Inventory\Actions;
 
 use App\Domain\Inventory\DTOs\StockMovementLine;
 use App\Domain\Inventory\Enums\StockMovementType;
+use App\Domain\Inventory\Events\ReplacementCostsChanged;
 use App\Domain\Inventory\Exceptions\StockLedgerViolation;
 use App\Domain\Inventory\Services\StockLedger;
 use App\Domain\Inventory\Services\StockLevelLocks;
@@ -30,7 +31,8 @@ use Illuminate\Support\Facades\DB;
  * by zero.
  *
  * The variant's `cost_price` (current replacement cost, §3.1) is set to the new average
- * at the receiving location in the same transaction. `order_items.cost_price_snapshot`
+ * at the receiving location in the same transaction — by Catalog, on the synchronous
+ * ReplacementCostsChanged (rule 2). `order_items.cost_price_snapshot`
  * is never touched (rule 7): orders already placed keep the cost they were placed at.
  *
  * Called by Purchasing's ReceivePurchase inside its own transaction (this one nests as a
@@ -98,13 +100,11 @@ final readonly class ReceivePurchasedStock
 
             $this->ledger->record($movements, $locationId);
 
-            $now = now();
-            foreach ($result as $variantId => $step) {
-                DB::table('product_variants')->where('id', $variantId)->update([
-                    'cost_price' => self::round2($step['avg_cost_after']),
-                    'updated_at' => $now,
-                ]);
-            }
+            // Catalog owns `cost_price`; it updates it synchronously, in this transaction (C-9).
+            ReplacementCostsChanged::dispatch(array_map(
+                static fn (array $step): string => self::round2($step['avg_cost_after']),
+                $result,
+            ));
 
             return $result;
         });

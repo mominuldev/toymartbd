@@ -7,6 +7,9 @@
 #   Ordering  → also Inventory (reserve/release inside the order's own transaction, §4.1/§4.4)
 #               and Payment (open/cancel payments in the same transaction; drivers, rule 5).
 #               Neither depends back on Ordering: Payment reports through PaymentStatusChanged.
+#               And Fulfilment: RecordReturnToOrigin calls MarkShipmentReturned, Fulfilment's own
+#               Action, in one transaction (a named exception to "events only", AUDIT C-9 —
+#               SYSTEM-ARCHITECTURE §4 Dependency rules).
 #   Support   → nothing in the app (pure value objects and helpers)
 deptrac:
   paths:

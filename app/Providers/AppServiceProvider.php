@@ -139,6 +139,8 @@ class AppServiceProvider extends ServiceProvider
         // changes fires ProductListingChanged, the only stock-driven purge of `products` (A-3).
         \App\Domain\Catalog\Models\ProductVariant::observe(\App\Domain\Catalog\Observers\ListingStatsObserver::class);
         Event::listen(StockLevelChanged::class, [\App\Domain\Catalog\Listeners\RefreshListingStatsOnChange::class, 'onStock']);
+        // A purchase receipt's new average cost → the variant's cost_price, inside the receipt's transaction (C-9).
+        Event::listen(\App\Domain\Inventory\Events\ReplacementCostsChanged::class, \App\Domain\Catalog\Listeners\UpdateVariantCostPrice::class);
         Event::listen(ProductChanged::class, [\App\Domain\Catalog\Listeners\RefreshListingStatsOnChange::class, 'onProduct']);
         Event::listen(\App\Domain\Catalog\Events\ProductListingChanged::class, \App\Domain\Content\Listeners\RevalidateListings::class);
         Event::listen(ProductChanged::class, RevalidateProductPages::class);

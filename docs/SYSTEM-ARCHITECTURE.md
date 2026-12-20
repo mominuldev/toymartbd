@@ -137,7 +137,8 @@ app/
 - `Http` may depend on `Domain`. `Domain` must never depend on `Http`.
 - A domain may depend on `Catalog`, `Customer` and `Support` freely.
 - Cross-domain reads go through the owning domain's service, never another domain's model.
-- Cross-domain writes go through **events only**. Example: `Fulfilment` never writes stock; it emits `ShipmentDispatched`, and `Inventory` listens.
+- Cross-domain writes go through **events only**. Example: `Fulfilment` never writes stock; it emits `ShipmentDispatched`, and `Inventory` listens. A write that must commit or roll back with the caller's transaction uses a **synchronous** event (not `ShouldDispatchAfterCommit`): a purchase receipt emits `ReplacementCostsChanged` and Catalog sets `product_variants.cost_price` inside the receipt's transaction (audit C-9, batch 8).
+- **Named exceptions** — a use case owned by another domain, called because the caller needs its answer and its exceptions inside one transaction, is a call to that domain's *Action*, never a write to its tables: Ordering → Inventory (reservations, §4.1/§4.4), Ordering → Payment (open/cancel payments), and Ordering's `RecordReturnToOrigin` → Fulfilment's `MarkShipmentReturned` (the shipment, then the order, locked in the courier path's order; a 422 on a typed return charge must roll everything back). Each is listed in `deptrac.yaml`. Turning one into an event would hide a synchronous command behind a dispatcher without changing what runs.
 - `Finance` is read-mostly: it listens to events and writes its own ledger. Nothing writes to `Finance` directly.
 
 ### Layer responsibilities
