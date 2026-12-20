@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Domain\Ordering\Actions\Returns;
 
 use App\Domain\Inventory\Actions\RestockReturnedItems;
+use App\Domain\Inventory\Queries\SaleLocation;
 use App\Domain\Ordering\Enums\FulfillmentStatus;
 use App\Domain\Ordering\Enums\OrderEventType;
 use App\Domain\Ordering\Enums\OrderStatus;
@@ -15,6 +16,7 @@ use App\Domain\Ordering\Models\Order;
 use App\Domain\Ordering\Models\OrderEvent;
 use App\Domain\Ordering\Models\OrderItem;
 use App\Domain\Ordering\Models\OrderReturn;
+use App\Domain\Ordering\Services\OrderDispatcher;
 use App\Domain\Ordering\Services\OrderTransitions;
 use App\Domain\Ordering\Services\RefundCalculator;
 use App\Domain\Ordering\Services\ReturnQuantities;
@@ -36,7 +38,8 @@ use Illuminate\Validation\ValidationException;
  *   record resellable / damaged per line (they must add up to what came back) →
  *   order_items.quantity_returned += n →
  *   Inventory RestockReturnedItems: customer_return_in for every unit, damage_out for the
- *     damaged ones, at the line's snapshot cost (levels locked in ascending variant id) →
+ *     damaged ones, at the line's snapshot cost (levels locked in ascending variant id), at
+ *     the location the sale's goods left from (a POS sale's branch) →
  *   order status → partially_returned, or returned once every unit is back; fulfilment →
  *     returned with it →
  *   a refund in `requested` for the server-computed amount (RefundCalculator: the units'
@@ -54,6 +57,7 @@ final readonly class InspectReturn
         private OrderTransitions $transitions,
         private RefundCalculator $calculator,
         private ReturnQuantities $quantities,
+        private SaleLocation $saleLocation,
     ) {}
 
     /**
@@ -122,7 +126,8 @@ final readonly class InspectReturn
                 $item->save();
             }
 
-            $this->restock->handle($restock, OrderReturn::REFERENCE_TYPE, $locked->id, $userId);
+            // Back in where the sale took the goods from (a POS sale: its branch — audit C-2).
+            $this->restock->handle($restock, OrderReturn::REFERENCE_TYPE, $locked->id, $userId, $this->saleLocation->of(OrderDispatcher::STOCK_REFERENCE, $order->id));
 
             $refund = $this->openRefund($order, $locked, $goods, $refundLines, $userId);
 

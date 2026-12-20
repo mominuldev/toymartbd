@@ -14,9 +14,9 @@ use Illuminate\Support\Facades\DB;
  * and flash-sale units, so the allotment can be sold again. Idempotent: a second run
  * finds no usage rows. Coupon first, then promotions (ascending id), as at placement.
  *
- * Runs synchronously after the cancel commits, against EditOrder's documented tier-4
- * residue (DATABASE-DESIGN §4.8): a deadlock victim is retried here rather than surfacing
- * as a 500 on a cancel that already committed (P9, LOAD-AND-CONCURRENCY F-4).
+ * Runs from a queued listener after the cancel commits (audit C-5). Against EditOrder's
+ * documented tier-4 residue (DATABASE-DESIGN §4.8) a deadlock victim is retried here first
+ * (P9, LOAD-AND-CONCURRENCY F-4); past that, the worker retries the job with backoff.
  */
 final readonly class ReverseOrderMarketingUsage
 {

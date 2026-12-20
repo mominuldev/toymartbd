@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Domain\Content\Jobs\RevalidateStorefrontTags;
 use App\Domain\Marketing\Exceptions\PromotionRejected;
+use App\Domain\Marketing\Listeners\ReverseUsageOnOrderCancelled;
 use App\Domain\Marketing\Models\FlashSaleItem;
 use App\Domain\Marketing\Models\PromotionUsage;
 use App\Domain\Ordering\Actions\CancelOrder;
@@ -12,7 +13,9 @@ use App\Domain\Ordering\Enums\CancellationReason;
 use App\Domain\Ordering\Models\Order;
 use Database\Seeders\DeliverySeeder;
 use Database\Seeders\GeographySeeder;
+use Illuminate\Events\CallQueuedListener;
 use Illuminate\Support\Facades\Bus;
+use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Str;
 use Tests\Feature\Cart\CartTestKit;
 use Tests\Feature\Checkout\Support\CheckoutKit;
@@ -142,6 +145,32 @@ it('also reverses the coupon usage on cancel (OrderCancelled contract)', functio
     app(CancelOrder::class)->handle($order, CancellationReason::CustomerRequest);
 
     expect($coupon->refresh()->used_count)->toBe(0);
+});
+
+it('gives the usage back from a queued, retried job — the cancel no longer depends on it (audit C-5)', function (): void {
+    $v = CartTestKit::variant('1000.00', 20);
+    $promotion = PromoKit::flash([$v->id => ['700.00', 5]]);
+    $order = flashPlace(CheckoutKit::cart([$v->id => 2]));
+
+    Queue::fake();
+    app(CancelOrder::class)->handle($order, CancellationReason::CustomerRequest);
+
+    // Committed cancel; the reversal waits on the `critical` queue with retries.
+    expect($order->refresh()->status->value)->toBe('cancelled')
+        ->and(FlashSaleItem::query()->sole()->claimed)->toBe(2);
+    Queue::assertPushedOn('critical', CallQueuedListener::class, fn (CallQueuedListener $job): bool => $job->class === ReverseUsageOnOrderCancelled::class
+        && $job->tries === 5 && $job->backoff === [5, 30, 120, 600]);
+
+    // A retry after a run that already succeeded is harmless.
+    $listener = app(ReverseUsageOnOrderCancelled::class);
+    $event = Queue::pushed(CallQueuedListener::class, fn (CallQueuedListener $job): bool => $job->class === ReverseUsageOnOrderCancelled::class)->sole()->data[0];
+    $listener->handle($event);
+    $listener->handle($event);
+
+    expect(FlashSaleItem::query()->sole()->claimed)->toBe(0)
+        ->and($promotion->refresh()->usage_count)->toBe(0)
+        ->and(PromotionUsage::query()->count())->toBe(0);
+    PromoKit::assertInvariants();
 });
 
 it('enforces the per-phone limit across guest checkouts, however the phone is typed', function (): void {

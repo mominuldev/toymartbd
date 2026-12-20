@@ -6,6 +6,7 @@ namespace App\Domain\Ordering\Actions;
 
 use App\Domain\Fulfilment\Enums\FailedDeliveryReason;
 use App\Domain\Inventory\Actions\RestockCourierReturn;
+use App\Domain\Inventory\Queries\SaleLocation;
 use App\Domain\Ordering\Enums\FulfillmentStatus;
 use App\Domain\Ordering\Enums\OrderStatus;
 use App\Domain\Ordering\Models\Order;
@@ -46,6 +47,7 @@ final readonly class RecordCourierReturn
         private RestockCourierReturn $restock,
         private PaymentTransitions $payments,
         private SyncOrderPaymentStatus $syncPayment,
+        private SaleLocation $saleLocation,
     ) {}
 
     public function handle(
@@ -84,7 +86,7 @@ final readonly class RecordCourierReturn
                 $item->quantity_returned += $out;
                 $item->save();
             }
-            $this->restock->handle($lines, OrderDispatcher::STOCK_REFERENCE, $locked->id, $userId);
+            $this->restock->handle($lines, OrderDispatcher::STOCK_REFERENCE, $locked->id, $userId, $this->saleLocation->of(OrderDispatcher::STOCK_REFERENCE, $locked->id));
 
             if ($locked->status === OrderStatus::Shipped && $this->payments->cancelOpen($locked->id, 'courier_return') !== []) {
                 $locked = $this->syncPayment->handle($locked->id);

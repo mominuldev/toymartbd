@@ -66,7 +66,9 @@ stock reservation, and locks the applied promotions (`FOR UPDATE`, ascending id)
 items (ascending variant id, rule 9), re-checking total and per-phone limits, the budget and the
 allotment. A shortfall throws `PromotionRejected` → **409 `price-changed`** (the customer re-prices).
 Cancelling an order gives the units, usage count and budget back (`OrderCancelled` →
-`ReverseOrderMarketingUsage`, which also reverses the coupon usage as that event's contract asks).
+`ReverseOrderMarketingUsage`, which also reverses the coupon usage as that event's contract asks). The
+listener is queued after commit on `critical` with 5 tries and backoff, so a lock timeout never fails the
+cancel itself; a job that exhausts its tries stays in `failed_jobs` for `queue:retry` (idempotent).
 `tests/Feature/Marketing/Promotions/FlashSaleConcurrencyTest.php` (mysql group) races 8 checkouts for an
 allotment of 3. An admin cannot lower an allotment below `claimed` or remove a line with claims.
 

@@ -24,9 +24,10 @@ final readonly class RestockCourierReturn
 
     /**
      * @param  list<array{variant_id: int, quantity: int, unit_cost: string|null}>  $lines
+     * @param  int|null  $locationId  where the goods come back in — the sale's location (Inventory's SaleLocation); null is the default location
      * @return list<StockMovement>
      */
-    public function handle(array $lines, string $referenceType, int $referenceId, ?int $userId = null): array
+    public function handle(array $lines, string $referenceType, int $referenceId, ?int $userId = null, ?int $locationId = null): array
     {
         usort($lines, static fn (array $a, array $b): int => $a['variant_id'] <=> $b['variant_id']);
 
@@ -44,6 +45,6 @@ final readonly class RestockCourierReturn
             );
         }
 
-        return DB::transaction(fn (): array => $this->ledger->record($movements));
+        return DB::transaction(fn (): array => $this->ledger->record($movements, $locationId));
     }
 }
