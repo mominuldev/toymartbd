@@ -677,3 +677,16 @@ it('warns when the storefront token expires within 14 days', function (): void {
     Artisan::call('toymart:storefront-token', ['--rotate' => true, '--expires-days' => 90]);
     expect(launchStatus('storefront.token'))->toBe('pass');
 });
+
+// Audit S-4: the shopper-IP signing secret.
+it('requires the shopper IP signing secret', function (): void {
+    config(['services.storefront.shopper_ip_secret' => null]);
+    expect(launchStatus('security.shopper_ip_secret'))->toBe('fail');
+
+    config(['services.storefront.shopper_ip_secret' => 'too-short']);
+    expect(launchStatus('security.shopper_ip_secret'))->toBe('fail');
+
+    config(['services.storefront.shopper_ip_secret' => str_repeat('k', 64)]);
+    expect(launchStatus('security.shopper_ip_secret'))->toBe('pass')
+        ->and(launchDetail('security.shopper_ip_secret'))->not->toContain('kkkk');
+});

@@ -31,10 +31,12 @@ it('seeds every catalog template with both locales and stored counts', function 
     });
 });
 
-it('records the Bangla order-placed SMS as three segments where English is one (full URL: short links are off by default)', function (): void {
+// Audit S-2: the tracking link now carries `&code=XXXXXX`, which takes the English order-placed SMS
+// from 1 segment to 2 while short links are off (with short links on it is back to 1).
+it('records the Bangla order-placed SMS as three segments and English as two (full URL: short links are off by default)', function (): void {
     $sms = NotificationTemplate::for('order.placed', NotificationChannel::Sms);
 
-    expect($sms->segments_en)->toBe(1)
+    expect($sms->segments_en)->toBe(2)
         ->and($sms->segments_bn)->toBe(3)
         ->and($sms->chars_bn)->toBeGreaterThan(134);
 });

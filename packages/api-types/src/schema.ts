@@ -9715,7 +9715,8 @@ export interface paths {
         put?: never;
         /**
          * `POST /orders/track` — public tracking by order number plus the last 4 digits of the
-         *     phone (or the full number). No street address in the answer
+         *     phone and the order's tracking code, or the full phone number (rule 22, audit S-2). No
+         *     street address in the answer
          */
         post: operations["v1.storefront.orders.track"];
         delete?: never;
@@ -16883,6 +16884,11 @@ export interface components {
         Order: {
             id: number;
             number: string;
+            /**
+             * @description The code public tracking asks for with the last 4 phone digits (audit S-2), for staff to
+             *     read to a customer who lost the SMS.
+             */
+            tracking_code: string | null;
             /** @enum {string} */
             status: "pending" | "on_hold" | "confirmed" | "processing" | "ready_to_ship" | "shipped" | "delivered" | "completed" | "cancelled" | "returned" | "partially_returned";
             /** @enum {string} */
@@ -17332,15 +17338,21 @@ export interface components {
         };
         /**
          * OrderTrackRequest
-         * @description `POST /storefront/orders/track` (P4-STO-10, rule 22): order number **plus** phone
-         *     digits — the last 4 (B7.1) or the full number. The number is forgiving about case,
-         *     spaces, the `TMB-` prefix and Bengali digits.
+         * @description `POST /storefront/orders/track` (P4-STO-10, rule 22): order number **plus** phone digits —
+         *     the last 4 (B7.1) together with the order's tracking `code` (audit S-2, owner decision
+         *     2026-12-21), or the full number. The number is forgiving about case, spaces, the `TMB-`
+         *     prefix and Bengali digits; the code about case, spaces and dashes.
          */
         OrderTrackRequest: {
             /** @description e.g. "TMB-26-00042" (also "26-00042"). */
             number: string;
             /** @description The last 4 digits of the phone the order was placed with, or the full number. */
             phone: string;
+            /**
+             * @description The six-character tracking code from the order message or invoice (no 0/O/1/I).
+             *     Required with the last 4 phone digits; not needed with the full number.
+             */
+            code?: string | null;
         };
         /**
          * OrderWorkflowRequest
@@ -49901,7 +49913,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description No order matches that number and phone (`not-found`) — same answer for either mismatch */
+            /** @description No order matches that number, phone and code (`not-found`) — same answer for any mismatch */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -49910,7 +49922,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description A field is empty or malformed (`validation-error`) */
+            /** @description A field is empty or malformed, or `code` is missing with the last 4 phone digits (`validation-error`) */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -49919,7 +49931,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description More than 5 attempts in 10 minutes for this order number */
+            /** @description More than 5 attempts in 10 minutes for this order number from this IP, or 30 failed look-ups of this order in 24 hours */
             429: {
                 headers: {
                     [name: string]: unknown;

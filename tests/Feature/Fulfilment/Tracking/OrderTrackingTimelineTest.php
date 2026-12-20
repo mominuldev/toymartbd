@@ -25,7 +25,10 @@ beforeEach(function (): void {
 
 function trackOrder(string $number, string $phone, string $locale = 'en'): Illuminate\Testing\TestResponse
 {
-    return test()->withToken(test()->storefront)->postJson("/api/v1/storefront/orders/track?locale={$locale}", ['number' => $number, 'phone' => $phone]);
+    // Audit S-2: the last 4 digits travel with the order's tracking code; a full number needs none.
+    $code = App\Domain\Ordering\Models\Order::query()->where('number', $number)->value('tracking_code');
+
+    return test()->withToken(test()->storefront)->postJson("/api/v1/storefront/orders/track?locale={$locale}", ['number' => $number, 'phone' => $phone, 'code' => $code]);
 }
 
 it('shows the courier milestones with times, courier and tracking link', function (): void {

@@ -45,6 +45,13 @@ return [
         // Seconds over which product and stock purges are merged into one request (audit A-3,
         // RevalidationBuffer). 0 sends each purge at once, as every other tag is sent.
         'revalidate_window' => (int) env('STOREFRONT_REVALIDATE_WINDOW', 10),
+        // Audit S-4 (owner decision 2026-12-21): the Next.js server signs the shopper's IP
+        // (X-Shopper-IP + timestamp + HMAC-SHA256 with this secret, App\Http\Support\ShopperContext).
+        // At least 32 characters; the same value in the storefront's server-only env. Unset: every
+        // shopper limit falls back to the request IP (TRUSTED_PROXIES). Never logged.
+        'shopper_ip_secret' => env('STOREFRONT_SHOPPER_IP_SECRET'),
+        // Seconds a signed shopper IP stays acceptable either side of now (clock skew + latency).
+        'shopper_ip_window' => (int) env('STOREFRONT_SHOPPER_IP_WINDOW', 60),
     ],
 
     'slack' => [

@@ -150,7 +150,7 @@ it('sends order updates with a tracking short link that only pre-fills the order
     $link = ShortLink::query()->where('code', shortCodeIn($body))->sole();
     $digits = (string) preg_replace('/\D/', '', $order->shipping_phone);
     expect($link->purpose)->toBe(ShortLinkPurpose::Tracking)
-        ->and($link->target)->toBe('https://smartjunior.com.bd/track?number='.rawurlencode($order->number))
+        ->and($link->target)->toBe('https://smartjunior.com.bd/track?number='.rawurlencode($order->number).'&code='.$order->tracking_code)
         ->and($link->target)->not->toContain(substr($digits, -4))
         ->and($link->notification_log_id)->toBe(NotificationLog::query()->where('notifiable_id', $order->id)->sole()->id)
         ->and(SmsSegments::count($body))->toBe(2);

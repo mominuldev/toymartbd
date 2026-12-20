@@ -20,6 +20,7 @@ return [
         'horizon_down' => 'Queue workers down',
         'queue_depth' => 'Queue backlog',
         'disk_space' => 'Low disk space',
+        'order_tracking_abuse' => 'Order tracking guessing',
     ],
 
     'severity' => [
@@ -44,6 +45,7 @@ return [
         'queue_depth' => 'Queue backlog above :threshold: :queues.',
         'queue_unreachable' => 'The queue backend cannot be reached.',
         'disk_space' => 'Only :free_gb GB (:percent%) free on the application disk.',
+        'order_tracking_abuse' => ':count order(s) reached :cap failed tracking look-ups today; tracking those orders answers "too many attempts" for 24 hours. Someone may be guessing phone digits and codes.',
     ],
 
     'mail' => [

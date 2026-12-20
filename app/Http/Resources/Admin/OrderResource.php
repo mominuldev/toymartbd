@@ -53,6 +53,13 @@ final class OrderResource extends ApiResource
         return [
             'id' => $order->id,
             'number' => $order->number,
+            /**
+             * The code public tracking asks for with the last 4 phone digits (audit S-2), for staff to
+             * read to a customer who lost the SMS.
+             *
+             * @var string|null
+             */
+            'tracking_code' => $order->tracking_code,
             'status' => $order->status->value,
             'payment_status' => $order->payment_status->value,
             'fulfillment_status' => $order->fulfillment_status->value,

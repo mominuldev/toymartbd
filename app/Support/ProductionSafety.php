@@ -32,6 +32,13 @@ final class ProductionSafety
             $log->critical('TWO_FACTOR_ENFORCE was off in production; forced on. Remove it from the environment.');
         }
 
+        // Audit S-4: without the shared secret every shopper limit falls back to the request IP —
+        // on Vercel, one bucket for every shopper behind the same egress IP. Loud, not fatal: the
+        // shop still works, and toymart:launch:check fails on it.
+        $secret = $config->get('services.storefront.shopper_ip_secret');
+        if (! is_string($secret) || strlen($secret) < 32) {
+            $log->critical('STOREFRONT_SHOPPER_IP_SECRET is missing or shorter than 32 characters; shopper rate limits fall back to the request IP.');
+        }
         if ($config->get('app.debug') !== true) {
             return;
         }

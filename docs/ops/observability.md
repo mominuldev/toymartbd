@@ -111,6 +111,7 @@ One row per duty (`App\Models\SystemHeartbeat`), in the database so a cache flus
 | `horizon_down` | critical | Redis queue and no Horizon master supervisor | `supervisorctl status`, `php artisan horizon:status` |
 | `queue_depth` | critical | any queue >500 jobs, or the queue backend unreachable | Workers, Redis memory |
 | `disk_space` | critical | <10 % or <2 GB free on the volume holding `storage/` (not applicable if PHP cannot measure it) | Logs, `storage/app/backup-temp`; the DB host needs its own check |
+| `order_tracking_abuse` | warning | An order reached 30 failed public look-ups (wrong phone digits or tracking code) from anywhere today, Dhaka date — it is closed to public tracking for 24 h (audit S-2) | Someone is guessing at an order. The real customer can still track with the full phone number once the window passes, or staff read the status / tracking code to them. Log line `storefront.order_track.daily_cap_reached` names the order number |
 
 Not built (from §11's list): payment webhook failures (>3 in 10 min), Meilisearch index lag as an alert (it already logs at error and shows in health), courier account balance — no balance API is confirmed for either courier (research incomplete).
 

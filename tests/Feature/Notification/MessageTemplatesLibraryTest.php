@@ -122,7 +122,7 @@ it('versions every edit, keeps the replaced default as version 1, and restores w
 
     $this->postJson("/api/v1/admin/notifications/templates/{$template->id}/versions/1/restore")->assertOk()
         ->assertJsonPath('body_en', $original)
-        ->assertJsonPath('segments_en', 1);
+        ->assertJsonPath('segments_en', 2); // full tracking URL with the tracking code (audit S-2)
 
     $latest = NotificationTemplateVersion::query()->where('notification_template_id', $template->id)->orderByDesc('version')->first();
     expect($latest->version)->toBe(4)->and($latest->restored_from)->toBe(1)->and($latest->created_by)->toBe($user->id)

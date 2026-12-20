@@ -6,6 +6,7 @@ namespace App\Http\Middleware;
 
 use App\Http\Problems\ProblemDetails;
 use App\Http\Problems\ProblemType;
+use App\Http\Support\ShopperContext;
 use Closure;
 use Illuminate\Contracts\Cache\LockProvider;
 use Illuminate\Contracts\Cache\Repository;
@@ -124,7 +125,18 @@ final class EnsureIdempotency
         $user = $request->user();
         $principal = $user !== null
             ? 'user:'.$user::class.':'.$user->getAuthIdentifier()
-            : 'ip:'.$request->ip();
+            : 'ip:'.ShopperContext::ip($request);
+
+        // Audit S-8: on the storefront every shopper shares the Next.js server's one token, so the
+        // shopper's own cart / wishlist token joins the principal — two shoppers whose keys
+        // collide never share a replay. Hashed: the key never holds a token.
+        $shopper = array_filter([
+            'cart' => $request->headers->get('X-Cart-Token'),
+            'wishlist' => $request->headers->get('X-Wishlist-Token'),
+        ], static fn (mixed $value): bool => is_string($value) && $value !== '');
+        if ($shopper !== []) {
+            $principal .= '|shopper:'.hash('sha256', (string) json_encode($shopper));
+        }
 
         $path = '/'.ltrim($request->path(), '/');
         $audience = preg_match('#^/api/v\d+/([^/]+)#', $path, $m) === 1 ? $m[1] : 'other';

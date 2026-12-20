@@ -94,6 +94,7 @@ final class LaunchChecks
             'secrets.required' => $this->requiredSecrets(...),
             'secrets.env_file' => $this->envFile(...),
             'security.trusted_proxies' => $this->trustedProxies(...),
+            'security.shopper_ip_secret' => $this->shopperIpSecret(...),
             'app.optimized' => $this->optimized(...),
             'app.no_dev_packages' => $this->noDevPackages(...),
             'database.connection' => $this->database(...),
@@ -301,6 +302,16 @@ final class LaunchChecks
         return $set
             ? CheckResult::pass('security.trusted_proxies', 'TRUSTED_PROXIES names the proxy and the Next.js server', 'A8', 'TRUSTED_PROXIES is set. Confirm it lists the reverse proxy and the storefront server egress IP (audit S-15).')
             : CheckResult::fail('security.trusted_proxies', 'TRUSTED_PROXIES names the proxy and the Next.js server', 'A8', 'TRUSTED_PROXIES is empty: every shopper shares the storefront server\'s per-IP bucket for OTP, tracking, coupon and cart limits (SECURITY-REVIEW S-15).', 'Set TRUSTED_PROXIES to the reverse proxy IP and the storefront server\'s egress IP(s); wildcards are refused.');
+    }
+
+    /** Audit S-4 (owner decision 2026-12-21): the Next.js server signs each shopper's IP. */
+    private function shopperIpSecret(): CheckResult
+    {
+        $secret = config('services.storefront.shopper_ip_secret');
+
+        return is_string($secret) && strlen($secret) >= 32
+            ? CheckResult::pass('security.shopper_ip_secret', 'Shopper IP signing secret set', 'A8b', 'STOREFRONT_SHOPPER_IP_SECRET is set (value never printed). Confirm the storefront sends X-Shopper-IP with its signature.')
+            : CheckResult::fail('security.shopper_ip_secret', 'Shopper IP signing secret set', 'A8b', 'STOREFRONT_SHOPPER_IP_SECRET is missing or shorter than 32 characters: every shopper limit (OTP, sign-in, tracking, coupon, cart) falls back to the request IP.', 'Generate one (`openssl rand -hex 32`) and set the same value in the API env and the storefront\'s server-only env.');
     }
 
     private function optimized(): CheckResult

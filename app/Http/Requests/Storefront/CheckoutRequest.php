@@ -15,6 +15,7 @@ use App\Domain\Tracking\DTOs\ConsentState;
 use App\Domain\Tracking\DTOs\TrackingClientContext;
 use App\Http\Requests\Storefront\Cart\CartRequest;
 use App\Http\Requests\Storefront\Tracking\TrackingContextRules;
+use App\Http\Support\ShopperContext;
 use App\Support\Money;
 use App\Support\PhoneNumber;
 use Closure;
@@ -147,7 +148,7 @@ final class CheckoutRequest extends CartRequest
             landmark: $nullable('landmark'),
             postcode: $nullable('postcode'),
             customerNote: $nullable('customer_note'),
-            ipAddress: $this->ip(),
+            ipAddress: ShopperContext::ip($this),
             userAgent: $this->userAgent(),
             utm: ['source' => $nullable('utm_source'), 'medium' => $nullable('utm_medium'), 'campaign' => $nullable('utm_campaign')],
             locale: App::getLocale(),

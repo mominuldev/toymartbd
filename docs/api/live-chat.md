@@ -32,7 +32,7 @@ An unknown or expired token is **404** `not-found`. Errors are RFC 9457 (rule 18
 | `POST /typing` | `{typing: bool}` → 204. Staff see "visitor is typing" for a few seconds. |
 | `POST /leave` | The tab closed or the visitor left the store → 204. Staff see "Visitor left · {time}". |
 | `POST /leave-message` | Offline "Leave a message": `{client_message_id, body, name?, phone?}`. Name and phone are optional (our reading of "can always skip"). Creates or extends the conversation; **201**, or 200 on a retry. |
-| `POST /orders/track` | Order status inside the chat: order number **plus** phone digits (rule 22), the tracking page's own check and limits. Any mismatch is the same 404, so it never says which half was wrong. |
+| `POST /orders/track` | Order status inside the chat: order number **plus** phone digits **plus** the tracking code with the last 4 digits (rule 22, audit S-2 — same body as `POST /storefront/orders/track`), the tracking page's own check and limits. Any mismatch is the same 404, so it never says which half was wrong. |
 
 ### Rate limits (`ApiServiceProvider`, 429 with `Retry-After`)
 

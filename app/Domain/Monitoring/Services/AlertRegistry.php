@@ -12,6 +12,7 @@ use App\Domain\Monitoring\Alerts\DiskSpaceCheck;
 use App\Domain\Monitoring\Alerts\FailedJobsCheck;
 use App\Domain\Monitoring\Alerts\HorizonDownCheck;
 use App\Domain\Monitoring\Alerts\NoOrdersCheck;
+use App\Domain\Monitoring\Alerts\OrderTrackingAbuseCheck;
 use App\Domain\Monitoring\Alerts\QueueDepthCheck;
 use App\Domain\Monitoring\Alerts\RestoreRehearsalStaleCheck;
 use App\Domain\Monitoring\Alerts\SmsFailuresCheck;
@@ -34,6 +35,7 @@ final readonly class AlertRegistry
         HorizonDownCheck::class,
         QueueDepthCheck::class,
         DiskSpaceCheck::class,
+        OrderTrackingAbuseCheck::class,
     ];
 
     public function __construct(private Container $container) {}

@@ -84,6 +84,7 @@ export const page: OrdersPage = {
 export const detail: Order = {
     id: 126,
     number: 'TMB-26-00126',
+    tracking_code: 'K7M3QX',
     status: 'pending',
     payment_status: 'unpaid',
     fulfillment_status: 'unfulfilled',

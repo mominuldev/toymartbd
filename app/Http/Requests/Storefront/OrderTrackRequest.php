@@ -5,14 +5,17 @@ declare(strict_types=1);
 namespace App\Http\Requests\Storefront;
 
 use App\Domain\Ordering\Services\OrderNumberGenerator;
+use App\Domain\Ordering\Support\TrackingCode;
 use App\Http\Requests\ApiFormRequest;
 use App\Support\PhoneNumber;
 use Closure;
+use Illuminate\Validation\Validator;
 
 /**
- * `POST /storefront/orders/track` (P4-STO-10, rule 22): order number **plus** phone
- * digits — the last 4 (B7.1) or the full number. The number is forgiving about case,
- * spaces, the `TMB-` prefix and Bengali digits.
+ * `POST /storefront/orders/track` (P4-STO-10, rule 22): order number **plus** phone digits —
+ * the last 4 (B7.1) together with the order's tracking `code` (audit S-2, owner decision
+ * 2026-12-21), or the full number. The number is forgiving about case, spaces, the `TMB-`
+ * prefix and Bengali digits; the code about case, spaces and dashes.
  */
 final class OrderTrackRequest extends ApiFormRequest
 {
@@ -41,7 +44,55 @@ final class OrderTrackRequest extends ApiFormRequest
                     $fail((string) __('checkout.track.phone'));
                 }
             }],
+            /**
+             * The six-character tracking code from the order message or invoice (no 0/O/1/I).
+             * Required with the last 4 phone digits; not needed with the full number.
+             */
+            'code' => ['nullable', 'string', 'max:16', function (string $attribute, mixed $value, Closure $fail): void {
+                if ($value !== null && (! is_string($value) || TrackingCode::normalise($value) === null)) {
+                    $fail((string) __('checkout.track.code'));
+                }
+            }],
         ];
+    }
+
+    /** With only the last 4 digits, the code is required too (audit S-2). */
+    public function withValidator(Validator $validator): void
+    {
+        $validator->after(function (Validator $v): void {
+            if ($v->errors()->has('phone') || $v->errors()->has('code')) {
+                return;
+            }
+            if (self::lastFour($this->string('phone')->toString()) !== null && $this->code() === null) {
+                $v->errors()->add('code', (string) __('checkout.track.code_required'));
+            }
+        });
+    }
+
+    /** The normalised tracking code, or null when none was given. */
+    public function code(): ?string
+    {
+        $raw = $this->input('code');
+
+        return is_string($raw) ? TrackingCode::normalise($raw) : null;
+    }
+
+    /**
+     * True when the identity proof matches this order: the full phone number, or the last 4
+     * digits AND the order's tracking code (audit S-2). Constant-time comparisons.
+     */
+    public function provesOrder(string $tracking, string $shippingE164, ?string $customerE164): bool
+    {
+        $phoneOk = $this->phoneMatches($shippingE164) || ($customerE164 !== null && $this->phoneMatches($customerE164));
+        if (! $phoneOk) {
+            return false;
+        }
+        if (self::lastFour($this->string('phone')->toString()) === null) {
+            return true; // the full number
+        }
+        $code = $this->code();
+
+        return $code !== null && $tracking !== '' && hash_equals($tracking, $code);
     }
 
     public function number(): string

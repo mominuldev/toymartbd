@@ -13,6 +13,7 @@ use App\Domain\Ordering\Enums\OrderStatus;
 use App\Domain\Ordering\Enums\RiskLevel;
 use App\Domain\Ordering\Enums\VerificationStatus;
 use App\Domain\Ordering\Exceptions\OrderViolation;
+use App\Domain\Ordering\Support\TrackingCode;
 use App\Domain\Payment\Models\Payment;
 use App\Domain\Payment\Models\Refund;
 use App\Support\Casts\MoneyCast;
@@ -37,6 +38,7 @@ use Illuminate\Support\Carbon;
  *
  * @property int $id
  * @property string $number
+ * @property string|null $tracking_code six characters (audit S-2); set at creation, never changed
  * @property int $customer_id
  * @property int|null $cart_id
  * @property OrderStatus $status
@@ -126,6 +128,12 @@ final class Order extends Model
 
     protected static function booted(): void
     {
+        // Audit S-2: every order gets its tracking code once, wherever it is created.
+        self::creating(static function (self $order): void {
+            if (! is_string($order->tracking_code) || $order->tracking_code === '') {
+                $order->tracking_code = TrackingCode::generate();
+            }
+        });
         self::updating(static function (self $order): void {
             if (! $order->transitioning && $order->isDirty(self::STATUS_COLUMNS)) {
                 throw OrderViolation::statusOutsideStateMachine();

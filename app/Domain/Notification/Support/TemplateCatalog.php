@@ -59,7 +59,7 @@ final class TemplateCatalog
 
             'order.placed' => [
                 'category' => NotificationCategory::OrderUpdates,
-                'variables' => ['name', 'order_number', 'item_count', 'total', 'track_url', 'hotline'],
+                'variables' => ['name', 'order_number', 'item_count', 'total', 'track_url', 'tracking_code', 'hotline'],
                 'whatsapp_parameters' => ['name', 'order_number', 'item_count', 'total'],
                 'channels' => [
                     'sms' => [
@@ -84,7 +84,7 @@ final class TemplateCatalog
 
             'order.confirmed' => [
                 'category' => NotificationCategory::OrderUpdates,
-                'variables' => ['name', 'order_number', 'date_range', 'track_url', 'hotline'],
+                'variables' => ['name', 'order_number', 'date_range', 'track_url', 'tracking_code', 'hotline'],
                 'whatsapp_parameters' => ['order_number', 'date_range'],
                 'channels' => [
                     'sms' => [
@@ -109,7 +109,7 @@ final class TemplateCatalog
 
             'order.shipped' => [
                 'category' => NotificationCategory::OrderUpdates,
-                'variables' => ['name', 'order_number', 'courier', 'consignment', 'eta', 'track_url'],
+                'variables' => ['name', 'order_number', 'courier', 'consignment', 'eta', 'track_url', 'tracking_code'],
                 'whatsapp_parameters' => ['order_number', 'courier', 'consignment', 'eta'],
                 'channels' => [
                     'sms' => [
@@ -324,7 +324,8 @@ final class TemplateCatalog
             'total' => '2450',
             'cod_amount' => '2450',
             // The full tracking URL; the SMS counter measures it as sent (SmsLinkShortener::preview).
-            'track_url' => StorefrontUrl::url((string) (config('services.storefront.url') ?: config('cart_recovery.storefront_url', 'https://smartjunior.com.bd')), $bn ? 'bn' : 'en', '/track?number=TMB-26-00482'),
+            'track_url' => StorefrontUrl::url((string) (config('services.storefront.url') ?: config('cart_recovery.storefront_url', 'https://smartjunior.com.bd')), $bn ? 'bn' : 'en', '/track?number=TMB-26-00482&code=K7M3QX'),
+            'tracking_code' => 'K7M3QX',
             'hotline' => (string) config('notifications.hotline', '09600123456'),
             'store_url' => (string) config('notifications.store_url', 'smartjunior.com.bd'),
             'date_range' => (string) trans('notifications.delivery_window', [], $locale),

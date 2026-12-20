@@ -451,12 +451,15 @@ describe('order tracking in chat', function (): void {
         $token = lcStart();
         $order = Order::factory()->create(['shipping_phone' => '+8801712345678']);
 
-        lc('POST', '/orders/track', ['number' => $order->number, 'phone' => '5678'], $token)->assertOk()->assertJsonPath('number', $order->number);
-        $wrongPhone = lc('POST', '/orders/track', ['number' => $order->number, 'phone' => '0000'], $token)->assertNotFound()->json('detail');
-        $wrongNumber = lc('POST', '/orders/track', ['number' => 'TMB-26-99999', 'phone' => '5678'], $token)->assertNotFound()->json('detail');
+        $code = $order->tracking_code; // audit S-2: the last 4 digits need the order's tracking code
+
+        lc('POST', '/orders/track', ['number' => $order->number, 'phone' => '5678', 'code' => $code], $token)->assertOk()->assertJsonPath('number', $order->number);
+        $wrongPhone = lc('POST', '/orders/track', ['number' => $order->number, 'phone' => '0000', 'code' => $code], $token)->assertNotFound()->json('detail');
+        $wrongNumber = lc('POST', '/orders/track', ['number' => 'TMB-26-99999', 'phone' => '5678', 'code' => $code], $token)->assertNotFound()->json('detail');
         expect($wrongPhone)->toBe($wrongNumber);
         lc('POST', '/orders/track', ['number' => $order->number], $token)->assertUnprocessable();
-        lc('POST', '/orders/track', ['number' => $order->number, 'phone' => '5678'])->assertNotFound();
+        lc('POST', '/orders/track', ['number' => $order->number, 'phone' => '5678'], $token)->assertUnprocessable();
+        lc('POST', '/orders/track', ['number' => $order->number, 'phone' => '5678', 'code' => $code])->assertNotFound();
     });
 });
 

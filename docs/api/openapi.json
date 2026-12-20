@@ -43795,7 +43795,7 @@
         "/storefront/orders/track": {
             "post": {
                 "operationId": "v1.storefront.orders.track",
-                "summary": "`POST /orders/track` \u2014 public tracking by order number plus the last 4 digits of the\nphone (or the full number). No street address in the answer",
+                "summary": "`POST /orders/track` \u2014 public tracking by order number plus the last 4 digits of the\nphone and the order's tracking code, or the full phone number (rule 22, audit S-2). No\nstreet address in the answer",
                 "tags": [
                     "Storefront"
                 ],
@@ -43831,7 +43831,7 @@
                         "$ref": "#/components/responses/AuthenticationException"
                     },
                     "422": {
-                        "description": "A field is empty or malformed (`validation-error`)",
+                        "description": "A field is empty or malformed, or `code` is missing with the last 4 phone digits (`validation-error`)",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -43851,7 +43851,7 @@
                         }
                     },
                     "404": {
-                        "description": "No order matches that number and phone (`not-found`) \u2014 same answer for either mismatch",
+                        "description": "No order matches that number, phone and code (`not-found`) \u2014 same answer for any mismatch",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -43861,7 +43861,7 @@
                         }
                     },
                     "429": {
-                        "description": "More than 5 attempts in 10 minutes for this order number",
+                        "description": "More than 5 attempts in 10 minutes for this order number from this IP, or 30 failed look-ups of this order in 24 hours",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -72005,6 +72005,13 @@
                     "number": {
                         "type": "string"
                     },
+                    "tracking_code": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "The code public tracking asks for with the last 4 phone digits (audit S-2), for staff to\nread to a customer who lost the SMS."
+                    },
                     "status": {
                         "type": "string",
                         "enum": [
@@ -72785,6 +72792,7 @@
                 "required": [
                     "id",
                     "number",
+                    "tracking_code",
                     "status",
                     "payment_status",
                     "fulfillment_status",
@@ -74059,7 +74067,7 @@
             },
             "OrderTrackRequest": {
                 "type": "object",
-                "description": "`POST /storefront/orders/track` (P4-STO-10, rule 22): order number **plus** phone\ndigits \u2014 the last 4 (B7.1) or the full number. The number is forgiving about case,\nspaces, the `TMB-` prefix and Bengali digits.",
+                "description": "`POST /storefront/orders/track` (P4-STO-10, rule 22): order number **plus** phone digits \u2014\nthe last 4 (B7.1) together with the order's tracking `code` (audit S-2, owner decision\n2026-12-21), or the full number. The number is forgiving about case, spaces, the `TMB-`\nprefix and Bengali digits; the code about case, spaces and dashes.",
                 "properties": {
                     "number": {
                         "type": "string",
@@ -74070,6 +74078,14 @@
                         "type": "string",
                         "description": "The last 4 digits of the phone the order was placed with, or the full number.",
                         "maxLength": 32
+                    },
+                    "code": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "The six-character tracking code from the order message or invoice (no 0/O/1/I).\nRequired with the last 4 phone digits; not needed with the full number.",
+                        "maxLength": 16
                     }
                 },
                 "required": [

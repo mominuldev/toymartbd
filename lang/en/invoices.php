@@ -12,6 +12,7 @@ return [
     'licence' => 'Trade licence: [placeholder] · BIN: [placeholder]',
     'number' => 'Invoice no.',
     'order' => 'Order',
+    'tracking_code' => 'Tracking code',
     'placed' => 'Placed',
     'ship_to' => 'Ship to',
     'landmark' => 'Landmark',

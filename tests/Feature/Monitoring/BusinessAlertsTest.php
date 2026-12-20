@@ -104,6 +104,7 @@ it('registers every alert the brief lists, each with a test trigger', function (
     expect(array_keys(app(AlertRegistry::class)->all()))->toEqualCanonicalizing([
         'no_orders', 'courier_booking_failures', 'failed_jobs', 'courier_poll_silence', 'courier_webhook_silence',
         'sms_failures', 'backup_stale', 'restore_rehearsal_stale', 'horizon_down', 'queue_depth', 'disk_space',
+        'order_tracking_abuse',
     ]);
 });
 
@@ -293,7 +294,7 @@ it('fires a [TEST] alert through the real channel without touching alert state',
 
 it('test-fires every alert with "all", lists names, and rejects an unknown one', function (): void {
     $this->artisan('toymart:alerts:test', ['name' => 'all'])->assertSuccessful();
-    Mail::assertSentCount(11);
+    Mail::assertSentCount(12);
 
     $this->artisan('toymart:alerts:test', ['--list' => true])->assertSuccessful()->expectsOutputToContain('courier_webhook_silence');
     $this->artisan('toymart:alerts:test', ['name' => 'nope'])->assertExitCode(2);

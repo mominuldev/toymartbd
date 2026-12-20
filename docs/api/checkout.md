@@ -16,7 +16,7 @@ Errors are RFC 9457 `application/problem+json`; branch on `type`
 |---|---|---|---|
 | POST | `/api/v1/storefront/checkout` | `X-Cart-Token` + `Idempotency-Key` | `checkout`: 10/min per cart |
 | GET | `/api/v1/storefront/orders/{number}` | `X-Cart-Token` of the cart that placed it | `order-lookup`: 30/min per IP |
-| POST | `/api/v1/storefront/orders/track` | order number + phone | `order-track`: 5 per 10 min per IP + number, 20 per 10 min per number |
+| POST | `/api/v1/storefront/orders/track` | order number + phone (+ tracking code with the last 4 digits) | `order-track`: 5 per 10 min per shopper IP + number; 30 failed look-ups per order per 24 h from anywhere |
 
 ---
 
@@ -174,23 +174,31 @@ order). Valid for **30 days** after placement.
 
 ## `POST /orders/track` — public tracking (rule 22)
 
-Body: `{ "number": "TMB-26-00042", "phone": "5678" }`
+Body: `{ "number": "TMB-26-00042", "phone": "5678", "code": "K7M3QX" }`
 
 | Field | Rule |
 |---|---|
 | `number` | required. `TMB-26-00042`; case, spaces and the `TMB-` prefix are forgiven (`26-00042`, `tmb 26 00042`, Bengali digits) |
 | `phone` | required: the **last 4 digits** of the phone the order was placed with (B7.1), or the full number |
+| `code` | the order's **tracking code** (audit S-2, owner decision 2026-12-21): 6 characters from `23456789ABCDEFGHJKLMNPQRSTUVWXYZ` (no 0/O/1/I). Case, spaces and dashes are forgiven. **Required when `phone` is the last 4 digits**; ignored with a full phone number, which is the stronger proof. Printed on the invoice and carried in every order message's tracking link (`/track?number=…&code=…`), so the track page can prefill it |
+
+Where the code comes from: `orders.tracking_code`, generated when the order is created (existing
+orders were backfilled by migration `2026_12_30_800100`). Order message templates can also use
+`{tracking_code}`; staff see it on the admin order (`tracking_code`).
 
 - 200 → `StorefrontOrder` **without the street address**: `shipping.address_line`, `landmark`
-  and `postcode` are `null` and `shipping.name` is the first name only — a guessed 4-digit match
+  and `postcode` are `null` and `shipping.name` is the first name only — a guessed match
   must not reveal where a family lives. District/upazila/area, items, totals, timeline are present.
-- 404 `not-found` → no order with that number **or** the phone does not match. The same response
-  either way — never a hint which part was wrong ("That order number and those digits don't
-  match. Please check the number in your SMS.").
+- 404 `not-found` → no order with that number **or** the phone or code does not match. The same
+  response either way — never a hint which part was wrong.
 - 422 `validation-error` → a field empty or malformed (`phone` must be 4 digits or a valid
-  mobile number).
-- 429 `too-many-requests` → more than 5 attempts in 10 minutes for this number from one client
-  (or 20 for this number from anywhere). `Retry-After` in seconds.
+  mobile number; `code` missing with 4 digits, or not from the alphabet).
+- 429 `too-many-requests` → more than 5 attempts in 10 minutes for this number from one shopper
+  (the signed shopper IP, docs/api/shopper-ip.md, else the request IP), **or** the order has had
+  30 failed look-ups from anywhere in 24 hours (then it is closed to public tracking until the
+  window passes, and the `order_tracking_abuse` alert fires). `Retry-After` in seconds. The old
+  per-number bucket (20 per 10 min from anywhere) is gone: it let one stranger lock a customer
+  out of their own order.
 
 ## Geography for the form
 

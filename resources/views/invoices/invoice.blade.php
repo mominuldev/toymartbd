@@ -98,6 +98,7 @@
         $logo = \App\Domain\Invoicing\Services\InvoiceLogo::localPath($by);
         $to = $invoice->issued_to;
         $missing = (array) ($by['placeholders'] ?? []);
+        $trackingCode = $sales ? \App\Http\Controllers\Api\V1\Admin\OrderInvoicePdf::trackingCode($invoice) : null;
         $field = static fn (string $key): string => in_array($key, $missing, true) || ($by[$key] ?? null) === null ? $tr('placeholder') : (string) $by[$key];
         $phone = static fn (?string $p): string => $p === null ? '' : (\App\Support\PhoneNumber::tryParse($p)?->national() ?? $p);
         $date = static fn (?string $iso): string => $iso === null ? '' : \App\Support\Locale\Formatter::date(\Carbon\CarbonImmutable::parse($iso), $locale);
@@ -142,6 +143,10 @@
                     @endif
                 @endif
                 <div>{{ $sales ? $lb('order') : $tr('purchase_ref') }}: {{ $invoice->reference }}</div>
+                @if ($trackingCode !== null)
+                    {{-- Audit S-2: tracking asks for this code with the last 4 phone digits (rule 22). --}}
+                    <div>{{ $lb('tracking_code') }}: <b>{{ $trackingCode }}</b></div>
+                @endif
                 <div class="muted">{{ $tr('issued') }}: {{ \App\Support\Locale\Formatter::date($invoice->issued_at, $locale) }}</div>
                 @if ($sales && ! empty($to['placed_at']))
                     <div class="muted">{{ $tr('placed') }}: {{ \App\Support\Locale\Formatter::dateTime(\Carbon\CarbonImmutable::parse($to['placed_at']), $locale) }}</div>
@@ -277,7 +282,7 @@
                 <td style="width: 34%; vertical-align: bottom">
                     @if ($show('show_track_qr'))
                         {{-- The storefront's track page with the order number filled in — never the phone (rule 22 still asks for it). --}}
-                        <img class="track-qr" src="{{ \App\Http\Controllers\Api\V1\Admin\OrderInvoicePdf::qrDataUri(\App\Http\Controllers\Api\V1\Admin\OrderInvoicePdf::trackUrl($invoice->reference, $bn)) }}" alt="" style="width: 20mm; height: 20mm" />
+                        <img class="track-qr" src="{{ \App\Http\Controllers\Api\V1\Admin\OrderInvoicePdf::qrDataUri(\App\Http\Controllers\Api\V1\Admin\OrderInvoicePdf::trackUrl($invoice->reference, $bn, $trackingCode)) }}" alt="" style="width: 20mm; height: 20mm" />
                         <div class="muted">{{ $lb('print.track') }}</div>
                     @endif
                 </td>

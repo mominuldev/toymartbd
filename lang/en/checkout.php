@@ -30,7 +30,10 @@ return [
     'track' => [
         'phone' => 'Enter the last 4 digits of your phone number.',
         'number' => 'Enter your order number, e.g. TMB-26-00042.',
-        'not_found' => "That order number and those digits don't match. Please check the number in your SMS.",
+        'not_found' => "That order number, phone digits and code don't match. Please check them in your SMS.",
+        'code' => 'Enter the 6-character tracking code from your order SMS or invoice.',
+        'code_required' => 'Enter the 6-character tracking code from your order SMS or invoice, or your full phone number.',
+        'capped' => 'Too many tries for this order today. Please call us and we will tell you where it is.',
     ],
 
 ];

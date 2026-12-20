@@ -47,10 +47,16 @@ final readonly class ResolveShortLink
         return StorefrontUrl::url(self::storefront(), StorefrontUrl::DEFAULT_LOCALE, '/');
     }
 
-    /** `/track?number={number}` (the parameter the storefront's track page reads) in the customer's language — the order number only, never the phone (rule 22). */
-    public static function trackUrl(string $orderNumber, string $locale): string
+    /**
+     * `/track?number={number}&code={code}` (the parameters the storefront's track page reads) in
+     * the customer's language. The tracking code (audit S-2) rides in the link sent to the
+     * customer's own phone; the page still asks for the phone digits (rule 22), never in the URL.
+     */
+    public static function trackUrl(string $orderNumber, string $locale, ?string $trackingCode = null): string
     {
-        return StorefrontUrl::url(self::storefront(), $locale, '/track?number='.rawurlencode($orderNumber));
+        $query = 'number='.rawurlencode($orderNumber).($trackingCode !== null && $trackingCode !== '' ? '&code='.rawurlencode($trackingCode) : '');
+
+        return StorefrontUrl::url(self::storefront(), $locale, '/track?'.$query);
     }
 
     public static function storefront(): string

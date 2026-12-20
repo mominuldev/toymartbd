@@ -830,10 +830,11 @@ export const orderQuoteRequestSchema = z.object({
 });
 export type OrderQuoteRequestInput = z.input<typeof orderQuoteRequestSchema>;
 
-/** `POST /storefront/orders/track` (P4-STO-10, rule 22): order number **plus** phone */
+/** `POST /storefront/orders/track` (P4-STO-10, rule 22): order number **plus** phone digits — */
 export const orderTrackRequestSchema = z.object({
     "number": z.string().min(1).max(32),
     "phone": z.string().min(1).max(32),
+    "code": z.string().max(16).nullable().optional(),
 });
 export type OrderTrackRequestInput = z.input<typeof orderTrackRequestSchema>;
 

@@ -23,6 +23,7 @@ use App\Http\Requests\Storefront\Account\ResetPasswordRequest;
 use App\Http\Requests\Storefront\Account\VerifyOtpRequest;
 use App\Http\Resources\Storefront\Account\AccountSessionResource;
 use App\Http\Resources\Storefront\Account\OtpIssuedResource;
+use App\Http\Support\ShopperContext;
 use Dedoc\Scramble\Attributes\HeaderParameter;
 use Dedoc\Scramble\Attributes\Response as OpenApiResponse;
 use Illuminate\Http\JsonResponse;
@@ -50,7 +51,7 @@ final class AuthController extends ApiController
     #[OpenApiResponse(429, 'A code was sent under a minute ago, five this hour, or three in 10 minutes (`too-many-requests`, `Retry-After`)')]
     public function requestOtp(RequestOtpRequest $request, RequestLoginOtp $requestOtp): JsonResponse
     {
-        $issued = $requestOtp->handle($request->phone(), $request->ip(), App::getLocale());
+        $issued = $requestOtp->handle($request->phone(), ShopperContext::ip($request), App::getLocale());
 
         return (new OtpIssuedResource($issued))->response()->setStatusCode(202);
     }
@@ -96,7 +97,7 @@ final class AuthController extends ApiController
     #[OpenApiResponse(429, 'A code was sent under a minute ago, five this hour, or three in 10 minutes (`too-many-requests`, `Retry-After`)')]
     public function startRegistration(RequestOtpRequest $request, StartCustomerRegistration $start): JsonResponse
     {
-        $issued = $start->handle($request->phone(), $request->ip(), App::getLocale());
+        $issued = $start->handle($request->phone(), ShopperContext::ip($request), App::getLocale());
 
         return (new OtpIssuedResource($issued))->response()->setStatusCode(202);
     }
@@ -128,7 +129,7 @@ final class AuthController extends ApiController
     #[OpenApiResponse(429, 'A code was sent under a minute ago, five this hour, or three in 10 minutes (`too-many-requests`, `Retry-After`)')]
     public function requestPasswordReset(RequestOtpRequest $request, RequestLoginOtp $requestOtp): JsonResponse
     {
-        $issued = $requestOtp->handle($request->phone(), $request->ip(), App::getLocale(), OtpCodes::PURPOSE_PASSWORD_RESET);
+        $issued = $requestOtp->handle($request->phone(), ShopperContext::ip($request), App::getLocale(), OtpCodes::PURPOSE_PASSWORD_RESET);
 
         return (new OtpIssuedResource($issued))->response()->setStatusCode(202);
     }

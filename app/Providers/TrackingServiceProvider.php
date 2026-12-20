@@ -10,6 +10,7 @@ use App\Domain\Ordering\Events\RefundPaid;
 use App\Domain\Tracking\Listeners\RecordPurchaseConversion;
 use App\Domain\Tracking\Listeners\RecordRefundConversion;
 use App\Domain\Tracking\Services\TrackingDestinations;
+use App\Http\Support\ShopperContext;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Http\Request;
@@ -45,8 +46,10 @@ final class TrackingServiceProvider extends ServiceProvider
         // shopper, so the bucket is the shopper's IP it forwards in `client.ip` (falls back to
         // the request IP), per token.
         RateLimiter::for('tracking-events', static function (Request $request): Limit {
+            // A signed shopper IP (audit S-4) wins over the unsigned `client.ip` field.
             $client = $request->input('client.ip');
-            $ip = is_string($client) && filter_var($client, FILTER_VALIDATE_IP) !== false ? $client : $request->ip();
+            $ip = ShopperContext::verifiedIp($request)
+                ?? (is_string($client) && filter_var($client, FILTER_VALIDATE_IP) !== false ? $client : $request->ip());
             $token = $request->user()?->currentAccessToken();
             $tokenKey = is_object($token) && isset($token->id) ? (string) $token->id : 'anon';
 

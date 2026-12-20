@@ -6,6 +6,7 @@ namespace App\Http\Controllers\Api\V1\Storefront;
 
 use App\Domain\Cart\Models\Cart;
 use App\Domain\Ordering\Models\Order;
+use App\Domain\Ordering\Services\TrackingLookupGuard;
 use App\Http\Controllers\Api\V1\ApiController;
 use App\Http\Problems\ProblemDetails;
 use App\Http\Problems\ProblemType;
@@ -14,6 +15,7 @@ use App\Http\Requests\Storefront\OrderTrackRequest;
 use App\Http\Resources\Storefront\StorefrontOrderResource;
 use Dedoc\Scramble\Attributes\HeaderParameter;
 use Dedoc\Scramble\Attributes\Response as OpenApiResponse;
+use Illuminate\Http\Exceptions\ThrottleRequestsException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Str;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
@@ -64,12 +66,13 @@ final class OrderController extends ApiController
 
     /**
      * `POST /orders/track` — public tracking by order number plus the last 4 digits of the
-     * phone (or the full number). No street address in the answer.
+     * phone and the order's tracking code, or the full phone number (rule 22, audit S-2). No
+     * street address in the answer.
      */
     #[OpenApiResponse(403, 'The token lacks the `storefront:read` ability')]
-    #[OpenApiResponse(404, 'No order matches that number and phone (`not-found`) — same answer for either mismatch')]
-    #[OpenApiResponse(422, 'A field is empty or malformed (`validation-error`)')]
-    #[OpenApiResponse(429, 'More than 5 attempts in 10 minutes for this order number')]
+    #[OpenApiResponse(404, 'No order matches that number, phone and code (`not-found`) — same answer for any mismatch')]
+    #[OpenApiResponse(422, 'A field is empty or malformed, or `code` is missing with the last 4 phone digits (`validation-error`)')]
+    #[OpenApiResponse(429, 'More than 5 attempts in 10 minutes for this order number from this IP, or 30 failed look-ups of this order in 24 hours')]
     public function track(OrderTrackRequest $request): StorefrontOrderResource|JsonResponse
     {
         $order = self::tracked($request);
@@ -81,16 +84,29 @@ final class OrderController extends ApiController
     }
 
     /**
-     * The order whose number AND phone (last 4 digits or the full number) match — rule 22 — or null
-     * for any miss, without saying which part was wrong. Shared with order tracking in live chat.
+     * The order whose number AND identity proof match — rule 22: the full phone number, or the
+     * last 4 digits plus the tracking code — or null for any miss, without saying which part was
+     * wrong. Shared with order tracking in live chat. A miss counts towards the order's daily cap
+     * (TrackingLookupGuard); a capped order answers 429 to everyone until the window passes.
      */
     public static function tracked(OrderTrackRequest $request): ?Order
     {
-        $order = Order::query()->with('customer')->where('number', $request->number())->first();
+        $number = $request->number();
+        if (TrackingLookupGuard::capped($number)) {
+            throw new ThrottleRequestsException((string) __('checkout.track.capped'), headers: ['Retry-After' => (string) TrackingLookupGuard::retryAfter($number)]);
+        }
+
+        $order = Order::query()->with('customer')->where('number', $number)->first();
 
         $matches = $order !== null
-            && ($request->phoneMatches($order->shipping_phone) || $request->phoneMatches($order->customer->phone));
+            && $request->provesOrder((string) $order->tracking_code, $order->shipping_phone, $order->customer->phone);
 
-        return $matches ? $order : null;
+        if (! $matches) {
+            TrackingLookupGuard::recordFailure($number);
+
+            return null;
+        }
+
+        return $order;
     }
 }

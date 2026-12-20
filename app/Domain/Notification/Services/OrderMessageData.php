@@ -40,7 +40,10 @@ final class OrderMessageData
             // The full tracking URL (number pre-filled, phone still asked — rule 22). An SMS send
             // swaps it for a short link when those are on (SmsLinkShortener); WhatsApp and email
             // are not billed by length and keep it whole.
-            'track_url' => ResolveShortLink::trackUrl($order->number, $locale),
+            // With the order's tracking code (audit S-2), so tracking from the message needs only
+            // the last 4 phone digits typed in; `{tracking_code}` is there for template text too.
+            'track_url' => ResolveShortLink::trackUrl($order->number, $locale, $order->tracking_code),
+            'tracking_code' => (string) $order->tracking_code,
             'hotline' => StoreHotline::current(),
             // The RIDER's number from the shipment (owner decision 2026-11-13), `01XXXXXXXXX` as
             // customers dial it — never our hotline. Empty when none is recorded; the listener

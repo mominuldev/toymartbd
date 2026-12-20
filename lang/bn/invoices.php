@@ -12,6 +12,7 @@ return [
     'licence' => 'ট্রেড লাইসেন্স: [placeholder] · BIN: [placeholder]',
     'number' => 'ইনভয়েস নং',
     'order' => 'অর্ডার',
+    'tracking_code' => 'ট্র্যাকিং কোড',
     'placed' => 'অর্ডারের সময়',
     'ship_to' => 'প্রাপক',
     'landmark' => 'ল্যান্ডমার্ক',

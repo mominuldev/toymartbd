@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Providers;
 
 use App\Http\Middleware\EnsureIdempotency;
+use App\Http\Support\ShopperContext;
 use App\Models\Enums\Permission;
 use App\Models\User;
 use Dedoc\Scramble\Scramble;
@@ -114,9 +115,6 @@ class ApiServiceProvider extends ServiceProvider
     /** POST /storefront/orders/track (B7.1): attempts per 10 minutes per client + order number. */
     public const int ORDER_TRACK_PER_TEN_MINUTES = 5;
 
-    /** …and per order number from anywhere, so spreading guesses over clients does not help. */
-    public const int ORDER_TRACK_PER_NUMBER_PER_TEN_MINUTES = 20;
-
     /** GET /storefront/orders/{number} (confirmation page, cart token required). */
     public const int ORDER_LOOKUP_PER_MINUTE = 30;
 
@@ -173,8 +171,9 @@ class ApiServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
-        // Attached to the whole storefront group. Behind the Next.js server, $request->ip() is
-        // the shopper's IP only because that server is in TRUSTED_PROXIES (config/trustedproxy.php).
+        // Attached to the whole storefront group. Behind the Next.js server, the shopper's IP is
+        // the one the server signs (X-Shopper-IP, ShopperContext — audit S-4); without a valid
+        // signature it is $request->ip(), the shopper only when that server is in TRUSTED_PROXIES.
         // The server's own ISR reads (lib/api.ts `cached()`) carry NO shopper IP, by design (one
         // cache entry for everyone): from a trusted proxy without X-Forwarded-For they get the
         // server budget, not one shopper's 120/min — otherwise a crawler walking listing URLs (or a
@@ -183,11 +182,13 @@ class ApiServiceProvider extends ServiceProvider
             // GET/HEAD only (P9 security review): an ISR read is always a GET, so a shopper write
             // that reaches us without a forwarded IP (Next could not determine one) stays on the
             // 120/min path instead of borrowing the whole-shop budget.
-            if ($request->isMethodSafe() && $request->isFromTrustedProxy() && ! $request->headers->has('X-Forwarded-For')) {
+            // A signed shopper IP (audit S-4, ShopperContext) is always a shopper's request.
+            if (ShopperContext::verifiedIp($request) === null
+                && $request->isMethodSafe() && $request->isFromTrustedProxy() && ! $request->headers->has('X-Forwarded-For')) {
                 return Limit::perMinute(self::STOREFRONT_SERVER_PER_MINUTE)->by('storefront-server:'.$request->server->getString('REMOTE_ADDR'));
             }
 
-            return Limit::perMinute(self::STOREFRONT_PER_MINUTE)->by('ip:'.$request->ip());
+            return Limit::perMinute(self::STOREFRONT_PER_MINUTE)->by('ip:'.ShopperContext::ip($request));
         });
 
         // Attached to the whole admin group; per signed-in user, per IP before login.
@@ -226,32 +227,32 @@ class ApiServiceProvider extends ServiceProvider
 
         RateLimiter::for('coupon', fn (Request $request): array => [
             Limit::perMinutes(10, self::COUPON_PER_CART_PER_TEN_MINUTES)->by('coupon-cart:'.self::cartKey($request)),
-            Limit::perMinutes(10, self::COUPON_PER_IP_PER_TEN_MINUTES)->by('coupon-ip:'.$request->ip()),
+            Limit::perMinutes(10, self::COUPON_PER_IP_PER_TEN_MINUTES)->by('coupon-ip:'.ShopperContext::ip($request)),
         ]);
 
         RateLimiter::for('cart-contact', fn (Request $request): Limit => Limit::perHour(self::CART_CONTACT_PER_IP_PER_HOUR)
-            ->by('cart-contact-ip:'.$request->ip()));
+            ->by('cart-contact-ip:'.ShopperContext::ip($request)));
 
         RateLimiter::for('otp', fn (Request $request): Limit => Limit::perMinutes(10, self::OTP_PER_TEN_MINUTES)
-            ->by(($phone = self::phoneKey($request)) !== '' ? 'phone:'.$phone : 'ip:'.$request->ip()));
+            ->by(($phone = self::phoneKey($request)) !== '' ? 'phone:'.$phone : 'ip:'.ShopperContext::ip($request)));
 
         RateLimiter::for('otp-ip', fn (Request $request): Limit => Limit::perHour(self::OTP_PER_IP_PER_HOUR)
-            ->by('otp-ip:'.$request->ip()));
+            ->by('otp-ip:'.ShopperContext::ip($request)));
 
         RateLimiter::for('otp-verify', fn (Request $request): Limit => Limit::perMinutes(10, self::OTP_VERIFY_PER_TEN_MINUTES)
-            ->by(($phone = self::phoneKey($request)) !== '' ? 'otp-verify:'.$phone : 'otp-verify-ip:'.$request->ip()));
+            ->by(($phone = self::phoneKey($request)) !== '' ? 'otp-verify:'.$phone : 'otp-verify-ip:'.ShopperContext::ip($request)));
 
         RateLimiter::for('password-login', fn (Request $request): array => [
             Limit::perMinutes(10, self::PASSWORD_LOGIN_PER_PHONE_PER_TEN_MINUTES)
-                ->by(($phone = self::phoneKey($request)) !== '' ? 'password-phone:'.$phone : 'password-noip:'.$request->ip()),
-            Limit::perHour(self::PASSWORD_LOGIN_PER_IP_PER_HOUR)->by('password-ip:'.$request->ip()),
+                ->by(($phone = self::phoneKey($request)) !== '' ? 'password-phone:'.$phone : 'password-noip:'.ShopperContext::ip($request)),
+            Limit::perHour(self::PASSWORD_LOGIN_PER_IP_PER_HOUR)->by('password-ip:'.ShopperContext::ip($request)),
         ]);
 
         RateLimiter::for('account-password', fn (Request $request): Limit => Limit::perMinutes(10, self::ACCOUNT_PASSWORD_PER_TEN_MINUTES)
-            ->by('account-password:'.(($id = $request->user('customer')?->getAuthIdentifier()) !== null && is_scalar($id) ? (string) $id : $request->ip())));
+            ->by('account-password:'.(($id = $request->user('customer')?->getAuthIdentifier()) !== null && is_scalar($id) ? (string) $id : ShopperContext::ip($request))));
 
         RateLimiter::for('checkout', fn (Request $request): Limit => Limit::perMinute(self::CHECKOUT_PER_MINUTE)
-            ->by(($cart = self::cartKey($request)) !== '' ? 'cart:'.$cart : 'ip:'.$request->ip()));
+            ->by(($cart = self::cartKey($request)) !== '' ? 'cart:'.$cart : 'ip:'.ShopperContext::ip($request)));
 
         RateLimiter::for('health', fn (Request $request): Limit => Limit::perMinute(self::HEALTH_PER_MINUTE)
             ->by('ip:'.$request->ip()));
@@ -261,43 +262,43 @@ class ApiServiceProvider extends ServiceProvider
 
         // GET /storefront/search/suggest (P4-CAT-14), on top of the storefront group's limit.
         RateLimiter::for('search-suggest', fn (Request $request): Limit => Limit::perMinute(self::SEARCH_SUGGEST_PER_MINUTE)
-            ->by('ip:'.$request->ip()));
+            ->by('ip:'.ShopperContext::ip($request)));
 
-        // Order tracking by number + phone digits (rule 22, P4-STO-10): a 4-digit guess space
-        // is only safe with few attempts per order number.
-        RateLimiter::for('order-track', fn (Request $request): array => [
-            Limit::perMinutes(10, self::ORDER_TRACK_PER_TEN_MINUTES)->by('ip:'.$request->ip().'|order:'.self::orderKey($request)),
-            Limit::perMinutes(10, self::ORDER_TRACK_PER_NUMBER_PER_TEN_MINUTES)->by('order:'.self::orderKey($request)),
-        ]);
+        // Order tracking by number + phone digits + tracking code (rule 22, audit S-2): keyed per
+        // shopper IP + order number, so one abuser cannot lock a real customer out of their own
+        // order (owner decision 2026-12-21). Across IPs, TrackingLookupGuard caps the FAILED
+        // look-ups of one order per 24 hours and raises the `order_tracking_abuse` alert.
+        RateLimiter::for('order-track', fn (Request $request): Limit => Limit::perMinutes(10, self::ORDER_TRACK_PER_TEN_MINUTES)
+            ->by('ip:'.ShopperContext::ip($request).'|order:'.self::orderKey($request)));
 
         RateLimiter::for('order-lookup', fn (Request $request): Limit => Limit::perMinute(self::ORDER_LOOKUP_PER_MINUTE)
-            ->by('ip:'.$request->ip()));
+            ->by('ip:'.ShopperContext::ip($request)));
 
         // The Contact page form: per phone and per shopper IP. A request without a usable phone
         // fails validation anyway; it still counts against its IP.
         RateLimiter::for('contact-message', fn (Request $request): array => [
-            Limit::perHour(self::CONTACT_MESSAGE_PER_PHONE_PER_HOUR)->by('contact-phone:'.(($phone = self::phoneKey($request)) !== '' ? $phone : 'ip:'.$request->ip())),
-            Limit::perHour(self::CONTACT_MESSAGE_PER_IP_PER_HOUR)->by('contact-ip:'.$request->ip()),
+            Limit::perHour(self::CONTACT_MESSAGE_PER_PHONE_PER_HOUR)->by('contact-phone:'.(($phone = self::phoneKey($request)) !== '' ? $phone : 'ip:'.ShopperContext::ip($request))),
+            Limit::perHour(self::CONTACT_MESSAGE_PER_IP_PER_HOUR)->by('contact-ip:'.ShopperContext::ip($request)),
         ]);
 
         // Live chat (docs/api/live-chat.md): per visitor session and per shopper IP.
-        $chat = static fn (Request $request): string => 'chat:'.(is_string($t = $request->header('X-Chat-Session')) && $t !== '' ? substr($t, 0, 128) : 'ip:'.$request->ip());
-        RateLimiter::for('live-chat-start', fn (Request $request): Limit => Limit::perHour(self::LIVE_CHAT_START_PER_IP_PER_HOUR)->by('chat-start-ip:'.$request->ip()));
+        $chat = static fn (Request $request): string => 'chat:'.(is_string($t = $request->header('X-Chat-Session')) && $t !== '' ? substr($t, 0, 128) : 'ip:'.ShopperContext::ip($request));
+        RateLimiter::for('live-chat-start', fn (Request $request): Limit => Limit::perHour(self::LIVE_CHAT_START_PER_IP_PER_HOUR)->by('chat-start-ip:'.ShopperContext::ip($request)));
         RateLimiter::for('live-chat-send', fn (Request $request): array => [
             Limit::perMinute(self::LIVE_CHAT_SEND_PER_SESSION_PER_MINUTE)->by('send-'.$chat($request)),
-            Limit::perMinute(self::LIVE_CHAT_SEND_PER_IP_PER_MINUTE)->by('chat-send-ip:'.$request->ip()),
+            Limit::perMinute(self::LIVE_CHAT_SEND_PER_IP_PER_MINUTE)->by('chat-send-ip:'.ShopperContext::ip($request)),
         ]);
         RateLimiter::for('live-chat-poll', fn (Request $request): array => [
             Limit::perMinute(self::LIVE_CHAT_POLL_PER_SESSION_PER_MINUTE)->by('poll-'.$chat($request)),
-            Limit::perMinute(self::LIVE_CHAT_POLL_PER_IP_PER_MINUTE)->by('chat-poll-ip:'.$request->ip()),
+            Limit::perMinute(self::LIVE_CHAT_POLL_PER_IP_PER_MINUTE)->by('chat-poll-ip:'.ShopperContext::ip($request)),
         ]);
         RateLimiter::for('live-chat-identify', fn (Request $request): array => [
             Limit::perHour(self::LIVE_CHAT_IDENTIFY_PER_SESSION_PER_HOUR)->by('identify-'.$chat($request)),
-            Limit::perHour(self::LIVE_CHAT_IDENTIFY_PER_IP_PER_HOUR)->by('chat-identify-ip:'.$request->ip()),
+            Limit::perHour(self::LIVE_CHAT_IDENTIFY_PER_IP_PER_HOUR)->by('chat-identify-ip:'.ShopperContext::ip($request)),
         ]);
         RateLimiter::for('live-chat-leave-message', fn (Request $request): array => [
             Limit::perHour(self::LIVE_CHAT_LEAVE_MESSAGE_PER_SESSION_PER_HOUR)->by('leave-'.$chat($request)),
-            Limit::perHour(self::LIVE_CHAT_LEAVE_MESSAGE_PER_IP_PER_HOUR)->by('chat-leave-ip:'.$request->ip()),
+            Limit::perHour(self::LIVE_CHAT_LEAVE_MESSAGE_PER_IP_PER_HOUR)->by('chat-leave-ip:'.ShopperContext::ip($request)),
         ]);
         RateLimiter::for('live-chat-track', fn (Request $request): Limit => Limit::perMinutes(10, self::LIVE_CHAT_TRACK_PER_SESSION_PER_TEN_MINUTES)->by('track-'.$chat($request)));
 
@@ -305,15 +306,15 @@ class ApiServiceProvider extends ServiceProvider
         // shopper IP. A batch without a usable session id fails validation; it counts against its IP.
         RateLimiter::for('recommendation-events', fn (Request $request): array => [
             Limit::perMinute(self::RECOMMENDATION_EVENTS_PER_SESSION_PER_MINUTE)
-                ->by('reco-session:'.(is_string($session = $request->input('session_id')) && $session !== '' ? substr($session, 0, 64) : 'ip:'.$request->ip())),
-            Limit::perMinute(self::RECOMMENDATION_EVENTS_PER_IP_PER_MINUTE)->by('reco-ip:'.$request->ip()),
+                ->by('reco-session:'.(is_string($session = $request->input('session_id')) && $session !== '' ? substr($session, 0, 64) : 'ip:'.ShopperContext::ip($request))),
+            Limit::perMinute(self::RECOMMENDATION_EVENTS_PER_IP_PER_MINUTE)->by('reco-ip:'.ShopperContext::ip($request)),
         ]);
 
         RateLimiter::for('reviews', function (Request $request): Limit {
             $customer = $request->user('customer');
 
             return Limit::perHour(self::REVIEWS_PER_HOUR)
-                ->by($customer !== null ? 'customer:'.$customer->getAuthIdentifier() : 'ip:'.$request->ip());
+                ->by($customer !== null ? 'customer:'.$customer->getAuthIdentifier() : 'ip:'.ShopperContext::ip($request));
         });
 
         $this->configureOpenApi();

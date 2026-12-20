@@ -80,7 +80,7 @@ final class OrderNotificationMail extends Mailable
             orderNumber: $order->number,
             items: $items,
             totals: $totals,
-            trackUrl: StorefrontUrl::url('https://'.config('notifications.store_url'), $bn ? 'bn' : 'en', '/track?number='.rawurlencode($order->number)),
+            trackUrl: StorefrontUrl::url('https://'.config('notifications.store_url'), $bn ? 'bn' : 'en', '/track?number='.rawurlencode($order->number).($order->tracking_code !== null ? '&code='.rawurlencode($order->tracking_code) : '')),
             hotline: StoreHotline::current(),
             mailLocale: $locale,
         );

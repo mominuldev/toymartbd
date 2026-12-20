@@ -178,7 +178,7 @@ No restructure is justified. Two targeted moves: read models and PDF renderers f
 3. **D-4** — book online-gateway captures as cash on capture, or on settlement?
 4. **A-4/D-18** — retention periods per table (suggested: tracking 90 d, recommendation events 180 d, notification logs 365 d, webhook payloads 30 d then strip PII).
 5. **F-1** — re-enable the Pest suite in CI (sharded, ~14 min locally), or at minimum the role-matrix and invariant tests.
-6. **S-2** — strengthen tracking (more phone digits or OTP; per-IP rather than per-number lockout).
-7. **S-4** — storefront sends an HMAC-signed shopper IP (needs a change in the storefront repo).
+6. **S-2** — strengthen tracking (more phone digits or OTP; per-IP rather than per-number lockout). **Decided 2026-12-21:** order number + last 4 phone digits + a 6-character order tracking code (no 0/O/1/I) carried on the order messages and the invoice; a daily per-order cap on failed look-ups with an alert; the lockout keyed per shopper IP + order number. Done in Batch 7 (API side; the storefront change is listed in PROGRESS.md).
+7. **S-4** — storefront sends an HMAC-signed shopper IP (needs a change in the storefront repo). **Decided 2026-12-21:** `X-Shopper-IP` + timestamp + HMAC-SHA256 with a shared secret, trusted only on the storefront server token; every shopper limiter and the idempotency principal go through `ShopperContext` (also S-8). Done in Batch 7 (API side; contract in docs/api/shopper-ip.md).
 8. **A-6** — which cancelled-order rule is correct for "placed orders".
 9. **A-9 / A-12** — object storage for media/backups, and a second Redis (or DB) for cache vs queue.

@@ -8,6 +8,7 @@ use App\Domain\Invoicing\Enums\InvoiceType;
 use App\Domain\Invoicing\Models\CreditNote;
 use App\Domain\Invoicing\Models\Invoice;
 use App\Domain\Invoicing\Services\PrintSettings;
+use App\Domain\Ordering\Models\Order;
 use App\Support\MpdfCache;
 use App\Support\StorefrontUrl;
 use BaconQrCode\Renderer\Image\SvgImageBackEnd;
@@ -101,11 +102,23 @@ final class OrderInvoicePdf
      * e-mails carry). Never the phone: tracking still asks for it (rule 22). Bangla at the root,
      * English under `/en` (StorefrontUrl).
      */
-    public static function trackUrl(string $orderNumber, bool $bn): string
+    public static function trackUrl(string $orderNumber, bool $bn, ?string $trackingCode = null): string
     {
         $store = config('notifications.store_url');
+        $code = $trackingCode !== null && $trackingCode !== '' ? '&code='.rawurlencode($trackingCode) : '';
 
-        return StorefrontUrl::url('https://'.(is_string($store) ? $store : 'smartjunior.com.bd'), $bn ? 'bn' : 'en', '/track?number='.rawurlencode($orderNumber));
+        return StorefrontUrl::url('https://'.(is_string($store) ? $store : 'smartjunior.com.bd'), $bn ? 'bn' : 'en', '/track?number='.rawurlencode($orderNumber).$code);
+    }
+
+    /** The order's tracking code for a customer invoice (audit S-2), or null (supplier invoice, no order). */
+    public static function trackingCode(Invoice $invoice): ?string
+    {
+        if ($invoice->order_id === null) {
+            return null;
+        }
+        $code = Order::query()->whereKey($invoice->order_id)->value('tracking_code');
+
+        return is_string($code) && $code !== '' ? $code : null;
     }
 
     /**
