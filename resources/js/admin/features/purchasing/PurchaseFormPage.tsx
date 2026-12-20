@@ -18,6 +18,7 @@ import { Select } from '@/components/ui/Select';
 import { useToast } from '@/components/ui/Toast';
 import { usePurchase, usePurchaseQuote, useSubmitPurchase, useSuppliers, useVariantSearch, type Purchase, type PurchaseInput, type PurchaseQuoteInput, type VariantOption } from './api';
 import { LineProduct, Money, Th, dhakaToday, formatUnits, isZeroAmount, lineName, supplierTerms, takaText } from './parts';
+import { useDebouncedValue } from '@/lib/useDebouncedValue';
 
 type Line = Pick<VariantOption, 'image_url' | 'product_name' | 'product_name_bn' | 'variant_name' | 'variant_name_bn' | 'sku'> & {
     variant_id: number;
@@ -59,15 +60,6 @@ function trimDecimal(value: string): string {
     const [whole, fraction = ''] = value.split('.');
     const kept = fraction.replace(/0+$/, '');
     return `${whole}.${kept.length < 2 ? (kept + '00').slice(0, 2) : kept}`;
-}
-
-function useDebounced<T>(value: T, ms: number): T {
-    const [current, setCurrent] = useState(value);
-    useEffect(() => {
-        const timer = setTimeout(() => setCurrent(value), ms);
-        return () => clearTimeout(timer);
-    }, [value, ms]);
-    return current;
 }
 
 /**
@@ -206,7 +198,7 @@ function PurchaseForm({ id, purchase }: { id: number | null; purchase?: Purchase
         const valid = body.every((l) => Number.isInteger(l.quantity) && l.quantity > 0 && /^\d{1,10}(\.\d{1,4})?$/.test(l.unit_cost)) && (discount === null || /^\d{1,12}(\.\d{1,2})?$/.test(discount));
         return valid ? { supplier_id: header.supplier_id === '' ? null : Number(header.supplier_id), discount, lines: body } : null;
     }, [lines, header.supplier_id, discount]);
-    const quoteInput = useDebounced(quoteCandidate, 300);
+    const quoteInput = useDebouncedValue(quoteCandidate, 300);
     const quote = usePurchaseQuote(quoteInput);
     const quoted = quote.data && quoteInput !== null && quoteCandidate !== null ? quote.data : null;
     const byVariant = new Map((quoted?.lines ?? []).map((l) => [l.variant_id, l]));

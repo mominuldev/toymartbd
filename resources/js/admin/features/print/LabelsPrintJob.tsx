@@ -4,10 +4,11 @@ import { Button } from '@/components/ui/Button';
 import { controlHeight, inputClass } from '@/components/ui/Field';
 import { IconButton } from '@/components/ui/IconButton';
 import { SearchField } from '@/components/ui/SearchField';
-import { useDebouncedValue, useProductSearch, useProductsById, usePrintLabels, type PrintLabelsInput } from '@/features/catalog/products/api';
+import { useProductSearch, useProductsById, usePrintLabels, type PrintLabelsInput } from '@/features/catalog/products/api';
 import { useI18n } from '@/i18n/I18nProvider';
 import { ApiError } from '@/lib/api';
 import type { LabelsPrint } from './api';
+import { useDebouncedValue } from '@/lib/useDebouncedValue';
 
 /** PrintLabelsRequest's per-row cap — the server enforces it; this only keeps the input in range. */
 const MAX_COPIES = 500;

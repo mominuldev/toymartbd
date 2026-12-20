@@ -1,10 +1,10 @@
 import { printPdfBlob } from '@/lib/pdf';
-import { useEffect, useState } from 'react';
 import { keepPreviousData, useInfiniteQuery, useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { Schema } from '@toymart/api-types';
 import type { PrintLabelsRequestInput, StoreProductRequestInput } from '@toymart/api-types/zod';
 import { ApiError, api, apiLocale, csrfToken, isProblem } from '@/lib/api';
 import type { Brand } from '../brands/api';
+import { useDebouncedValue } from '@/lib/useDebouncedValue';
 
 export type Product = Schema<'Product'>;
 export type ProductListItem = Schema<'ProductListItem'>;
@@ -156,16 +156,6 @@ export function useBrandOptions() {
     });
 }
 
-/** A value that settles `ms` after the last change — for the server-side previews below. */
-export function useDebouncedValue<T>(value: T, ms = 300): T {
-    const [debounced, setDebounced] = useState(value);
-    useEffect(() => {
-        const timer = window.setTimeout(() => setDebounced(value), ms);
-        return () => window.clearTimeout(timer);
-    }, [value, ms]);
-    return debounced;
-}
-
 export type MarginRow = { price: string; cost_price: string };
 
 /**
@@ -173,7 +163,7 @@ export type MarginRow = { price: string; cost_price: string };
  * catalog.view_cost). `rows[i]` answers `rows[i]`; null where a price or cost is missing.
  */
 export function useMarginPreview(rows: MarginRow[], vatRate: string, enabled: boolean) {
-    const input = useDebouncedValue(JSON.stringify({ rows, vat: vatRate }));
+    const input = useDebouncedValue(JSON.stringify({ rows, vat: vatRate }), 300);
     return useQuery({
         queryKey: ['products', 'margin-preview', input],
         queryFn: () => {
@@ -201,7 +191,7 @@ function clean(value: string): string | null {
 
 /** The server's SERP pixel measurement of an unsaved meta title and description. */
 export function useSeoMeasure(title: string, description: string) {
-    const input = useDebouncedValue(JSON.stringify([title, description]));
+    const input = useDebouncedValue(JSON.stringify([title, description]), 300);
     return useQuery({
         queryKey: ['products', 'seo-measure', input],
         queryFn: () => {

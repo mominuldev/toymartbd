@@ -33,6 +33,7 @@ import {
     type UnfinishedOrderDetail,
     type UnfinishedStatus,
 } from './unfinishedApi';
+import { useDebouncedValue } from '@/lib/useDebouncedValue';
 
 type Tab = 'all' | UnfinishedStatus;
 const tabs: Tab[] = ['all', ...unfinishedStatuses];
@@ -43,15 +44,6 @@ const statusTone: Record<UnfinishedStatus, StatusTone> = {
     converted: 'success',
     dropped: 'danger',
 };
-
-function useDebounced<T>(value: T, ms = 250): T {
-    const [debounced, setDebounced] = useState(value);
-    useEffect(() => {
-        const id = window.setTimeout(() => setDebounced(value), ms);
-        return () => window.clearTimeout(id);
-    }, [value, ms]);
-    return debounced;
-}
 
 /** "18m ago" under a day, else "07 Dec, 3:10 pm" — Dhaka time, Western digits (rules 11, 36). */
 function useWhen() {
@@ -77,7 +69,7 @@ export function UnfinishedOrdersPage() {
     const [params, setParams] = useSearchParams();
     const tab = (tabs.includes(params.get('tab') as Tab) ? params.get('tab') : 'all') as Tab;
     const [search, setSearch] = useState(params.get('q') ?? '');
-    const debounced = useDebounced(search.trim());
+    const debounced = useDebouncedValue(search.trim(), 250);
     const openId = Number(params.get('cart') ?? '') || null;
     const summary = useUnfinishedSummary();
     const list = useUnfinishedOrders(tab === 'all' ? '' : tab, debounced);

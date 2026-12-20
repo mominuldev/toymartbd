@@ -21,6 +21,7 @@ import {
 import { GRAM, Taka, dhaka, grams, kilos, takaText } from '../format';
 import { FAILED_BOOKINGS_PATH, LOCATION_MAPPING_PATH, ShipmentStateChip, TrustChip, UnverifiedBanner } from '../parts';
 import { CourierLogo } from '../logos/CourierLogo';
+import { useDebouncedValue } from '@/lib/useDebouncedValue';
 
 type Props = { open: boolean; orderIds: number[]; onClose: () => void; onDone?: () => void };
 
@@ -64,15 +65,6 @@ export function CourierBookingPanel({ open, orderIds, onClose, onDone }: Props) 
             {open && orderIds.length === 0 && <span className="sr-only" id={titleId}>{t('couriers.book.title', { number: '' })}</span>}
         </dialog>
     );
-}
-
-function useDebounced<T>(value: T, ms = 300): T {
-    const [debounced, setDebounced] = useState(value);
-    useEffect(() => {
-        const id = window.setTimeout(() => setDebounced(value), ms);
-        return () => window.clearTimeout(id);
-    }, [value, ms]);
-    return debounced;
 }
 
 /** First provider that can take a booking: the default if it can, else the first open one. */
@@ -176,7 +168,7 @@ function SinglePanel({ orderId, titleId, onClose, onDone }: { orderId: number; t
     const [variantWeight, setVariantWeight] = useState<number | null>(null);
     // Only a weight that differs from the variant sum is an override; the server owns the default.
     const override = typed !== null && typed !== variantWeight ? typed : null;
-    const debounced = useDebounced(override);
+    const debounced = useDebouncedValue(override, 300);
     const request = useMemo(() => [{ id: orderId, weight_grams: debounced }], [orderId, debounced]);
     const quote = useShipmentQuote(request, true);
 

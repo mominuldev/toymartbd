@@ -1,4 +1,4 @@
-import { useEffect, useId, useState } from 'react';
+import { useId, useState } from 'react';
 import { CheckCircleIcon, EyeSlashIcon, PlusIcon, XIcon } from '@phosphor-icons/react';
 import { useI18n } from '@/i18n/I18nProvider';
 import { IconButton } from '@/components/ui/IconButton';
@@ -6,15 +6,7 @@ import { SearchField } from '@/components/ui/SearchField';
 import { inputClass } from '@/components/ui/Field';
 import { useProductSearch } from '@/features/catalog/products/api';
 import type { ProductLink } from './form';
-
-function useDebounced<T>(value: T, ms = 250): T {
-    const [debounced, setDebounced] = useState(value);
-    useEffect(() => {
-        const id = window.setTimeout(() => setDebounced(value), ms);
-        return () => window.clearTimeout(id);
-    }, [value, ms]);
-    return debounced;
-}
+import { useDebouncedValue } from '@/lib/useDebouncedValue';
 
 type Props = {
     label: string;
@@ -37,7 +29,7 @@ export function ProductLinksField({ label, value, onChange, max, notes = false, 
     const { t, locale } = useI18n();
     const listId = useId();
     const [term, setTerm] = useState('');
-    const search = useProductSearch(useDebounced(term.trim()));
+    const search = useProductSearch(useDebouncedValue(term.trim(), 250));
     const taken = new Set(value.map((p) => p.product_id));
     const results = term.trim().length >= 2 ? (search.data ?? []).filter((p) => !taken.has(p.id)).slice(0, 8) : [];
     const full = value.length >= max;

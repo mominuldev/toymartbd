@@ -35,7 +35,6 @@ import {
     useCreateOrder,
     useCreateQuote,
     useCustomerLookup,
-    useDebounced,
     useDistricts,
     useEditQuote,
     useUpazilas,
@@ -50,6 +49,7 @@ import {
 import { Taka, initials, takaText } from './format';
 import { statusLabel } from './parts';
 import { unfinishedKeys, useUnfinishedOrder } from './unfinishedApi';
+import { useDebouncedValue } from '@/lib/useDebouncedValue';
 
 /** What the operator sees for a line before the quote answers: the picker's row (display only). */
 type LineInfo = { name: string; sku: string; image: string | null; price: string; available: number | null };
@@ -228,12 +228,12 @@ export function OrderComposer({ mode }: { mode: Mode }) {
         district_id: form.districtId,
         upazila_id: form.upazilaId === null || form.upazilaId === 0 ? null : form.upazilaId,
     };
-    const createBody = useDebounced({
+    const createBody = useDebouncedValue({
         lines,
         coupon_code: form.coupon.trim() || null,
         phone: phoneValid ? phoneDigits : null,
         ...(form.districtId !== null && form.upazilaId !== null ? destination : {}),
-    });
+    }, 300);
     const editBody: EditQuoteBody | null =
         order && form.districtId !== null && form.upazilaId !== null
             ? {
@@ -249,7 +249,7 @@ export function OrderComposer({ mode }: { mode: Mode }) {
                   landmark: form.landmark.trim(),
               }
             : null;
-    const debouncedEdit = useDebounced(editBody);
+    const debouncedEdit = useDebouncedValue(editBody, 300);
     const createQuote = useCreateQuote(mode.kind === 'create' ? createBody : { lines: [] });
     const editQuote = useEditQuote(order?.id ?? 0, mode.kind === 'edit' ? debouncedEdit : null);
     const quoteQuery = mode.kind === 'create' ? createQuote : editQuote;
@@ -711,7 +711,7 @@ function ProductsSection({
 }) {
     const { t, locale } = useI18n();
     const [term, setTerm] = useState('');
-    const debounced = useDebounced(term);
+    const debounced = useDebouncedValue(term, 300);
     const search = useVariantSearch(debounced);
     const listId = useId();
     const results = term.trim().length >= 2 ? (search.data ?? []) : [];

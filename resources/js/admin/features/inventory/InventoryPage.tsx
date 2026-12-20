@@ -46,6 +46,7 @@ import { BulkBar } from './BulkBar';
 import { RowMenu, type RowMenuItem } from './RowMenu';
 import { TransferDialog } from './TransferDialog';
 import { AvailableLevel, BranchChips, LocationCards, StockStatusChip, TAKA, Taka, VariantCell, dhakaWhen, formatMoney, formatUnits, variantLabel } from './parts';
+import { useDebouncedValue } from '@/lib/useDebouncedValue';
 
 type TabKey = 'all' | StockState;
 
@@ -77,15 +78,6 @@ type Adjust = { reason: AdjustmentReason; row: StockRow | null } | null;
 type Transfer = { fromId: number; toId: number | null; variantId: number | null; quantity: number | null } | null;
 
 const isShort = (row: StockRow) => row.state === 'low' || row.state === 'out';
-
-function useDebounced<T>(value: T, ms = 300): T {
-    const [debounced, setDebounced] = useState(value);
-    useEffect(() => {
-        const id = window.setTimeout(() => setDebounced(value), ms);
-        return () => window.clearTimeout(id);
-    }, [value, ms]);
-    return debounced;
-}
 
 /** At least 640 wide. jsdom has no matchMedia and lays out as a desktop. */
 function useWide(): boolean {
@@ -151,7 +143,7 @@ export function InventoryPage() {
     const tab: TabKey = state || 'all';
     const q = (params.get('q') ?? '').trim();
     const [search, setSearch] = useState(q);
-    const debounced = useDebounced(search.trim());
+    const debounced = useDebouncedValue(search.trim(), 300);
     const searchRef = useRef<HTMLInputElement>(null);
     useSlashFocus(searchRef);
 

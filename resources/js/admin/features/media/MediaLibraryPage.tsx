@@ -43,6 +43,7 @@ import { MediaTile } from './parts/MediaTile';
 import { UploadQueue } from './parts/UploadQueue';
 import { useBreakpoint } from './parts/useBreakpoint';
 import { useMediaUploadQueue } from './parts/useMediaUploadQueue';
+import { useDebouncedValue } from '@/lib/useDebouncedValue';
 
 const sortLabel: Record<MediaSort, MessageKey> = { newest: 'media.sort.newest', oldest: 'media.sort.oldest', name: 'media.sort.name', size: 'media.sort.size' };
 const sortCaption: Record<MediaSort, MessageKey> = {
@@ -53,14 +54,6 @@ const sortCaption: Record<MediaSort, MessageKey> = {
 };
 const kindLabel: Record<MediaKind, MessageKey> = { image: 'media.type.image', document: 'media.type.document' };
 
-function useDebounced<T>(value: T, ms = 250): T {
-    const [debounced, setDebounced] = useState(value);
-    useEffect(() => {
-        const id = window.setTimeout(() => setDebounced(value), ms);
-        return () => window.clearTimeout(id);
-    }, [value, ms]);
-    return debounced;
-}
 
 /** URL ⇄ filters. `?folder=12|none|unused&kind=image&alt=bn&q=…&sort=size&view=list&asset=42`. */
 function readFilters(params: URLSearchParams, search: string): MediaFilters {
@@ -94,7 +87,7 @@ export function MediaLibraryPage() {
     const bp = useBreakpoint();
     const [params, setParams] = useSearchParams();
     const [search, setSearch] = useState(params.get('q') ?? '');
-    const debounced = useDebounced(search.trim());
+    const debounced = useDebouncedValue(search.trim(), 250);
     const filters = useMemo(() => readFilters(params, debounced), [params, debounced]);
     const view = params.get('view') === 'list' ? 'list' : 'grid';
     const assetParam = params.get('asset');

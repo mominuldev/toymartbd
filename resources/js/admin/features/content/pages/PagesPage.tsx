@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Link } from 'react-router';
 import { ArchiveIcon, BrowserIcon, EyeIcon, HouseIcon, PencilSimpleIcon, PlusIcon, SquaresFourIcon } from '@phosphor-icons/react';
 import { useI18n } from '@/i18n/I18nProvider';
@@ -15,17 +15,9 @@ import { StoreHeader } from '../shared/StoreHeader';
 import { PageStateChip } from '../shared/PageStateChip';
 import { homeLayout, pageLayout, useIssuePreview, useLayoutDraft, type LayoutBase } from '../home/api';
 import { useArchivePage, usePages, type CmsPage, type PageStatusFilter } from './api';
+import { useDebouncedValue } from '@/lib/useDebouncedValue';
 
 export const SITE_HOST = 'smartjunior.com.bd';
-
-function useDebounced<T>(value: T, ms = 250): T {
-    const [debounced, setDebounced] = useState(value);
-    useEffect(() => {
-        const id = window.setTimeout(() => setDebounced(value), ms);
-        return () => window.clearTimeout(id);
-    }, [value, ms]);
-    return debounced;
-}
 
 const cardClass = 'flex min-w-0 flex-col rounded-md border border-line-default bg-surface p-5 shadow-e1';
 
@@ -54,7 +46,7 @@ export function PagesPage() {
     const { data: me } = useMe();
     const [search, setSearch] = useState('');
     const [status, setStatus] = useState<PageStatusFilter>('all');
-    const query = usePages(useDebounced(search.trim()), status);
+    const query = usePages(useDebouncedValue(search.trim(), 250), status);
     const pages = useMemo(() => query.data?.pages.flatMap((p) => p.data) ?? [], [query.data]);
     const manage = can(me, 'content.manage');
     const home = useLayoutDraft(homeLayout);

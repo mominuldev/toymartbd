@@ -1,5 +1,4 @@
 import { printPdfBlob } from '@/lib/pdf';
-import { useEffect, useState } from 'react';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { Schema } from '@toymart/api-types';
 import type { StoreOrderRequestInput, UpdateOrderRequestInput } from '@toymart/api-types/zod';
@@ -29,14 +28,6 @@ export const staffSources: StaffSource[] = ['phone', 'facebook', 'whatsapp', 'ad
 /** Same pattern as storefront checkout: 013–019 only (rule 30). Decides when to look up; the server validates. */
 export const PHONE_PATTERN = /^(?:\+?880|0)1[3-9]\d{8}$/;
 
-export function useDebounced<T>(value: T, delay = 300): T {
-    const [debounced, setDebounced] = useState(value);
-    useEffect(() => {
-        const timer = setTimeout(() => setDebounced(value), delay);
-        return () => clearTimeout(timer);
-    }, [value, delay]);
-    return debounced;
-}
 
 const composeKeys = {
     customer: (phone: string) => ['orders', 'compose', 'customer', phone] as const,

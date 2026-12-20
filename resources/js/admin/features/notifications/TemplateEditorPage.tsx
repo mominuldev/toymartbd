@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router';
 import { useForm, type FieldPath } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -35,6 +35,7 @@ import {
     type WhatsAppStatus,
 } from './api';
 import { Panel, Taka, Toggle, channelIcon, channelLabel, dhakaWhen, templateTitle, variableHint } from './parts';
+import { useDebouncedValue } from '@/lib/useDebouncedValue';
 
 type FormValues = {
     body_en: string;
@@ -80,14 +81,6 @@ function toInput(values: FormValues, custom: boolean): TemplateInput {
     };
 }
 
-function useDebounced<T>(value: T, delay = 400): T {
-    const [debounced, setDebounced] = useState(value);
-    useEffect(() => {
-        const timer = setTimeout(() => setDebounced(value), delay);
-        return () => clearTimeout(timer);
-    }, [value, delay]);
-    return debounced;
-}
 
 /**
  * Message template editor (P7). Not drawn in Figma: the Automations editor column's Panel,
@@ -195,7 +188,7 @@ function Editor({ template, siblings }: { template: NotificationTemplate; siblin
     const bodyEn = watch('body_en');
     const bodyBn = watch('body_bn');
     const active = watch('is_active');
-    const preview = useTemplatePreview(template.id, useDebounced({ body_en: bodyEn, body_bn: bodyBn }));
+    const preview = useTemplatePreview(template.id, useDebouncedValue({ body_en: bodyEn, body_bn: bodyBn }, 400));
     const email = template.channel === 'email';
 
     // Variable chips insert at the caret of the last text field that had focus.

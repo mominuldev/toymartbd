@@ -1,4 +1,4 @@
-import { useEffect, useId, useState } from 'react';
+import { useId, useState } from 'react';
 import { ImageIcon, PlusIcon, WarningCircleIcon, XIcon } from '@phosphor-icons/react';
 import { useI18n } from '@/i18n/I18nProvider';
 import type { MessageKey } from '@/i18n/messages';
@@ -11,6 +11,7 @@ import { Select } from '@/components/ui/Select';
 import { ProductSection } from './ProductSection';
 import { formatMoney, type RelationRow } from './document';
 import { TAKA } from './parts';
+import { useDebouncedValue } from '@/lib/useDebouncedValue';
 
 const typeHint: Record<RelationType, MessageKey> = {
     related: 'products.relation.relatedHint',
@@ -58,7 +59,7 @@ export function RelationsEditor({ id, productId, value, onChange, errors, disabl
     const [adding, setAdding] = useState(false);
     const [type, setType] = useState<RelationType>('cross_sell');
     const [term, setTerm] = useState('');
-    const search = useProductSearch(useDebounced(term.trim()));
+    const search = useProductSearch(useDebouncedValue(term.trim(), 250));
     const taken = new Set(value.filter((r) => r.type === type).map((r) => r.related_product_id));
     const results = term.trim().length >= 2 ? (search.data ?? []).filter((p) => p.id !== productId && !taken.has(p.id)).slice(0, 8) : [];
     const hasError = value.some((r) => errors[r.uid]);
@@ -216,11 +217,3 @@ export function RelationsEditor({ id, productId, value, onChange, errors, disabl
     );
 }
 
-function useDebounced<T>(value: T, ms = 250): T {
-    const [debounced, setDebounced] = useState(value);
-    useEffect(() => {
-        const timer = window.setTimeout(() => setDebounced(value), ms);
-        return () => window.clearTimeout(timer);
-    }, [value, ms]);
-    return debounced;
-}

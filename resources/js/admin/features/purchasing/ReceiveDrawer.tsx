@@ -1,4 +1,4 @@
-import { useEffect, useId, useMemo, useState, type ReactNode } from 'react';
+import { useId, useMemo, useState, type ReactNode } from 'react';
 import { DownloadSimpleIcon, WarningCircleIcon, XIcon } from '@phosphor-icons/react';
 import { receivePurchaseRequestSchema } from '@toymart/api-types/zod';
 import { ApiError } from '@/lib/api';
@@ -14,19 +14,10 @@ import { Select } from '@/components/ui/Select';
 import { useToast } from '@/components/ui/Toast';
 import { thirdPartyPaymentMethods, useReceiptQuote, useReceive, type Purchase, type PurchaseLine, type ReceiptInput, type ThirdPartyPaymentMethod } from './api';
 import { Money, formatUnits, lineName, takaText, useDialog } from './parts';
+import { useDebouncedValue } from '@/lib/useDebouncedValue';
 
 type Costs = { freight: string; labour_cost: string; customs_duty: string; other_cost: string };
 type Share = 'value' | 'quantity';
-
-/** Debounce a value so typing a quantity sends one quote, not one per keystroke. */
-function useDebounced<T>(value: T, ms: number): T {
-    const [current, setCurrent] = useState(value);
-    useEffect(() => {
-        const timer = setTimeout(() => setCurrent(value), ms);
-        return () => clearTimeout(timer);
-    }, [value, ms]);
-    return current;
-}
 
 /**
  * Receive stock (Figma "Receive stock drawer" 416:70736): a right drawer in three plain steps —
@@ -115,7 +106,7 @@ function ReceiveForm({ purchase, titleId, onClose }: { purchase: Purchase; title
         return receivePurchaseRequestSchema.safeParse(candidate).success && lines.some((l) => l.quantity > 0) ? candidate : null;
     }, [outstanding, quantities, costs, share, toSupplier, location, purchase.location_id, vendor, vendorRef, paidVia]);
 
-    const quoteInput = useDebounced(input, 300);
+    const quoteInput = useDebouncedValue(input, 300);
     const quote = useReceiptQuote(purchase.id, quoteInput);
     const quoted = quote.data && quoteInput !== null && input !== null ? quote.data : null;
     const quoteError = quote.error instanceof ApiError && quote.error.status === 422 ? quote.error : null;

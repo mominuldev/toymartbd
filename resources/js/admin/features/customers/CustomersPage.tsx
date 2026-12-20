@@ -26,17 +26,9 @@ import {
 } from './api';
 import { Taka, count, dhakaDate, dhakaDay, takaText } from './format';
 import { Initials, RiskPill, RiskStatusTag, SegmentTag, segmentLabel } from './parts';
+import { useDebouncedValue } from '@/lib/useDebouncedValue';
 
 const pick = <T extends string>(value: string | null, allowed: readonly T[]): T | '' => (allowed.includes(value as T) ? (value as T) : '');
-
-function useDebounced<T>(value: T, ms = 250): T {
-    const [debounced, setDebounced] = useState(value);
-    useEffect(() => {
-        const id = window.setTimeout(() => setDebounced(value), ms);
-        return () => window.clearTimeout(id);
-    }, [value, ms]);
-    return debounced;
-}
 
 /** Below 1024 the table becomes cards (the Orders board's 768 pattern, Figma 229:21429); jsdom lays out as 1440. */
 function useDesktop(): boolean {
@@ -81,7 +73,7 @@ export function CustomersPage() {
     const desktop = useDesktop();
     const [params, setParams] = useSearchParams();
     const [search, setSearch] = useState(params.get('q') ?? '');
-    const debounced = useDebounced(search.trim());
+    const debounced = useDebouncedValue(search.trim(), 250);
     const [filtersOpen, setFiltersOpen] = useState(false);
     const last = pick(params.get('last'), lastOrderRanges);
     const districts = useDistricts(can(me, 'orders.create'));

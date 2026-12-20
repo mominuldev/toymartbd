@@ -14,15 +14,7 @@ import { TabButton, TabList } from '@/components/ui/Tabs';
 import { channels, defaultView, statuses, useConversations, views, type Channel, type Conversation, type ConversationStatus, type InboxFilters } from './api';
 import { AiChip, ChannelChip, Chip, ContactAvatar, NeedsHumanChip, ResolvedChip, channelLabel, langProps, useAge, useContactName } from './parts';
 import { ShortcutHints, ShortcutsDialog, useInboxShortcuts } from './Shortcuts';
-
-function useDebounced<T>(value: T, ms = 250): T {
-    const [debounced, setDebounced] = useState(value);
-    useEffect(() => {
-        const id = window.setTimeout(() => setDebounced(value), ms);
-        return () => window.clearTimeout(id);
-    }, [value, ms]);
-    return debounced;
-}
+import { useDebouncedValue } from '@/lib/useDebouncedValue';
 
 type Props = {
     filters: InboxFilters;
@@ -39,7 +31,7 @@ type Props = {
 export function ConversationList({ filters, onFilters, selectedId }: Props) {
     const { t } = useI18n();
     const [search, setSearch] = useState(filters.search);
-    const debounced = useDebounced(search.trim());
+    const debounced = useDebouncedValue(search.trim(), 250);
     const [filtersOpen, setFiltersOpen] = useState(Boolean(filters.channel || filters.status));
     const list = useConversations(filters);
     const searchBox = useRef<HTMLInputElement>(null);

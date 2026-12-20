@@ -24,6 +24,7 @@ import { formatMoney } from './document';
 import { ProductStatusChip, Taka } from './parts';
 import { ImportExportDialog } from './importExport/ImportExportDialog';
 import { MAX_LABEL_PRODUCTS } from './ProductLabelsPage';
+import { useDebouncedValue } from '@/lib/useDebouncedValue';
 
 const storefrontUrl = typeof document === 'undefined' ? null : readStorefrontUrl();
 
@@ -42,15 +43,6 @@ const sortLabel: Record<ProductSort, MessageKey> = {
     '-created_at': 'products.sort.createdDesc',
     created_at: 'products.sort.createdAsc',
 };
-
-function useDebounced<T>(value: T, ms = 250): T {
-    const [debounced, setDebounced] = useState(value);
-    useEffect(() => {
-        const id = window.setTimeout(() => setDebounced(value), ms);
-        return () => window.clearTimeout(id);
-    }, [value, ms]);
-    return debounced;
-}
 
 function readFilters(params: URLSearchParams): ProductFilters {
     const status = params.get('status');
@@ -92,7 +84,7 @@ export function ProductsPage() {
     const [params, setParams] = useSearchParams();
     const filters = readFilters(params);
     const [search, setSearch] = useState(filters.search);
-    const debounced = useDebounced(search.trim());
+    const debounced = useDebouncedValue(search.trim(), 250);
     const query = useProducts({ ...filters, search: debounced });
     const products = useMemo(() => query.data?.pages.flatMap((page) => page.data) ?? [], [query.data]);
     const categories = useCategoryTree();

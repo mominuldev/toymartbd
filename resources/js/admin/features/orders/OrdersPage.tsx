@@ -62,6 +62,7 @@ import { OrderStatusBadge, PaymentChip, RiskPill, paymentLabel, sourceLabel } fr
 /** Order statuses that can get a courier parcel label (OrderLabelController::PRINTABLE); the server decides. */
 const LABEL_STATUSES = new Set<string>(['confirmed', 'processing', 'ready_to_ship', 'shipped']);
 import { CourierDeliveryLine } from '@/features/risk/CourierFraudCheck';
+import { useDebouncedValue } from '@/lib/useDebouncedValue';
 
 /** Status tabs in Figma 370:66878 order, with On hold and Processing kept so every pre-ship order has a home. */
 const tabs: BoardTab[] = ['all', 'pending', 'verify', 'on_hold', 'confirmed', 'processing', 'ready_to_ship', 'shipped', 'delivered', 'returned', 'cancelled'];
@@ -76,15 +77,6 @@ const bookable = new Set(['confirmed', 'processing', 'ready_to_ship']);
 /** Columns the operator may hide (the column picker 370:66905); order, customer, total and status always show. */
 const optionalColumns = ['placed', 'payment', 'risk', 'courier'] as const;
 type OptionalColumn = (typeof optionalColumns)[number];
-
-function useDebounced<T>(value: T, ms = 250): T {
-    const [debounced, setDebounced] = useState(value);
-    useEffect(() => {
-        const id = window.setTimeout(() => setDebounced(value), ms);
-        return () => window.clearTimeout(id);
-    }, [value, ms]);
-    return debounced;
-}
 
 const pick = <T extends string>(value: string | null, allowed: readonly T[], fallback: T | ''): T | '' => (allowed.includes(value as T) ? (value as T) : fallback);
 
@@ -135,7 +127,7 @@ export function OrdersPage() {
     const tab = (pick(params.get('tab'), [...tabs, 'anomalies'] as BoardTab[], 'all') || 'all') as BoardTab;
     const range = (pick(params.get('range'), ranges, 'all') || 'all') as Range;
     const [search, setSearch] = useState(params.get('q') ?? '');
-    const debounced = useDebounced(search.trim());
+    const debounced = useDebouncedValue(search.trim(), 250);
     const cursor = params.get('cursor');
     const today = dhakaDate(0);
     const desktop = useDesktop();

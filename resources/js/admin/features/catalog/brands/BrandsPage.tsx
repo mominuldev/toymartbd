@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Link } from 'react-router';
 import { PlusIcon } from '@phosphor-icons/react';
 import { useI18n } from '@/i18n/I18nProvider';
@@ -13,21 +13,13 @@ import { StatusChip } from '@/components/ui/StatusChip';
 import { QueryError } from '@/components/ui/QueryError';
 import { formatDhakaDate } from '@/lib/format';
 import { useBrands, type BrandStatus } from './api';
+import { useDebouncedValue } from '@/lib/useDebouncedValue';
 
 const statuses: { value: BrandStatus; label: 'common.all' | 'common.active' | 'common.archived' }[] = [
     { value: 'all', label: 'common.all' },
     { value: 'active', label: 'common.active' },
     { value: 'archived', label: 'common.archived' },
 ];
-
-function useDebounced<T>(value: T, ms = 250): T {
-    const [debounced, setDebounced] = useState(value);
-    useEffect(() => {
-        const id = window.setTimeout(() => setDebounced(value), ms);
-        return () => window.clearTimeout(id);
-    }, [value, ms]);
-    return debounced;
-}
 
 /**
  * Brand list. No dedicated Figma screen: follows the Theme B Products list 241:37251 —
@@ -38,7 +30,7 @@ export function BrandsPage() {
     const { data: me } = useMe();
     const [search, setSearch] = useState('');
     const [status, setStatus] = useState<BrandStatus>('active');
-    const query = useBrands(useDebounced(search.trim()), status);
+    const query = useBrands(useDebouncedValue(search.trim(), 250), status);
     const brands = useMemo(() => query.data?.pages.flatMap((page) => page.data) ?? [], [query.data]);
 
     const newBrand = can(me, 'catalog.create') && (

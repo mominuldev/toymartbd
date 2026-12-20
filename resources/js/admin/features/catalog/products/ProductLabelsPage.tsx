@@ -15,9 +15,10 @@ import { LABEL_PAPER, LabelPreview, type LabelContent, type LabelPaper, type Lab
 import { PaperChoice } from '@/features/print/LabelsPrintTab';
 import { ToggleRow } from '@/features/print/parts';
 import { ApiError } from '@/lib/api';
-import { useDebouncedValue, useProducts, useProductsById, usePrintLabels, type PrintLabelsInput, type Product } from './api';
+import { useProducts, useProductsById, usePrintLabels, type PrintLabelsInput, type Product } from './api';
 import { formatMoney } from './document';
 import { ProductStatusChip, Taka } from './parts';
+import { useDebouncedValue } from '@/lib/useDebouncedValue';
 
 /** PrintLabelsRequest caps — the server enforces them; these only warn before sending. */
 const MAX_COPIES = 500;

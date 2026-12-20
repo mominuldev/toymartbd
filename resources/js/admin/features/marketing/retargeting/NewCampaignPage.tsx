@@ -33,6 +33,7 @@ import { TAKA } from '@/lib/money';
 import { useCampaign, useOptions, useOverview, useReach, useSaveCampaign, useScheduleCampaign, useTestSend, type Audience, type Campaign, type CampaignInput, type LastOrder, type Options, type Reach } from './api';
 import { audienceLook, audienceName, channelIcon, count, dhakaTime, dhakaWhen, rtCard } from './parts';
 import { dhakaDate } from '../parts';
+import { useDebouncedValue } from '@/lib/useDebouncedValue';
 
 type Channel = 'whatsapp' | 'sms' | 'email' | 'meta';
 
@@ -123,16 +124,6 @@ export function toInput(d: Draft, fallbackName: string): CampaignInput {
     };
 }
 
-/** Re-count reach only once the builder has been still for a moment. */
-function useDebounced<T>(value: T, ms: number): T {
-    const [settled, setSettled] = useState(value);
-    useEffect(() => {
-        const timer = setTimeout(() => setSettled(value), ms);
-        return () => clearTimeout(timer);
-    }, [value, ms]);
-    return settled;
-}
-
 /**
  * New / edit campaign (Figma B · 53 694:59234, nobody-to-reach state B · 54): audience with a
  * server-counted, consent-filtered reach bar; channel and an approved marketing template; the
@@ -176,7 +167,7 @@ function Builder({ id, draft, setDraft, canSend }: { id: number | null; draft: D
     const fallbackName = audienceName(t, draft.audience);
     const sendable = draft.channel === 'sms' || draft.channel === 'whatsapp';
     const input = useMemo(() => toInput(draft, fallbackName), [draft, fallbackName]);
-    const settled = useDebounced(input, 400);
+    const settled = useDebouncedValue(input, 400);
     const reach = useReach(sendable ? settled : null);
     const r = reach.data;
     const quiet = overview.data?.guardrails ?? { quiet_from: '21:00', quiet_to: '09:00', frequency_cap_days: 7, attribution_days: 7 };
@@ -516,7 +507,6 @@ function NobodyToReach({ channel, onSms }: { channel: Channel; onSms: () => void
         </div>
     );
 }
-
 
 function ChannelStep({ draft, set, options, reach, emailTotal, errors }: StepProps & { reach: Reach | undefined; emailTotal: number }) {
     const { t, locale } = useI18n();

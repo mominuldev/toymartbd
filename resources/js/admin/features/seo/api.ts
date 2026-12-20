@@ -1,7 +1,7 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { Schema } from '@toymart/api-types';
 import { ApiError, api, apiLocale, csrfToken, isProblem } from '@/lib/api';
-import { useDebouncedValue } from './parts';
+import { useDebouncedValue } from '@/lib/useDebouncedValue';
 
 // SEO module client (docs/api/seo.md §2). Every figure — SERP truncation, sitemap counts,
 // redirect targets after chain collapse — comes from the server (rule 1).
@@ -63,7 +63,7 @@ export function useSaveSeoDocument(type: string, id: number) {
 
 /** The server's truncation of unsaved text (debounced). Undefined until the first answer. */
 export function useSerpPreview(title: string, description: string, url: string, enabled: boolean) {
-    const input = useDebouncedValue(JSON.stringify([title, description, url]));
+    const input = useDebouncedValue(JSON.stringify([title, description, url]), 300);
     return useQuery({
         queryKey: ['seo', 'serp-preview', input],
         queryFn: () => {

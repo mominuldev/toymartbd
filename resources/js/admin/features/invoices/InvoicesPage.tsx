@@ -18,17 +18,9 @@ import { TabButton } from '@/components/ui/Tabs';
 import { useToast } from '@/components/ui/Toast';
 import { invoiceTabs, invoiceTypes, useCreditNotes, useInvoices, type CreditNoteListItem, type InvoiceFilters, type InvoiceListItem, type InvoiceTab, type InvoiceType } from './api';
 import { Taka, formatIssued } from './parts';
+import { useDebouncedValue } from '@/lib/useDebouncedValue';
 
 const ymd = /^\d{4}-\d{2}-\d{2}$/;
-
-function useDebounced<T>(value: T, delay = 350): T {
-    const [debounced, setDebounced] = useState(value);
-    useEffect(() => {
-        const timer = setTimeout(() => setDebounced(value), delay);
-        return () => clearTimeout(timer);
-    }, [value, delay]);
-    return debounced;
-}
 
 /**
  * Invoices (P8, PRD N-13). No Figma frame exists for an invoice list; it follows the
@@ -55,7 +47,7 @@ export function InvoicesPage() {
     const creditTab = tab === 'credit_notes';
     const type: InvoiceType | '' = invoiceTypes.includes(tab as InvoiceType) ? (tab as InvoiceType) : '';
     const [search, setSearch] = useState(params.get('q') ?? '');
-    const debounced = useDebounced(search);
+    const debounced = useDebouncedValue(search, 350);
     const from = ymd.test(params.get('from') ?? '') ? (params.get('from') ?? '') : '';
     const to = ymd.test(params.get('to') ?? '') ? (params.get('to') ?? '') : '';
     const filters: InvoiceFilters = { type, search: debounced, from, to };

@@ -12,15 +12,7 @@ import { QueryError } from '@/components/ui/QueryError';
 import { formatDhakaDateTime } from '../shared/dhaka';
 import { usePosts, type StatusFilter, type TypeFilter } from './api';
 import { BlogHeader, PostStatusChip, cardClass } from './parts';
-
-function useDebounced<T>(value: T, ms = 250): T {
-    const [debounced, setDebounced] = useState(value);
-    useEffect(() => {
-        const id = window.setTimeout(() => setDebounced(value), ms);
-        return () => window.clearTimeout(id);
-    }, [value, ms]);
-    return debounced;
-}
+import { useDebouncedValue } from '@/lib/useDebouncedValue';
 
 /**
  * Online store → Blog → Posts. No Figma frame for the list: the Pages card language of B · 27
@@ -33,7 +25,7 @@ export function BlogPostsPage() {
     const [status, setStatus] = useState<StatusFilter>('all');
     const [type, setType] = useState<TypeFilter>('all');
     const [page, setPage] = useState(1);
-    const term = useDebounced(search.trim());
+    const term = useDebouncedValue(search.trim(), 250);
     const query = usePosts(term, status, type, page);
     const rows = query.data?.data ?? [];
     const manage = can(me, 'content.manage');

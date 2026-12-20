@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { useForm, type FieldPath } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -18,6 +18,7 @@ import { useToast } from '@/components/ui/Toast';
 import { channels, useLogs, useSaveTemplate, useSaveTemplates, useTemplatePreview, useTemplates, type Channel, type NotificationTemplate, type TemplateInput } from './api';
 import { FlowLine, FlowStep, Panel, Taka, Toggle, channelIcon, channelLabel, dhakaWhen, eventLabel, whenLabel } from './parts';
 import { AutomationSchedulePanel } from './AutomationSchedulePanel';
+import { useDebouncedValue } from '@/lib/useDebouncedValue';
 
 /** Lifecycle order for the list; any key the API adds later follows, alphabetically. */
 const keyOrder = ['order.placed', 'order.confirmed', 'order.shipped', 'order.out_for_delivery', 'order.out_for_delivery.no_rider', 'order.delivered', 'order.cancelled', 'review.request', 'customer.birthday', 'otp.login'];
@@ -35,14 +36,6 @@ function groupTemplates(rows: NotificationTemplate[]): Group[] {
     return [...map.values()].sort((a, b) => rank(a.key) - rank(b.key) || a.key.localeCompare(b.key));
 }
 
-function useDebounced<T>(value: T, delay = 400): T {
-    const [debounced, setDebounced] = useState(value);
-    useEffect(() => {
-        const timer = setTimeout(() => setDebounced(value), delay);
-        return () => clearTimeout(timer);
-    }, [value, delay]);
-    return debounced;
-}
 
 /**
  * Settings → Automations (Figma "Automations" 223:15784; Theme B colours via the admin tokens).
@@ -296,7 +289,7 @@ function TemplateEditor({ template, available, onChannel }: { template: Notifica
     const bodyEn = watch('body_en');
     const bodyBn = watch('body_bn');
     const active = watch('is_active');
-    const debounced = useDebounced({ body_en: bodyEn, body_bn: bodyBn });
+    const debounced = useDebouncedValue({ body_en: bodyEn, body_bn: bodyBn }, 400);
     const preview = useTemplatePreview(template.id, debounced);
     const email = template.channel === 'email';
     const ChannelGlyph = channelIcon[template.channel];
