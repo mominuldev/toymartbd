@@ -354,6 +354,7 @@ test('orders board → order detail: filters, table, the three tracks, and the h
             - link "Orders"
       - heading "${number}" [level=1]
       - button "Print invoice"
+      - button "Check fraud"
       - region "Where this order is":
         - heading "Where this order is" [level=2]
         - button "Show every step"
@@ -376,9 +377,8 @@ test('orders board → order detail: filters, table, the three tracks, and the h
         - link "Call customer"
       - region "Delivery address"
       - region "Smart Junior risk score"
-      - region "Courier-verified delivery record"
     `);
-    // Rule 24: our score and the courier's record are two separately named regions, never one.
+    // Rule 24: our score is its own region; the courier record opens from "Check fraud", never merged.
     // The raw column names under each track are hidden from speech (they would be spelled out).
     const tree = await page.getByRole('main').ariaSnapshot();
     expect(tree).not.toMatch(/orders\.status|payment_status|fulfillment_status/);

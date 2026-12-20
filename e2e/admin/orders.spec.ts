@@ -63,6 +63,10 @@ test('owner works the board: bulk confirm, hold with a reason, typed cancel, a n
     await expect(table.getByText('রিফাত চৌধুরী').first()).toBeVisible();
     await expect(table.getByText('High 80')).toBeVisible();
     await expect(page.getByRole('button', { name: /^Verify\s*1$/ })).toBeVisible();
+    // Other specs share this DB and may have left confirmed orders: count relative to them. Read
+    // it now, while the counts are known loaded (a count shows 0 until they arrive).
+    const confirmedTab = page.getByRole('button', { name: /^Confirmed\s*\d+$/ });
+    const confirmedBefore = Number(((await confirmedTab.textContent()) ?? '').replace(/\D/g, ''));
 
     // URL-driven filter, applied by the server.
     await page.getByLabel('Risk').selectOption('high');
@@ -76,13 +80,13 @@ test('owner works the board: bulk confirm, hold with a reason, typed cancel, a n
     const bar = page.getByRole('region', { name: 'Bulk actions' });
     await bar.getByRole('button', { name: 'Confirm 2' }).click();
     await expect(page.getByText('2 orders confirmed')).toBeVisible();
-    await expect(page.getByRole('button', { name: /^Confirmed\s*2$/ })).toBeVisible();
+    await expect(page.getByRole('button', { name: new RegExp(`^Confirmed\\s*${confirmedBefore + 2}$`) })).toBeVisible();
 
-    // Detail: our risk score, the courier panel honest about not being connected.
+    // Detail: our risk score; the courier record lives behind "Check fraud", never merged (rule 24).
     await table.getByRole('link', { name: high! }).click();
     await expect(page.getByRole('heading', { level: 1, name: high! })).toBeVisible();
     await expect(page.getByText('High risk · 80 / 100')).toBeVisible();
-    await expect(page.getByText('Provider not connected')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Check fraud' })).toBeVisible();
     await expect(page.getByText('No courier booked yet')).toBeVisible();
 
     await page.getByRole('button', { name: 'Hold' }).click();

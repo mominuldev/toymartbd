@@ -117,7 +117,7 @@ test('looks up a phone: a verdict from our level, our record and the couriers’
     await shot(page, 'risk-lookup-390');
 });
 
-test('order detail: our score and the courier record as the two RiskScoreCard panels (Figma 241:32807)', async ({ page }) => {
+test('order detail: our score as the RiskScoreCard panel, the courier record behind Check fraud (Figma 241:32807)', async ({ page }) => {
     const held = seedHeld();
     await page.setViewportSize({ width: 1440, height: 1000 });
     await signIn(page);
@@ -127,15 +127,15 @@ test('order detail: our score and the courier record as the two RiskScoreCard pa
     await expect(ours).toContainText('High risk · 80 / 100');
     await expect(ours).toContainText('80 / 100');
     await expect(ours).toContainText('2 signals not triggered.');
-    // The couriers' record is its own panel; none connected is never a zero (rules 24, 33b).
-    const couriers = page.getByRole('region', { name: 'Courier-verified delivery record' });
-    await expect(couriers).toContainText('External evidence');
-    await expect(couriers).toContainText('Provider not connected');
+    // The couriers' record is never merged into our panel (rule 24): since order detail v3 it
+    // opens from the header's "Check fraud" (rule 24e), covered by order-detail-fraud.spec.ts.
+    await expect(page.getByRole('region', { name: 'Courier-verified delivery record' })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Check fraud' })).toBeVisible();
     if (shots) {
-        // Tall enough that the sticky topbar never sits over the panels in the element shot.
+        // Tall enough that the sticky topbar never sits over the panel in the element shot.
         await page.setViewportSize({ width: 1440, height: 2400 });
         await page.evaluate(() => window.scrollTo(0, 0));
-        await ours.locator('xpath=..').screenshot({ path: `${shots}/risk-order-panels-1440.png` });
+        await ours.screenshot({ path: `${shots}/risk-order-panels-1440.png` });
     }
 });
 
