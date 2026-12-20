@@ -170,5 +170,5 @@ it('queues the sync on the courier queue', function (): void {
 
     $this->artisan('toymart:couriers:sync-locations', ['provider' => 'pathao', '--queue' => true])->assertSuccessful();
 
-    Illuminate\Support\Facades\Queue::assertPushedOn('courier', SyncCourierLocations::class);
+    Illuminate\Support\Facades\Queue::assertPushedOn('reports', SyncCourierLocations::class);
 });

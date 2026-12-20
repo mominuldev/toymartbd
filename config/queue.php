@@ -66,11 +66,29 @@ return [
             'after_commit' => false,
         ],
 
+        // retry_after is how long a popped job may run before Redis hands it to another
+        // worker. It must exceed the longest timeout of any job popped through this
+        // connection, or that job runs twice at once (AUDIT A-1). It also bounds how long
+        // a job from a crashed worker waits before it is retried, so the long `reports`
+        // queue is popped through its own connection below instead of raising this one.
+        // tests/Unit/Config/QueueRetryAfterTest.php enforces both.
         'redis' => [
             'driver' => 'redis',
             'connection' => env('REDIS_QUEUE_CONNECTION', 'default'),
             'queue' => env('REDIS_QUEUE', 'default'),
-            'retry_after' => (int) env('REDIS_QUEUE_RETRY_AFTER', 90),
+            'retry_after' => (int) env('REDIS_QUEUE_RETRY_AFTER', 330),
+            'block_for' => null,
+            'after_commit' => false,
+        ],
+
+        // Same Redis and the same queue keys as `redis`: jobs are still pushed through the
+        // default connection, and only the Horizon supervisor for `reports` pops through
+        // this one. RedisQueue applies retry_after when it pops, never when it pushes.
+        'redis-long' => [
+            'driver' => 'redis',
+            'connection' => env('REDIS_QUEUE_CONNECTION', 'default'),
+            'queue' => 'reports',
+            'retry_after' => (int) env('REDIS_LONG_QUEUE_RETRY_AFTER', 1860),
             'block_for' => null,
             'after_commit' => false,
         ],

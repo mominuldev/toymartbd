@@ -34,6 +34,10 @@ dataset('throttled routes', [
     'tracking relay' => ['api.v1.storefront.tracking.events.store', 'throttle:tracking-events'],
     'storefront group' => ['api.v1.storefront.ping', 'throttle:storefront'],
     'admin group' => ['api.v1.admin.orders.index', 'throttle:admin'],
+    'PayStation IPN (unsigned)' => ['api.v1.webhooks.payments.paystation.ipn', 'throttle:webhooks'],
+    'SSLCommerz IPN' => ['api.v1.webhooks.payments.sslcommerz.ipn', 'throttle:webhooks'],
+    'courier webhooks' => ['api.v1.webhooks.couriers', 'throttle:webhooks'],
+    'inbox webhooks' => ['api.v1.webhooks.inbox.receive', 'throttle:webhooks'],
 ]);
 
 it('puts the named limiter on every abuse-prone endpoint', function (string $name, string $middleware): void {
@@ -126,4 +130,18 @@ it('never lets a direct client claim the server budget, with or without a forged
 
     // The forged header is ignored from an untrusted peer: still the attacker's own 120/min bucket.
     assertRateLimited($this->withServerVariables(['REMOTE_ADDR' => '198.51.100.7'])->getJson('/api/v1/storefront/ping'));
+});
+
+it('caps webhook requests per source IP per route, and counts each route on its own (AUDIT S-5)', function (): void {
+    Route::middleware(['api', 'throttle:webhooks'])->prefix('api/v1/webhooks/_sec')->name('sec.')->group(function (): void {
+        Route::post('/a', fn () => ['ok' => true])->name('a');
+        Route::post('/b', fn () => ['ok' => true])->name('b');
+    });
+
+    foreach (range(1, ApiServiceProvider::WEBHOOKS_PER_IP_PER_MINUTE) as $i) {
+        $this->postJson('/api/v1/webhooks/_sec/a')->assertOk();
+    }
+
+    assertRateLimited($this->postJson('/api/v1/webhooks/_sec/a'));
+    $this->postJson('/api/v1/webhooks/_sec/b')->assertOk();
 });

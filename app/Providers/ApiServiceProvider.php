@@ -101,6 +101,13 @@ class ApiServiceProvider extends ServiceProvider
 
     public const int HEALTH_PER_MINUTE = 60;
 
+    /**
+     * Inbound webhooks, per source IP per route (AUDIT S-5). Generous: providers send
+     * bursts (a bulk booking's status updates, a Meta inbox), and a 429 only makes them
+     * retry. It caps a flood of unsigned or forged requests before any lookup runs.
+     */
+    public const int WEBHOOKS_PER_IP_PER_MINUTE = 600;
+
     /** Header autocomplete: a debounced typist sends a few a second at most (spec §A6.1: 250ms). */
     public const int SEARCH_SUGGEST_PER_MINUTE = 60;
 
@@ -248,6 +255,9 @@ class ApiServiceProvider extends ServiceProvider
 
         RateLimiter::for('health', fn (Request $request): Limit => Limit::perMinute(self::HEALTH_PER_MINUTE)
             ->by('ip:'.$request->ip()));
+
+        RateLimiter::for('webhooks', fn (Request $request): Limit => Limit::perMinute(self::WEBHOOKS_PER_IP_PER_MINUTE)
+            ->by('webhook:'.$request->route()?->getName().'|ip:'.$request->ip()));
 
         // GET /storefront/search/suggest (P4-CAT-14), on top of the storefront group's limit.
         RateLimiter::for('search-suggest', fn (Request $request): Limit => Limit::perMinute(self::SEARCH_SUGGEST_PER_MINUTE)

@@ -182,5 +182,5 @@ it('queues a sync on the courier queue', function (): void {
 
     $this->postJson(CL.'/sync')->assertStatus(202);
 
-    Queue::assertPushedOn('courier', SyncCourierLocations::class, static fn (SyncCourierLocations $job): bool => $job->providerCode === 'pathao');
+    Queue::assertPushedOn('reports', SyncCourierLocations::class, static fn (SyncCourierLocations $job): bool => $job->providerCode === 'pathao');
 });

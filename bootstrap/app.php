@@ -44,9 +44,9 @@ return Application::configure(basePath: dirname(__DIR__))
                 ->group(base_path('routes/api_v1_admin.php'));
 
             // Webhooks are unauthenticated by design and verify a provider signature
-            // BEFORE parsing or writing anything. They are exempt from throttling but
-            // guarded by idempotency on the provider's event id.
-            Route::middleware('api')
+            // BEFORE parsing or writing anything, guarded by idempotency on the provider's
+            // event id. A generous per-IP limit caps floods of forged requests (AUDIT S-5).
+            Route::middleware(['api', 'throttle:webhooks'])
                 ->prefix('api/v1/webhooks')
                 ->name('api.v1.webhooks.')
                 ->group(base_path('routes/api_v1_webhooks.php'));

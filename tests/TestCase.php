@@ -7,6 +7,8 @@ namespace Tests;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\LazyLoadingViolationException;
 use Illuminate\Foundation\Testing\TestCase as BaseTestCase;
+use Illuminate\Foundation\Vite as FoundationVite;
+use Illuminate\Support\Facades\Http;
 
 abstract class TestCase extends BaseTestCase
 {
@@ -22,6 +24,13 @@ abstract class TestCase extends BaseTestCase
     protected function setUp(): void
     {
         parent::setUp();
+
+        // No test may reach a real courier, gateway, Meta or AI endpoint (AUDIT F-15). A test
+        // that sends a request nothing faked fails here instead of calling out, credentials
+        // permitting. Fake what you call with Http::fake([...]).
+        Http::preventStrayRequests();
+
+        $this->ignoreViteDevServer();
 
         // N+1 guard: Laravel flags a lazy load only on a model hydrated as part of a multi-row result,
         // which is exactly the N+1 shape. Every test runs with it on; a violation fails the test.
@@ -43,5 +52,27 @@ abstract class TestCase extends BaseTestCase
 
             throw new LazyLoadingViolationException($model, $relation);
         });
+    }
+
+    /** withoutVite() swaps in a fresh Vite instance, so the dev-server guard is re-applied to it. */
+    protected function withoutVite(): static
+    {
+        parent::withoutVite();
+        $this->ignoreViteDevServer();
+
+        return $this;
+    }
+
+    /**
+     * A developer's running `npm run dev` writes public/hot, which changes the admin shell and
+     * its CSP. Point Vite at a hot file that never exists, so the suite gives the same answer
+     * with or without a dev server (AUDIT F-6).
+     */
+    private function ignoreViteDevServer(): void
+    {
+        // Set the property directly: withoutVite()'s fake overrides useHotFile() as a no-op,
+        // but still inherits isRunningHot() and hotFile(), which read it.
+        $vite = $this->app->make(FoundationVite::class);
+        (fn () => $this->hotFile = storage_path('framework/testing/vite.hot.never'))->call($vite);
     }
 }

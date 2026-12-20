@@ -46,8 +46,9 @@ it('has a Horizon supervisor for every queue the app dispatches to, in productio
         ->and($supervised)->toContain('critical', 'courier', 'notify', 'tracking', 'index', 'reports', 'default');
 })->with(['production', 'staging', 'local']);
 
-it('runs every supervisor on the redis connection', function (): void {
+it('runs every supervisor on redis, the long reports queue through redis-long (AUDIT A-1)', function (): void {
     foreach (config('horizon.environments.staging') as $name => $supervisor) {
-        expect($supervisor['connection'])->toBe('redis', $name);
+        expect(config("queue.connections.{$supervisor['connection']}.driver"))->toBe('redis', $name)
+            ->and($supervisor['connection'])->toBe($name === 'supervisor-reports' ? 'redis-long' : 'redis', $name);
     }
 });

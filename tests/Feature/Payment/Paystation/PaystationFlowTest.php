@@ -189,6 +189,28 @@ it('treats an IPN as a trigger only: re-queries, applies, and a duplicate IPN is
     Support::assertOrderFinancials($order->refresh());
 });
 
+it('admits one IPN per payment per minute, so invented trx_ids cannot flood receipts or re-queries (AUDIT C-4)', function (): void {
+    [$order, $cart] = psOrder();
+    psStart($order, $cart)->assertOk();
+    $payment = Fixtures::latestPayment($order->id);
+    $values = Fixtures::values($payment);
+    psStatus(Fixtures::load('status.not_found'));
+    Queue::fake();
+
+    psIpn(Fixtures::load('ipn.success', $values))->assertOk()->assertJson(['replayed' => false]);
+    foreach (range(1, 5) as $i) {
+        psIpn(['trx_id' => 'FORGED-'.$i] + Fixtures::load('ipn.success', $values))->assertOk()->assertJson(['replayed' => true]);
+    }
+
+    expect(WebhookReceipt::query()->count())->toBe(1);
+    Queue::assertPushed(ProcessPaystationReceipt::class, 1);
+
+    // After the window a repeated IPN is admitted again, so a deferred receipt can still be retried.
+    $this->travel(App\Domain\Payment\Actions\HandlePaystationNotification::IPN_WINDOW_SECONDS + 1)->seconds();
+    psIpn(Fixtures::load('ipn.success', $values))->assertOk();
+    Queue::assertPushed(ProcessPaystationReceipt::class, 2);
+});
+
 it('never trusts the IPN body: a forged "Success" the re-query contradicts writes no money', function (): void {
     [$order, $cart] = psOrder();
     psStart($order, $cart)->assertOk();

@@ -114,7 +114,9 @@ it('returns 429 on the admin group at its threshold', function (): void {
     assertThrottled($this->getJson('/api/v1/admin/ping'));
 });
 
-it('never throttles webhooks', function (): void {
+it('does not hold webhooks to the storefront limit (their own, far higher, limit is in RateLimitInventoryTest)', function (): void {
+    expect(ApiServiceProvider::WEBHOOKS_PER_IP_PER_MINUTE)->toBeGreaterThan(ApiServiceProvider::STOREFRONT_PER_MINUTE * 2);
+
     for ($i = 1; $i <= ApiServiceProvider::STOREFRONT_PER_MINUTE + 5; $i++) {
         $this->getJson('/api/v1/webhooks/ping')->assertOk();
     }

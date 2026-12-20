@@ -22,8 +22,8 @@ declare(strict_types=1);
 |
 */
 
-$supervisor = static fn (string $queue, int $processes, int $tries, int $timeout = 60): array => [
-    'connection' => 'redis',
+$supervisor = static fn (string $queue, int $processes, int $tries, int $timeout = 60, string $connection = 'redis'): array => [
+    'connection' => $connection,
     'queue' => [$queue],
     'balance' => 'simple',
     'minProcesses' => 1,
@@ -42,7 +42,9 @@ $workers = [
     'supervisor-notify' => $supervisor('notify', 2, 3),
     'supervisor-tracking' => $supervisor('tracking', 2, 3),
     'supervisor-index' => $supervisor('index', 1, 3, 300),
-    'supervisor-reports' => $supervisor('reports', 1, 2, 600),
+    // Imports (1800 s), courier location syncs (900 s) and scheduled reports run here, so
+    // this supervisor pops through `redis-long`, whose retry_after outlasts them (A-1).
+    'supervisor-reports' => $supervisor('reports', 1, 2, 600, 'redis-long'),
     // Queued listeners and jobs that name no queue.
     'supervisor-default' => $supervisor('default', 1, 3),
 ];

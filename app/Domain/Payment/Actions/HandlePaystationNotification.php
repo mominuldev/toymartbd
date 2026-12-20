@@ -9,6 +9,7 @@ use App\Domain\Payment\Gateways\Paystation\PaystationGateway;
 use App\Domain\Payment\Jobs\ProcessPaystationReceipt;
 use App\Domain\Payment\Models\Payment;
 use App\Domain\Payment\Models\WebhookReceipt;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Str;
 
 /**
@@ -46,6 +47,21 @@ final readonly class HandlePaystationNotification
         private PaystationGateway $gateway,
         private ReconcileOnlinePayment $reconcile,
     ) {}
+
+    /**
+     * At most one IPN per payment is admitted per this many seconds (AUDIT C-4). The IPN is
+     * unsigned, so anyone who knows an invoice number could otherwise create a receipt and
+     * a queued re-query for every invented trx_id. Refusing extras loses nothing: the
+     * re-query asks PayStation about OUR invoice, so the one admitted IPN settles the
+     * payment whatever its body said, and a deferred receipt is retried by its job.
+     */
+    public const int IPN_WINDOW_SECONDS = 60;
+
+    /** Whether an IPN for this payment may be recorded now; claims the window if so. */
+    public static function admitIpn(Payment $payment): bool
+    {
+        return Cache::add('payment:paystation-ipn:'.$payment->id, true, self::IPN_WINDOW_SECONDS);
+    }
 
     /** Our PayStation payment for an invoice number, or null (the caller answers 404). */
     public static function payment(string $invoiceNumber): ?Payment

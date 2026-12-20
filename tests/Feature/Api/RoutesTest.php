@@ -19,12 +19,12 @@ it('registers the three v1 audience groups and the health endpoint', function ()
         ->and(Route::has('api.v1.health'))->toBeTrue();
 });
 
-it('throttles storefront and admin but never webhooks', function (): void {
+it('throttles storefront and admin, and webhooks only by their own flood cap', function (): void {
     $middleware = fn (string $name): array => Route::getRoutes()->getByName($name)?->gatherMiddleware() ?? [];
 
     expect($middleware('api.v1.storefront.ping'))->toContain('throttle:storefront')
         ->and($middleware('api.v1.admin.ping'))->toContain('throttle:admin')
-        ->and(collect($middleware('api.v1.webhooks.ping'))->filter(fn (string $m): bool => str_starts_with($m, 'throttle')))->toBeEmpty();
+        ->and(collect($middleware('api.v1.webhooks.ping'))->filter(fn (string $m): bool => str_starts_with($m, 'throttle'))->values()->all())->toBe(['throttle:webhooks']);
 });
 
 it('serves each audience ping', function (string $audience): void {

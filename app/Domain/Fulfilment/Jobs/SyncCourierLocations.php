@@ -22,6 +22,8 @@ use InvalidArgumentException;
  * Pull a courier's location tree and mirror it (nightly, and on demand from the admin).
  * Fetch first, over HTTP, outside any transaction (rule 4); then one import transaction.
  * One sync per provider at a time. The last report is cached for the admin screen.
+ * On the `reports` queue, not `courier`: it may run for 15 minutes, longer than the
+ * `courier` connection's retry_after allows (AUDIT A-1), and nothing waits on it.
  */
 final class SyncCourierLocations implements ShouldBeUnique, ShouldQueue
 {
@@ -35,7 +37,7 @@ final class SyncCourierLocations implements ShouldBeUnique, ShouldQueue
 
     public function __construct(public readonly string $providerCode)
     {
-        $this->onQueue('courier');
+        $this->onQueue('reports');
     }
 
     public function uniqueId(): string

@@ -53,6 +53,8 @@ jobs:
         run: php -d memory_limit=1G vendor/bin/phpstan analyse --no-progress
       - name: deptrac
         run: vendor/bin/deptrac analyse --no-progress
+      - name: Composer audit — no known advisory in a locked package (AUDIT S-1)
+        run: composer audit --locked --no-interaction
       - name: Shellcheck — deploy and provisioning scripts (docs/ops/DEPLOYMENT.md)
         run: shellcheck -x ops/deploy/*.sh ops/provision/provision.sh
 
@@ -178,6 +180,8 @@ jobs:
           cache: npm
       - name: npm ci
         run: npm ci
+      - name: npm audit — no high or critical advisory in a runtime package (AUDIT S-1)
+        run: npm audit --omit=dev --audit-level=high
       - name: Tokens are fresh and pass the contrast gate
         run: npm run check --workspace=@toymart/tokens
       - name: API types match the committed OpenAPI spec
