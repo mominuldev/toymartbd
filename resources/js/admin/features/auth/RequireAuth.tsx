@@ -1,3 +1,4 @@
+import { Suspense } from 'react';
 import { Navigate, Outlet, useLocation } from 'react-router';
 import { useMe, type Me } from './api';
 import { QueryError } from '@/components/ui/QueryError';
@@ -37,5 +38,11 @@ export function RequireAuth() {
         return <Navigate to={TWO_FACTOR_SETUP_PATH} replace />;
     }
 
-    return <Outlet />;
+    // The full-height screens outside the Shell (POS, the builders, two-factor) are lazy chunks
+    // (AUDIT F-2): the same blank canvas as while the session loads.
+    return (
+        <Suspense fallback={<div className="min-h-dvh bg-canvas" aria-busy="true" />}>
+            <Outlet />
+        </Suspense>
+    );
 }

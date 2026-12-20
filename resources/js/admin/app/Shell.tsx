@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from 'react';
+import { Suspense, useCallback, useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { Outlet, useNavigate } from 'react-router';
 import { XIcon } from '@phosphor-icons/react';
 import { Sidebar } from '@/components/shell/Sidebar';
@@ -186,7 +186,11 @@ export function Shell() {
                     signingOut={logout.isPending}
                 />
                 <main id="content" tabIndex={-1} className="flex-1 p-4 md:px-5 md:pt-5 md:pb-10 xl:px-6 xl:pt-6">
-                    <Outlet />
+                    {/* A screen's chunk loading on a cold deep link (AUDIT F-2): the empty content area,
+                        as while its data loads; the sidebar and topbar stay. */}
+                    <Suspense fallback={<div aria-busy="true" />}>
+                        <Outlet />
+                    </Suspense>
                 </main>
                 {/* Browser alerts when a chat newly needs a person (F10; per device, opt-in on Inbox › Analytics). */}
                 <HandoverAlerts />

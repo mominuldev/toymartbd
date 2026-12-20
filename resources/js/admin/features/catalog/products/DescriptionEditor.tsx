@@ -207,14 +207,24 @@ function useLanguageEditor(
         editor?.setEditable(!disabled, false);
     }, [editor, disabled]);
 
-    // aria-invalid / aria-describedby follow the field's error state.
+    // aria-invalid / aria-describedby follow the field's error state. The view may not be mounted
+    // yet when this runs (a Suspense reveal re-runs effects before EditorContent remounts it, and
+    // tiptap throws on `view.dom` then), so apply now if mounted and again on mount.
     useEffect(() => {
-        const dom = editor?.view.dom;
-        if (!dom) return;
-        if (invalid) dom.setAttribute('aria-invalid', 'true');
-        else dom.removeAttribute('aria-invalid');
-        if (errorId) dom.setAttribute('aria-describedby', errorId);
-        else dom.removeAttribute('aria-describedby');
+        if (!editor) return;
+        const apply = () => {
+            if (editor.isDestroyed) return; // no view mounted
+            const dom = editor.view.dom;
+            if (invalid) dom.setAttribute('aria-invalid', 'true');
+            else dom.removeAttribute('aria-invalid');
+            if (errorId) dom.setAttribute('aria-describedby', errorId);
+            else dom.removeAttribute('aria-describedby');
+        };
+        apply();
+        editor.on('mount', apply);
+        return () => {
+            editor.off('mount', apply);
+        };
     }, [editor, invalid, errorId]);
 
     return editor;
