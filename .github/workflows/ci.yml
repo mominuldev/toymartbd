@@ -28,15 +28,26 @@ permissions:
   contents: read
 
 jobs:
-  # PHP runs as six jobs at once: static analysis, the MySQL group + load harness, and the SQLite
-  # suite split in four (Pest --shard). The job named exactly like the required check ("PHP — Pint,
-  # PHPStan, deptrac, Pest", branch protection on main) gates them and checks role-matrix coverage
-  # over every shard's log together.
+  # PHP runs as seven jobs at once: static analysis, the MySQL group + load harness, the schema-dump
+  # equivalence check, and the SQLite suite split in four (Pest --shard). The job named exactly like
+  # the required check ("PHP — Pint, PHPStan, deptrac, Pest", branch protection on main) gates them
+  # and checks role-matrix coverage over every shard's log together.
   php-static:
     name: PHP · Pint, PHPStan, deptrac, shellcheck
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # the migration guard diffs against the base commit
+      - name: Migration history — no applied migration edited, new ones sort last (AUDIT D-13/D-15)
+        if: github.event_name != 'workflow_dispatch'
+        env:
+          BASE: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          if [ -z "$BASE" ] || [ "$BASE" = "0000000000000000000000000000000000000000" ]; then
+            echo "No base commit to compare with; skipped."; exit 0
+          fi
+          scripts/ci/check-migrations.sh "$BASE"
       - uses: shivammathur/setup-php@v2
         with:
           php-version: '8.4'
@@ -55,7 +66,7 @@ jobs:
       - name: Composer audit — no known advisory in a locked package (AUDIT S-1)
         run: composer audit --locked --no-interaction
       - name: Shellcheck — deploy and provisioning scripts (docs/ops/DEPLOYMENT.md)
-        run: shellcheck -x ops/deploy/*.sh ops/provision/provision.sh
+        run: shellcheck -x ops/deploy/*.sh ops/provision/provision.sh scripts/ci/check-migrations.sh scripts/ci/schema-equivalence.sh
 
   php-mysql:
     name: PHP · MySQL 8.4 group, load harness
@@ -142,16 +153,47 @@ jobs:
           if-no-files-found: error
           retention-days: 1
 
+  php-schema:
+    name: PHP · schema dump equals migration history (MySQL 8.4)
+    runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: secret
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -psecret"
+          --health-interval=5s --health-retries=20
+        ports: ["3306:3306"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: bcmath, intl, mbstring, pdo_mysql, pdo_sqlite, gd, exif, fileinfo
+          coverage: none
+      - name: Composer install
+        run: composer install --no-interaction --no-progress --prefer-dist
+      - name: Prepare .env
+        run: cp .env.example .env && php artisan key:generate
+      - name: Full history vs database/schema/mysql-schema.sql (AUDIT D-12, DATABASE-DESIGN "Schema dump")
+        env:
+          DB_HOST: 127.0.0.1
+          DB_PORT: 3306
+          DB_USERNAME: root
+          DB_PASSWORD: secret
+        run: scripts/ci/schema-equivalence.sh
+
   php:
     name: PHP — Pint, PHPStan, deptrac, Pest
-    needs: [php-static, php-mysql, php-tests]
+    needs: [php-static, php-mysql, php-schema, php-tests]
     if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     steps:
       - name: Every PHP job passed
         run: |
-          echo "php-static: ${{ needs.php-static.result }}, php-mysql: ${{ needs.php-mysql.result }}, php-tests: ${{ needs.php-tests.result }}"
-          [ "${{ needs.php-static.result }}" = success ] && [ "${{ needs.php-mysql.result }}" = success ] && [ "${{ needs.php-tests.result }}" = success ]
+          echo "php-static: ${{ needs.php-static.result }}, php-mysql: ${{ needs.php-mysql.result }}, php-schema: ${{ needs.php-schema.result }}, php-tests: ${{ needs.php-tests.result }}"
+          [ "${{ needs.php-static.result }}" = success ] && [ "${{ needs.php-mysql.result }}" = success ] && [ "${{ needs.php-schema.result }}" = success ] && [ "${{ needs.php-tests.result }}" = success ]
       - uses: actions/checkout@v4
       - uses: shivammathur/setup-php@v2
         with:
@@ -679,6 +721,15 @@ jobs:
           done
           [ "$(env_value SCOUT_DRIVER)" = "meilisearch" ] && echo "WARNING: SCOUT_DRIVER=meilisearch — make sure MEILISEARCH_HOST is a reachable (hosted) server, or set SCOUT_DRIVER=null for database search."
 
+          # An empty database loads database/schema/mysql-schema.sql through the `mysql` client
+          # (DATABASE-DESIGN §13). Without that client on the host, replay the full history
+          # instead — the same schema, proved equal by the php-schema job.
+          schema_opt=""
+          if ! command -v mysql >/dev/null 2>&1; then
+            echo "No mysql client on this host: an empty database is built from the full migration history."
+            schema_opt="--schema-path=database/schema/none.sql"
+          fi
+
           # migrate:fresh only on an explicit manual dispatch with the box ticked — never on a
           # push — and refused while the database holds anything real. "Could not check" must
           # never read as "empty".
@@ -690,14 +741,19 @@ jobs:
               exit 1
             fi
             echo "reset_database was requested on an empty database: dropping every table and re-migrating."
-            "$php_bin" artisan migrate:fresh --force
+            "$php_bin" artisan migrate:fresh --force $schema_opt
           else
-            "$php_bin" artisan migrate --force
+            "$php_bin" artisan migrate --force $schema_opt
           fi
 
           # Roles and permissions on every deploy: the seeder adds what a release registers and
           # never touches what an owner edited (CLAUDE.md rule 20b).
           "$php_bin" artisan db:seed --class='Database\Seeders\RolesAndPermissionsSeeder' --force
+
+          # Reference rows (gateways, couriers, default stock location, media folders, templates)
+          # on every deploy: each inserts only what is missing (AUDIT D-12). A fresh install built
+          # from database/schema/mysql-schema.sql gets them only from here.
+          "$php_bin" artisan db:seed --class='Database\Seeders\ReferenceDataSeeder' --force
 
           # The reference data (geography, catalog reference, delivery, CMS pages…) only on a fresh
           # install. DatabaseSeeder seeds demo data and accounts only in local/testing, never here.

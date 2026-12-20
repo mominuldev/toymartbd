@@ -168,13 +168,15 @@ describe('recording questions nobody answered', function (): void {
     it('brings a dismissed question back after three more asks', function (): void {
         [$c] = learnWrites(['hi']);
         $record = app(RecordUnansweredQuestions::class);
-        $q = learnQuestion('lego ache', 5, ['dismissed_at' => now(), 'count_at_dismiss' => 5, 'last_message_id' => 0]);
+        $q = learnQuestion('lego ache', 5, ['dismissed_at' => now(), 'count_at_dismiss' => 5, 'last_message_id' => null]);
 
-        $record->handle($c, [101 => 'lego ache?']);
-        $record->handle($c, [102 => 'Lego ache']);
+        // Real inbound messages: last_message_id references inbox_messages.
+        $asked = static fn (string $body): int => ConversationMessage::query()->create(['conversation_id' => $c->id, 'channel' => $c->channel, 'direction' => MessageDirection::In, 'kind' => 'text', 'body' => $body])->id;
+        $record->handle($c, [$asked('lego ache?') => 'lego ache?']);
+        $record->handle($c, [$asked('Lego ache') => 'Lego ache']);
         expect($q->refresh()->dismissed_at)->not->toBeNull()->and($q->count)->toBe(7);
 
-        $record->handle($c, [103 => 'LEGO ACHE???']);
+        $record->handle($c, [$asked('LEGO ACHE???') => 'LEGO ACHE???']);
         expect($q->refresh()->dismissed_at)->toBeNull()->and($q->count)->toBe(8);
     });
 });

@@ -172,6 +172,11 @@ composer openapi:export                   # docs/api/openapi.json (a test fails 
 npm run api-types:generate                # packages/api-types: TS types + Zod schemas
 npm run sync:storefront                   # then copy them to the storefront repo and commit there
 
+# Database (DATABASE-DESIGN §13) — never edit an applied migration; name a new one after the newest
+php artisan toymart:db:orphans            # read-only: orphans in the 23 FK-backed reference columns — run before migrating an existing DB
+scripts/ci/schema-equivalence.sh          # dump vs full history, on a MySQL 8.4 with the 8.4 client
+# Re-dump database/schema/mysql-schema.sql at each phase gate, from a fresh MySQL 8.4 database (no --prune)
+
 # Ops
 php artisan toymart:backup && php artisan toymart:backup:restore-rehearsal
 php artisan toymart:storefront-token      # bearer token for the Next.js server

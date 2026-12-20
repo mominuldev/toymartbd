@@ -51,13 +51,14 @@ class DatabaseSeeder extends Seeder
 
     private function seedAll(): void
     {
-        // Reference data — safe and required in every environment.
+        // Reference data — safe and required in every environment. ReferenceDataSeeder holds the
+        // rows migrations used to insert (gateways, couriers, stock location, media folders,
+        // templates): a fresh install from the schema dump gets them only from here.
+        $this->call(ReferenceDataSeeder::class);
         $this->call(RolesAndPermissionsSeeder::class);
         $this->call(SecuritySettingsSeeder::class);
         $this->call(GeographySeeder::class);
         $this->call(CatalogReferenceSeeder::class);
-        $this->call(MediaFoldersSeeder::class);
-        $this->call(DeliverySeeder::class);
         $this->call(ExpenseCategoriesSeeder::class);
         if (! DemoLogin::enabled()) {
             $this->call(CmsHomeBlocksSeeder::class);

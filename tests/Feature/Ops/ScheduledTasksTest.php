@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Domain\Cart\Actions\PruneExpiredCarts;
 use App\Domain\Cart\Models\Cart;
+use App\Domain\Ordering\Models\Order;
 use Illuminate\Console\Scheduling\Event;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\Facades\DB;
@@ -54,7 +55,7 @@ it('prunes only long-expired, never-ordered carts without recovery history', fun
     $recent = Cart::factory()->create(['expires_at' => now()->subDays(PruneExpiredCarts::GRACE_DAYS - 1)]);
     $open = Cart::factory()->create();
     $converted = Cart::factory()->create(['expires_at' => now()->subDays(60)]);
-    $converted->forceFill(['converted_at' => now()->subDays(59), 'order_id' => 123])->save();
+    $converted->forceFill(['converted_at' => now()->subDays(59), 'order_id' => Order::factory()->create()->id])->save();
     $recovered = Cart::factory()->create(['expires_at' => now()->subDays(60)]);
     DB::table('cart_recoveries')->insert(['cart_id' => $recovered->id, 'status' => 'skipped', 'locale' => 'en', 'abandoned_at' => now()->subDays(61), 'created_at' => now(), 'updated_at' => now()]);
 

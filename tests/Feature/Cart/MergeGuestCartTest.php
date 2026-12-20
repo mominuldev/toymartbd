@@ -9,7 +9,9 @@ use App\Domain\Cart\Exceptions\CartNotFound;
 use App\Domain\Cart\Models\Cart;
 use App\Domain\Cart\Models\CartItem;
 use App\Domain\Cart\Services\CartResolver;
+use App\Domain\Customer\Models\Customer;
 use App\Domain\Marketing\Models\Coupon;
+use App\Domain\Ordering\Models\Order;
 use Tests\Feature\Cart\CartTestKit;
 
 /*
@@ -17,6 +19,12 @@ use Tests\Feature\Cart\CartTestKit;
  */
 
 const MERGE_CUSTOMER_ID = 501;
+
+beforeEach(function (): void {
+    // The customer the carts are merged for, and the orders a cart converts into, must exist
+    // (carts.customer_id / carts.order_id FKs).
+    Customer::factory()->create(['id' => MERGE_CUSTOMER_ID]);
+});
 
 function guestCart(array $lines): Cart
 {
@@ -99,6 +107,8 @@ it('returns the customer cart for an unknown guest token, creating one if needed
 
 it('closes a converted cart', function (): void {
     $cart = guestCart([CartTestKit::variant()->id => 1]);
+    Order::factory()->create(['id' => 77]);
+    Order::factory()->create(['id' => 78]);
 
     app(MarkCartConverted::class)->handle($cart->id, 77);
     app(MarkCartConverted::class)->handle($cart->id, 78);

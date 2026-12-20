@@ -27,8 +27,8 @@ use App\Domain\Ordering\Enums\OrderStatus;
 use App\Domain\Ordering\Models\Order;
 use App\Models\Enums\Role;
 use App\Models\User;
-use Database\Seeders\DeliverySeeder;
 use Database\Seeders\GeographySeeder;
+use Database\Seeders\ReferenceDataSeeder;
 use Database\Seeders\RolesAndPermissionsSeeder;
 use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Support\Facades\Artisan;
@@ -116,7 +116,9 @@ $say = static function (string $line): void {
 
 $say("Load harness on {$driver} ({$database}), server {$base} with {$cfg['workers']} workers");
 Artisan::call('migrate:fresh', ['--force' => true]);
-foreach ([GeographySeeder::class, DeliverySeeder::class, RolesAndPermissionsSeeder::class] as $seeder) {
+// ReferenceDataSeeder: on MySQL, migrate:fresh loads database/schema/mysql-schema.sql and skips the
+// data migrations, so the default stock location, gateways and couriers come from it (AUDIT D-12).
+foreach ([ReferenceDataSeeder::class, GeographySeeder::class, RolesAndPermissionsSeeder::class] as $seeder) {
     Artisan::call('db:seed', ['--class' => $seeder, '--force' => true]);
 }
 config(['risk.first_order_hold_threshold' => '100000.00']);

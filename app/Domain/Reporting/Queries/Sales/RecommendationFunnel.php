@@ -32,7 +32,8 @@ final readonly class RecommendationFunnel
      */
     public function collect(DateRange $range): array
     {
-        $first = DB::table('recommendation_events')->whereIn('event', self::EVENTS)->min('occurred_at');
+        // Ordered read, not MIN(): it walks (occurred_at, event, placement) and stops at the first match.
+        $first = DB::table('recommendation_events')->whereIn('event', self::EVENTS)->orderBy('occurred_at')->value('occurred_at');
         $since = is_string($first) && $first !== '' ? DhakaDate::dayOf(CarbonImmutable::parse($first, 'UTC')) : null;
 
         if ($since === null || $since > $range->toDate()) {

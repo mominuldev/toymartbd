@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Domain\Catalog\Models\Brand;
 use App\Domain\Catalog\Models\Category;
+use App\Domain\Customer\Models\Customer;
 use App\Domain\Marketing\Contracts\CustomerOrderHistory;
 use App\Domain\Marketing\DTOs\PricingLine;
 use App\Domain\Marketing\Enums\ProductScopeType;
@@ -13,6 +14,7 @@ use App\Domain\Marketing\Models\CouponUsage;
 use App\Domain\Marketing\Services\CouponEvaluator;
 use App\Domain\Marketing\Services\CouponUsages;
 use App\Domain\Marketing\Services\PromotionEngine;
+use App\Domain\Ordering\Models\Order;
 use App\Support\Money;
 use App\Support\PhoneNumber;
 use Illuminate\Support\Facades\DB;
@@ -36,6 +38,14 @@ function evaluateCoupon(string $code, array $lines, ?string $phone = null, ?int 
 
 function recordUsage(Coupon $coupon, int $orderId, string $phone, string $discount = '100.00', ?int $customerId = null): CouponUsage
 {
+    // The ids are the test's identities; the rows behind them must exist (coupon_usages FKs).
+    if ($customerId !== null && ! Customer::query()->whereKey($customerId)->exists()) {
+        Customer::factory()->create(['id' => $customerId]);
+    }
+    if (! Order::query()->whereKey($orderId)->exists()) {
+        Order::factory()->create(['id' => $orderId]);
+    }
+
     return DB::transaction(fn () => app(CouponUsages::class)->record($coupon, $orderId, PhoneNumber::parse($phone), Money::of($discount), $customerId));
 }
 
