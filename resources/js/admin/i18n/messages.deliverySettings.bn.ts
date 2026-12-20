@@ -1,0 +1,53 @@
+// Bangla half of messages.deliverySettings.ts: its own module so the Bangla catalog loads only when a session
+// uses Bangla (AUDIT F-3). The key types come from the English half, so a missing key is a
+// compile error.
+import type { deliverySettingsEn } from './messages.deliverySettings';
+
+export const deliverySettingsBn: Record<keyof typeof deliverySettingsEn, string> = {
+    'deliverySettings.nav': 'ডেলিভারি এলাকা ও সময়',
+    'deliverySettings.title': 'ডেলিভারি এলাকা ও সময়',
+    'deliverySettings.placeholders':
+        'মালিক নিশ্চিত না করা পর্যন্ত এগুলো অস্থায়ী মান: কাট-অফ, ডেলিভারির দিন, কোন জেলা ঢাকা মেট্রো বা উপশহর, যেসব এলাকায় ডেলিভারি নেই এবং COD অগ্রিম। প্রতিটি ডেলিভারি কোট ও চেকআউট এখানে সেভ করা মান ব্যবহার করে।',
+    'deliverySettings.needsRates': 'এগুলো সেভ করতে কুরিয়ার রেট অনুমতিও লাগে, কারণ এগুলো প্রতিটি ডেলিভারি কোটের চার্জ ও সময় বদলে দেয়।',
+    'deliverySettings.saved': 'ডেলিভারি এলাকা ও সময় সেভ হয়েছে',
+    'deliverySettings.timing.title': 'অর্ডার কাট-অফ ও ডেলিভারির সময়',
+    'deliverySettings.timing.description': 'অর্ডার কখন রওনা হয়, আর প্রতিটি জোনে পৌঁছাতে কত কর্মদিবস লাগে।',
+    'deliverySettings.cutoff.label': 'অর্ডার কাট-অফ',
+    'deliverySettings.cutoff.hint': 'ঢাকার সময় ({timezone})। এই সময়ে বা পরে দেওয়া অর্ডার পরের কর্মদিবসে রওনা হয়।',
+    'deliverySettings.eta.min': '{zone}: সবচেয়ে দ্রুত, কর্মদিবসে',
+    'deliverySettings.eta.max': '{zone}: সবচেয়ে দেরিতে, কর্মদিবসে',
+    'deliverySettings.eta.days': 'দিন',
+    'deliverySettings.eta.caption': 'রওনার পর কর্মদিবস; শুক্রবার ও ঘোষিত ছুটি বাদ। 0 মানে একই দিনে।',
+    'deliverySettings.zones.title': 'ডেলিভারি জোন',
+    'deliverySettings.zones.description': 'কোন জেলায় ঢাকার ভেতর বা ঢাকা উপশহরের চার্জ লাগে। বাকি সব জেলা ঢাকার বাইরে।',
+    'deliverySettings.zones.metro': 'ঢাকার ভেতর (শহর জেলা)',
+    'deliverySettings.zones.metroHint': 'এসব জেলার প্রতিটি ঠিকানায়, উপজেলা থাকুক বা না থাকুক, ঢাকার ভেতরের চার্জ।',
+    'deliverySettings.zones.suburb': 'ঢাকা উপশহর (পুরো জেলা)',
+    'deliverySettings.zones.suburbHint': 'এসব জেলার প্রতিটি ঠিকানায় ঢাকা উপশহরের চার্জ।',
+    'deliverySettings.zones.inMetro': 'ঢাকার ভেতর',
+    'deliverySettings.zones.inSuburb': 'উপশহর',
+    'deliverySettings.zones.upazilaFlags':
+        'কিছু উপজেলা মেট্রো বা উপশহর হিসেবে উপজেলাতেই চিহ্নিত (ভৌগোলিক ডেটা); এখানে বদলায় না। ঢাকার ভেতরের জেলায় সেই চিহ্ন গোনা হয় না: পুরো জেলাই ঢাকার ভেতর।',
+    'deliverySettings.notServiced.title': 'যেসব এলাকায় ডেলিভারি নেই',
+    'deliverySettings.notServiced.description': 'সেখানকার গ্রাহক চার্জের বদলে “ডেলিভারি নেই” দেখেন এবং সেই ঠিকানায় চেকআউট করতে পারেন না।',
+    'deliverySettings.notServiced.label': 'ডেলিভারি নেই এমন উপজেলা',
+    'deliverySettings.notServiced.hint': 'উপজেলা বা জেলার নামে খুঁজুন, ইংরেজি বা বাংলায়।',
+    'deliverySettings.cod.title': 'COD অগ্রিম',
+    'deliverySettings.cod.description': 'বাছাই করা জোনে বড় ক্যাশ অন ডেলিভারি অর্ডার ফোনে অগ্রিম ঠিক না হওয়া পর্যন্ত আটকে থাকে।',
+    'deliverySettings.cod.toggle': 'COD অগ্রিম লাগবে',
+    'deliverySettings.cod.off': 'বন্ধ: কোনো COD অর্ডারে অগ্রিম লাগে না।',
+    'deliverySettings.cod.zones': 'জোন',
+    'deliverySettings.cod.threshold': 'অর্ডারের সাবটোটাল এর বেশি হলে',
+    'deliverySettings.cod.thresholdHint': 'এই সাবটোটালের বেশি COD অর্ডারে অগ্রিম লাগে।',
+    'deliverySettings.cod.amount': 'অগ্রিমের পরিমাণ',
+    'deliverySettings.cod.amountHint': 'সাবটোটাল সীমার চেয়ে কম।',
+    'deliverySettings.picker.chosen': 'বাছাই করা: {label}',
+    'deliverySettings.picker.none': 'কিছু বাছাই করা হয়নি',
+    'deliverySettings.picker.remove': '{name} সরান',
+    'deliverySettings.picker.search': '{label} খুঁজুন',
+    'deliverySettings.picker.searchPlaceholder': 'নামে খুঁজুন',
+    'deliverySettings.picker.noMatch': 'কিছু মেলেনি',
+    'deliverySettings.error.days': '0 থেকে 30 পর্যন্ত পূর্ণ দিন লিখুন।',
+    'deliverySettings.error.money': '5000 বা 200.50 এর মতো পরিমাণ লিখুন।',
+    'deliverySettings.checkoutLink': 'জোন, ডেলিভারির দিন ও COD অগ্রিম: ডেলিভারি এলাকা ও সময়',
+};

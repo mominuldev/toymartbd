@@ -27,6 +27,8 @@ const repo = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const apps = {
     admin: {
         catalog: 'resources/js/admin/i18n/messages.ts',
+        // Bangla is its own module, loaded lazily by the app (AUDIT F-3).
+        bnCatalog: 'resources/js/admin/i18n/messages.bn.ts',
         sources: ['resources/js/admin'],
     },
     // The storefront has its own copy of this check in its repository (split 2026-11-17).
@@ -120,7 +122,8 @@ export function usedKeys(text, path) {
 export async function checkApp(name) {
     const app = apps[name];
     const mod = await loadCatalog(app.catalog);
-    const { en, bn } = app.exports ? app.exports(mod) : { en: mod.en, bn: mod.bn };
+    const bnMod = app.bnCatalog ? await loadCatalog(app.bnCatalog) : mod;
+    const { en, bn } = app.exports ? app.exports(mod) : { en: mod.en, bn: bnMod.bn };
     const problems = compareCatalogs(en, bn);
     if (app.sources.length) {
         const keys = new Set(leaves(en).map(([k]) => k));

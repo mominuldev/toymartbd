@@ -10,10 +10,3 @@ export const printEn = {
     'print.tab.receipt': 'Thermal receipt',
     'print.tab.labels': 'Barcode labels',
 } as const;
-
-export const printBn: Record<keyof typeof printEn, string> = {
-    'print.tabs.label': 'প্রিন্ট করা কাগজ',
-    'print.tab.invoice': 'A4 ইনভয়েস',
-    'print.tab.receipt': 'থার্মাল রসিদ',
-    'print.tab.labels': 'বারকোড লেবেল',
-};

@@ -1,0 +1,77 @@
+// Bangla half of messages.analyticsProducts.ts: its own module so the Bangla catalog loads only when a session
+// uses Bangla (AUDIT F-3). The key types come from the English half, so a missing key is a
+// compile error.
+import type { analyticsProductsEn } from './messages.analyticsProducts';
+
+export const analyticsProductsBn: Record<keyof typeof analyticsProductsEn, string> = {
+    'analyticsProducts.tab': 'প্রোডাক্ট',
+    'analyticsProducts.title': 'প্রোডাক্ট',
+    'analyticsProducts.subtitle': 'কোন প্রোডাক্ট বিক্রি হয়, লাভ দেয়, ফেরত আসে আর শেষ হতে চলেছে।',
+    'analyticsProducts.empty': 'এখনও কোনো প্রোডাক্ট নেই',
+    'analyticsProducts.emptyBody': '{range} সময়ে কিছু বিক্রির জন্য নেই, কিছু ডেলিভারিও হয়নি।',
+
+    'analyticsProducts.plain.label': 'সহজ কথায় · {range}',
+    'analyticsProducts.plain.best': '{name} ছিল সবচেয়ে বেশি বিক্রি: {units}টি ডেলিভারি, {revenue}।',
+    'analyticsProducts.plain.bestProfit': '{name} ছিল সবচেয়ে বেশি বিক্রি: {units}টি ডেলিভারি, {revenue}; খরচের পরে {margin}% থেকেছে।',
+    'analyticsProducts.plain.noBest': 'এই সময়ে কোনো প্রোডাক্ট ডেলিভারি হয়নি।',
+    'analyticsProducts.plain.returned': '{name} {units}টির মধ্যে {returned}টি ফেরত এসেছে ({percent}%) — ছবি আর সাইজ একবার দেখে নিন।',
+    'analyticsProducts.plain.noReturns': 'চিন্তা করার মতো ফেরত কোনো প্রোডাক্টে আসেনি।',
+    'analyticsProducts.plain.stock': '{urgent}টি দ্রুত বিক্রি হওয়া প্রোডাক্টের স্টক {days} দিনেরও কম; স্টকে থাকা {idle}টি প্রোডাক্ট একটিও বিক্রি হয়নি।',
+
+    'analyticsProducts.stat.sold': 'বিক্রি হওয়া প্রোডাক্ট',
+    'analyticsProducts.stat.soldHint': 'বিক্রির জন্য আছে {count}টি',
+    'analyticsProducts.stat.units': 'ডেলিভারি হওয়া ইউনিট',
+    'analyticsProducts.stat.unitsUp': 'আগের {days} দিনের চেয়ে +{count}',
+    'analyticsProducts.stat.unitsDown': 'আগের {days} দিনের চেয়ে −{count}',
+    'analyticsProducts.stat.unitsSame': 'আগের {days} দিনের সমান',
+    'analyticsProducts.stat.margin': 'মার্জিন',
+    'analyticsProducts.stat.marginHint': 'প্রোডাক্টের খরচের পরে',
+    'analyticsProducts.stat.marginHidden': 'আপনার ভূমিকায় দেখা যায় না',
+    'analyticsProducts.stat.returns': 'ফেরত এসেছে',
+    'analyticsProducts.stat.returnsHint': '{count}টি ইউনিট ফেরত',
+
+    'analyticsProducts.best.title': 'সবচেয়ে বেশি বিক্রি',
+    'analyticsProducts.best.subtitle.revenue': 'ডেলিভারিতে আয় অনুযায়ী',
+    'analyticsProducts.best.subtitle.units': 'ডেলিভারি হওয়া ইউনিট অনুযায়ী',
+    'analyticsProducts.best.subtitle.margin': 'খরচের পরে মার্জিন অনুযায়ী',
+    'analyticsProducts.best.subtitle.returns': 'ফেরতের হার অনুযায়ী',
+    'analyticsProducts.best.sort': 'সাজানোর ধরন',
+    'analyticsProducts.sort.revenue': 'আয়',
+    'analyticsProducts.sort.units': 'ইউনিট',
+    'analyticsProducts.sort.margin': 'মার্জিন',
+    'analyticsProducts.sort.returns': 'ফেরত',
+    'analyticsProducts.col.product': 'প্রোডাক্ট',
+    'analyticsProducts.col.sold': 'বিক্রি',
+    'analyticsProducts.col.revenue': 'আয়',
+    'analyticsProducts.col.margin': 'মার্জিন',
+    'analyticsProducts.col.returns': 'ফেরত',
+    'analyticsProducts.col.stock': 'বাকি স্টক',
+    'analyticsProducts.noDelivered': 'এই সময়ে কিছু ডেলিভারি হয়নি।',
+    'analyticsProducts.noCategory': 'ক্যাটাগরি নেই',
+    'analyticsProducts.soldShort': '{count}টি বিক্রি',
+    'analyticsProducts.returnsShort': '{percent}% ফেরত',
+
+    'analyticsProducts.stock.days': '{count} দিন',
+    'analyticsProducts.stock.weeks': '{count} সপ্তাহ',
+    'analyticsProducts.stock.months': '{count} মাস',
+    'analyticsProducts.stock.left': '{count} · {time}',
+    'analyticsProducts.stock.noPace': '{count} · সম্প্রতি বিক্রি নেই',
+    'analyticsProducts.stock.lowLabel': 'কমে আসছে',
+
+    'analyticsProducts.out.title': 'শেষ হতে চলেছে',
+    'analyticsProducts.out.subtitle': 'বিক্রি হচ্ছে, স্টক {days} দিনেরও কম',
+    'analyticsProducts.out.reorder': 'আবার অর্ডার',
+    'analyticsProducts.out.row': '{count}টি বাকি · প্রায় {time}',
+    'analyticsProducts.out.soldOut': 'শেষ',
+    'analyticsProducts.out.none': 'কিছুই শেষ হতে চলেনি।',
+
+    'analyticsProducts.idle.title': 'স্টকে আছে কিন্তু বিক্রি নেই',
+    'analyticsProducts.idle.subtitle': '{days} দিনে বিক্রি নেই · খরচে স্টকের মূল্য',
+    'analyticsProducts.idle.subtitleNoCost': '{days} দিনে বিক্রি নেই',
+    'analyticsProducts.idle.row': 'স্টকে {count}টি · {value}',
+    'analyticsProducts.idle.rowNoCost': 'স্টকে {count}টি',
+    'analyticsProducts.idle.none': 'স্টকে থাকা প্রতিটি প্রোডাক্ট কিছু না কিছু বিক্রি হয়েছে।',
+
+    'analyticsProducts.note': 'আয়, ইউনিট আর ফেরত এই সময়ে ডেলিভারি হওয়া অর্ডার থেকে। বাকি স্টকের দিন = হাতে থাকা স্টক ÷ এই সময়ে অর্ডার হওয়া ইউনিট।',
+    'analyticsProducts.profitHidden': 'আপনার ভূমিকায় খরচ, মার্জিন আর স্টকের মূল্য দেখা যায় না।',
+};
