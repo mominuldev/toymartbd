@@ -7,13 +7,14 @@ namespace App\Domain\Seo\Subjects;
 use App\Domain\Catalog\Enums\CategoryStatus;
 use App\Domain\Catalog\Models\Category;
 use App\Domain\Seo\Contracts\SeoSubject;
+use App\Domain\Seo\Contracts\SeoSubjectPaths;
 use App\Domain\Seo\Contracts\SeoSubjectProvider;
 use App\Domain\Seo\Enums\SeoableType;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Storage;
 
 /** Categorys as SEO subjects. Live = status active. */
-final class CategorySubjects implements SeoSubjectProvider
+final class CategorySubjects implements SeoSubjectPaths, SeoSubjectProvider
 {
     public const string PREFIX = '/categories/';
 
@@ -27,6 +28,16 @@ final class CategorySubjects implements SeoSubjectProvider
         $model = Category::query()->find($id);
 
         return $model === null ? null : $this->subject($model);
+    }
+
+    public function pathsByIds(array $ids): array
+    {
+        $paths = [];
+        foreach (Category::query()->whereIn('id', $ids)->get(['id', 'slug']) as $m) {
+            $paths[(int) $m->id] = ['slug' => (string) $m->slug, 'path' => self::PREFIX.$m->slug];
+        }
+
+        return $paths;
     }
 
     public function findBySlug(string $slug): ?SeoSubject

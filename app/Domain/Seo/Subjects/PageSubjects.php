@@ -7,11 +7,12 @@ namespace App\Domain\Seo\Subjects;
 use App\Domain\Content\Models\CmsPage;
 use App\Domain\Content\Services\PageText;
 use App\Domain\Seo\Contracts\SeoSubject;
+use App\Domain\Seo\Contracts\SeoSubjectPaths;
 use App\Domain\Seo\Contracts\SeoSubjectProvider;
 use Carbon\CarbonImmutable;
 
 /** CMS static pages (`/{slug}`, at the site root) as SEO subjects. Live = published and reached. */
-final class PageSubjects implements SeoSubjectProvider
+final class PageSubjects implements SeoSubjectPaths, SeoSubjectProvider
 {
     public const string PREFIX = '/';
 
@@ -25,6 +26,16 @@ final class PageSubjects implements SeoSubjectProvider
         $page = CmsPage::query()->find($id);
 
         return $page === null ? null : $this->subject($page);
+    }
+
+    public function pathsByIds(array $ids): array
+    {
+        $paths = [];
+        foreach (CmsPage::query()->whereIn('id', $ids)->get(['id', 'slug']) as $m) {
+            $paths[(int) $m->id] = ['slug' => (string) $m->slug, 'path' => self::PREFIX.$m->slug];
+        }
+
+        return $paths;
     }
 
     public function findBySlug(string $slug): ?SeoSubject

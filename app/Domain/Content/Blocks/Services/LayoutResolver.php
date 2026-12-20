@@ -260,7 +260,7 @@ final class LayoutResolver
     private function ageCounts(): array
     {
         $counts = [];
-        foreach ($this->listing->facets(new ProductListingFilters)['age_band'] as $option) {
+        foreach ($this->listing->ageBandFacet(new ProductListingFilters) as $option) {
             $counts[$option['value']] = $option['count'];
         }
 

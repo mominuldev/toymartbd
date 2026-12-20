@@ -46,6 +46,8 @@ class AppServiceProvider extends ServiceProvider
     {
         // Catalog declares what it reads from Inventory; Inventory implements it (deptrac).
         $this->app->bind(AvailableStockQuery::class, StockAvailability::class);
+        // One pending set per request/job, shared by the variant observer and the listeners (audit A-2).
+        $this->app->scoped(\App\Domain\Catalog\Services\ListingStats::class);
         // P7: one flash-sale lookup per request, shared by every card and the product page.
         $this->app->scoped(\App\Domain\Marketing\Services\FlashSaleLookup::class);
 
@@ -133,6 +135,12 @@ class AppServiceProvider extends ServiceProvider
         Event::listen(CustomerMessageReceived::class, ScheduleAutoReply::class);
         Event::listen(BrandChanged::class, RevalidateBrandPages::class);
         Event::listen(CategoryChanged::class, RevalidateCategoryPages::class);
+        // Listing projection (audit A-2): refreshed after every variant or stock write; a row that
+        // changes fires ProductListingChanged, the only stock-driven purge of `products` (A-3).
+        \App\Domain\Catalog\Models\ProductVariant::observe(\App\Domain\Catalog\Observers\ListingStatsObserver::class);
+        Event::listen(StockLevelChanged::class, [\App\Domain\Catalog\Listeners\RefreshListingStatsOnChange::class, 'onStock']);
+        Event::listen(ProductChanged::class, [\App\Domain\Catalog\Listeners\RefreshListingStatsOnChange::class, 'onProduct']);
+        Event::listen(\App\Domain\Catalog\Events\ProductListingChanged::class, \App\Domain\Content\Listeners\RevalidateListings::class);
         Event::listen(ProductChanged::class, RevalidateProductPages::class);
         Event::listen(StockLevelChanged::class, RevalidateStockPages::class);
         Event::listen(StockLevelChanged::class, ForgetLowStockCount::class);

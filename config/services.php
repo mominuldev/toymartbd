@@ -42,6 +42,9 @@ return [
     'storefront' => [
         'url' => env('STOREFRONT_URL'),
         'revalidate_secret' => env('STOREFRONT_REVALIDATE_SECRET'),
+        // Seconds over which product and stock purges are merged into one request (audit A-3,
+        // RevalidationBuffer). 0 sends each purge at once, as every other tag is sent.
+        'revalidate_window' => (int) env('STOREFRONT_REVALIDATE_WINDOW', 10),
     ],
 
     'slack' => [

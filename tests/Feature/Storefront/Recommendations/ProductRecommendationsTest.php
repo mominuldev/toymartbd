@@ -76,6 +76,7 @@ it('drops out-of-stock, archived, unpublished, scheduled, deleted, offline and s
     $targets['deleted']->delete();
     $reserved = RecoKit::product('500.00', 2);
     DB::table('stock_levels')->where('variant_id', $reserved->variants()->value('id'))->update(['reserved' => 2]);
+    test()->syncListingStats();
     $targets['all reserved'] = $reserved;
 
     RecoKit::relate($source, $source, RelationType::CrossSell, 0);
@@ -205,6 +206,7 @@ it('has no frequently-bought-together block when it cannot be shown whole', func
         RecoKit::copurchase($source, $other, 5);
         test()->withoutStockInvariant('Fixture: zeroes on_hand directly to make the default variant sold out.');
         DB::table('stock_levels')->where('variant_id', $source->variants()->where('is_default', true)->value('id'))->update(['on_hand' => 0]);
+        test()->syncListingStats();
     }
 
     // A sold-out product still has a page; it just gets no bundle.

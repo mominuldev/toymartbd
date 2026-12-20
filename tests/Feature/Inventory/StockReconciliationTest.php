@@ -38,6 +38,7 @@ beforeEach(function (): void {
 function injectDrift(int $variantId, int $onHand): void
 {
     DB::table('stock_levels')->where('variant_id', $variantId)->where('location_id', StockLocation::defaultId())->update(['on_hand' => $onHand]);
+    test()->syncListingStats();
 }
 
 it('finds no drift when the ledger and the levels agree', function (): void {
@@ -85,6 +86,7 @@ it('re-stamps a known drift instead of re-alerting, and re-alerts when it change
 it('detects ledger rows with no level row at all', function (): void {
     $this->withoutStockInvariant('Builds stock drift on purpose: the test proves it is reported.');
     DB::table('stock_levels')->where('variant_id', $this->doll->id)->delete();
+    test()->syncListingStats();
 
     app(ReconcileStockLevels::class)->handle();
 

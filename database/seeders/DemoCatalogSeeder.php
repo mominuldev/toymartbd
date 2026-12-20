@@ -16,6 +16,7 @@ use App\Domain\Catalog\Enums\ProductStatus;
 use App\Domain\Catalog\Enums\ProductType;
 use App\Domain\Catalog\Enums\RelationType;
 use App\Domain\Catalog\Events\ProductChanged;
+use App\Domain\Catalog\Events\ProductListingChanged;
 use App\Domain\Catalog\Models\Brand;
 use App\Domain\Catalog\Models\Category;
 use App\Domain\Catalog\Models\Product;
@@ -24,6 +25,7 @@ use App\Domain\Catalog\Models\ProductAttributeValue;
 use App\Domain\Catalog\Models\ProductImage;
 use App\Domain\Catalog\Models\ProductRelation;
 use App\Domain\Catalog\Models\ProductVariant;
+use App\Domain\Catalog\Services\ListingStats;
 use App\Domain\Catalog\Services\ProductRelationsWriter;
 use App\Domain\Inventory\Actions\RecordOpeningStock;
 use App\Domain\Inventory\Events\StockLevelChanged;
@@ -365,7 +367,10 @@ class DemoCatalogSeeder extends Seeder
             }
 
             $this->relations();
-        }, [ProductChanged::class, StockLevelChanged::class]);
+        }, [ProductChanged::class, StockLevelChanged::class, ProductListingChanged::class]);
+
+        // Those events were faked, so the listing projection (audit A-2) is rebuilt here.
+        app(ListingStats::class)->rebuild(announce: false);
     }
 
     /** `media.demo_seed_images`, or — unset — on in `local` only. */

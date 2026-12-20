@@ -99,6 +99,7 @@ This is the highest-leverage and least reversible decision in the project, so it
 - Tag scheme: `product:{id}`, `category:{id}`, `home`, `cms:{slug}`, `blog:{slug}`.
 - Cart, checkout, account and order-tracking pages: fully dynamic, `no-store`, never cached.
 - Price and stock are the only fields allowed to be re-fetched client-side on a cached page, via a small uncached endpoint. This keeps HTML cacheable without ever showing a stale price at checkout.
+- **As built (audit A-2/A-3, 2026-12-21).** The tag vocabulary is `docs/api/revalidation.md`. Listings read the `product_listing_stats` projection (DATABASE-DESIGN §3.1) instead of aggregating every variant and stock row per request, and the global `products` tag follows that projection: it is purged when a product's listing row changes (listable, lowest price, in-stock flag), not on every reservation. Product and stock purges are merged over a 10-second window into one request (`RevalidationBuffer`). Still open: product pages carry `products` too (they embed other products' cards), so a flip anywhere still purges every product page — narrowing that needs per-product tags on the embedded cards, a storefront change.
 
 ---
 

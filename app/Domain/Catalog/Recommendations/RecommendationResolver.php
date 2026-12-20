@@ -6,7 +6,6 @@ namespace App\Domain\Catalog\Recommendations;
 
 use App\Domain\Catalog\Contracts\AvailableStockQuery;
 use App\Domain\Catalog\Enums\RelationType;
-use App\Domain\Catalog\Enums\VariantStatus;
 use App\Domain\Catalog\Models\Product;
 use App\Domain\Catalog\Models\ProductCopurchase;
 use App\Domain\Catalog\Models\ProductRelation;
@@ -296,18 +295,15 @@ final class RecommendationResolver
      */
     private function listable(): Builder
     {
-        $stock = $this->stock;
-
+        // In stock = an active variant with available stock: the listing projection's flag (audit A-2).
         return Product::query()
             ->published()
             ->where('products.channel_online_store', true)
-            ->whereExists(static function (QueryBuilder $q) use ($stock): void {
+            ->whereExists(static function (QueryBuilder $q): void {
                 $q->selectRaw('1')
-                    ->from('product_variants')
-                    ->joinSub($stock->availableByVariant(), 'reco_stock', 'reco_stock.variant_id', '=', 'product_variants.id')
-                    ->whereColumn('product_variants.product_id', 'products.id')
-                    ->where('product_variants.status', VariantStatus::Active->value)
-                    ->where('reco_stock.available', '>', 0);
+                    ->from('product_listing_stats')
+                    ->whereColumn('product_listing_stats.product_id', 'products.id')
+                    ->where('product_listing_stats.in_stock', true);
             });
     }
 

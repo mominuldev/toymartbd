@@ -277,9 +277,9 @@ it('queues the file deletion after commit', function (): void {
 });
 
 it('revalidates the product page when images change', function (): void {
-    Queue::fake();
     $product = Product::factory()->create(['slug' => 'brick-box']);
     $image = ProductImage::factory()->create(['product_id' => $product->id, 'is_primary' => true]);
+    Queue::fake();
 
     $this->patchJson("/api/v1/admin/products/{$product->id}/images/{$image->id}", ['alt_text' => 'New alt'])->assertOk();
     $this->deleteJson("/api/v1/admin/products/{$product->id}/images/{$image->id}")->assertNoContent();

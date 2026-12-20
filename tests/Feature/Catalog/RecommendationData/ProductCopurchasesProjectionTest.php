@@ -10,6 +10,7 @@ use App\Domain\Ordering\Models\Order;
 use App\Domain\Ordering\Models\OrderItem;
 use Carbon\CarbonImmutable;
 use Illuminate\Console\Scheduling\Schedule;
+use Illuminate\Support\Facades\DB;
 
 /*
  * product_copurchases (P10, PRD X-04): distinct non-cancelled orders in the last 180 days that
@@ -113,10 +114,39 @@ it('runs from the command and is scheduled nightly at 03:30 Dhaka', function ():
         ->and($event->timezone)->toBe('Asia/Dhaka');
 });
 
-it('purges the products tag after a rebuild, so product pages pick up new bundles', function (): void {
+it('purges the products tag after a rebuild that changed a pair, and not after one that changed nothing', function (): void {
+    copurchaseOrder([$this->a, $this->b]);
     Illuminate\Support\Facades\Queue::fake();
+
+    expect(app(RebuildProductCopurchases::class)->handle()['changed'])->toBe(2);
+    Illuminate\Support\Facades\Queue::assertPushedOn('index', App\Domain\Content\Jobs\RevalidateStorefrontTags::class, fn (App\Domain\Content\Jobs\RevalidateStorefrontTags $job): bool => $job->tags === ['products']);
+
+    expect(app(RebuildProductCopurchases::class)->handle()['changed'])->toBe(0);
+    Illuminate\Support\Facades\Queue::assertPushed(App\Domain\Content\Jobs\RevalidateStorefrontTags::class, 1);
+});
+
+it('writes only the pairs that changed, keeping the rest as they are (audit A-10)', function (): void {
+    copurchaseOrder([$this->a, $this->b]);
+    app(RebuildProductCopurchases::class)->handle(CarbonImmutable::now('UTC')->subMinute());
+    $before = ProductCopurchase::query()->where('product_id', $this->a->id)->sole()->computed_at;
+
+    copurchaseOrder([$this->a, $this->c]);
+    $result = app(RebuildProductCopurchases::class)->handle();
+
+    expect($result)->toMatchArray(['pairs' => 4, 'changed' => 2])
+        ->and(ProductCopurchase::query()->where('product_id', $this->a->id)->where('other_product_id', $this->b->id)->sole()->computed_at->equalTo($before))->toBeTrue();
+});
+
+it('counts an order with no placed_at by its created_at, inside the window only', function (): void {
+    copurchaseOrder([$this->a, $this->b]);
+    copurchaseOrder([$this->a, $this->c]);
+    DB::table('orders')->update(['placed_at' => null]);
+    DB::table('orders')->orderByDesc('id')->limit(1)->update(['created_at' => now()->subDays(RebuildProductCopurchases::WINDOW_DAYS + 1)]);
 
     app(RebuildProductCopurchases::class)->handle();
 
-    Illuminate\Support\Facades\Queue::assertPushedOn('index', App\Domain\Content\Jobs\RevalidateStorefrontTags::class, fn (App\Domain\Content\Jobs\RevalidateStorefrontTags $job): bool => $job->tags === ['products']);
+    expect(copurchasePairs())->toEqual([
+        "{$this->a->id}-{$this->b->id}" => 1,
+        "{$this->b->id}-{$this->a->id}" => 1,
+    ]);
 });

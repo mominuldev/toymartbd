@@ -5,16 +5,14 @@ declare(strict_types=1);
 namespace App\Domain\Content\Listeners;
 
 use App\Domain\Catalog\Models\Product;
-use App\Domain\Content\Jobs\RevalidateStorefrontTags;
+use App\Domain\Content\Services\RevalidationBuffer;
 use App\Domain\Inventory\Events\StockLevelChanged;
 
 /**
- * StockLevelChanged → purge the product's page (stock state, low-stock count) and the
- * product lists (`in_stock` on cards, the availability facet). Tag vocabulary:
- * docs/api/revalidation.md.
- *
- * Every reservation fires this, so a busy day purges `products` often. If that shows up
- * in cache hit rates, purge `products` only when the product's in-stock flag flips.
+ * StockLevelChanged → purge the product's page (stock state, low-stock count). Product lists
+ * read only the in-stock flag, so `products` is purged by RevalidateListings, and only when
+ * that flag flips (audit A-3) — not by every reservation. Merged over a short window
+ * (RevalidationBuffer). Tag vocabulary: docs/api/revalidation.md.
  */
 final class RevalidateStockPages
 {
@@ -25,6 +23,6 @@ final class RevalidateStockPages
             return;
         }
 
-        RevalidateStorefrontTags::dispatch(['products', 'product:'.$slug]);
+        RevalidationBuffer::add(['product:'.$slug]);
     }
 }

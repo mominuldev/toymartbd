@@ -6,13 +6,14 @@ namespace App\Domain\Seo\Subjects;
 
 use App\Domain\Catalog\Models\Product;
 use App\Domain\Seo\Contracts\SeoSubject;
+use App\Domain\Seo\Contracts\SeoSubjectPaths;
 use App\Domain\Seo\Contracts\SeoSubjectProvider;
 use App\Domain\Seo\Enums\SeoableType;
 use App\Domain\Seo\Services\ProductSeo;
 use Carbon\CarbonImmutable;
 
 /** Products as SEO subjects. Live = active, published and in the online-store channel. */
-final readonly class ProductSubjects implements SeoSubjectProvider
+final readonly class ProductSubjects implements SeoSubjectPaths, SeoSubjectProvider
 {
     public const string PREFIX = '/products/';
 
@@ -28,6 +29,16 @@ final readonly class ProductSubjects implements SeoSubjectProvider
         $product = Product::query()->with(['images', 'variants'])->find($id);
 
         return $product === null ? null : $this->subject($product);
+    }
+
+    public function pathsByIds(array $ids): array
+    {
+        $paths = [];
+        foreach (Product::query()->whereIn('id', $ids)->get(['id', 'slug']) as $m) {
+            $paths[(int) $m->id] = ['slug' => (string) $m->slug, 'path' => self::PREFIX.$m->slug];
+        }
+
+        return $paths;
     }
 
     public function findBySlug(string $slug): ?SeoSubject

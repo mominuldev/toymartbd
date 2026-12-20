@@ -183,6 +183,7 @@ it('holds a row lock so a second connection cannot reserve the same stock concur
 
 it('dispatches StockLevelChanged after commit, once per variant, and not on rollback', function (): void {
     Event::fake([StockLevelChanged::class]);
+    $this->withoutListingInvariant('Fakes StockLevelChanged, so the listing projection never hears of this stock.');
     $product = Product::factory()->create();
     $a = ProductVariant::factory()->for($product)->create();
     $b = ProductVariant::factory()->for($product)->create();

@@ -43,6 +43,7 @@ function stock(ProductVariant $variant, int $units, int $reserved = 0): void
         ['variant_id' => $variant->id, 'location_id' => DB::table('stock_locations')->orderBy('id')->value('id')],
         ['on_hand' => $units, 'reserved' => $reserved, 'created_at' => now(), 'updated_at' => now()],
     );
+    test()->syncListingStats();
 }
 
 /** A live simple product with stock. */

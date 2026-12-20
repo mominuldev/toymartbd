@@ -5,11 +5,12 @@ declare(strict_types=1);
 namespace App\Domain\Content\Listeners;
 
 use App\Domain\Catalog\Events\ProductChanged;
-use App\Domain\Content\Jobs\RevalidateStorefrontTags;
+use App\Domain\Content\Services\RevalidationBuffer;
 
 /**
  * ProductChanged → purge product lists and the product's page (and its old URL after
- * a slug change). Tag vocabulary: docs/api/revalidation.md.
+ * a slug change), merged over a short window (RevalidationBuffer, audit A-3). Tag
+ * vocabulary: docs/api/revalidation.md.
  */
 final class RevalidateProductPages
 {
@@ -21,6 +22,6 @@ final class RevalidateProductPages
             $tags[] = 'product:'.$event->previousSlug;
         }
 
-        RevalidateStorefrontTags::dispatch($tags);
+        RevalidationBuffer::add($tags);
     }
 }

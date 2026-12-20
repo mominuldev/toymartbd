@@ -21,7 +21,7 @@ final class RebuildProductCopurchasesCommand extends Command
     {
         $result = $rebuild->handle();
 
-        $this->info("Rebuilt {$result['pairs']} co-purchase pair(s) from orders since {$result['since']->toDateString()}.");
+        $this->info("Rebuilt {$result['pairs']} co-purchase pair(s) from orders since {$result['since']->toDateString()}; {$result['changed']} changed.");
 
         return self::SUCCESS;
     }

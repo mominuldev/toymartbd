@@ -174,6 +174,7 @@ function dashExportSeedMonth(): Product
         ['variant_id' => $variant->id, 'location_id' => StockLocation::defaultId()],
         ['on_hand' => 8, 'reserved' => 2, 'reorder_point' => 12, 'created_at' => now(), 'updated_at' => now()],
     );
+    test()->syncListingStats();
 
     test()->travelTo(CarbonImmutable::parse('2026-11-13 12:00:00', 'Asia/Dhaka'));
 

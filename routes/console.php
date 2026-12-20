@@ -35,6 +35,14 @@ Schedule::command('toymart:catalog:copurchases')
     ->withoutOverlapping(30)
     ->onOneServer();
 
+// Listing projection (audit A-2): product_listing_stats checked against variants and stock, and
+// any row that differs rebuilt (logged). Normally nothing differs; this catches a bulk SQL write.
+Schedule::command('toymart:catalog:listing-stats --repair')
+    ->dailyAt('03:45')
+    ->timezone('Asia/Dhaka')
+    ->withoutOverlapping(30)
+    ->onOneServer();
+
 // Daily low-stock digest to managers (SYSTEM-ARCHITECTURE §6: 09:00 Asia/Dhaka), reporting
 // the previous Dhaka day's alerts and everything still open.
 Schedule::command('toymart:inventory:digest')

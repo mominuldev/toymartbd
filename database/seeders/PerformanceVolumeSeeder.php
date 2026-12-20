@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Database\Seeders;
 
+use App\Domain\Catalog\Services\ListingStats;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
@@ -57,6 +58,9 @@ class PerformanceVolumeSeeder extends Seeder
         $this->orders($orders, $customerIds, $variants);
         $this->command?->info(sprintf('orders: %d (%.1fs)', $orders, microtime(true) - $t));
         $this->dailySummaries();
+        // Bulk inserts bypass the listeners, so the listing projection (audit A-2) is rebuilt once.
+        app(ListingStats::class)->rebuild(announce: false);
+        $this->command?->info(sprintf('listing stats (%.1fs)', microtime(true) - $t));
         $this->command?->info(sprintf('done (%.1fs)', microtime(true) - $t));
     }
 

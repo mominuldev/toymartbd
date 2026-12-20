@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace Database\Seeders;
 
 use App\Domain\Catalog\Events\ProductChanged;
+use App\Domain\Catalog\Events\ProductListingChanged;
 use App\Domain\Catalog\Models\Product;
+use App\Domain\Catalog\Services\ListingStats;
 use App\Domain\Customer\Models\District;
 use App\Domain\Inventory\Actions\RecordOpeningStock;
 use App\Domain\Inventory\Actions\SetReorderLevels;
@@ -128,9 +130,11 @@ class DemoInventorySeeder extends Seeder
             foreach ($levels as $code => $byVariant) {
                 $reorder->handle($locations[$code]->id, $byVariant);
             }
-        }, [ProductChanged::class, StockLevelChanged::class]);
+        }, [ProductChanged::class, StockLevelChanged::class, ProductListingChanged::class]);
 
         StockOverview::forgetLowCounts();
+        // Those events were faked, so the listing projection (audit A-2) is rebuilt here.
+        app(ListingStats::class)->rebuild(announce: false);
 
         // Single shop ⇔ at most one active location (BranchMode). Branches seeded → multi on;
         // otherwise single, unless the owner already chose or other branches are active.

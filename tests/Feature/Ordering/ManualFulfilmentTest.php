@@ -149,6 +149,7 @@ it('refuses to ship when on_hand no longer covers the line, changing nothing', f
         'quantity' => -9, 'balance_after' => 1, 'created_at' => now(),
     ]);
     DB::table('stock_levels')->where('variant_id', $this->a->id)->update(['on_hand' => 1]);
+    test()->syncListingStats();
 
     $this->postJson("/api/v1/admin/orders/{$order->id}/ship", [], ['Idempotency-Key' => 'ship-key-short'])
         ->assertStatus(409)->assertJsonPath('type', fn (string $t): bool => str_contains($t, 'insufficient-stock'));
@@ -245,6 +246,7 @@ it('detects an injected reserved mismatch against open orders', function (): voi
     mfInvariants();
 
     DB::table('stock_levels')->where('variant_id', $this->a->id)->update(['reserved' => 1]);
+    test()->syncListingStats();
     $result = app(ReconcileStockLevels::class)->handle();
 
     expect($result)->toMatchArray(['reserved_checked' => true, 'drift_count' => 1]);
@@ -254,6 +256,7 @@ it('detects an injected reserved mismatch against open orders', function (): voi
 
     // A shipped order holds nothing: after shipping, its lines leave the expected figure.
     DB::table('stock_levels')->where('variant_id', $this->a->id)->update(['reserved' => 3]);
+    test()->syncListingStats();
     app(MarkOrderShipped::class)->handle($order);
     expect(app(OpenOrderReservations::class)->quantities())->toBe([]);
 });

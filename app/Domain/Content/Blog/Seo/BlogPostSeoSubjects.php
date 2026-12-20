@@ -8,6 +8,7 @@ use App\Domain\Content\Blog\Enums\PostType;
 use App\Domain\Content\Blog\Models\BlogPost;
 use App\Domain\Content\Blog\Services\BlogHtml;
 use App\Domain\Seo\Contracts\SeoSubject;
+use App\Domain\Seo\Contracts\SeoSubjectPaths;
 use App\Domain\Seo\Contracts\SeoSubjectProvider;
 use Carbon\CarbonImmutable;
 
@@ -16,7 +17,7 @@ use Carbon\CarbonImmutable;
  * `blog_post` for both so a post that becomes a guide keeps its seo_meta and slug history.
  * Path: `/blog/{slug}` for an article, `/guides/{slug}` for a guide. Live = the `live` scope.
  */
-final class BlogPostSeoSubjects implements SeoSubjectProvider
+final class BlogPostSeoSubjects implements SeoSubjectPaths, SeoSubjectProvider
 {
     public function type(): string
     {
@@ -33,6 +34,16 @@ final class BlogPostSeoSubjects implements SeoSubjectProvider
         $post = BlogPost::query()->with('cover')->find($id);
 
         return $post === null ? null : $this->subject($post);
+    }
+
+    public function pathsByIds(array $ids): array
+    {
+        $paths = [];
+        foreach (BlogPost::query()->whereIn('id', $ids)->get(['id', 'slug', 'type']) as $m) {
+            $paths[(int) $m->id] = ['slug' => (string) $m->slug, 'path' => self::path($m)];
+        }
+
+        return $paths;
     }
 
     public function findBySlug(string $slug): ?SeoSubject

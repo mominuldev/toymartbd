@@ -510,6 +510,7 @@ it('filters to in-stock products and counts them in the availability facet (P4-C
     $level($soldOut, 0);
     $level($reserved, 2, 2);
     $level($archivedVariant, 9);
+    test()->syncListingStats();
 
     $all = listing(['sort' => 'name'])->assertOk();
     expect(collect($all->json('data'))->pluck('in_stock', 'slug')->all())->toBe([

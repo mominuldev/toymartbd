@@ -323,6 +323,7 @@ it('reports low stock by the inventory overview rule', function (): void {
         ['variant_id' => $fine->id, 'location_id' => $location, 'on_hand' => 50, 'reserved' => 0, 'reorder_point' => 5, 'created_at' => now(), 'updated_at' => now()],
         ['variant_id' => $out->id, 'location_id' => $location, 'on_hand' => 1, 'reserved' => 1, 'reorder_point' => 3, 'created_at' => now(), 'updated_at' => now()],
     ]);
+    test()->syncListingStats();
 
     $body = $this->getJson('/api/v1/admin/dashboard')->assertOk()->json();
 

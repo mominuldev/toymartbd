@@ -53,6 +53,7 @@ function productAnalyticsStock(Product $product, int $onHand, int $reserved = 0,
         'variant_id' => $variant->id, 'location_id' => StockLocation::defaultId(),
         'on_hand' => $onHand, 'reserved' => $reserved, 'created_at' => now(), 'updated_at' => now(),
     ]);
+    test()->syncListingStats();
 }
 
 beforeEach(function (): void {

@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Domain\Catalog\Services;
 
-use App\Domain\Catalog\Contracts\AvailableStockQuery;
 use App\Domain\Catalog\DTOs\ProductListingFilters as F;
 use App\Domain\Catalog\Enums\AgeBand;
 use App\Domain\Catalog\Enums\BrandStatus;
@@ -12,7 +11,6 @@ use App\Domain\Catalog\Enums\CategoryStatus;
 use App\Domain\Catalog\Enums\Gender;
 use App\Domain\Catalog\Enums\PriceBand;
 use App\Domain\Catalog\Enums\ProductSort;
-use App\Domain\Catalog\Enums\VariantStatus;
 use App\Domain\Catalog\Models\Brand;
 use App\Domain\Catalog\Models\Category;
 use App\Domain\Catalog\Models\Product;
@@ -20,7 +18,7 @@ use Closure;
 use Illuminate\Contracts\Pagination\CursorPaginator;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Query\Builder as QueryBuilder;
-use Illuminate\Support\Facades\DB;
+use Illuminate\Database\Query\JoinClause;
 
 /**
  * The storefront product listing (P4-CAT-13): which products a category or brand
@@ -31,9 +29,10 @@ use Illuminate\Support\Facades\DB;
  * has at least one active variant. Its listing price is its lowest active variant
  * price. Everything runs against one derived table aliased `products`, which adds
  * `listing_price_min`, `listing_rating` (rating with nulls as 0) and
- * `listing_in_stock` (1 when an active variant has available stock > 0, from
- * {@see AvailableStockQuery}) so they can be filtered, sorted and cursor-paginated
- * like plain columns.
+ * `listing_in_stock` (1 when an active variant has available stock > 0) so they can be
+ * filtered, sorted and cursor-paginated like plain columns. Price and stock come from the
+ * stored projection `product_listing_stats` ({@see ListingStats}), not from an aggregate
+ * over every variant and stock row on each request (audit A-2).
  *
  * Facets are disjunctive: each facet's counts apply every filter except its own,
  * so selecting LEGO still shows how many Hape products the other filters allow.
@@ -45,8 +44,6 @@ final class ProductListing
 
     /** The eager loads a listing card needs. */
     public const array RELATIONS = ['brand', 'activeVariants', 'images'];
-
-    public function __construct(private readonly AvailableStockQuery $stock) {}
 
     /**
      * One page of products, eager-loaded for the card.
@@ -99,16 +96,28 @@ final class ProductListing
      */
     public function facets(F $filters): array
     {
+        $counts = $this->sumCounts($filters);
+
         return [
             'category' => $this->categoryFacet($filters),
             'brand' => $this->brandFacet($filters),
-            'age_band' => $this->ageFacet($filters),
-            'price_band' => $this->priceFacet($filters),
-            'gender' => $this->genderFacet($filters),
-            'rating' => $this->ratingFacet($filters),
-            'educational' => $this->educationalFacet($filters),
-            'availability' => $this->availabilityFacet($filters),
+            'age_band' => $this->ageFacet($filters, $counts),
+            'price_band' => $this->priceFacet($filters, $counts),
+            'gender' => $this->genderFacet($filters, $counts),
+            'rating' => $this->ratingFacet($filters, $counts),
+            'educational' => $this->educationalFacet($filters, $counts),
+            'availability' => $this->availabilityFacet($filters, $counts),
         ];
+    }
+
+    /**
+     * The age-band facet alone (the home page's age chips), without the other facets' scans.
+     *
+     * @return list<array{value: string, min_months: int, max_months: int|null, count: int, selected: bool}>
+     */
+    public function ageBandFacet(F $filters): array
+    {
+        return $this->ageFacet($filters, $this->sums($this->filtered($filters, F::AGE), self::sumConditions()[F::AGE]));
     }
 
     /**
@@ -193,24 +202,22 @@ final class ProductListing
 
     /**
      * Listable products with their listing columns, as a derived table named
-     * `products` so the model, its soft-delete scope and the cursor all work.
+     * `products` so the model, its soft-delete scope and the cursor all work. The listing
+     * columns come from the `product_listing_stats` projection (audit A-2): one row per
+     * product with an active variant, kept current by {@see ListingStats}. The derived table
+     * is a plain join, so MySQL merges it into the outer query and the filters reach the
+     * indexes.
      *
      * @return Builder<Product>
      */
     private function base(): Builder
     {
-        $prices = DB::table('product_variants')
-            ->leftJoinSub($this->stock->availableByVariant(), 'variant_stock', 'variant_stock.variant_id', '=', 'product_variants.id')
-            ->select('product_variants.product_id')
-            ->selectRaw('MIN(product_variants.price) as listing_price_min')
-            ->selectRaw('MAX(CASE WHEN COALESCE(variant_stock.available, 0) > 0 THEN 1 ELSE 0 END) as listing_in_stock')
-            ->where('product_variants.status', VariantStatus::Active->value)
-            ->groupBy('product_variants.product_id');
-
         $inner = Product::query()
             ->published()
-            ->joinSub($prices, 'listing_prices', 'listing_prices.product_id', '=', 'products.id')
-            ->select('products.*', 'listing_prices.listing_price_min', 'listing_prices.listing_in_stock')
+            ->join('product_listing_stats as listing_stats', 'listing_stats.product_id', '=', 'products.id')
+            ->select('products.*')
+            ->selectRaw('listing_stats.price_min as listing_price_min')
+            ->selectRaw('listing_stats.in_stock as listing_in_stock')
             ->selectRaw('COALESCE(products.rating_avg, 0) as listing_rating');
 
         return Product::query()->fromSub($inner, 'products');
@@ -294,25 +301,35 @@ final class ProductListing
             return [];
         }
 
-        $conditions = [];
-        foreach ($children->values() as $i => $child) {
-            $conditions['c'.$i] = [
-                'EXISTS (SELECT 1 FROM category_product INNER JOIN categories ON categories.id = category_product.category_id'
-                .' WHERE category_product.product_id = products.id AND categories._lft >= ? AND categories._rgt <= ?'
-                .' AND categories.status = ? AND categories.deleted_at IS NULL)',
-                [$child->_lft, $child->_rgt, CategoryStatus::Active->value],
-            ];
+        // One grouped join instead of a correlated EXISTS per child per product (audit A-2: the
+        // EXISTS form took 12.8 s of a 16.5 s listing at 100k products on MySQL 8.4). A product
+        // counts once for a child when any active category in that child's subtree holds it.
+        $rows = $this->filtered($filters, F::CATEGORY)->toBase()
+            ->join('category_product as facet_cp', 'facet_cp.product_id', '=', 'products.id')
+            ->join('categories as facet_c', 'facet_c.id', '=', 'facet_cp.category_id')
+            ->join('categories as facet_child', static function (JoinClause $join): void {
+                $join->on('facet_c._lft', '>=', 'facet_child._lft')->on('facet_c._rgt', '<=', 'facet_child._rgt');
+            })
+            ->whereIn('facet_child.id', $children->modelKeys())
+            ->where('facet_c.status', CategoryStatus::Active->value)
+            ->whereNull('facet_c.deleted_at')
+            ->groupBy('facet_child.id')
+            ->select('facet_child.id as child_id')
+            ->selectRaw('COUNT(DISTINCT products.id) as aggregate_count')
+            ->get();
+
+        $counts = [];
+        foreach ($rows as $row) {
+            $counts[(int) $row->child_id] = (int) $row->aggregate_count;
         }
 
-        $counts = $this->sums($this->filtered($filters, F::CATEGORY), $conditions);
-
         $facet = [];
-        foreach ($children->values() as $i => $child) {
+        foreach ($children as $child) {
             $facet[] = [
                 'value' => $child->slug,
                 'label' => $child->name,
                 'label_bn' => $child->name_bn,
-                'count' => $counts['c'.$i],
+                'count' => (int) ($counts[$child->id] ?? 0),
                 'selected' => false,
             ];
         }
@@ -362,22 +379,94 @@ final class ProductListing
         return $facet;
     }
 
-    /** @return list<array{value: string, min_months: int, max_months: int|null, count: int, selected: bool}> */
-    private function ageFacet(F $filters): array
+    /**
+     * The counting conditions of every SUM facet, keyed by facet: alias => [sql, bindings].
+     * Aliases are unique across facets, so any subset can share one query.
+     *
+     * @return array<string, array<string, array{0: string, 1: list<string|int>}>>
+     */
+    private static function sumConditions(): array
     {
-        $conditions = [];
+        $age = [];
         foreach (AgeBand::cases() as $i => $band) {
-            $conditions['a'.$i] = [self::ageBandSql($band), []];
+            $age['a'.$i] = [self::ageBandSql($band), []];
         }
-        $counts = $this->sums($this->filtered($filters, F::AGE), $conditions);
+        $price = [];
+        foreach (PriceBand::cases() as $i => $band) {
+            $price['p'.$i] = self::priceBandSql($band);
+        }
+        $rating = [];
+        foreach ([4, 3, 2, 1] as $stars) {
+            $rating['r'.$stars] = ['products.listing_rating >= '.$stars, []];
+        }
 
+        return [
+            F::AGE => $age,
+            F::PRICE => $price,
+            F::GENDER => [
+                'g_unisex' => ["(products.gender = 'unisex' OR products.gender IS NULL)", []],
+                'g_boys' => ["products.gender = 'boys'", []],
+                'g_girls' => ["products.gender = 'girls'", []],
+            ],
+            F::RATING => $rating,
+            F::EDUCATIONAL => ['e' => ['products.is_educational = 1', []]],
+            F::AVAILABILITY => ['s' => ['products.listing_in_stock = 1', []]],
+        ];
+    }
+
+    /**
+     * Every SUM facet's counts. A facet counts over every filter except its own, so a facet
+     * whose own filter is unset counts over exactly the fully filtered set: all such facets
+     * share one query (audit A-2: on an unfiltered listing, six scans become one). A facet
+     * whose filter is set still gets its own query, without that filter.
+     *
+     * @return array<string, int> alias => count
+     */
+    private function sumCounts(F $filters): array
+    {
+        $counts = [];
+        $shared = [];
+        foreach (self::sumConditions() as $facet => $conditions) {
+            if ($this->constrains($filters, $facet)) {
+                $counts += $this->sums($this->filtered($filters, $facet), $conditions);
+            } else {
+                $shared += $conditions;
+            }
+        }
+        if ($shared !== []) {
+            $counts += $this->sums($this->filtered($filters), $shared);
+        }
+
+        return $counts;
+    }
+
+    /** Whether `$facet`'s own filter narrows the result — what `filtered($filters, $facet)` leaves out. */
+    private function constrains(F $filters, string $facet): bool
+    {
+        return match ($facet) {
+            F::AGE => $filters->ageMonths !== null || $filters->ageBands !== [],
+            F::PRICE => $filters->priceMin !== null || $filters->priceMax !== null || $filters->priceBands !== [],
+            F::GENDER => $filters->genders !== [],
+            F::RATING => $filters->minRating !== null,
+            F::EDUCATIONAL => $filters->educational !== null,
+            F::AVAILABILITY => $filters->inStock !== null,
+            default => true,
+        };
+    }
+
+    /**
+     * @param  array<string, int>  $counts  from sumCounts()
+     * @return list<array{value: string, min_months: int, max_months: int|null, count: int, selected: bool}>
+     */
+    private function ageFacet(F $filters, array $counts): array
+    {
         $facet = [];
         foreach (AgeBand::cases() as $i => $band) {
             $facet[] = [
                 'value' => $band->value,
                 'min_months' => $band->min(),
                 'max_months' => $band->max(),
-                'count' => $counts['a'.$i],
+                'count' => (int) $counts['a'.$i],
                 'selected' => in_array($band, $filters->ageBands, true),
             ];
         }
@@ -385,22 +474,19 @@ final class ProductListing
         return $facet;
     }
 
-    /** @return list<array{value: string, min: string, max: string|null, count: int, selected: bool}> */
-    private function priceFacet(F $filters): array
+    /**
+     * @param  array<string, int>  $counts  from sumCounts()
+     * @return list<array{value: string, min: string, max: string|null, count: int, selected: bool}>
+     */
+    private function priceFacet(F $filters, array $counts): array
     {
-        $conditions = [];
-        foreach (PriceBand::cases() as $i => $band) {
-            $conditions['p'.$i] = self::priceBandSql($band);
-        }
-        $counts = $this->sums($this->filtered($filters, F::PRICE), $conditions);
-
         $facet = [];
         foreach (PriceBand::cases() as $i => $band) {
             $facet[] = [
                 'value' => $band->value,
                 'min' => $band->min(),
                 'max' => $band->max(),
-                'count' => $counts['p'.$i],
+                'count' => (int) $counts['p'.$i],
                 'selected' => in_array($band, $filters->priceBands, true),
             ];
         }
@@ -411,21 +497,16 @@ final class ProductListing
     /**
      * "For everyone" first (A7.2): `unisex` counts products with no gender too.
      *
+     * @param  array<string, int>  $counts  from sumCounts()
      * @return list<array{value: string, count: int, selected: bool}>
      */
-    private function genderFacet(F $filters): array
+    private function genderFacet(F $filters, array $counts): array
     {
-        $counts = $this->sums($this->filtered($filters, F::GENDER), [
-            'g_unisex' => ["(products.gender = 'unisex' OR products.gender IS NULL)", []],
-            'g_boys' => ["products.gender = 'boys'", []],
-            'g_girls' => ["products.gender = 'girls'", []],
-        ]);
-
         $facet = [];
         foreach ([Gender::Unisex, Gender::Boys, Gender::Girls] as $gender) {
             $facet[] = [
                 'value' => $gender->value,
-                'count' => $counts['g_'.$gender->value],
+                'count' => (int) $counts['g_'.$gender->value],
                 'selected' => in_array($gender, $filters->genders, true),
             ];
         }
@@ -433,40 +514,37 @@ final class ProductListing
         return $facet;
     }
 
-    /** @return list<array{value: int, count: int, selected: bool}> */
-    private function ratingFacet(F $filters): array
+    /**
+     * @param  array<string, int>  $counts  from sumCounts()
+     * @return list<array{value: int, count: int, selected: bool}>
+     */
+    private function ratingFacet(F $filters, array $counts): array
     {
-        $conditions = [];
-        foreach ([4, 3, 2, 1] as $stars) {
-            $conditions['r'.$stars] = ['products.listing_rating >= '.$stars, []];
-        }
-        $counts = $this->sums($this->filtered($filters, F::RATING), $conditions);
-
         $facet = [];
         foreach ([4, 3, 2, 1] as $stars) {
-            $facet[] = ['value' => $stars, 'count' => $counts['r'.$stars], 'selected' => $filters->minRating === $stars];
+            $facet[] = ['value' => $stars, 'count' => (int) $counts['r'.$stars], 'selected' => $filters->minRating === $stars];
         }
 
         return $facet;
     }
 
-    /** @return array{count: int, selected: bool} */
-    private function educationalFacet(F $filters): array
+    /**
+     * @param  array<string, int>  $counts  from sumCounts()
+     * @return array{count: int, selected: bool}
+     */
+    private function educationalFacet(F $filters, array $counts): array
     {
-        $counts = $this->sums($this->filtered($filters, F::EDUCATIONAL), ['e' => ['products.is_educational = 1', []]]);
-
-        return ['count' => $counts['e'], 'selected' => $filters->educational === true];
+        return ['count' => (int) $counts['e'], 'selected' => $filters->educational === true];
     }
 
     /**
      * In-stock products under the other filters (the "In stock only" toggle).
      *
+     * @param  array<string, int>  $counts  from sumCounts()
      * @return array{count: int, selected: bool}
      */
-    private function availabilityFacet(F $filters): array
+    private function availabilityFacet(F $filters, array $counts): array
     {
-        $counts = $this->sums($this->filtered($filters, F::AVAILABILITY), ['s' => ['products.listing_in_stock = 1', []]]);
-
-        return ['count' => $counts['s'], 'selected' => $filters->inStock === true];
+        return ['count' => (int) $counts['s'], 'selected' => $filters->inStock === true];
     }
 }

@@ -39,7 +39,11 @@ it('includes the old slug after a slug change, and revalidates on a price change
     app(UpdateProduct::class)->handle($product, new ProductData(...[...get_object_vars($data), 'slug' => 'magnetic-tiles-60', 'variants' => [new VariantData(price: Money::of('999'))]]));
     app(ArchiveProduct::class)->handle($product);
 
-    Queue::assertPushed(RevalidateStorefrontTags::class, 4);
+    // 4 from ProductChanged, plus `products` from the listing projection when the create added
+    // the product's listing row and when the price change moved its listing price (audit A-3).
+    // With the production window both land in the same request as ProductChanged's purge.
+    Queue::assertPushed(RevalidateStorefrontTags::class, 6);
+    Queue::assertPushed(RevalidateStorefrontTags::class, fn (RevalidateStorefrontTags $job): bool => $job->tags === ['products']);
 });
 
 it('sends nothing when the transaction rolls back', function (): void {

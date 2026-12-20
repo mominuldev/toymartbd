@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace Database\Seeders;
 
+use App\Domain\Catalog\Events\ProductListingChanged;
 use App\Domain\Catalog\Models\ProductVariant;
+use App\Domain\Catalog\Services\ListingStats;
 use App\Domain\Customer\Models\District;
 use App\Domain\Inventory\Events\StockLevelChanged;
 use App\Domain\Inventory\Models\StockLocation;
@@ -230,7 +232,9 @@ class DemoPurchasingSeeder extends Seeder
                 if ($archived->isActive()) {
                     app(ArchiveSupplier::class)->handle($archived);
                 }
-            }, [StockLevelChanged::class]);
+            }, [StockLevelChanged::class, ProductListingChanged::class]);
+            // StockLevelChanged was faked, so the listing projection (audit A-2) is rebuilt here.
+            app(ListingStats::class)->rebuild(announce: false);
         } finally {
             Carbon::setTestNow(null);
             CarbonImmutable::setTestNow(null);

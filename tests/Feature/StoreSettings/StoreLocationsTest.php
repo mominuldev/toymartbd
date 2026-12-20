@@ -64,6 +64,7 @@ it('lists every location, the default first, with what blocks switching it off',
     $variant = ProductVariant::factory()->create();
     test()->withoutStockInvariant('Fixture: writes stock_levels directly, with no stock movement behind it.');
     StockLevel::query()->create(['variant_id' => $variant->id, 'location_id' => StockLocation::defaultId(), 'on_hand' => 3]);
+    test()->syncListingStats();
     StockLocation::query()->create(['code' => 'old', 'name' => 'Old shop', 'is_active' => false]);
 
     $this->getJson(LOCATIONS_URL)->assertOk()

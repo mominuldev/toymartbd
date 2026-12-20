@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Database\Seeders\Demo;
 
+use App\Domain\Catalog\Events\ProductListingChanged;
+use App\Domain\Catalog\Services\ListingStats;
 use App\Domain\Content\Jobs\RevalidateStorefrontTags;
 use App\Domain\Customer\Jobs\SendLoginOtp;
 use App\Domain\Inventory\Events\StockLevelChanged;
@@ -31,8 +33,9 @@ use Illuminate\Support\Testing\Fakes\BusFake;
  *    rows are written as usual (the admin's message log has history) but nothing is sent —
  *    with a real SMS_DRIVER configured, a seed must not text invented numbers.
  *  - **StockLevelChanged faked** (as DemoInventorySeeder does): its listeners only purge
- *    storefront caches, reindex search (HTTP to Meilisearch) and raise inventory alerts —
- *    no projection or ledger depends on it. The low-stock count cache is forgotten at the end.
+ *    storefront caches, reindex search (HTTP to Meilisearch), raise inventory alerts and
+ *    refresh the listing projection. The low-stock count cache is forgotten and the listing
+ *    projection rebuilt at the end (audit A-2).
  *  - The clock is frozen per step with {@see self::at()} and ALWAYS unfrozen, the auth
  *    guards forgotten, and the bus restored, in `finally`.
  */
@@ -60,13 +63,14 @@ final class DemoOrderSandbox
         $fake = Bus::fake(self::RECORDED_JOBS);
 
         try {
-            return Event::fakeFor(static fn (): mixed => $callback($fake), [StockLevelChanged::class]);
+            return Event::fakeFor(static fn (): mixed => $callback($fake), [StockLevelChanged::class, ProductListingChanged::class]);
         } finally {
             self::at(null);
             Auth::forgetGuards();
             Bus::swap($bus);
             config(['queue.default' => $queue]);
             StockOverview::forgetLowCounts();
+            app(ListingStats::class)->rebuild(announce: false);
         }
     }
 

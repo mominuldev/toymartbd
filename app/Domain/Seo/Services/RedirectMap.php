@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domain\Seo\Services;
 
+use App\Domain\Seo\Contracts\SeoSubjectPaths;
 use App\Domain\Seo\Models\Redirect;
 use App\Domain\Seo\Models\SlugHistory;
 use Illuminate\Support\Facades\Cache;
@@ -17,7 +18,8 @@ use Illuminate\Support\Facades\Cache;
  * - chains collapsed (A → B → C is served A → C), and
  * - loops dropped.
  *
- * Cached; every write that changes it calls {@see self::forget()}.
+ * Cached; every write that changes it calls {@see self::forget()}. Renamed subjects are
+ * resolved in bulk ({@see SeoSubjectPaths}), not with one find() each (audit A-7).
  *
  * @phpstan-type Entry array{id: int|null, from: string, to: string, status: int}
  */
@@ -27,6 +29,12 @@ final readonly class RedirectMap
 
     public const int MAX_HOPS = 10;
 
+    /** Seconds; every write that changes the map forgets it sooner. */
+    public const int TTL = 300;
+
+    /** Ids per bulk path query. */
+    private const int CHUNK = 1000;
+
     public function __construct(private LivePaths $live, private SeoSubjects $subjects) {}
 
     public static function forget(): void
@@ -34,11 +42,31 @@ final readonly class RedirectMap
         Cache::forget(self::CACHE_KEY);
     }
 
-    /** @return list<Entry> */
+    /**
+     * The map, from cache. A miss is rebuilt under a lock, so concurrent requests after a
+     * write or an expiry wait for one build instead of each running their own (audit A-7).
+     *
+     * @return list<Entry>
+     */
     public function entries(): array
     {
+        $cached = Cache::get(self::CACHE_KEY);
+        if (is_array($cached)) {
+            /** @var list<Entry> */
+            return $cached;
+        }
+
         /** @var list<Entry> */
-        return Cache::remember(self::CACHE_KEY, 300, fn (): array => $this->build());
+        return Cache::lock(self::CACHE_KEY.':build', 60)->block(30, function (): array {
+            $cached = Cache::get(self::CACHE_KEY);
+            if (is_array($cached)) {
+                return $cached;
+            }
+            $entries = $this->build();
+            Cache::put(self::CACHE_KEY, $entries, self::TTL);
+
+            return $entries;
+        });
     }
 
     /** @return list<Entry> */
@@ -47,19 +75,23 @@ final readonly class RedirectMap
         /** @var array<string, Entry> $map */
         $map = [];
 
-        $current = [];
-        foreach (SlugHistory::query()->orderBy('id')->cursor() as $row) {
-            $key = $row->sluggable_type.':'.$row->sluggable_id;
-            if (! array_key_exists($key, $current)) {
-                $current[$key] = $this->subjects->for($row->sluggable_type)?->find($row->sluggable_id);
-            }
-            $subject = $current[$key];
-            if ($subject === null || ! str_ends_with($subject->path, '/'.$subject->slug)) {
+        /** @var list<array{type: string, id: int, old_slug: string}> $history */
+        $history = [];
+        $ids = [];
+        foreach (SlugHistory::query()->orderBy('id')->toBase()->cursor() as $row) {
+            $history[] = ['type' => (string) $row->sluggable_type, 'id' => (int) $row->sluggable_id, 'old_slug' => (string) $row->old_slug];
+            $ids[(string) $row->sluggable_type][(int) $row->sluggable_id] = true;
+        }
+
+        $current = $this->currentPaths($ids);
+        foreach ($history as $row) {
+            $subject = $current[$row['type']][$row['id']] ?? null;
+            if ($subject === null || ! str_ends_with($subject['path'], '/'.$subject['slug'])) {
                 continue;
             }
-            $from = substr($subject->path, 0, -strlen($subject->slug)).$row->old_slug;
-            if ($from !== $subject->path) {
-                $map[$from] = ['id' => null, 'from' => $from, 'to' => $subject->path, 'status' => 301];
+            $from = substr($subject['path'], 0, -strlen($subject['slug'])).$row['old_slug'];
+            if ($from !== $subject['path']) {
+                $map[$from] = ['id' => null, 'from' => $from, 'to' => $subject['path'], 'status' => 301];
             }
         }
 
@@ -83,6 +115,41 @@ final readonly class RedirectMap
         usort($resolved, static fn (array $a, array $b): int => strcmp($a['from'], $b['from']));
 
         return $resolved;
+    }
+
+    /**
+     * The current slug and path of every renamed subject: one query per type and CHUNK ids
+     * where the provider resolves in bulk (SeoSubjectPaths), find() per subject otherwise.
+     * A subject that no longer exists is absent.
+     *
+     * @param  array<string, array<int, true>>  $ids  type → id set
+     * @return array<string, array<int, array{slug: string, path: string}>>
+     */
+    private function currentPaths(array $ids): array
+    {
+        $paths = [];
+        foreach ($ids as $type => $set) {
+            $provider = $this->subjects->for($type);
+            if ($provider === null) {
+                continue;
+            }
+            $list = array_keys($set);
+            if ($provider instanceof SeoSubjectPaths) {
+                foreach (array_chunk($list, self::CHUNK) as $chunk) {
+                    $paths[$type] = ($paths[$type] ?? []) + $provider->pathsByIds($chunk);
+                }
+
+                continue;
+            }
+            foreach ($list as $id) {
+                $subject = $provider->find($id);
+                if ($subject !== null) {
+                    $paths[$type][$id] = ['slug' => $subject->slug, 'path' => $subject->path];
+                }
+            }
+        }
+
+        return $paths;
     }
 
     /**
