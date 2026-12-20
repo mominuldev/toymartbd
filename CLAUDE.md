@@ -33,7 +33,7 @@ The business value is split roughly evenly between winning organic search traffi
 ## Stack
 
 **API** Laravel 13 · PHP 8.4 · MySQL 8.4 · Redis · Horizon · Sanctum · Meilisearch
-**Admin** React 19 · TypeScript strict · Vite · Tailwind v4 · TanStack Query + Table · React Hook Form + Zod · Recharts
+**Admin** React 19 · TypeScript strict · Vite · Tailwind v4 · TanStack Query · React Hook Form + Zod · Recharts (tables are our own `DataTable`; no global client store)
 **Storefront** Next.js 16 App Router · TypeScript · Tailwind v4 · ISR with cache tags
 **Decision pending at the Phase 3 gate:** if the team lacks TypeScript capacity, the storefront switches to Laravel Blade + Livewire. See `SYSTEM-ARCHITECTURE.md` §3.
 
@@ -87,7 +87,7 @@ These encode decisions already argued in the docs. Changing one requires updatin
     - **Shared** → `packages/tokens`, `packages/api-types` and `packages/observability` here (npm workspaces root: the root `package.json`). The storefront gets **copies**: after `npm run tokens:build` or `npm run api-types:generate`, run `npm run sync:storefront` (writes `../toymartbd-storefront/shared/`, plus `config/payments.php` and `StaticPagesSeeder.php` for its contract tests) and commit the result in the storefront repo. `npm run sync:storefront -- --check` reports stale copies.
     - **Deploy order:** a storefront change that needs a new API endpoint deploys only after that API release is live — the two pipelines are separate now.
     - `resources/views/` holds the admin shell plus invoice PDF and mail templates. There is no Blade storefront.
-25a. Server data lives in TanStack Query only. Zustand holds no server data.
+25a. Server data lives in TanStack Query only. There is no global client store (Zustand was never used and was removed in audit batch 8); if one is ever added, it holds no server data.
 25b. **Recommendations: nothing on checkout.** No upsell, no cross-sell, no "customers also bought". Checkout completes one task. Caps elsewhere are 2 upsell + 4 cross-sell + 1 frequently-bought-together on a product page, and one cross-sell rail in the cart — the cart carries no upsell, because a buyer there has already decided.
 25c. Recommendation guardrails live in the **resolver**, server-side: filter out-of-stock, archived and unpublished targets; never recommend the product itself; reject an `upsell` whose target is not more expensive; enforce the caps on read. A block with sold-out items hides itself rather than degrading.
 25d. Every recommendation impression, click and add-to-cart is logged to `recommendation_events`, and the winning placement is stamped onto `order_items.recommendation_source`. Attribution must be a measurement, not a belief — the P&L reads it through `order_items`.

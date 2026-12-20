@@ -25,7 +25,6 @@
         "@phosphor-icons/react": "2.1.10",
         "@sentry/react": "11.10.0",
         "@tanstack/react-query": "^5.107.1",
-        "@tanstack/react-table": "^9.3.1",
         "@tiptap/extension-image": "^3.33.1",
         "@tiptap/pm": "^3.33.1",
         "@tiptap/react": "^3.33.1",
@@ -38,8 +37,7 @@
         "react-hook-form": "^7.91.0",
         "react-router": "^8.5.1",
         "recharts": "^3.10.1",
-        "zod": "^4.6.7",
-        "zustand": "^5.1.0"
+        "zod": "^4.6.7"
     },
     "devDependencies": {
         "@axe-core/playwright": "4.14.0",

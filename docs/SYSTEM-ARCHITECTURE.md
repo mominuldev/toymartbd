@@ -178,9 +178,9 @@ app/
 
 ## 6. Admin SPA
 
-React 19 · TypeScript strict · Vite · Tailwind v4 · React Router v7 (data mode) · TanStack Query v5 (server state) · TanStack Table v8 (data grids) · React Hook Form + Zod (forms) · Recharts (charts) · Zustand only for genuine cross-page client state (sidebar, theme, active-shift context).
+React 19 · TypeScript strict · Vite · Tailwind v4 · React Router v7 (data mode) · TanStack Query v5 (server state) · our own `components/ui/DataTable` (data grids) · React Hook Form + Zod (forms) · Recharts (charts). Cross-page client state (sidebar, theme, working branch) is component state and hooks over `localStorage`; there is no global store library (TanStack Table and Zustand were listed here but never used, and were removed in audit batch 8). Every screen is a lazily loaded route chunk, and the Bangla catalog loads only for a Bangla session (audit batch 8, F-2/F-3).
 
-**State rule.** Server data lives in TanStack Query and nowhere else. Zustand holds no server data. The most common failure mode in admin dashboards is a second copy of server state in a global store that silently goes stale; this rule forbids it.
+**State rule.** Server data lives in TanStack Query and nowhere else. No client store holds server data. The most common failure mode in admin dashboards is a second copy of server state in a global store that silently goes stale; this rule forbids it.
 
 **Shared validation.** Zod schemas for admin forms are generated from the OpenAPI document, so client validation cannot drift from Laravel's FormRequest rules. Laravel remains the authority — client validation is purely a latency optimisation.
 
