@@ -9,7 +9,7 @@ import { Input } from '@/components/ui/Input';
 import { QueryError } from '@/components/ui/QueryError';
 import { Select } from '@/components/ui/Select';
 import { useToast } from '@/components/ui/Toast';
-import { Switch } from '@/features/ai/settings/AiSettingsPage';
+import { Switch } from '@/components/ui/Switch';
 import { useSaveWelcome, useWelcome, type SavedReply, type WelcomeInput, type WelcomeSettings } from './api';
 
 type Unit = 'days' | 'hours';

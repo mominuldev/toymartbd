@@ -34,7 +34,8 @@ import {
     type TemplatePreview,
     type WhatsAppStatus,
 } from './api';
-import { Panel, Taka, Toggle, channelIcon, channelLabel, dhakaWhen, templateTitle, variableHint } from './parts';
+import { Panel, Taka, channelIcon, channelLabel, dhakaWhen, templateTitle, variableHint } from './parts';
+import { Switch } from '@/components/ui/Switch';
 import { useDebouncedValue } from '@/lib/useDebouncedValue';
 
 type FormValues = {
@@ -266,7 +267,7 @@ function Editor({ template, siblings }: { template: NotificationTemplate; siblin
                         ) : (
                             <span className="flex items-center gap-2 t-admin-body text-fg-primary">
                                 {t('notif.editor.active')}
-                                <Toggle
+                                <Switch stopPropagation
                                     checked={active}
                                     disabled={!editable || template.category === 'security'}
                                     label={t('notif.editor.active')}

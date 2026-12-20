@@ -7,7 +7,7 @@ import { Field } from '@/components/ui/Field';
 import { QueryError } from '@/components/ui/QueryError';
 import { Select } from '@/components/ui/Select';
 import { useToast } from '@/components/ui/Toast';
-import { Switch } from '@/features/ai/settings/AiSettingsPage';
+import { Switch } from '@/components/ui/Switch';
 import type { SavedReply } from '../savedReplies/api';
 import { useFollowUpSettings, useSaveFollowUpSettings, type FollowUpSettings, type FollowUpSettingsInput } from './api';
 

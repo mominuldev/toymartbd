@@ -27,7 +27,8 @@ import {
     type LibraryStatus,
     type NotificationTemplate,
 } from './api';
-import { Taka, Toggle, channelIcon, channelLabel, dhakaWhen, templateTitle } from './parts';
+import { Taka, channelIcon, channelLabel, dhakaWhen, templateTitle } from './parts';
+import { Switch } from '@/components/ui/Switch';
 
 type Row = { key: string; group: LibraryGroup; templates: NotificationTemplate[] };
 
@@ -352,7 +353,7 @@ function RowToggle({ templates, title, disabled }: { templates: NotificationTemp
     const active = templates.some((tpl) => tpl.is_active);
 
     return (
-        <Toggle
+        <Switch stopPropagation
             checked={active}
             disabled={disabled || save.isPending}
             label={t('notif.card.toggle', { name: title })}

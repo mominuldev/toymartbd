@@ -5,7 +5,7 @@ import { can, useMe } from '@/lib/auth';
 import { StatusChip } from '@/components/ui/StatusChip';
 import { useToast } from '@/components/ui/Toast';
 import { useSaveTwoFactorSetting, useTwoFactorSetting } from './api';
-import { Switch } from './parts';
+import { Switch } from '@/components/ui/Switch';
 
 /**
  * Staff & roles › Two-factor sign-in (owner request 2026-11-16): whether owners and anyone whose

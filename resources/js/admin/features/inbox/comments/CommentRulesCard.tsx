@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/Button';
 import { QueryError } from '@/components/ui/QueryError';
 import { useToast } from '@/components/ui/Toast';
 import { ApiError } from '@/lib/api';
-import { Switch } from '@/features/ai/settings/AiSettingsPage';
+import { Switch } from '@/components/ui/Switch';
 import { useCommentRules, useSaveCommentRules, type CommentRules, type CommentRulesInput } from './api';
 
 /**

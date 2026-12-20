@@ -16,7 +16,8 @@ import { QueryError } from '@/components/ui/QueryError';
 import { SegmentedControl } from '@/components/ui/SegmentedControl';
 import { useToast } from '@/components/ui/Toast';
 import { channels, useLogs, useSaveTemplate, useSaveTemplates, useTemplatePreview, useTemplates, type Channel, type NotificationTemplate, type TemplateInput } from './api';
-import { FlowLine, FlowStep, Panel, Taka, Toggle, channelIcon, channelLabel, dhakaWhen, eventLabel, whenLabel } from './parts';
+import { FlowLine, FlowStep, Panel, Taka, channelIcon, channelLabel, dhakaWhen, eventLabel, whenLabel } from './parts';
+import { Switch } from '@/components/ui/Switch';
 import { AutomationSchedulePanel } from './AutomationSchedulePanel';
 import { useDebouncedValue } from '@/lib/useDebouncedValue';
 
@@ -158,7 +159,7 @@ function EventCard({ group, selected, onSelect }: { group: Group; selected: bool
             <div className="flex items-center gap-2">
                 <LightningIcon size={16} aria-hidden className="shrink-0 text-fg-brand" />
                 <p className="min-w-0 flex-1 t-admin-body-strong text-fg-primary">{t(eventLabel(group.key))}</p>
-                <Toggle
+                <Switch stopPropagation
                     checked={active}
                     disabled={!editable || security || toggle.isPending}
                     label={t('notif.card.toggle', { name: t(eventLabel(group.key)) })}
@@ -343,7 +344,7 @@ function TemplateEditor({ template, available, onChannel }: { template: Notifica
                     />
                     <span className="flex items-center gap-2 t-admin-body text-fg-primary">
                         {t('notif.editor.active')}
-                        <Toggle checked={active} disabled={!editable || template.category === 'security'} label={t('notif.editor.active')} onChange={(next) => setValue('is_active', next, { shouldDirty: true })} />
+                        <Switch stopPropagation checked={active} disabled={!editable || template.category === 'security'} label={t('notif.editor.active')} onChange={(next) => setValue('is_active', next, { shouldDirty: true })} />
                     </span>
                 </div>
                 {template.channel === 'whatsapp' && <p className="rounded-sm bg-subtle px-3.5 py-3 t-admin-caption text-fg-secondary">{t('notif.editor.whatsappNote')}</p>}

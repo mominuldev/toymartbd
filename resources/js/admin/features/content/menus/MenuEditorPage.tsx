@@ -9,7 +9,7 @@ import { IconButton } from '@/components/ui/IconButton';
 import { FormActions } from '@/components/ui/FormActions';
 import { QueryError } from '@/components/ui/QueryError';
 import { useToast } from '@/components/ui/Toast';
-import { Toggle } from '@/features/catalog/products/parts';
+import { Switch } from '@/components/ui/Switch';
 import { StoreHeader } from '../shared/StoreHeader';
 import { isValidLink } from '../shared/links';
 import { MenuRow } from './MenuRow';
@@ -253,7 +253,7 @@ function MenuEditor({ location, menu }: { location: MenuLocation; menu: Menu }) 
                     <FormActions
                         start={
                             <span className="flex items-center gap-2 t-admin-body text-fg-primary">
-                                <Toggle checked={published} onChange={setPublished} label={t('content.menus.published')} />
+                                <Switch checked={published} onChange={setPublished} label={t('content.menus.published')} />
                                 <span aria-hidden>{t('content.menus.published')}</span>
                             </span>
                         }

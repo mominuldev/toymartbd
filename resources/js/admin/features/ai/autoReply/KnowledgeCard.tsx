@@ -10,7 +10,7 @@ import { Input } from '@/components/ui/Input';
 import { QueryError } from '@/components/ui/QueryError';
 import { useToast } from '@/components/ui/Toast';
 import { problemErrors } from '@/features/storeSettings/parts';
-import { Switch } from '@/features/ai/settings/AiSettingsPage';
+import { Switch } from '@/components/ui/Switch';
 import { langProps } from '@/features/inbox/parts';
 import { useDeleteKnowledge, useKnowledge, useSaveKnowledge, type KnowledgeEntry } from './api';
 

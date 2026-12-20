@@ -12,7 +12,8 @@ import { Input } from '@/components/ui/Input';
 import { Select } from '@/components/ui/Select';
 import { useToast } from '@/components/ui/Toast';
 import { paymentMethods, useSaveExpense, type Expense, type ExpenseCategory, type ExpenseInput, type PaymentMethod } from './api';
-import { Notice, TAKA, Toggle, dhakaDate, methodLabel } from './parts';
+import { Notice, TAKA, dhakaDate, methodLabel } from './parts';
+import { Switch } from '@/components/ui/Switch';
 
 type FormValues = {
     amount: string;
@@ -308,7 +309,7 @@ function ExpenseFormBody({ titleId, categories, expense, onClose }: { titleId: s
                 </div>
 
                 <div className="flex items-center gap-3">
-                    <Toggle checked={recurring} onChange={(next) => setValue('is_recurring', next, { shouldDirty: true })} label={t('finUi.drawer.repeat')} />
+                    <Switch checked={recurring} onChange={(next) => setValue('is_recurring', next, { shouldDirty: true })} label={t('finUi.drawer.repeat')} />
                     <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                         <span className="t-admin-body-strong text-fg-primary">{t('finUi.drawer.repeat')}</span>
                         <span className="t-admin-caption text-fg-secondary">{t(recurring ? 'finUi.drawer.repeatOn' : 'finUi.drawer.repeatOff')}</span>

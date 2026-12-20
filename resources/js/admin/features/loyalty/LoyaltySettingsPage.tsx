@@ -19,6 +19,7 @@ import { ApiError } from '@/lib/api';
 import { TAKA, formatCount } from '@/lib/money';
 import { useLoyaltyOverview, useLoyaltySettings, useSaveLoyaltySettings, type LoyaltySettings, type LoyaltySettingsInput } from './api';
 import { Card, CardHeader, ComingLater, IconTile, LoyaltyTabs, Notice, Taka, dayMonthYear, clockTime, tierName, tierTone, trimDecimal, useLoyaltyCrumbs } from './parts';
+import { Switch } from '@/components/ui/Switch';
 
 const FORM_ID = 'loyalty-settings-form';
 /** The multiplication sign after a tier multiplier — a symbol, not copy. */
@@ -68,23 +69,6 @@ function codeFor(name: string, taken: string[]): string {
     let code = base;
     for (let n = 2; taken.includes(code); n++) code = `${base}_${n}`;
     return code;
-}
-
-/** Figma toggle (36 × 20): bg/brand on, border/strong off. */
-function Switch({ checked, label, onChange, disabled }: { checked: boolean; label: string; onChange: (value: boolean) => void; disabled?: boolean }) {
-    return (
-        <button
-            type="button"
-            role="switch"
-            aria-checked={checked}
-            aria-label={label}
-            disabled={disabled}
-            onClick={() => onChange(!checked)}
-            className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full p-0.5 transition-colors duration-150 ease-standard disabled:cursor-not-allowed disabled:opacity-60 ${checked ? 'bg-brand' : 'bg-line-strong'}`}
-        >
-            <span aria-hidden className={`size-4 rounded-full bg-surface shadow-e1 transition-transform duration-150 ease-standard ${checked ? 'translate-x-4 rtl:-translate-x-4' : ''}`} />
-        </button>
-    );
 }
 
 /** One switch row (title, caption, optional chip, the switch). */
@@ -223,7 +207,7 @@ function SettingsForm({ settings, members }: { settings: LoyaltySettings; member
                         <CardHeader title={t('loyalty.settings.program')} caption={t('loyalty.settings.programCaption')}>
                             <span className="flex items-center gap-2">
                                 <span className="t-admin-body-strong text-fg-primary">{draft.enabled ? t('loyalty.settings.on') : t('loyalty.settings.off')}</span>
-                                <Switch checked={draft.enabled} label={t('loyalty.settings.programSwitch')} disabled={!editable} onChange={(v) => set('enabled', v)} />
+                                <Switch mirrorInRtl checked={draft.enabled} label={t('loyalty.settings.programSwitch')} disabled={!editable} onChange={(v) => set('enabled', v)} />
                             </span>
                         </CardHeader>
                         <p className="flex items-center gap-2 rounded-sm bg-subtle px-3 py-2.5 t-admin-caption text-fg-secondary">
@@ -265,10 +249,10 @@ function SettingsForm({ settings, members }: { settings: LoyaltySettings; member
                         </div>
                         <div className="flex flex-col">
                             <SettingRow title={t('loyalty.settings.online')} caption={t('loyalty.settings.onlineCaption')} chip={<StatusChip label={t('loyalty.settings.alwaysOn')} showIcon={false} />}>
-                                <Switch checked label={t('loyalty.settings.online')} disabled onChange={() => undefined} />
+                                <Switch mirrorInRtl checked label={t('loyalty.settings.online')} disabled onChange={() => undefined} />
                             </SettingRow>
                             <SettingRow title={t('loyalty.settings.pos')} caption={t('loyalty.settings.posCaption')}>
-                                <Switch checked={draft.earnPos} label={t('loyalty.settings.pos')} disabled={!editable} onChange={(v) => set('earnPos', v)} />
+                                <Switch mirrorInRtl checked={draft.earnPos} label={t('loyalty.settings.pos')} disabled={!editable} onChange={(v) => set('earnPos', v)} />
                             </SettingRow>
                             <SettingRow
                                 title={t('loyalty.settings.bonus', { n: formatCount(Number.isNaN(toInt(draft.bonusPoints)) ? 0 : toInt(draft.bonusPoints)) })}
@@ -287,10 +271,10 @@ function SettingsForm({ settings, members }: { settings: LoyaltySettings; member
                                     />
                                 }
                             >
-                                <Switch checked={draft.bonusOn} label={t('loyalty.settings.bonusSwitch')} disabled={!editable} onChange={(v) => set('bonusOn', v)} />
+                                <Switch mirrorInRtl checked={draft.bonusOn} label={t('loyalty.settings.bonusSwitch')} disabled={!editable} onChange={(v) => set('bonusOn', v)} />
                             </SettingRow>
                             <SettingRow title={t('loyalty.settings.review')} caption={t('loyalty.settings.reviewCaption')} chip={<ComingLater />}>
-                                <Switch checked={false} label={t('loyalty.settings.review')} disabled onChange={() => undefined} />
+                                <Switch mirrorInRtl checked={false} label={t('loyalty.settings.review')} disabled onChange={() => undefined} />
                             </SettingRow>
                         </div>
                     </Card>

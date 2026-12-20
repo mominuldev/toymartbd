@@ -26,7 +26,8 @@ import {
     type TrackingSettingsInput,
 } from './api';
 import { DestinationSettingsDrawer, type DrawerTarget } from './DestinationSettingsDrawer';
-import { DIAGNOSTICS_PATH, DestinationCard, Switch, timeAgo, type CardState } from './parts';
+import { DIAGNOSTICS_PATH, DestinationCard, timeAgo, type CardState } from './parts';
+import { Switch } from '@/components/ui/Switch';
 
 const PERMISSION = 'settings.manage_integrations';
 export const TRACKING_FORM_ID = 'tracking-settings';

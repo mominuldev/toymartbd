@@ -37,7 +37,8 @@ import {
     type SalesChannels,
     type VariantFields,
 } from './document';
-import { ProductStatusChip, TAKA, Toggle } from './parts';
+import { ProductStatusChip, TAKA } from './parts';
+import { Switch } from '@/components/ui/Switch';
 import { OPEN_SECTION_EVENT, ProductSection } from './ProductSection';
 import { VariantMatrixEditor, type StockMode } from './VariantMatrixEditor';
 import { GenerateBarcodesButton } from './GenerateBarcodesButton';
@@ -911,7 +912,7 @@ function ProductForm({ id, product }: { id: number | null; product?: Product }) 
                                     {channels.map(({ key, label }) => (
                                         <div key={key} className="flex items-center gap-2">
                                             <span className="min-w-0 flex-1 t-admin-body text-fg-primary">{t(label)}</span>
-                                            <Toggle
+                                            <Switch
                                                 checked={salesChannels[key]}
                                                 label={t(label)}
                                                 disabled={!editable || save.isPending}
@@ -924,7 +925,7 @@ function ProductForm({ id, product }: { id: number | null; product?: Product }) 
                                     <span id={`${formId}-featured`} className="min-w-0 flex-1 t-admin-body text-fg-primary">
                                         {t('products.field.featured')}
                                     </span>
-                                    <Toggle checked={featured} label={t('products.field.featured')} disabled={!editable || save.isPending} onChange={(next) => setValue('is_featured', next, { shouldDirty: true })} />
+                                    <Switch checked={featured} label={t('products.field.featured')} disabled={!editable || save.isPending} onChange={(next) => setValue('is_featured', next, { shouldDirty: true })} />
                                 </div>
                                 <Field label={t('products.field.publish')} error={errorOf('status')}>
                                     {(ids) => (

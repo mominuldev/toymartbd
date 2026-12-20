@@ -17,7 +17,8 @@ import { Select } from '@/components/ui/Select';
 import { StatusChip } from '@/components/ui/StatusChip';
 import { useToast } from '@/components/ui/Toast';
 import { categoryLedgerTypes, categoryTypes, useDeactivateCategory, useExpenseCategoryList, useSaveCategory, type CategoryInput, type ExpenseCategory } from './api';
-import { FinanceTabs, FormDialog, Notice, RowMenu, RowMenuItem, Toggle, formatCount, ledgerTypeLabel } from './parts';
+import { FinanceTabs, FormDialog, Notice, RowMenu, RowMenuItem, formatCount, ledgerTypeLabel } from './parts';
+import { Switch } from '@/components/ui/Switch';
 
 type Draft = { name: string; name_bn: string; type: ExpenseCategory['type']; ledger_type: string; parent_id: string; is_fixed: boolean };
 const blank: Draft = { name: '', name_bn: '', type: 'operating', ledger_type: '', parent_id: '', is_fixed: false };
@@ -259,7 +260,7 @@ export function ExpenseCategoriesPage() {
                     )}
                 </Field>
                 <label className="flex items-center gap-2.5">
-                    <Toggle checked={draft.is_fixed} onChange={(next) => setDraft({ ...draft, is_fixed: next })} label={t('finCat.field.fixed')} />
+                    <Switch checked={draft.is_fixed} onChange={(next) => setDraft({ ...draft, is_fixed: next })} label={t('finCat.field.fixed')} />
                     <span className="t-admin-body text-fg-primary">{t('finCat.field.fixed')}</span>
                 </label>
             </FormDialog>

@@ -10,7 +10,7 @@ import { Input } from '@/components/ui/Input';
 import { SearchField } from '@/components/ui/SearchField';
 import { useToast } from '@/components/ui/Toast';
 import { ApiError } from '@/lib/api';
-import { Switch } from '@/features/ai/settings/AiSettingsPage';
+import { Switch } from '@/components/ui/Switch';
 import { langProps } from '../parts';
 import { useProductOptions } from '../api';
 import { MAX_BODY, MAX_MEDIA, MAX_MESSAGES, MAX_PRODUCTS, splitBlanks, useBlanks, useSaveSavedReply, type Blank, type BlankGroup, type SavedReply } from './api';

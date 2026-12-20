@@ -8,7 +8,8 @@ import { Input } from '@/components/ui/Input';
 import { Select } from '@/components/ui/Select';
 import type { Attribute } from '../attributes/api';
 import type { Margin } from './api';
-import { TAKA, Toggle } from './parts';
+import { TAKA } from './parts';
+import { Switch } from '@/components/ui/Switch';
 import { emptyRow, labelFor, type Combination, type MatrixRow, type MatrixState, type PlacedErrors, type VariantFields } from './document';
 
 /** App\Domain\Catalog\Services\ProductDocumentValidator::MAX_VARIANTS — the server enforces it; this only warns early. */
@@ -401,7 +402,7 @@ export function VariantMatrixEditor({ attributes, value, combos, onChange, error
                                                 <input type="checkbox" checked={selected.has(combo.key)} onChange={() => toggleOne(combo.key)} aria-label={t('products.matrix.select', { variant: label })} className="size-4 accent-brand" />
                                             </td>
                                             <td className="px-3 py-2">
-                                                <Toggle checked={!off} disabled={disabled} label={t('products.matrix.enabled', { variant: label })} onChange={(on) => patchRow(combo, { status: on ? 'active' : 'archived' })} />
+                                                <Switch checked={!off} disabled={disabled} label={t('products.matrix.enabled', { variant: label })} onChange={(on) => patchRow(combo, { status: on ? 'active' : 'archived' })} />
                                             </td>
                                             <td className="px-3 py-2">
                                                 <p lang={bn ? 'bn' : undefined} className={`t-admin-body-strong whitespace-nowrap ${off ? 'text-fg-tertiary' : 'text-fg-primary'}`}>

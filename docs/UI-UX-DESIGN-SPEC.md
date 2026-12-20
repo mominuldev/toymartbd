@@ -378,6 +378,7 @@ CI runs `npm run check --workspace=@toymart/tokens`, which fails if any output i
 | FormSection 198:901 · FormActions 198:1085 · SlugField 198:1086 · SeoPanel 198:1123 | `components/ui/FormSection.tsx` · `components/ui/FormActions.tsx` · `components/form/…` (SlugField, SeoPanel not built yet) |
 | ImageUploader 201:1035 | `features/catalog/media/ImageUploader.tsx` |
 | VariantMatrixEditor 201:1201 · RichTextToolbar 201:1570 | `features/catalog/components/…` |
+| Toggle (VariantMatrixEditor "On" column 201:1201, Automations card 223:16055) | `components/ui/Switch.tsx` — the one admin switch (audit batch 8; `features/settings/messaging/Switch.tsx` is its `mt-0.5` settings-row alignment) |
 | PageBuilderSection 201:1716 | `features/cms/components/PageBuilderSection.tsx` |
 | Chat components 202:1374–1560 | `features/inbox/components/…` |
 | ActivityFeed 203:1532 · PermissionMatrix 203:1610 · IntegrationCard 203:2257 | `features/activity/…` · `features/staff/…` · `features/settings/…` |

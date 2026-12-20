@@ -15,6 +15,7 @@ import { useToast } from '@/components/ui/Toast';
 import { TAKA, formatMoney } from '@/lib/money';
 import { useCheckoutSettings, useSaveFreeDelivery, type CheckoutSettings } from './checkoutApi';
 import { StickySaveBar, UnsavedChangesGuard, useChangeSummary, useSavedFlash } from './parts';
+import { Switch } from '@/components/ui/Switch';
 
 const FORM_ID = 'checkout-settings-form';
 
@@ -254,19 +255,3 @@ function Row({
     );
 }
 
-/** Figma toggle: 36×20 track, bg/brand on, border/strong off. */
-function Switch({ checked, labelledBy, disabled, onChange }: { checked: boolean; labelledBy: string; disabled?: boolean; onChange: (value: boolean) => void }) {
-    return (
-        <button
-            type="button"
-            role="switch"
-            aria-checked={checked}
-            aria-labelledby={labelledBy}
-            disabled={disabled}
-            onClick={() => onChange(!checked)}
-            className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full p-0.5 transition-colors duration-150 ease-standard disabled:cursor-not-allowed disabled:opacity-60 ${checked ? 'bg-brand' : 'bg-line-strong'}`}
-        >
-            <span aria-hidden className={`size-4 rounded-full bg-surface shadow-e1 transition-transform duration-150 ease-standard ${checked ? 'translate-x-4' : 'translate-x-0'}`} />
-        </button>
-    );
-}

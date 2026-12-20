@@ -208,25 +208,6 @@ export function FormDialog({
     );
 }
 
-/** Toggle (VariantMatrixEditor "On" 201:1201 look) — a real switch for assistive tech. */
-export function Toggle({ checked, onChange, label, disabled }: { checked: boolean; onChange: (next: boolean) => void; label: string; disabled?: boolean }) {
-    return (
-        <button
-            type="button"
-            role="switch"
-            aria-checked={checked}
-            aria-label={label}
-            disabled={disabled}
-            onClick={() => onChange(!checked)}
-            className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full p-0.5 transition-colors duration-150 ease-standard disabled:cursor-not-allowed disabled:opacity-60 ${
-                checked ? 'bg-brand' : 'bg-line-strong'
-            }`}
-        >
-            <span aria-hidden className={`size-4 rounded-full bg-surface shadow-e1 transition-transform duration-150 ease-standard ${checked ? 'translate-x-4' : 'translate-x-0'}`} />
-        </button>
-    );
-}
-
 /**
  * A row's secondary actions behind one "More actions" button (Figma's expense rows carry no
  * action column, so the row keeps its single height). Native <details>: keyboard and screen
