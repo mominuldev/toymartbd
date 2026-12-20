@@ -36,6 +36,8 @@ final readonly class LedgerEntry
         public bool $isRecognisedRevenue,
         public ?int $categoryId = null,
         public ?string $description = null,
+        /** Set by the ledger writer from OrderLedgerSources (AUDIT D-11); callers leave it null. */
+        public ?int $orderId = null,
     ) {
         if ($amount->isNegative()) {
             throw new InvalidArgumentException('A ledger amount is never negative; use the direction.');
@@ -43,6 +45,15 @@ final readonly class LedgerEntry
         if ($sourceType === '' || $sourceId < 1) {
             throw new InvalidArgumentException('A ledger entry needs a source.');
         }
+    }
+
+    /** This entry, attributed to an order (or to none). Only the ledger writer calls it. */
+    public function withOrderId(?int $orderId): self
+    {
+        return new self(
+            $this->type, $this->direction, $this->amount, $this->occurredOn, $this->sourceType, $this->sourceId,
+            $this->isCashMovement, $this->isRecognisedRevenue, $this->categoryId, $this->description, $orderId,
+        );
     }
 
     /** The Dhaka calendar date (midnight, Dhaka zone) an instant falls on: 23:30 UTC is the next day. */

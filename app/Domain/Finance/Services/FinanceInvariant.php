@@ -15,6 +15,9 @@ use stdClass;
  * what {@see OrderFinancialsProjector::compute()} derives from the ledger, column by column,
  * and `net_profit` must equal the signed sum of its recognised entries.
  *
+ * It also checks that every entry's stored `order_id` is the order its source belongs to
+ * (AUDIT D-11): per-order reads trust that column.
+ *
  * Reports drift; never heals it. Drift means a code path bypassed the ledger, and silently
  * correcting it would hide the bug (§7).
  */
@@ -23,7 +26,7 @@ final readonly class FinanceInvariant
     /** Orders checked per pass. */
     public const int CHUNK = 5000;
 
-    public function __construct(private OrderFinancialsProjector $projector) {}
+    public function __construct(private OrderFinancialsProjector $projector, private OrderLedgerSources $sources) {}
 
     /**
      * @return list<array{order_id: int, column: string, stored: string|null, ledger: string|null}>
@@ -52,7 +55,59 @@ final readonly class FinanceInvariant
             $drift[] = ['order_id' => (int) $orderId, 'column' => '*', 'stored' => null, 'ledger' => 'entries without a projection row'];
         }
 
+        array_push($drift, ...$this->misattributed());
+
         return $drift;
+    }
+
+    /**
+     * Entries whose stored `order_id` is not the order their source belongs to (AUDIT D-11).
+     * Every per-order read trusts `financial_transactions.order_id`, so a row written around
+     * the ledger writer — or a wrong backfill — would silently move money between orders.
+     *
+     * @return list<array{order_id: int, column: string, stored: string|null, ledger: string|null}>
+     */
+    private function misattributed(): array
+    {
+        $rows = [];
+        $mapped = [];
+        foreach ($this->sources->mappings() as $sourceType => $target) {
+            $mapped[] = $sourceType;
+            if ($target === null) {
+                $query = DB::table('financial_transactions as ft')
+                    ->leftJoin('orders as o', 'o.id', '=', 'ft.source_id')
+                    ->where('ft.source_type', $sourceType)
+                    ->where(static fn ($q) => $q
+                        ->where(static fn ($w) => $w->whereNull('ft.order_id')->whereNotNull('o.id'))
+                        ->orWhere(static fn ($w) => $w->whereNotNull('ft.order_id')->whereColumn('ft.order_id', '<>', 'ft.source_id')))
+                    ->select(['ft.id', 'ft.order_id as stored', 'o.id as expected']);
+            } else {
+                [$table, $column] = $target;
+                $query = DB::table('financial_transactions as ft')
+                    ->leftJoin("{$table} as src", 'src.id', '=', 'ft.source_id')
+                    ->where('ft.source_type', $sourceType)
+                    ->where(static fn ($q) => $q
+                        ->where(static fn ($w) => $w->whereNull('ft.order_id')->whereNotNull("src.{$column}"))
+                        ->orWhere(static fn ($w) => $w->whereNotNull('ft.order_id')->where(static fn ($v) => $v->whereNull("src.{$column}")->orWhereColumn('ft.order_id', '<>', "src.{$column}"))))
+                    ->select(['ft.id', 'ft.order_id as stored', "src.{$column} as expected"]);
+            }
+            array_push($rows, ...$query->orderBy('ft.id')->limit(200)->get()->all());
+        }
+
+        // An entry whose source belongs to no order carries none.
+        array_push($rows, ...DB::table('financial_transactions')->whereNotIn('source_type', $mapped)->whereNotNull('order_id')
+            ->orderBy('id')->limit(200)->get(['id', 'order_id as stored'])->map(static function (stdClass $row): stdClass {
+                $row->expected = null;
+
+                return $row;
+            })->all());
+
+        return array_map(static fn (stdClass $row): array => [
+            'order_id' => (int) ($row->expected ?? $row->stored),
+            'column' => 'ledger order_id (entry #'.$row->id.')',
+            'stored' => $row->stored === null ? null : (string) $row->stored,
+            'ledger' => $row->expected === null ? null : (string) $row->expected,
+        ], $rows);
     }
 
     /**

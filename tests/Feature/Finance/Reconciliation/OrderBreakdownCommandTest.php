@@ -94,7 +94,7 @@ it('flags an order whose ledger was written outside the Finance listeners, and e
     // A code path that bypassed the ledger contract: an extra COGS row for the order.
     DB::table('financial_transactions')->insert([
         'type' => 'cogs', 'direction' => 'out', 'amount' => '50.00', 'occurred_on' => now('Asia/Dhaka')->toDateString(),
-        'source_type' => 'order_reversal', 'source_id' => $order->id, 'is_cash_movement' => false, 'is_recognised_revenue' => true,
+        'source_type' => 'order_reversal', 'source_id' => $order->id, 'order_id' => $order->id, 'is_cash_movement' => false, 'is_recognised_revenue' => true,
         'description' => 'rogue', 'created_at' => now(),
     ]);
 

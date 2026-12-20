@@ -11,6 +11,8 @@ use App\Domain\Finance\Reports\Enums\ReportGranularity;
 use App\Domain\Finance\Reports\ProfitAndLoss;
 use App\Domain\Finance\Reports\ReportPeriod;
 use App\Domain\Finance\Services\DailySummaryRollup;
+use App\Domain\Ordering\Enums\OrderStatus;
+use App\Domain\Ordering\Models\Order;
 use App\Models\Enums\Role;
 use App\Models\User;
 use App\Support\Money;
@@ -25,10 +27,22 @@ use Tests\Support\Xlsx;
  * the summary-table path for long ranges, and the cash view kept apart.
  */
 
+/** The order behind an order-sourced entry: the ledger stores it as order_id, an FK (AUDIT D-11). */
+function pnlOrder(int $id): void
+{
+    if (! Order::query()->whereKey($id)->exists()) {
+        // Closed, as in the scenario: the statement's open-orders block must not count fixtures.
+        Order::factory()->create(['id' => $id, 'status' => OrderStatus::Delivered]);
+    }
+}
+
 /** Records one ledger entry through the real writer (agent 3's Ledger contract). */
 function pnlEntry(T $type, Direction $direction, string $amount, string $on, string $sourceType, int $sourceId, bool $recognised = true, bool $cash = false, ?int $categoryId = null): void
 {
     test()->withoutFinanceInvariant('Fixture: records order ledger entries straight through Ledger, without the Finance listeners that project them.');
+    if (in_array($sourceType, ['order', 'order_reversal', 'order_courier_return'], true)) {
+        pnlOrder($sourceId);
+    }
     DB::transaction(fn () => app(Ledger::class)->record(new LedgerEntry(
         type: $type,
         direction: $direction,
@@ -182,6 +196,7 @@ it('buckets an entry recorded at 18:30 UTC on the next Dhaka day', function (): 
     // 18:30 UTC on 3 Nov is 00:30 on 4 Nov in Dhaka (UTC+6).
     $instant = CarbonImmutable::parse('2026-11-03 18:30:00', 'UTC');
     test()->withoutFinanceInvariant('Fixture: records an order ledger entry straight through Ledger, without the Finance listeners that project it.');
+    pnlOrder(7);
     DB::transaction(fn () => app(Ledger::class)->record(new LedgerEntry(
         T::SaleRevenue, Direction::In, Money::of('1000.00'), LedgerEntry::dhakaDateOf($instant), 'order', 7, false, true,
     )));
@@ -494,10 +509,10 @@ it('reports by how much the statement and the ledger rebuild differ when they do
 });
 
 it('splits the open pipeline by status with order values', function (): void {
-    App\Domain\Ordering\Models\Order::factory()->status(App\Domain\Ordering\Enums\OrderStatus::Pending)->total('1000.00')->create();
-    App\Domain\Ordering\Models\Order::factory()->status(App\Domain\Ordering\Enums\OrderStatus::Pending)->total('7170.00')->create();
-    App\Domain\Ordering\Models\Order::factory()->status(App\Domain\Ordering\Enums\OrderStatus::Shipped)->total('2570.00')->create();
-    App\Domain\Ordering\Models\Order::factory()->status(App\Domain\Ordering\Enums\OrderStatus::Delivered)->total('999.00')->create();
+    Order::factory()->status(OrderStatus::Pending)->total('1000.00')->create();
+    Order::factory()->status(OrderStatus::Pending)->total('7170.00')->create();
+    Order::factory()->status(OrderStatus::Shipped)->total('2570.00')->create();
+    Order::factory()->status(OrderStatus::Delivered)->total('999.00')->create();
 
     $open = app(ProfitAndLoss::class)->statement(ReportPeriod::of('2026-11-02', '2026-11-08'), 'none')['open_orders'];
 

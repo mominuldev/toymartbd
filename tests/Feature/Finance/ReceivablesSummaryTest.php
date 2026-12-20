@@ -16,7 +16,7 @@ function receivableLedger(int $orderId, string $type, string $direction, string 
     test()->withoutFinanceInvariant('Fixture: inserts order ledger rows directly, without the Finance listeners that project them.');
     DB::table('financial_transactions')->insert([
         'type' => $type, 'direction' => $direction, 'amount' => $amount, 'occurred_on' => $on, 'source_type' => 'order',
-        'source_id' => $orderId, 'is_cash_movement' => $type === 'cod_received', 'is_recognised_revenue' => $type !== 'cod_received',
+        'source_id' => $orderId, 'order_id' => $orderId, 'is_cash_movement' => $type === 'cod_received', 'is_recognised_revenue' => $type !== 'cod_received',
         'created_at' => now(),
     ]);
 }

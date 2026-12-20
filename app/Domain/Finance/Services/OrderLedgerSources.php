@@ -78,6 +78,19 @@ final class OrderLedgerSources
      */
     public function orderIdsFor(array $sources): array
     {
+        return array_values(array_unique(array_values($this->orderIdBySource($sources))));
+    }
+
+    /**
+     * The order each (source type, source id) pair belongs to, keyed `type|id`. A pair that
+     * belongs to no order (an unlisted source type, an expense with no order) is absent.
+     * The ledger writer stores this as `financial_transactions.order_id` (AUDIT D-11).
+     *
+     * @param  list<array{0: string, 1: int}>  $sources
+     * @return array<string, int>
+     */
+    public function orderIdBySource(array $sources): array
+    {
         $mappings = $this->mappings();
         $byType = [];
         foreach ($sources as [$type, $id]) {
@@ -86,21 +99,23 @@ final class OrderLedgerSources
             }
         }
 
-        $orderIds = [];
+        $out = [];
         foreach ($byType as $type => $ids) {
             $target = $mappings[$type];
             if ($target === null) {
-                array_push($orderIds, ...$ids);
+                foreach ($ids as $id) {
+                    $out[$type.'|'.$id] = $id;
+                }
 
                 continue;
             }
-            foreach (DB::table($target[0])->whereIn('id', array_unique($ids))->pluck($target[1]) as $orderId) {
+            foreach (DB::table($target[0])->whereIn('id', array_unique($ids))->pluck($target[1], 'id') as $id => $orderId) {
                 if (is_numeric($orderId)) {
-                    $orderIds[] = (int) $orderId;
+                    $out[$type.'|'.$id] = (int) $orderId;
                 }
             }
         }
 
-        return array_values(array_unique($orderIds));
+        return $out;
     }
 }

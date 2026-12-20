@@ -20,7 +20,8 @@ use Illuminate\Support\Facades\DB;
  * read would see the caller's transaction snapshot, which lacks the winner's row, and the
  * retry would fail the same way (AUDIT D-8).
  *
- * Once the caller's transaction commits, the `order_financials` rows of every order the
+ * Each row stores the order it belongs to (`order_id`, resolved here through
+ * {@see OrderLedgerSources}, written once — AUDIT D-11). Once the caller's transaction commits, the `order_financials` rows of every order the
  * entries touch are recomputed from the ledger under a per-order lock
  * ({@see RefreshOrderFinancials}, AUDIT D-2). Outside a transaction that happens at once.
  */
@@ -47,10 +48,7 @@ final readonly class EloquentLedger implements Ledger
             return;
         }
 
-        $orderIds = $this->sources->orderIdsFor(array_map(
-            static fn (LedgerEntry $e): array => [$e->sourceType, $e->sourceId],
-            $written,
-        ));
+        $orderIds = array_values(array_unique(array_filter(array_map(static fn (LedgerEntry $e): ?int => $e->orderId, $written))));
         if ($orderIds !== []) {
             DB::afterCommit(fn () => $this->refreshOrders->handle($orderIds));
         }
@@ -87,6 +85,15 @@ final readonly class EloquentLedger implements Ledger
             return [];
         }
 
+        // The order each entry belongs to, resolved once and stored with it (AUDIT D-11).
+        $orderOf = $this->sources->orderIdBySource(array_values(array_map(
+            static fn (LedgerEntry $e): array => [$e->sourceType, $e->sourceId],
+            $fresh,
+        )));
+        foreach ($fresh as $key => $entry) {
+            $fresh[$key] = $entry->withOrderId($orderOf[$entry->sourceType.'|'.$entry->sourceId] ?? null);
+        }
+
         $now = DhakaDate::instant();
         DB::table('financial_transactions')->insert(array_values(array_map(static fn (LedgerEntry $e): array => [
             'type' => $e->type->value,
@@ -96,6 +103,7 @@ final readonly class EloquentLedger implements Ledger
             'occurred_on' => $e->occurredOn->setTimezone(DhakaDate::zone())->toDateString(),
             'source_type' => $e->sourceType,
             'source_id' => $e->sourceId,
+            'order_id' => $e->orderId,
             'category_id' => $e->categoryId,
             'description' => $e->description === null ? null : mb_substr($e->description, 0, 500),
             'is_cash_movement' => $e->isCashMovement,

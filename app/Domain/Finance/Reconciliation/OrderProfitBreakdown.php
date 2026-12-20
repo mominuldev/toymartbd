@@ -64,7 +64,7 @@ final readonly class OrderProfitBreakdown
 
     private const int CHUNK = 500;
 
-    public function __construct(private OrderLedgerSources $sources, private ProfitAndLoss $pnl) {}
+    public function __construct(private ProfitAndLoss $pnl) {}
 
     /**
      * Which orders to break down: explicit references (order numbers or ids), else the
@@ -311,32 +311,24 @@ final readonly class OrderProfitBreakdown
      */
     private function ledgerSide(array $orderIds): array
     {
+        // One indexed read: every entry carries the order it belongs to (AUDIT D-11).
+        $entries = DB::table('financial_transactions')
+            ->whereIn('order_id', $orderIds)
+            ->where('is_recognised_revenue', true)
+            ->orderBy('id')
+            ->get(['order_id', 'source_type', 'type', 'direction', 'amount']);
+
         $out = [];
-        foreach ($this->sources->mappings() as $sourceType => $target) {
-            $query = DB::table('financial_transactions as ft')
-                ->where('ft.source_type', $sourceType)
-                ->where('ft.is_recognised_revenue', true)
-                ->orderBy('ft.id');
-            if ($target === null) {
-                $query->whereIn('ft.source_id', $orderIds)->select(['ft.source_id as order_id']);
-            } else {
-                [$table, $column] = $target;
-                $query->join("{$table} as src", 'src.id', '=', 'ft.source_id')
-                    ->whereIn("src.{$column}", $orderIds)
-                    ->select(["src.{$column} as order_id"]);
-            }
+        foreach ($entries as $e) {
+            $id = (int) $e->order_id;
+            $out[$id] ??= ['net' => Money::zero(), 'components' => self::zeros()];
+            $signed = self::signed($e->direction, $e->amount);
+            $out[$id]['net'] = $out[$id]['net']->plus($signed);
 
-            foreach ($query->addSelect(['ft.type', 'ft.direction', 'ft.amount'])->get() as $e) {
-                $id = (int) $e->order_id;
-                $out[$id] ??= ['net' => Money::zero(), 'components' => self::zeros()];
-                $signed = self::signed($e->direction, $e->amount);
-                $out[$id]['net'] = $out[$id]['net']->plus($signed);
-
-                $component = self::componentOf($sourceType, (string) $e->type, $signed);
-                // In the component's natural direction: a cost component holds out − in.
-                $natural = self::SIGN[$component] === 1 ? $signed : $signed->negate();
-                $out[$id]['components'][$component] = $out[$id]['components'][$component]->plus($natural);
-            }
+            $component = self::componentOf((string) $e->source_type, (string) $e->type, $signed);
+            // In the component's natural direction: a cost component holds out − in.
+            $natural = self::SIGN[$component] === 1 ? $signed : $signed->negate();
+            $out[$id]['components'][$component] = $out[$id]['components'][$component]->plus($natural);
         }
 
         return $out;
@@ -371,19 +363,13 @@ final readonly class OrderProfitBreakdown
     private function orderScopedEntryIds(ReportPeriod $period): array
     {
         $ids = [];
-        foreach ($this->sources->mappings() as $sourceType => $target) {
-            $query = DB::table('financial_transactions as ft')
-                ->where('ft.source_type', $sourceType)
-                ->where('ft.is_recognised_revenue', true)
-                ->where('ft.occurred_on', '>=', $period->fromDate())
-                ->where('ft.occurred_on', '<=', $period->toDate());
-            if ($target !== null) {
-                [$table, $column] = $target;
-                $query->join("{$table} as src", 'src.id', '=', 'ft.source_id')->whereNotNull("src.{$column}");
-            }
-            foreach ($query->pluck('ft.id') as $id) {
-                $ids[(int) $id] = true;
-            }
+        $query = DB::table('financial_transactions')
+            ->whereNotNull('order_id')
+            ->where('is_recognised_revenue', true)
+            ->where('occurred_on', '>=', $period->fromDate())
+            ->where('occurred_on', '<=', $period->toDate());
+        foreach ($query->pluck('id') as $id) {
+            $ids[(int) $id] = true;
         }
 
         return $ids;

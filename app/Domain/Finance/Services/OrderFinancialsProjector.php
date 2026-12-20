@@ -41,8 +41,6 @@ final readonly class OrderFinancialsProjector
         'return_loss' => T::InventoryWriteOff,
     ];
 
-    public function __construct(private OrderLedgerSources $sources) {}
-
     /**
      * Recompute and store the rows for these orders.
      *
@@ -87,35 +85,21 @@ final readonly class OrderFinancialsProjector
         /** @var array<int, array<string, Money>> $nets order → type → signed (in − out) */
         $nets = [];
 
-        foreach ($this->sources->mappings() as $sourceType => $target) {
-            $query = DB::table('financial_transactions as ft')
-                ->where('ft.source_type', $sourceType)
-                ->where('ft.is_recognised_revenue', true);
+        // One indexed read: every entry carries the order it belongs to (AUDIT D-11).
+        $rows = DB::table('financial_transactions')
+            ->whereNotNull('order_id')
+            ->where('is_recognised_revenue', true)
+            ->when($orderIds !== null, static fn ($q) => $q->whereIn('order_id', $orderIds ?? []))
+            ->groupBy('order_id', 'type', 'direction')
+            ->select(['order_id', 'type', 'direction'])
+            ->selectRaw('SUM(amount) as total')
+            ->get();
 
-            if ($target === null) {
-                $query->selectRaw('ft.source_id as order_id');
-                if ($orderIds !== null) {
-                    $query->whereIn('ft.source_id', $orderIds);
-                }
-                $query->groupBy('ft.source_id', 'ft.type', 'ft.direction');
-            } else {
-                [$table, $column] = $target;
-                $query->join("{$table} as src", 'src.id', '=', 'ft.source_id')
-                    ->selectRaw("src.{$column} as order_id");
-                if ($orderIds !== null) {
-                    $query->whereIn("src.{$column}", $orderIds);
-                }
-                $query->whereNotNull("src.{$column}")->groupBy("src.{$column}", 'ft.type', 'ft.direction');
-            }
-
-            $rows = $query->addSelect('ft.type', 'ft.direction')->selectRaw('SUM(ft.amount) as total')->get();
-
-            foreach ($rows as $row) {
-                $orderId = (int) $row->order_id;
-                $amount = self::money($row->total);
-                $signed = $row->direction === Direction::In->value ? $amount : $amount->negate();
-                $nets[$orderId][$row->type] = ($nets[$orderId][$row->type] ?? Money::zero())->plus($signed);
-            }
+        foreach ($rows as $row) {
+            $orderId = (int) $row->order_id;
+            $amount = self::money($row->total);
+            $signed = $row->direction === Direction::In->value ? $amount : $amount->negate();
+            $nets[$orderId][$row->type] = ($nets[$orderId][$row->type] ?? Money::zero())->plus($signed);
         }
 
         $out = [];

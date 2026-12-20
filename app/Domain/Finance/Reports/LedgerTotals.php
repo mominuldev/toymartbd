@@ -22,8 +22,6 @@ use Illuminate\Support\Facades\DB;
  */
 final readonly class LedgerTotals
 {
-    public function __construct(private OrderLedgerSources $sources) {}
-
     /**
      * Recognised (P&L) totals per type over the period.
      *
@@ -113,29 +111,15 @@ final readonly class LedgerTotals
     /**
      * Recognised net effect split by whether the entry belongs to an order — the
      * statement's reconciliation card ("sum of every order's profit" + "period costs not
-     * charged to any order" = net profit). Order-scoped sources are OrderLedgerSources::MAP.
+     * charged to any order" = net profit). Order-scoped = the entry carries an `order_id`.
      *
      * @return array{orders: Money, other: Money, order_count: int}
      */
     public function orderSplit(ReportPeriod $period): array
     {
-        // An entry is order-scoped when its source IS an order, or is a row (shipment,
-        // refund, order-linked expense…) that carries an order id. An expense with no order
-        // is a period cost, even though its source type can be order-linked.
-        $cases = [];
-        $bindings = [];
-        foreach ($this->sources->mappings() as $sourceType => $target) {
-            if ($target === null) {
-                $cases[] = 'WHEN financial_transactions.source_type = ? THEN 1';
-                $bindings[] = $sourceType;
-
-                continue;
-            }
-            [$table, $column] = $target;
-            $cases[] = "WHEN financial_transactions.source_type = ? AND EXISTS (SELECT 1 FROM {$table} WHERE {$table}.id = financial_transactions.source_id AND {$table}.{$column} IS NOT NULL) THEN 1";
-            $bindings[] = $sourceType;
-        }
-        $case = $cases === [] ? '0' : 'CASE '.implode(' ', $cases).' ELSE 0 END';
+        // An entry is order-scoped when it carries an order (AUDIT D-11: the writer stores it
+        // from OrderLedgerSources). An expense with no order is a period cost.
+        $case = 'CASE WHEN financial_transactions.order_id IS NOT NULL THEN 1 ELSE 0 END';
 
         $orders = Money::zero();
         $other = Money::zero();
@@ -144,7 +128,7 @@ final readonly class LedgerTotals
                 ->where('financial_transactions.is_recognised_revenue', true)
                 ->whereIn('financial_transactions.type', PnlLayout::pnlTypeValues())
                 ->select('financial_transactions.direction', 'financial_transactions.amount')
-                ->selectRaw("{$case} as is_order", $bindings),
+                ->selectRaw("{$case} as is_order"),
             'scoped',
         )
             ->groupBy('is_order', 'direction')

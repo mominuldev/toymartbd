@@ -25,6 +25,7 @@ use Illuminate\Support\Carbon;
  * @property Carbon $occurred_on
  * @property string $source_type
  * @property int $source_id
+ * @property int|null $order_id the order the entry belongs to, written once by the ledger (AUDIT D-11)
  * @property int|null $category_id
  * @property string|null $description
  * @property bool $is_cash_movement
@@ -38,7 +39,7 @@ final class FinancialTransaction extends Model
 
     /** @var list<string> */
     protected $fillable = [
-        'type', 'direction', 'amount', 'occurred_on', 'source_type', 'source_id', 'category_id',
+        'type', 'direction', 'amount', 'occurred_on', 'source_type', 'source_id', 'order_id', 'category_id',
         'description', 'is_cash_movement', 'is_recognised_revenue',
     ];
 
@@ -69,6 +70,7 @@ final class FinancialTransaction extends Model
             'amount' => MoneyCast::class,
             'occurred_on' => 'date',
             'source_id' => 'integer',
+            'order_id' => 'integer',
             'category_id' => 'integer',
             'is_cash_movement' => 'boolean',
             'is_recognised_revenue' => 'boolean',

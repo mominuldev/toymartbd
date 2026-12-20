@@ -23,8 +23,6 @@ final readonly class Receivables
 {
     private const array COLLECTABLE = [T::SaleRevenue, T::ShippingRevenue, T::DiscountGiven];
 
-    public function __construct(private OrderLedgerSources $sources) {}
-
     /** Outstanding COD receivable for one order (never below zero is NOT enforced: an overpayment shows negative). */
     public function forOrder(int $orderId): Money
     {
@@ -154,35 +152,19 @@ final readonly class Receivables
      */
     private function receivedByOrder(?string $asOf, ?array $orderIds): array
     {
+        // One indexed read: every entry carries the order it belongs to (AUDIT D-11).
+        $query = DB::table('financial_transactions')
+            ->whereNotNull('order_id')
+            ->where('type', T::CodReceived->value)
+            ->when($asOf !== null, static fn ($q) => $q->where('occurred_on', '<=', $asOf))
+            ->when($orderIds !== null, static fn ($q) => $q->whereIn('order_id', $orderIds ?? []))
+            ->groupBy('order_id')
+            ->select('order_id')
+            ->selectRaw("SUM(CASE WHEN direction = 'in' THEN amount ELSE -amount END) as total");
+
         $out = [];
-        foreach ($this->sources->mappings() as $sourceType => $target) {
-            $query = DB::table('financial_transactions as ft')
-                ->where('ft.source_type', $sourceType)
-                ->where('ft.type', T::CodReceived->value)
-                ->selectRaw("SUM(CASE WHEN ft.direction = 'in' THEN ft.amount ELSE -ft.amount END) as total");
-            if ($asOf !== null) {
-                $query->where('ft.occurred_on', '<=', $asOf);
-            }
-            if ($target === null) {
-                $query->selectRaw('ft.source_id as order_id')->groupBy('ft.source_id');
-                if ($orderIds !== null) {
-                    $query->whereIn('ft.source_id', $orderIds);
-                }
-            } else {
-                [$table, $column] = $target;
-                $query->join("{$table} as src", 'src.id', '=', 'ft.source_id')
-                    ->selectRaw("src.{$column} as order_id")->groupBy("src.{$column}");
-                if ($orderIds !== null) {
-                    $query->whereIn("src.{$column}", $orderIds);
-                }
-            }
-            foreach ($query->get() as $row) {
-                if ($row->order_id === null) {
-                    continue;
-                }
-                $id = (int) $row->order_id;
-                $out[$id] = ($out[$id] ?? Money::zero())->plus(self::money($row->total));
-            }
+        foreach ($query->get() as $row) {
+            $out[(int) $row->order_id] = self::money($row->total);
         }
 
         return $out;

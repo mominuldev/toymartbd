@@ -248,7 +248,7 @@ class PerformanceVolumeSeeder extends Seeder
                     }
                     $ledger[] = [
                         'type' => $type, 'direction' => $dir, 'amount' => $amount, 'occurred_on' => $on, 'source_type' => 'order',
-                        'source_id' => $orderId, 'description' => 'Volume order', 'is_cash_movement' => $cash, 'is_recognised_revenue' => $recognised,
+                        'source_id' => $orderId, 'order_id' => $orderId, 'description' => 'Volume order', 'is_cash_movement' => $cash, 'is_recognised_revenue' => $recognised,
                         'created_at' => $deliveredAt->toDateTimeString(),
                     ];
                 }
