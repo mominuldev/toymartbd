@@ -26,6 +26,8 @@ final readonly class ExpenseData
         public ?ExpenseRecurrence $recurrence,
         public ?int $orderId,
         public ?int $shipmentId,
+        /** The purchase receipt a landed-cost expense was booked for (UNIQUE, AUDIT D-9). */
+        public ?int $purchaseReceiptId = null,
     ) {}
 
     /** The expense's current fields (to change only its receipt). */
@@ -63,6 +65,7 @@ final readonly class ExpenseData
             'recurrence' => $this->isRecurring ? ($this->recurrence ?? ExpenseRecurrence::Monthly)->value : null,
             'order_id' => $this->orderId,
             'shipment_id' => $this->shipmentId,
+            'purchase_receipt_id' => $this->purchaseReceiptId,
         ];
     }
 }

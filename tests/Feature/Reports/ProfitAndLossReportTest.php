@@ -255,6 +255,33 @@ it('reads a long range from the nightly rollup and the ledger only after the las
         ->and(pnlAmounts($statement)['product_revenue'])->toBe('10249.00');
 });
 
+it('keeps cash-only payments of a P&L type out of the rollup, so a long range matches the ledger (AUDIT D-1)', function (): void {
+    // Rent approved unpaid (recognised, no cash), then paid later (cash only, same P&L type).
+    pnlEntry(T::Rent, Direction::Out, '10000.00', '2026-09-01', 'expense', 7);
+    pnlEntry(T::Rent, Direction::Out, '10000.00', '2026-09-15', 'expense_payment', 7, recognised: false, cash: true);
+    // A refund recognised on return, then paid out (cash only, same type).
+    pnlEntry(T::Refund, Direction::Out, '500.00', '2026-10-02', 'refund', 3);
+    pnlEntry(T::Refund, Direction::Out, '500.00', '2026-10-03', 'refund_payout', 3, recognised: false, cash: true);
+    // A non-P&L cash type keeps every entry in its column.
+    pnlEntry(T::SupplierPayment, Direction::Out, '700.00', '2026-10-04', 'supplier_payment', 4, recognised: false, cash: true);
+
+    app(DailySummaryRollup::class)->run('2026-08-01', '2026-11-08');
+    $long = ReportPeriod::of('2026-08-01', '2026-11-08');
+    $statement = app(ProfitAndLoss::class)->statement($long, 'none');
+    $ledgerOnly = ProfitAndLoss::totals(app(App\Domain\Finance\Reports\LedgerTotals::class)->recognisedByType($long));
+
+    $rolled = static fn (string $day, string $column): string => Money::of((string) DB::table('daily_financial_summaries')->where('summary_date', $day)->value($column))->toDecimal();
+
+    expect($statement['source'])->toBe('summaries')
+        ->and($statement['totals']['net_profit']->toDecimal())->toBe($ledgerOnly['net_profit']->toDecimal())
+        ->and($statement['totals']['net_profit']->toDecimal())->toBe('-10500.00')
+        ->and($rolled('2026-09-15', 'rent'))->toBe('0.00')
+        ->and($rolled('2026-10-03', 'refund'))->toBe('0.00')
+        ->and($rolled('2026-10-04', 'supplier_payment'))->toBe('700.00')
+        // Cash still sees both payments.
+        ->and($rolled('2026-09-15', 'cash_out'))->toBe('10000.00');
+});
+
 it('serves the statement, the series and both CSVs over the API with Money as strings', function (): void {
     pnlScenario();
     $user = pnlStaff();

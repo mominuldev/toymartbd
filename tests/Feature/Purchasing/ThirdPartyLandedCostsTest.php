@@ -149,3 +149,49 @@ it('accepts the vendor, reference and payment method through the receive endpoin
     $this->postJson("/api/v1/admin/purchases/{$po->id}/receipts", ['lines' => [['purchase_item_id' => $po->items[0]->id, 'quantity' => 0]], 'costs_payment_method' => 'gold'], ['Idempotency-Key' => (string) Illuminate\Support\Str::uuid()])
         ->assertUnprocessable();
 });
+
+/** The event a receipt raised, rebuilt for a replay. */
+function landedCostReplay(): App\Domain\Purchasing\Events\LandedCostsPaidToThirdParty
+{
+    $receipt = DB::table('purchase_receipts')->orderByDesc('id')->first();
+
+    return new App\Domain\Purchasing\Events\LandedCostsPaidToThirdParty(
+        receiptId: (int) $receipt->id,
+        receiptNumber: (string) $receipt->number,
+        purchaseNumber: 'PO-REPLAY',
+        freight: '500.00',
+        customsDuty: '700.00',
+        otherCost: '0.00',
+        total: '1200.00',
+        receivedOn: '2026-11-10',
+        vendor: null,
+        reference: null,
+        paymentMethod: null,
+        userId: null,
+    );
+}
+
+it('links the expense to its receipt, so a replay after the description was edited books nothing (AUDIT D-9)', function (): void {
+    receiveViaForwarder('500', '700', 'bank_transfer');
+    $expense = Expense::query()->sole();
+    expect($expense->purchase_receipt_id)->toBe((int) DB::table('purchase_receipts')->value('id'));
+
+    $expense->forceFill(['description' => 'Edited by the accountant'])->save();
+    app(BookThirdPartyLandedCosts::class)->handle(landedCostReplay());
+
+    expect(Expense::query()->count())->toBe(1);
+});
+
+it('backfills the receipt link on expenses booked before the column existed, oldest one per receipt', function (): void {
+    receiveViaForwarder('500', '700', 'bank_transfer');
+    $first = Expense::query()->sole();
+    // A duplicate the old description check let through, and both links missing as before the migration.
+    $duplicate = $first->replicate()->fill(['purchase_receipt_id' => null]);
+    DB::table('expenses')->update(['purchase_receipt_id' => null]);
+    $duplicate->save();
+
+    (require database_path('migrations/2026_12_30_200100_backfill_expense_purchase_receipt_ids.php'))->up();
+
+    expect($first->refresh()->purchase_receipt_id)->toBe((int) DB::table('purchase_receipts')->value('id'))
+        ->and($duplicate->refresh()->purchase_receipt_id)->toBeNull();
+});

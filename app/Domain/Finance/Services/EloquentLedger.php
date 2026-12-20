@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domain\Finance\Services;
 
+use App\Domain\Finance\Actions\RefreshOrderFinancials;
 use App\Domain\Finance\Contracts\Ledger;
 use App\Domain\Finance\DTOs\LedgerEntry;
 use App\Support\DhakaDate;
@@ -15,16 +16,19 @@ use Illuminate\Support\Facades\DB;
  * lands whole or not at all without this class owning a transaction (rule 3: the caller's
  * Action does). Entries whose `(source_type, source_id, type)` already exists are dropped
  * first, so a replay writes nothing; a concurrent writer that wins the race surfaces as a
- * unique violation, after which the batch is re-filtered once.
+ * unique violation, after which the batch is re-filtered once with a locking read — a plain
+ * read would see the caller's transaction snapshot, which lacks the winner's row, and the
+ * retry would fail the same way (AUDIT D-8).
  *
- * Afterwards the `order_financials` rows of every order the entries touch are recomputed
- * from the ledger, so the projection never lags the ledger it mirrors.
+ * Once the caller's transaction commits, the `order_financials` rows of every order the
+ * entries touch are recomputed from the ledger under a per-order lock
+ * ({@see RefreshOrderFinancials}, AUDIT D-2). Outside a transaction that happens at once.
  */
 final readonly class EloquentLedger implements Ledger
 {
     public function __construct(
         private OrderLedgerSources $sources,
-        private OrderFinancialsProjector $projector,
+        private RefreshOrderFinancials $refreshOrders,
     ) {}
 
     public function record(LedgerEntry ...$entries): void
@@ -36,7 +40,7 @@ final readonly class EloquentLedger implements Ledger
         try {
             $written = $this->insertNew($entries);
         } catch (UniqueConstraintViolationException) {
-            $written = $this->insertNew($entries);
+            $written = $this->insertNew($entries, locking: true);
         }
 
         if ($written === []) {
@@ -47,14 +51,17 @@ final readonly class EloquentLedger implements Ledger
             static fn (LedgerEntry $e): array => [$e->sourceType, $e->sourceId],
             $written,
         ));
-        $this->projector->refresh($orderIds);
+        if ($orderIds !== []) {
+            DB::afterCommit(fn () => $this->refreshOrders->handle($orderIds));
+        }
     }
 
     /**
      * @param  array<int, LedgerEntry>  $entries
+     * @param  bool  $locking  read committed rows (the retry after a unique violation)
      * @return list<LedgerEntry> the entries actually written
      */
-    private function insertNew(array $entries): array
+    private function insertNew(array $entries, bool $locking = false): array
     {
         $fresh = [];
         foreach ($entries as $entry) {
@@ -69,6 +76,7 @@ final readonly class EloquentLedger implements Ledger
                         ->where('type', $entry->type->value));
                 }
             })
+            ->when($locking, static fn ($q) => $q->sharedLock())
             ->get(['source_type', 'source_id', 'type']);
 
         foreach ($existing as $row) {

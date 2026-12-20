@@ -6,6 +6,7 @@ namespace App\Domain\Finance\Services;
 
 use App\Domain\Finance\Enums\Direction;
 use App\Domain\Finance\Enums\LedgerEntryType;
+use App\Domain\Finance\Reports\PnlLayout;
 use App\Support\DhakaDate;
 use App\Support\Money;
 use Carbon\CarbonImmutable;
@@ -32,10 +33,29 @@ final readonly class DailySummaryRollup
             throw new InvalidArgumentException("Not a valid Y-m-d range: [{$from}, {$to}]");
         }
 
-        $rows = [];
+        $dates = [];
         for ($day = $start; $day->lessThanOrEqualTo($end); $day = $day->addDay()) {
-            $rows[] = $this->row($day->toDateString());
+            $dates[] = $day->toDateString();
         }
+
+        return $this->runDates($dates);
+    }
+
+    /**
+     * Roll up exactly these Dhaka dates (Y-m-d, any order, duplicates ignored); returns the
+     * number of rows written.
+     *
+     * @param  list<string>  $dates
+     */
+    public function runDates(array $dates): int
+    {
+        $dates = array_values(array_unique($dates));
+        if ($dates === []) {
+            return 0;
+        }
+        sort($dates);
+
+        $rows = array_map(fn (string $date): array => $this->row($date), $dates);
 
         $columns = array_keys($rows[0]);
         foreach (array_chunk($rows, 200) as $chunk) {
@@ -43,6 +63,48 @@ final readonly class DailySummaryRollup
         }
 
         return count($rows);
+    }
+
+    /**
+     * The Dhaka dates of every ledger entry written at or after this instant, oldest first.
+     * Entries are often dated before the day they are written (an expense on its
+     * `expense_date`, a remittance on its date, a fee on the delivery day), so those days'
+     * rows are stale until rebuilt (AUDIT D-3). Walks the primary key back from the newest
+     * entry to the last one written before $since, so it reads only the new entries.
+     *
+     * @return list<string>
+     */
+    public function datesWrittenSince(CarbonImmutable $since): array
+    {
+        $before = DB::table('financial_transactions')
+            ->where('created_at', '<', $since->setTimezone('UTC'))
+            ->orderByDesc('id')
+            ->value('id');
+
+        return DB::table('financial_transactions')
+            ->when($before !== null, static fn ($q) => $q->where('id', '>', $before))
+            ->distinct()
+            ->orderBy('occurred_on')
+            ->pluck('occurred_on')
+            ->map(static fn (mixed $date): string => substr((string) $date, 0, 10))
+            ->values()
+            ->all();
+    }
+
+    /** When the rollup last wrote a row, or null when it never has. */
+    public function lastRunAt(): ?CarbonImmutable
+    {
+        $last = DB::table('daily_financial_summaries')->max('computed_at');
+
+        return is_string($last) && $last !== '' ? CarbonImmutable::parse($last, 'UTC') : null;
+    }
+
+    /** The first Dhaka date in the ledger, or null when it is empty. */
+    public function firstLedgerDate(): ?string
+    {
+        $first = DB::table('financial_transactions')->min('occurred_on');
+
+        return is_string($first) && $first !== '' ? substr($first, 0, 10) : null;
     }
 
     /**
@@ -57,6 +119,7 @@ final readonly class DailySummaryRollup
             $byType[$type->value] = Money::zero();
         }
         $recognisedIn = $recognisedOut = $cashIn = $cashOut = Money::zero();
+        $pnlTypes = array_flip(PnlLayout::pnlTypeValues());
 
         $ledger = DB::table('financial_transactions')
             ->where('occurred_on', $date)
@@ -72,7 +135,14 @@ final readonly class DailySummaryRollup
             }
             $amount = self::money($row->total);
             $in = $row->direction === Direction::In->value;
-            $byType[$type->value] = $byType[$type->value]->plus(($in === ($type->naturalDirection() === Direction::In)) ? $amount : $amount->negate());
+            // A P&L type's column is what the P&L reads (SummaryTotals), so it holds recognised
+            // entries only, exactly like the ledger path (LedgerTotals::recognisedByDay). The
+            // cash-only payment of an expense or a refund reuses its P&L type and would count
+            // the cost twice (AUDIT D-1). Other types (supplier payments, COD, capital) are
+            // cash types, and their column keeps every entry.
+            if ((bool) $row->is_recognised_revenue || ! isset($pnlTypes[$type->value])) {
+                $byType[$type->value] = $byType[$type->value]->plus(($in === ($type->naturalDirection() === Direction::In)) ? $amount : $amount->negate());
+            }
 
             if ((bool) $row->is_recognised_revenue) {
                 $in ? $recognisedIn = $recognisedIn->plus($amount) : $recognisedOut = $recognisedOut->plus($amount);

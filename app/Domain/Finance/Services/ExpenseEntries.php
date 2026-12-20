@@ -7,6 +7,7 @@ namespace App\Domain\Finance\Services;
 use App\Domain\Finance\DTOs\LedgerEntry;
 use App\Domain\Finance\Enums\Direction;
 use App\Domain\Finance\Models\Expense;
+use App\Domain\Finance\Models\FinancialTransaction;
 use App\Support\DhakaDate;
 use Carbon\CarbonImmutable;
 
@@ -63,20 +64,28 @@ final class ExpenseEntries
     }
 
     /**
-     * The reversal of everything the expense posted. Recognised always (the P&L entry is
-     * undone); cash iff the expense had been paid (the cash is assumed refunded/returned).
+     * The reversal of everything the expense posted: the approval entry's type, amount and
+     * recognition, mirrored (AUDIT D-7). Read from the entry itself, not re-derived from the
+     * category, so editing the category's ledger type or capitalised flag between approval
+     * and void cannot leave a P&L line that never nets to zero. Cash iff the expense had been
+     * paid (the cash is assumed refunded/returned).
      */
     public static function void(Expense $expense, CarbonImmutable $on): LedgerEntry
     {
+        $approval = FinancialTransaction::query()
+            ->where('source_type', self::SOURCE)
+            ->where('source_id', $expense->id)
+            ->first();
+
         return new LedgerEntry(
-            type: $expense->category->resolvedLedgerType(),
+            type: $approval->type ?? $expense->category->resolvedLedgerType(),
             direction: Direction::In,
-            amount: $expense->amount,
+            amount: $approval->amount ?? $expense->amount,
             occurredOn: $on,
             sourceType: self::SOURCE_VOID,
             sourceId: $expense->id,
             isCashMovement: $expense->isPaid(),
-            isRecognisedRevenue: $expense->category->isRecognised(),
+            isRecognisedRevenue: $approval->is_recognised_revenue ?? $expense->category->isRecognised(),
             categoryId: $expense->category_id,
             description: 'Void: '.self::describe($expense),
         );

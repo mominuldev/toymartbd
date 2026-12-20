@@ -18,8 +18,8 @@ use Illuminate\Support\Facades\Schema;
  * …) holding that type's day total **in the type's natural direction** — revenue as a
  * positive inflow, a cost as a positive outflow, a reversal netted against it. This class
  * turns it back into the effect on profit: natural `in` types as is, natural `out` types
- * negated. Assumption, asserted by the reports test: every entry of a P&L type is a
- * recognised one (the rollup's type columns do not filter on `is_recognised_revenue`).
+ * negated. A P&L type's column holds recognised entries only (DailySummaryRollup filters
+ * them), so a cash-only payment of an expense or refund is not counted twice (AUDIT D-1).
  * A type column the table does not have reads as zero. When the table does not exist yet,
  * there is no rollup and DailyTotals reads the ledger for everything.
  */

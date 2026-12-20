@@ -116,6 +116,23 @@ it('voids an approved expense with a reversing entry and never rewrites the orig
     expect($net->toDecimal())->toBe('0.00');
 });
 
+it('voids with the exact mirror of the approval entry even after the category changed (AUDIT D-7)', function (): void {
+    FinanceKit::actingAs(Role::Accountant);
+    $id = $this->postJson('/api/v1/admin/finance/expenses', expenseBody())->json('id');
+    asStaff(Role::Manager);
+    $this->postJson("/api/v1/admin/finance/expenses/{$id}/approve")->assertOk();
+
+    // Between approval and void the category is re-pointed at another ledger type.
+    ExpenseCategory::query()->whereKey(rentId())->update(['ledger_type' => 'other_expense']);
+    $this->postJson("/api/v1/admin/finance/expenses/{$id}/void", ['reason' => 'Entered twice'])->assertOk();
+
+    [$approval, $void] = FinancialTransaction::query()->orderBy('id')->get()->all();
+    expect($void->type)->toBe($approval->type)
+        ->and($void->type->value)->toBe('rent')
+        ->and($void->is_recognised_revenue)->toBe($approval->is_recognised_revenue)
+        ->and($void->amount->toDecimal())->toBe($approval->amount->toDecimal());
+});
+
 it('rejects with a reason, then a corrected resubmission goes back to pending', function (): void {
     $author = FinanceKit::actingAs(Role::Accountant);
     $id = $this->postJson('/api/v1/admin/finance/expenses', expenseBody())->json('id');

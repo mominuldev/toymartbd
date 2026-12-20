@@ -54,7 +54,7 @@ final class Expense extends Model
     protected $fillable = [
         'category_id', 'amount', 'expense_date', 'status', 'payment_method', 'paid_on', 'reference',
         'vendor', 'description', 'attachment_path', 'attachment_name', 'attachment_mime', 'attachment_size',
-        'is_recurring', 'recurrence', 'recurrence_parent_id', 'recurrence_period', 'order_id', 'shipment_id',
+        'is_recurring', 'recurrence', 'recurrence_parent_id', 'recurrence_period', 'order_id', 'shipment_id', 'purchase_receipt_id',
         'created_by', 'approved_by', 'approved_at', 'rejected_reason', 'voided_by', 'voided_at', 'void_reason',
     ];
 

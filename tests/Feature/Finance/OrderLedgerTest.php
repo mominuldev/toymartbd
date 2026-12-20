@@ -160,3 +160,75 @@ it('detects drift between order_financials and the ledger, and --rebuild repairs
     expect(Artisan::call('toymart:finance:verify', ['--rebuild' => true]))->toBe(0);
     FinanceKit::assertFinanceInvariant();
 });
+
+it('refreshes order_financials only after the writing transaction commits, from the committed ledger (AUDIT D-2)', function (): void {
+    $order = FinanceKit::shippedOrder();
+    FinanceKit::deliver($order);
+    $before = OrderFinancial::query()->findOrFail($order->id)->net_profit->toDecimal();
+
+    DB::transaction(function () use ($order, $before): void {
+        app(App\Domain\Finance\Contracts\Ledger::class)->record(new App\Domain\Finance\DTOs\LedgerEntry(
+            type: App\Domain\Finance\Enums\LedgerEntryType::Packaging,
+            direction: App\Domain\Finance\Enums\Direction::Out,
+            amount: App\Support\Money::of('30.00'),
+            occurredOn: Carbon\CarbonImmutable::now('Asia/Dhaka'),
+            sourceType: 'order',
+            sourceId: $order->id,
+            isCashMovement: false,
+            isRecognisedRevenue: true,
+        ));
+
+        // Inside the writer's transaction the projection is untouched: it is recomputed
+        // after commit, under the order's row lock, so two writers cannot overwrite each other.
+        expect(OrderFinancial::query()->findOrFail($order->id)->net_profit->toDecimal())->toBe($before);
+    });
+
+    expect(OrderFinancial::query()->findOrFail($order->id)->net_profit->toDecimal())->toBe(bcsub($before, '30.00', 2));
+    FinanceKit::assertFinanceInvariant();
+});
+
+it('leaves order_financials untouched when the writing transaction rolls back', function (): void {
+    $order = FinanceKit::shippedOrder();
+    FinanceKit::deliver($order);
+    $before = OrderFinancial::query()->findOrFail($order->id)->net_profit->toDecimal();
+
+    try {
+        DB::transaction(function () use ($order): void {
+            app(App\Domain\Finance\Contracts\Ledger::class)->record(new App\Domain\Finance\DTOs\LedgerEntry(
+                type: App\Domain\Finance\Enums\LedgerEntryType::Packaging,
+                direction: App\Domain\Finance\Enums\Direction::Out,
+                amount: App\Support\Money::of('30.00'),
+                occurredOn: Carbon\CarbonImmutable::now('Asia/Dhaka'),
+                sourceType: 'order',
+                sourceId: $order->id,
+                isCashMovement: false,
+                isRecognisedRevenue: true,
+            ));
+
+            throw new RuntimeException('roll back');
+        });
+    } catch (RuntimeException) {
+    }
+
+    expect(OrderFinancial::query()->findOrFail($order->id)->net_profit->toDecimal())->toBe($before);
+    FinanceKit::assertFinanceInvariant();
+});
+
+it('finds the same drift one chunk of orders at a time, and ledger entries for a missing order (AUDIT D-10)', function (): void {
+    $first = FinanceKit::deliver(FinanceKit::shippedOrder());
+    $second = FinanceKit::deliver(FinanceKit::shippedOrder());
+    $invariant = app(App\Domain\Finance\Services\FinanceInvariant::class);
+    expect($invariant->drift(1))->toBe([]);
+
+    DB::table('order_financials')->where('order_id', $second->id)->update(['net_profit' => '1.00']);
+    DB::table('financial_transactions')->insert([
+        'type' => 'packaging', 'direction' => 'out', 'amount' => '5.00', 'occurred_on' => '2026-11-20',
+        'source_type' => 'order', 'source_id' => 999999, 'is_cash_movement' => false, 'is_recognised_revenue' => true,
+    ]);
+
+    $chunked = $invariant->drift(1);
+    expect($chunked)->toBe($invariant->drift())
+        ->and(collect($chunked)->pluck('order_id')->unique()->values()->all())->toBe([$second->id, 999999])
+        ->and(collect($chunked)->firstWhere('order_id', $second->id)['column'])->toBe('net_profit');
+    expect($first->id)->toBeLessThan($second->id);
+});

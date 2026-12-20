@@ -49,3 +49,21 @@ Owner approved Batches 1 and 2 on 2026-12-20. Other batches wait for approval an
 | F-20 | Not done — needs the owner to add a `HOSTINGER_KNOWN_HOSTS` secret | — |
 
 Results: `php artisan test --parallel` 6,351 passed · 2 failed (old tests encoding "webhooks never throttled" and "every supervisor on `redis`" — updated, now pass) · 16 skipped (MySQL group). Pint, PHPStan L6, deptrac clean. No API response shape or UI changed. Docs: SYSTEM-ARCHITECTURE §6 rate limits and §7 queues.
+
+### Batch 2 — finance correctness (branch `phase-10/review-b2-finance`, stacked on Batch 1) — done, with three items held for owner decisions
+
+| Item | Change | Verified by |
+|---|---|---|
+| D-1 | Rollup P&L-type columns count recognised entries only; non-P&L (cash) types keep every entry | `ProfitAndLossReportTest` D-1 case — **failed on the old code** (long-range P&L ≠ ledger), passes now |
+| D-3 | Nightly rollup also rebuilds every earlier day that received a ledger entry since the last run (PK walk, reads only new rows); first run covers the whole ledger; new `--all` | `DailyRollupCommandTest` (5 tests; 4 fail on the old command) |
+| D-2 | `order_financials` refreshed after commit by the new `RefreshOrderFinancials` Action, which locks the order rows (ascending id) before the projector's first snapshot read | `OrderLedgerTest`: deferred-until-commit test **fails on the old code**; rollback leaves the projection untouched. The two-worker race itself is not reproduced (needs the MySQL fork harness — Batch 3) |
+| D-8 | Ledger retry after a unique violation re-reads with a locking read | By construction; covered only indirectly (needs a MySQL race test — Batch 3) |
+| D-7 | Expense void mirrors the approval entry's type, amount and recognition | `ExpenseTest` D-7 case — **failed on the old code** |
+| D-9 | `expenses.purchase_receipt_id` (nullable, UNIQUE, FK) + separate backfill migration; listener keyed on it, unique-violation safe | `ThirdPartyLandedCostsTest` (replay after description edit; backfill links the oldest per receipt). Migrations up/down/up on MySQL 9.3 (`toymartbd_audit_fresh`): backfill linked 2 expenses |
+| D-10 | `toymart:finance:verify` checks 5,000 orders per pass; orphan ledger entries still reported | `OrderLedgerTest` (chunk size 1 = whole-table answer). **Measured** on the 50,136-order audit DB: peak RSS 199 MB → 95 MB (flat as orders grow), 1.4 s → 2.9 s; same 9,044 drifts reported (the volume seed wrote ledger rows directly) |
+| D-4, D-5, D-6 | **Not done — owner decision** (AUDIT §10 item 3): when online-gateway money and courier-netted charges count as cash, and receivables for advance-paid COD orders | — |
+| D-11 | Deferred to Batch 4 (additive `order_id` on `financial_transactions`) | — |
+
+Results: `php artisan test --parallel` **6,365 passed, 0 failed**, 16 skipped (MySQL group). Pint, PHPStan L6, deptrac clean. No API response shape or UI changed. Docs: DATABASE-DESIGN §3.7 as-built note.
+
+**Deploy step (owner/ops):** after deploying Batch 2, run `php artisan toymart:finance:rollup --all` once. Rollup rows already written under the old rule still double-count paid-later expenses and paid refunds until rebuilt.

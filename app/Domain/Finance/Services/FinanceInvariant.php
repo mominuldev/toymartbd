@@ -7,6 +7,7 @@ namespace App\Domain\Finance\Services;
 use App\Domain\Ordering\Models\OrderFinancial;
 use App\Support\Money;
 use Illuminate\Support\Facades\DB;
+use stdClass;
 
 /**
  * Invariant §7.2 — "order financials equal the ledger". For every order that has a
@@ -19,16 +20,48 @@ use Illuminate\Support\Facades\DB;
  */
 final readonly class FinanceInvariant
 {
+    /** Orders checked per pass. */
+    public const int CHUNK = 5000;
+
     public function __construct(private OrderFinancialsProjector $projector) {}
 
     /**
      * @return list<array{order_id: int, column: string, stored: string|null, ledger: string|null}>
      */
-    public function drift(): array
+    public function drift(int $chunk = self::CHUNK): array
     {
-        $computed = $this->projector->computeMany(null);
-        $stored = DB::table('order_financials')->get()->keyBy('order_id');
+        $drift = [];
 
+        // One chunk of orders at a time, so memory stays flat however many orders there are
+        // (AUDIT D-10: the whole table used to be held at once, ~4.4 KB an order).
+        DB::table('orders')->select('id')->orderBy('id')->chunkById($chunk, function ($orders) use (&$drift): void {
+            $ids = $orders->pluck('id')->map(static fn (mixed $id): int => (int) $id)->all();
+            array_push($drift, ...$this->driftFor($this->projector->computeMany($ids), DB::table('order_financials')->whereIn('order_id', $ids)->get()->keyBy('order_id')));
+        });
+
+        // Entries naming an order that does not exist can belong to no chunk above.
+        $orphans = DB::table('financial_transactions as ft')
+            ->leftJoin('orders as o', 'o.id', '=', 'ft.source_id')
+            ->where('ft.source_type', OrderLedgerSources::ORDER)
+            ->where('ft.is_recognised_revenue', true)
+            ->whereNull('o.id')
+            ->distinct()
+            ->orderBy('ft.source_id')
+            ->pluck('ft.source_id');
+        foreach ($orphans as $orderId) {
+            $drift[] = ['order_id' => (int) $orderId, 'column' => '*', 'stored' => null, 'ledger' => 'entries without a projection row'];
+        }
+
+        return $drift;
+    }
+
+    /**
+     * @param  array<int, array<string, string|null>>  $computed
+     * @param  \Illuminate\Support\Collection<array-key, stdClass>  $stored
+     * @return list<array{order_id: int, column: string, stored: string|null, ledger: string|null}>
+     */
+    private function driftFor(array $computed, \Illuminate\Support\Collection $stored): array
+    {
         $drift = [];
         $orderIds = array_values(array_unique([...array_keys($computed), ...$stored->keys()->map(static fn (mixed $id): int => (int) $id)->all()]));
         sort($orderIds);
