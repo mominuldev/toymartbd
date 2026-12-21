@@ -78,6 +78,7 @@ export function CloseDrawerDialog({ open, session, onClose }: { open: boolean; s
                         <dd>{takaText(result?.expected_cash ?? session.totals.expected_cash)}</dd>
                     </div>
                 </dl>
+                <p className="t-admin-caption text-fg-secondary">{t('pos.close.noRefunds')}</p>
                 {/* Mounted empty with the dialog, so the counted / over / short answer is announced. */}
                 <div role="status">
                     {result && <p className="t-admin-body-strong">{t('pos.close.result', { counted: takaText(result.counted_cash ?? '0'), diff: diffText })}</p>}

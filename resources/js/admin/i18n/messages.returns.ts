@@ -74,6 +74,7 @@ export const returnsEn = {
     'refunds.payout.method': 'How did you send it?',
     'refunds.payout.reference': '{method} transaction ID',
     'refunds.payout.referenceHint': 'From the app or the SMS you got.',
+    'refunds.payout.cashNotTill': 'Pay cash refunds from the office cash, never from a POS till: the drawer does not count them.',
     'refunds.payout.bkash': 'bKash',
     'refunds.payout.nagad': 'Nagad',
     'refunds.payout.cash': 'Cash',

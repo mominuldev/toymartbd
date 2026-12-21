@@ -214,6 +214,7 @@ export const posBn: Record<keyof typeof posEn, string> = {
     'pos.close.expected': 'ড্রয়ারে প্রত্যাশিত ক্যাশ',
     'pos.close.counted': 'গোনা ক্যাশ',
     'pos.close.countedHint': 'ড্রয়ারের সব টাকা, ভাংতিসহ।',
+    'pos.close.noRefunds': 'রিফান্ড কখনো ক্যাশ ড্রয়ার থেকে দেওয়া হয় না, তাই প্রত্যাশিত ক্যাশ থেকে কিছু বাদ যায় না।',
     'pos.close.invalid': 'গোনা পরিমাণ লিখুন, যেমন 6850।',
     'pos.close.note': 'নোট',
     'pos.close.submit': 'ড্রয়ার বন্ধ করুন',

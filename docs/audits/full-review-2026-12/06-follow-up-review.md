@@ -31,7 +31,7 @@ fixed here. FU-P1 (HIGH) is the first candidate for the next batch; FU-X1 and FU
 | FU-Q5 | MEDIUM | verified — **fixed 2026-12-21**  | Four different definitions of "new customer" (extends A-6) |
 | FU-Q6 | MEDIUM | suspected (scale) — **fixed 2026-12-21**  | Customer analytics and the customer list aggregate every order and customer per request |
 | FU-Q7 | MEDIUM | suspected (scale) — **fixed 2026-12-21**  | Product analytics loads every active product and stock level per request |
-| FU-S1 | LOW (MEDIUM if refunds are paid from the till) | suspected | Drawer expected cash ignores cash paid out (refunds) — needs an owner answer |
+| FU-S1 | LOW (MEDIUM if refunds are paid from the till) | suspected | Drawer expected cash ignores cash paid out (refunds) — needs an owner answer — **fixed 2026-12-21** (owner: refunds are never paid from the till)  |
 | FU-P4 | LOW | verified — **fixed 2026-12-21** | The refund cap ignores refunds still `processing` |
 | FU-P5 | LOW | suspected | Lock lifetimes shorter than the worst-case work they guard (bKash callback, token) |
 | FU-P6 | LOW | verified | SSLCommerz `risk_level` is stored but never acted on |
@@ -131,7 +131,7 @@ fixed here. FU-P1 (HIGH) is the first candidate for the next batch; FU-X1 and FU
 
 ## POS (FU-S)
 
-### FU-S1 LOW (MEDIUM if refunds are paid from the till; suspected): expected cash ignores cash paid out
+### FU-S1 LOW (MEDIUM if refunds are paid from the till; suspected): expected cash ignores cash paid out — fixed 2026-12-21 (owner answer, PROGRESS, combined branch)
 `app/Domain/Pos/Queries/DrawerTotals.php:32-70`, `CloseRegisterSession.php:39`: expected cash = float + Σ paid cash payments; refunds paid in cash carry no session link and there is no paid-out record. Handing cash back over the counter shows as a shortage at close. **Needs an owner answer:** either "refunds are never paid from the till" (say so in the UI) or drawer paid-outs (refund linked to `pos_session_id`) that DrawerTotals subtracts.
 
 ### FU-S2 LOW (theoretical): walk-in row lock serialises anonymous sales

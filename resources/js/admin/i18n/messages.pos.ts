@@ -215,6 +215,7 @@ export const posEn = {
     'pos.close.expected': 'Expected cash in drawer',
     'pos.close.counted': 'Counted cash',
     'pos.close.countedHint': 'Everything in the drawer, float included.',
+    'pos.close.noRefunds': 'Refunds are never paid from the till, so none are taken off the expected cash.',
     'pos.close.invalid': 'Enter the counted amount, e.g. 6850.',
     'pos.close.note': 'Note',
     'pos.close.submit': 'Close drawer',

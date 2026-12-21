@@ -655,6 +655,7 @@ function RefundSection({ r, refund }: { r: OrderReturn; refund: Refund }) {
                                 ))}
                             </div>
                         </div>
+                        {method === 'cash' && <p className="t-admin-caption text-fg-secondary">{t('refunds.payout.cashNotTill')}</p>}
                         {method !== 'cash' && (
                             <div className="max-w-105">
                                 <Field label={t('refunds.payout.reference', { method: t(`refunds.payout.${method}` as MessageKey) })} hint={t('refunds.payout.referenceHint')} required>

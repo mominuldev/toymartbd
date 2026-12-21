@@ -124,6 +124,8 @@ describe('return detail page', () => {
         await screen.findByRole('heading', { name: 'Return RMA-26-00042' });
         fireEvent.click(screen.getByRole('radio', { name: 'Cash' }));
         expect(screen.queryByRole('textbox', { name: /transaction ID/ })).toBeNull();
+        // Owner decision 2026-12-21 (audit FU-S1): refunds are never paid from a POS till.
+        expect(screen.getByText(/never from a POS till/)).toBeTruthy();
         fireEvent.click(screen.getByRole('button', { name: 'Record payout of ৳1,250' }));
         await waitFor(() => expect(posts(calls)).toHaveLength(1));
         expect(posts(calls)[0]!.body).toEqual({ method: 'cash', reference: null });

@@ -73,6 +73,7 @@ export const returnsBn: Record<keyof typeof returnsEn, string> = {
     'refunds.payout.method': 'কীভাবে পাঠিয়েছেন?',
     'refunds.payout.reference': '{method} লেনদেন আইডি',
     'refunds.payout.referenceHint': 'অ্যাপ বা প্রাপ্ত এসএমএস থেকে।',
+    'refunds.payout.cashNotTill': 'ক্যাশ রিফান্ড অফিসের ক্যাশ থেকে দিন, কখনো POS ক্যাশ ড্রয়ার থেকে নয়: ড্রয়ারের হিসাবে রিফান্ড ধরা হয় না।',
     'refunds.payout.bkash': 'বিকাশ',
     'refunds.payout.nagad': 'নগদ',
     'refunds.payout.cash': 'ক্যাশ',
