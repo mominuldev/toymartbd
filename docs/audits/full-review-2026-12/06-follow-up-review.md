@@ -45,10 +45,10 @@ fixed here. FU-P1 (HIGH) is the first candidate for the next batch; FU-X1 and FU
 | FU-I1 | LOW | verified (timing) | The reserved-drift check reads two unsynchronised snapshots and can raise false alerts — **fixed 2026-12-21** |
 | FU-I2 | LOW | suspected | Deactivating a location races a transfer into it — **fixed 2026-12-21** |
 | FU-S2 | LOW | theoretical | Every anonymous POS sale locks the single walk-in customer row — **fixed 2026-12-21** |
-| FU-A1 | LOW | verified | POS resources return the full customer phone to any `pos.use` holder, bypassing `customers.view_pii` |
-| FU-A2 | LOW | verified | Purchase and receipt quotes return cost figures without `catalog.view_cost` |
-| FU-A3 | LOW | verified (cost) | The audit log shows cost, capital and refund amounts to `audit.view` |
-| FU-A4 | LOW | verified | Tracking-event detail returns Meta CAPI `ph`/`em` — unsalted SHA-256, reversible for BD numbers |
+| FU-A1 | LOW | verified | POS resources return the full customer phone to any `pos.use` holder, bypassing `customers.view_pii` — **fixed 2026-12-21** |
+| FU-A2 | LOW | verified | Purchase and receipt quotes return cost figures without `catalog.view_cost` — **fixed 2026-12-21** |
+| FU-A3 | LOW | verified (cost) | The audit log shows cost, capital and refund amounts to `audit.view` — **fixed 2026-12-21** |
+| FU-A4 | LOW | verified | Tracking-event detail returns Meta CAPI `ph`/`em` — unsalted SHA-256, reversible for BD numbers — **fixed 2026-12-21** |
 | FU-X2 | LOW | verified — **fixed 2026-12-21**  | The staff AI draft for a live-chat thread includes the unverified-linked customer's orders |
 | FU-X3 | LOW | suspected | An inbox send can go twice when the provider accepts it and the client times out |
 | FU-Q8 | LOW | verified | The visitor funnel shows returned-undelivered orders as "in progress" forever |
@@ -150,16 +150,16 @@ fixed here. FU-P1 (HIGH) is the first candidate for the next batch; FU-X1 and FU
 | Credentials | 17 | 17 | 0 |
 | Passthrough | 0 models returned without a Resource; 2 `->toArray()` on DTOs | — | non-Resource arrays are S-3 / S-10 |
 
-### FU-A1 LOW: POS resources return the full phone to any `pos.use` holder
+### FU-A1 LOW: POS resources return the full phone to any `pos.use` holder — fixed 2026-12-21 (PROGRESS, combined branch)
 `app/Http/Resources/Admin/Pos/PosCustomerMatchResource.php:33`, `PosDueQuoteResource.php:34`, `PosDueCollectionResource.php:43`, `PosHeldSaleResource.php:48`; route `GET /pos/customers/search` (`PosController.php:148-160`, `can('viewAny', PosSession)`). `'phone' => PhoneNumber::tryParse($customer->phone)?->national()`; a 2-character name fragment, or an empty `q`, returns the 8 most recent POS customers. Default `pos.use` roles already hold `view_pii`, so nothing leaks today; a "cashier" role created under rule 20b with `pos.use` only can harvest names and full numbers. Fix: mask unless `customers.view_pii` (as `InboxVisitor`/`InboxContact` do); keep the exact-number lookup unmasked.
 
-### FU-A2 LOW: purchase and receipt quotes return costs without `catalog.view_cost`
+### FU-A2 LOW: purchase and receipt quotes return costs without `catalog.view_cost` — fixed 2026-12-21 (PROGRESS, combined branch)
 `PurchaseQuoteResource.php:45` (`last_unit_cost`), `ReceiptQuoteResource.php:35-53` (`unit_cost`, `landed_unit_cost`, `avg_cost_before/after`); routes `PurchaseController::quote` (`purchasing.create`), `PurchaseReceiptController::quote` (`purchasing.receive`). The stored PO/receipt resources gate the same figures with `$this->when($viewCost, …)`. A custom purchasing role without cost permission sees supplier prices and moving-average cost — and, holding no `revealsMoney()` permission, escapes the 2FA rule (20a). Fix: gate with `InventoryVariantPart::canViewCost()`.
 
-### FU-A3 LOW: the audit log shows money to `audit.view`
+### FU-A3 LOW: the audit log shows money to `audit.view` — fixed 2026-12-21 (PROGRESS, combined branch)
 `Resources/Admin/AuditEntry.php:96-124` emits raw `before`/`after`; `AuditAction::CostChanged` stores `cost_price` (`VariantMatrix.php:336-337`); `AuditSensitivePolicy.php:20-22`; `audit.view` is not in `revealsMoney()` (`Permission.php:166-175`). Today only accountant and manager hold `audit.view`, both money-entitled. Fix: drop money fields from `changes()` without the matching permission, or add `audit.view` to `revealsMoney()`.
 
-### FU-A4 LOW: tracking-event detail returns reversible phone/email hashes
+### FU-A4 LOW: tracking-event detail returns reversible phone/email hashes — fixed 2026-12-21 (PROGRESS, combined branch)
 `Resources/Admin/TrackingEventDetailResource.php:39` (`scrub()` drops only `access_token`/`api_secret`); `Tracking/Support/SentPayloadScrubber.php:19-23` redacts `phone`/`email` but not Meta's `ph`/`em` (`MetaConversionsApiDestination.php:233-234`, unsalted SHA-256 of the digits); policy `settings.view`. The BD mobile space (~7×10⁸) is brute-forced in seconds, so a `settings.view` holder without `view_pii` recovers purchasers' phones for 90 days of events. Fix: redact `ph`, `em`, `fn`, `ln`, `external_id` before storage (keep a "present" flag), or show them only with `customers.view_pii`.
 
 **Held up:** admin `OrderResource` masks phone/alt phone/address without `viewPii` and shows `cost_price_snapshot` only with `catalog.view_cost`; list, customer, review, cart-recovery, loyalty and analytics resources always mask; risk resources use `RiskProfilePresenter::phone`; rules 24/24e (score and courier data separate, timestamped; the Orders list reads stored data). Cost and profit gated everywhere else (catalog, inventory, purchasing, reports, dashboard). Credentials: set/hint/source only, hints ≤ `••••` + last 4; payment gateway secret `value` always null; 2FA secret only to its owner before confirmation; recovery codes shown once; audit log masks IP and User-Agent. Storefront: `StorefrontOrderResource` public branch (rule 22) — first name, masked phone, no street/landmark/postcode/email/payment URL; no storefront resource exposes cost, risk or internal notes. Observations (not findings): the storefront returns the exact `available` count per variant (a product decision); no `Model::preventLazyLoading` and only 2 files use `whenLoaded` (performance).
