@@ -17,7 +17,9 @@ use Carbon\CarbonImmutable;
  *    partially_returned);
  *  - totalSpent: Σ (grand_total − refunded_total) over those delivered orders — revenue is
  *    recognised on delivery (rule 10), so an undelivered COD order is not "spent";
- *  - first/lastOrderAt: placed_at over every order, cancelled included.
+ *  - firstOrderAt: placed_at of the first non-cancelled order (Reporting\Support\FirstOrders,
+ *    audit FU-Q5); null when every order was cancelled;
+ *  - lastOrderAt: placed_at over every order, cancelled included.
  */
 final readonly class CustomerOrderStats
 {

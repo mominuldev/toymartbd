@@ -34,13 +34,15 @@ function custRecompute(int $customerId): array
     }
     $count = $delivered->count();
     $placed = $orders->pluck('placed_at')->filter()->map(fn ($t): string => (string) Illuminate\Support\Carbon::parse($t));
+    // First order = first non-cancelled one (audit FU-Q5); last = any order.
+    $placedLive = $orders->where('status', '!=', 'cancelled')->pluck('placed_at')->filter()->map(fn ($t): string => (string) Illuminate\Support\Carbon::parse($t));
 
     return [
         'orders_count' => $orders->where('status', '!=', 'cancelled')->count(),
         'delivered_orders_count' => $count,
         'total_spent' => $spent,
         'avg_order_value' => $count === 0 ? '0.00' : (string) Money::of(bcdiv($spent, (string) $count, 6)),
-        'first' => $placed->min(),
+        'first' => $placedLive->min(),
         'last' => $placed->max(),
     ];
 }
@@ -105,6 +107,10 @@ it('keeps the projection current as orders are placed, cancelled and delivered',
     $variant = OrderFixtures::stockedVariant(10, price: '1000.00');
 
     $first = OrderFixtures::place([$variant->id => 1], customer: $customer);
+    // A second apart, so cancelling the first visibly moves first_order_at to the second (audit
+    // FU-Q5). In the same second the two times were equal and the check passed either way; CI
+    // crossed a second boundary between them on 2026-12-21 and caught the stale expectation.
+    $this->travel(1)->seconds();
     $second = OrderFixtures::place([$variant->id => 2], customer: $customer);
     expect(custStored($customer))->toEqual(custRecompute($customer->id))
         ->and($customer->orders_count)->toBe(2)
@@ -112,7 +118,8 @@ it('keeps the projection current as orders are placed, cancelled and delivered',
 
     app(CancelOrder::class)->handle($first, CancellationReason::CustomerRequest);
     expect(custStored($customer))->toEqual(custRecompute($customer->id))
-        ->and($customer->orders_count)->toBe(1);
+        ->and($customer->orders_count)->toBe(1)
+        ->and($customer->first_order_at?->equalTo($second->placed_at))->toBeTrue();
 
     // Delivery is Fulfilment's Action (Phase 6); drive the state machine directly here.
     DB::transaction(function () use ($second): void {
