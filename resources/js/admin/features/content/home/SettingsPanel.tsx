@@ -79,7 +79,7 @@ export function SettingsPanel({ block, tab, onTab, canManage, errors, media, vid
     const windowError = endsBeforeStart(starts, ends) ? t('homeBuilder.v.endBeforeStart') : errors.ends_at;
 
     return (
-        <section aria-labelledby="home-settings-title" className="flex h-full flex-col gap-4 overflow-y-auto border-s border-line-default bg-surface p-4">
+        <section aria-labelledby="home-settings-title" className="relative flex h-full flex-col gap-4 overflow-y-auto border-s border-line-default bg-surface p-4">
             <div className="flex items-center gap-2">
                 <h2 id="home-settings-title" className="min-w-0 flex-1 truncate t-admin-section text-fg-primary">
                     {t(typeLabel(block.type))}

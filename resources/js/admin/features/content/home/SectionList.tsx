@@ -144,7 +144,7 @@ export function SectionList({ blocks, selectedId, canManage, onSelect, onReorder
     }
 
     return (
-        <div className="flex h-full flex-col gap-2 overflow-y-auto border-e border-line-default bg-surface p-4">
+        <div className="relative flex h-full flex-col gap-2 overflow-y-auto border-e border-line-default bg-surface p-4">
             <h2 id="home-sections" className="t-admin-overline text-fg-tertiary uppercase">
                 {t('homeBuilder.sections', { count: blocks.length })}
             </h2>
