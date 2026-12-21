@@ -83,7 +83,7 @@ final readonly class BdCourierClient
         // read 2026-12-19): `{"status":"error","message":"Phone number not found"}`. That IS an
         // answer — no parcels at any courier — so it is a "no record" result, not an outage.
         if (self::isNotFound($body)) {
-            return new CourierHistoryAnswer(self::parse(['status' => 'success', 'data' => []]) ?? [], [], 0, 0, 0);
+            return new CourierHistoryAnswer(self::parse(['status' => 'success', 'data' => []], allowEmpty: true) ?? [], [], 0, 0, 0);
         }
         if (! $response->successful() || ! is_array($body)) {
             throw $this->unavailable($key, $phone, 'http '.$response->status());
@@ -113,12 +113,15 @@ final readonly class BdCourierClient
 
     /**
      * The known couriers in fixed order, then any other courier with parcels. Null when the body
-     * is not recognisable as an answer.
+     * is not recognisable as an answer — including a container with no courier entry at all
+     * (`{"data": {}}`): six "no record" rows made up from nothing would show as zeros and be
+     * cached for 24 h (rule 24e, audit FU-R2). `$allowEmpty` is only for BD Courier's documented
+     * "Phone number not found", which is a real no-record answer.
      *
      * @param  array<array-key, mixed>  $body
      * @return list<array{code: string, name: string, parcels: int, delivered: int, returned: int, rate: int|null, rate_only: bool, parcel_range: string|null, counted_on: string|null}>|null
      */
-    public static function parse(array $body): ?array
+    public static function parse(array $body, bool $allowEmpty = false): ?array
     {
         if (($body['success'] ?? null) === false || in_array($body['status'] ?? null, ['error', 'failed', 'fail'], true)) {
             return null;
@@ -182,6 +185,10 @@ final readonly class BdCourierClient
                 'parcel_range' => $range,
                 'counted_on' => self::isoDate($item['counts_cached_at'] ?? null),
             ];
+        }
+
+        if ($found === [] && ! $allowEmpty) {
+            return null;
         }
 
         $ordered = [];

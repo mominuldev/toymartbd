@@ -429,3 +429,21 @@ it('needs the key typed again to move it to another allowed address, and audits 
     // Testing the saved address with the saved key still works.
     $this->postJson('/api/v1/admin/risk/providers/bdcourier/test', [])->assertOk()->assertJsonPath('ok', true);
 });
+
+it('never stores an empty answer as zeros (audit FU-R2)', function (array $body): void {
+    bdcConnect();
+    FinanceKit::actingAs(Role::Manager);
+    Http::fake(['api.bdcourier.com/courier-check' => Http::response($body)]);
+
+    $this->getJson('/api/v1/admin/risk/fraud-check?phone=01712345678')->assertOk()
+        ->assertJsonPath('connected', false)
+        ->assertJsonPath('reason', 'provider_error');
+    expect(FraudCheckLookup::query()->count())->toBe(0)
+        ->and(BdCourierClient::parse($body))->toBeNull();
+})->with([
+    'empty data' => [['status' => 'success', 'data' => []]],
+    'empty object' => [['data' => new stdClass]],
+    'empty courierData' => [['status' => 'success', 'courierData' => []]],
+    'summary only' => [['status' => 'success', 'data' => ['summary' => ['total_parcel' => 0]]]],
+    'entries without counts' => [['status' => 'success', 'data' => ['pathao' => ['name' => 'Pathao']]]],
+]);
