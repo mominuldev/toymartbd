@@ -53,6 +53,7 @@ use Laravel\Sanctum\HasApiTokens;
  * @property int $delivered_orders_count
  * @property Money $total_spent
  * @property Money $avg_order_value
+ * @property Money $lifetime_value
  * @property Carbon|null $aggregates_refreshed_at
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
@@ -85,6 +86,7 @@ final class Customer extends Model implements AuthenticatableContract
         'delivered_orders_count' => 0,
         'total_spent' => '0.00',
         'avg_order_value' => '0.00',
+        'lifetime_value' => '0.00',
     ];
 
     /** @return array<string, string> */
@@ -106,6 +108,7 @@ final class Customer extends Model implements AuthenticatableContract
             'delivered_orders_count' => 'integer',
             'total_spent' => MoneyCast::class,
             'avg_order_value' => MoneyCast::class,
+            'lifetime_value' => MoneyCast::class,
             'aggregates_refreshed_at' => 'datetime',
         ];
     }

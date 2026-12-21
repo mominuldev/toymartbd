@@ -87,10 +87,9 @@ final readonly class CustomerDirectory
             ->limit(1);
 
         $query = Customer::query()
-            ->leftJoinSub(CustomerLedgerValues::subquery(), 'ltv', 'ltv.customer_id', '=', 'customers.id')
             ->leftJoin('customer_risk_profiles as rp', 'rp.phone', '=', 'customers.phone')
             ->select('customers.*')
-            ->selectRaw('COALESCE(ltv.lifetime_value, 0) as ltv_value')
+            ->selectRaw('customers.lifetime_value as ltv_value') // stored by the aggregate projection (audit FU-Q6)
             ->selectRaw("{$segmentSql} as segment_value", $segmentBindings)
             ->selectRaw('rp.internal_score as risk_score_value')
             ->selectRaw('rp.status as risk_status_value')

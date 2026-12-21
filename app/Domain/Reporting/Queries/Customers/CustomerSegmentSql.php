@@ -29,7 +29,7 @@ final readonly class CustomerSegmentSql
             .' WHEN customers.orders_count = 0 OR customers.last_order_at IS NULL THEN ?'
             .' WHEN customers.last_order_at < ? THEN ?'
             .' WHEN customers.last_order_at < ? THEN ?'
-            .' WHEN COALESCE(ltv.lifetime_value, 0) >= ? THEN ?'
+            .' WHEN customers.lifetime_value >= ? THEN ?'
             .' WHEN customers.orders_count = 1 THEN ?'
             .' ELSE ? END';
 

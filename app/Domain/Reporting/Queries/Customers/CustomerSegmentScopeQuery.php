@@ -9,7 +9,7 @@ use Illuminate\Database\Query\Builder;
 
 /**
  * {@see CustomerSegmentScope} over the same SQL the Customers list uses
- * ({@see CustomerSegmentSql}, {@see CustomerLedgerValues}) — a retargeting audience can never
+ * ({@see CustomerSegmentSql}, the stored `customers.lifetime_value`) — a retargeting audience can never
  * disagree with the segment tag staff see on a customer.
  */
 final readonly class CustomerSegmentScopeQuery implements CustomerSegmentScope
@@ -20,7 +20,6 @@ final readonly class CustomerSegmentScopeQuery implements CustomerSegmentScope
 
         $customers->whereIn('customers.id', static function (Builder $inner) use ($sql, $bindings, $segment): void {
             $inner->from('customers')
-                ->leftJoinSub(CustomerLedgerValues::subquery(), 'ltv', 'ltv.customer_id', '=', 'customers.id')
                 ->select('customers.id')
                 ->whereRaw("({$sql}) = ?", [...$bindings, $segment]);
         });
@@ -29,9 +28,9 @@ final readonly class CustomerSegmentScopeQuery implements CustomerSegmentScope
     public function whereLifetimeValueAtLeast(Builder $customers, string $minimum): void
     {
         $customers->whereIn('customers.id', static function (Builder $inner) use ($minimum): void {
-            $inner->fromSub(CustomerLedgerValues::subquery(), 'ltv')
-                ->select('ltv.customer_id')
-                ->whereRaw('ltv.lifetime_value >= CAST(? AS DECIMAL(14,2))', [$minimum]);
+            $inner->from('customers')
+                ->select('customers.id')
+                ->whereRaw('customers.lifetime_value >= CAST(? AS DECIMAL(14,2))', [$minimum]);
         });
     }
 

@@ -29,7 +29,7 @@ fixed here. FU-P1 (HIGH) is the first candidate for the next batch; FU-X1 and FU
 | FU-Q3 | MEDIUM | verified — **fixed 2026-12-21**  | For ranges over 92 days, today's finance figures freeze at their 01:00 Dhaka value |
 | FU-Q4 | MEDIUM | verified — **fixed 2026-12-21**  | The shared POS walk-in customer is treated as one real customer in customer analytics |
 | FU-Q5 | MEDIUM | verified — **fixed 2026-12-21**  | Four different definitions of "new customer" (extends A-6) |
-| FU-Q6 | MEDIUM | suspected (scale) | Customer analytics and the customer list aggregate every order and customer per request |
+| FU-Q6 | MEDIUM | suspected (scale) — **fixed 2026-12-21**  | Customer analytics and the customer list aggregate every order and customer per request |
 | FU-Q7 | MEDIUM | suspected (scale) | Product analytics loads every active product and stock level per request |
 | FU-S1 | LOW (MEDIUM if refunds are paid from the till) | suspected | Drawer expected cash ignores cash paid out (refunds) — needs an owner answer |
 | FU-P4 | LOW | verified — **fixed 2026-12-21** | The refund cap ignores refunds still `processing` |
@@ -197,7 +197,7 @@ fixed here. FU-P1 (HIGH) is the first candidate for the next batch; FU-X1 and FU
 ### FU-Q5 MEDIUM: four definitions of "new customer" (extends A-6) — fixed 2026-12-21 (PROGRESS, combined branch)
 `Dashboard/PlacedOrders.php:116-122` (first `placed_at`, cancelled included); `Sales/PlacedOrders.php:210-219` (non-cancelled `placed_at` before the range); `Customers/CustomerAnalytics.php:176-190,307-314` (`MIN(created_at)` of non-cancelled, range on `created_at`); `Marketing/MarketingAnalytics.php:303-312` (non-cancelled `placed_at` with id tie-break). A customer whose first order was cancelled is "returning" on the dashboard and "new" elsewhere. Fix: one `customers.first_order_at` projection (first non-cancelled `placed_at`) used by every report.
 
-### FU-Q6 MEDIUM (suspected, scale): customer analytics aggregate everything per request
+### FU-Q6 MEDIUM (suspected, scale): customer analytics aggregate everything per request — fixed 2026-12-21 (PROGRESS, combined branch)
 `CustomerAnalytics.php:71-79` (`lifetimeValues()` one row per customer via `->get()`), `:85-90` (`segments()` loads every customer row into PHP), `:176-184,213-216,307-314` (`firstOrders()` `GROUP BY customer_id` over all orders, twice); `CustomerDirectory.php:52-58,88` joins `CustomerLedgerValues::subquery()` (`orders ⋈ order_financials GROUP BY customer_id`, unfiltered) on every list page and again for the tiles. Fix: store `lifetime_value` and `first_order_at` on `customers`, maintained by the projector or aggregate listener; segment in SQL.
 
 ### FU-Q7 MEDIUM (suspected, scale): product analytics loads the catalogue per request

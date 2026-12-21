@@ -24,9 +24,10 @@ use Illuminate\Support\Facades\DB;
  * Read-only; never writes. Definitions — every label in the admin says which one it shows:
  *
  *  - Lifetime value (LTV): DELIVERED revenue from the ledger projection, net of discounts and
- *    refunds, excluding delivery charges ({@see CustomerLedgerValues}). Never placed value.
+ *    refunds, excluding delivery charges ({@see CustomerLedgerValues}), stored on the customer
+ *    row by the aggregate projection (`customers.lifetime_value`, audit FU-Q6). Never placed value.
  *  - An "order" for frequency, cohorts and repeat counts is a non-cancelled order, dated by
- *    `orders.created_at` and bucketed by **Dhaka** calendar month (rule 11).
+ *    when it was placed ({@see FirstOrders}) and bucketed by **Dhaka** calendar month (rule 11).
  *  - Repeat-purchase rate: customers with 2+ delivered orders ÷ customers with 1+ delivered
  *    orders (all time, `customers.delivered_orders_count`).
  *  - Cohort: the Dhaka month of a customer's first non-cancelled order. Month k retention =
@@ -49,7 +50,6 @@ final readonly class CustomerAnalytics
     public function report(DateRange $range, ?CarbonImmutable $now = null): array
     {
         $now ??= CarbonImmutable::now('UTC');
-        $values = $this->lifetimeValues();
         $thresholds = SegmentThresholds::fromConfig();
 
         return [
@@ -60,42 +60,52 @@ final readonly class CustomerAnalytics
                 'lapsed_after_days' => $thresholds->lapsedAfterDays,
             ],
             'segments' => $this->segments($now),
-            'lifetime_value' => $this->distribution($values),
+            'lifetime_value' => $this->distribution(),
             'repeat_purchase' => $this->repeatPurchase(),
             'period' => $this->period($range),
-            'cohorts' => $this->cohorts($range, $values),
+            'cohorts' => $this->cohorts($range),
             'top_customers' => $this->topCustomers(),
         ];
     }
 
     /**
-     * Lifetime value of every customer that has one (delivered revenue), keyed by id.
+     * Lifetime value of every customer that has one (delivered revenue), keyed by id — the
+     * stored `customers.lifetime_value` (audit FU-Q6). For checks; the page aggregates in SQL.
      *
      * @return array<int, Money>
      */
     public function lifetimeValues(): array
     {
-        $out = [];
-        $walkIn = WalkInCustomer::id();
-        foreach (CustomerLedgerValues::subquery()->get() as $row) {
-            if ((int) $row->customer_id === $walkIn) {
-                continue; // many anonymous counter buyers, not one customer (audit FU-Q4)
-            }
-            $out[(int) $row->customer_id] = CustomerLedgerValues::money($row->lifetime_value);
-        }
+        return self::valued()->pluck('customers.lifetime_value', 'customers.id')
+            ->map(static fn (mixed $v): Money => CustomerLedgerValues::money($v))
+            ->all();
+    }
 
-        return $out;
+    /** Customers with a positive lifetime value, never the walk-in row. */
+    private static function valued(): Builder
+    {
+        return WalkInCustomer::excludeFromCustomers(DB::table('customers'))
+            ->whereNull('customers.deleted_at')
+            ->where('customers.lifetime_value', '>', 0);
     }
 
     /** @return list<array{segment: string, customers: int, lifetime_value: string}> */
     public function segments(CarbonImmutable $now): array
     {
         [$sql, $bindings] = CustomerSegmentSql::make($now)->expression();
-        $rows = WalkInCustomer::excludeFromCustomers(DB::table('customers'))
-            ->leftJoinSub(CustomerLedgerValues::subquery(), 'ltv', 'ltv.customer_id', '=', 'customers.id')
-            ->whereNull('customers.deleted_at')
-            ->selectRaw("{$sql} as segment", $bindings)
-            ->selectRaw('COALESCE(ltv.lifetime_value, 0) as value')
+        // Grouped in SQL: one row per segment, never one per customer (audit FU-Q6).
+        $rows = DB::query()
+            ->fromSub(
+                WalkInCustomer::excludeFromCustomers(DB::table('customers'))
+                    ->whereNull('customers.deleted_at')
+                    ->selectRaw("{$sql} as segment", $bindings)
+                    ->addSelect('customers.lifetime_value'),
+                's',
+            )
+            ->groupBy('s.segment')
+            ->select('s.segment')
+            ->selectRaw('COUNT(*) as customers')
+            ->selectRaw('SUM(s.lifetime_value) as value')
             ->get();
 
         $acc = [];
@@ -103,9 +113,7 @@ final readonly class CustomerAnalytics
             $acc[$segment->value] = ['customers' => 0, 'value' => Money::zero()];
         }
         foreach ($rows as $row) {
-            $key = (string) $row->segment;
-            $acc[$key]['customers']++;
-            $acc[$key]['value'] = $acc[$key]['value']->plus(CustomerLedgerValues::money($row->value));
+            $acc[(string) $row->segment] = ['customers' => (int) $row->customers, 'value' => CustomerLedgerValues::money($row->value)];
         }
 
         return array_map(
@@ -116,39 +124,55 @@ final readonly class CustomerAnalytics
     }
 
     /**
-     * @param  array<int, Money>  $values
+     * Lifetime-value spread over the customers who have one, in SQL: totals, bucket sums and the
+     * median row(s) by ORDER BY … LIMIT — never every customer in PHP (audit FU-Q6).
+     *
      * @return array{customers_with_value: int, total: string, average: string|null, median: string|null, buckets: list<array{from: string, to: string|null, customers: int, lifetime_value: string}>}
      */
-    public function distribution(array $values): array
+    public function distribution(): array
     {
-        $positive = array_values(array_filter($values, static fn (Money $m): bool => $m->greaterThan(Money::zero())));
-        usort($positive, static fn (Money $a, Money $b): int => $a->compareTo($b));
-        $total = array_reduce($positive, static fn (Money $c, Money $m): Money => $c->plus($m), Money::zero());
-        $n = count($positive);
-
-        $median = null;
-        if ($n > 0) {
-            $median = $n % 2 === 1
-                ? $positive[intdiv($n, 2)]
-                : Money::of(bcdiv($positive[$n / 2 - 1]->plus($positive[$n / 2])->toDecimal(), '2', 6));
-        }
-
         /** @var list<string> $bounds */
         $bounds = array_values(array_map(strval(...), (array) config('customers.analytics.ltv_buckets', [])));
-        $buckets = [];
+        $ranges = [];
         $lower = Money::zero();
         foreach ([...$bounds, null] as $bound) {
             $upper = $bound === null ? null : Money::of($bound);
-            $members = array_filter($positive, static fn (Money $m): bool => $m->compareTo($lower) >= 0 && ($upper === null || $m->lessThan($upper)));
-            $buckets[] = [
-                'from' => $lower->toDecimal(),
-                'to' => $upper?->toDecimal(),
-                'customers' => count($members),
-                'lifetime_value' => array_reduce($members, static fn (Money $c, Money $m): Money => $c->plus($m), Money::zero())->toDecimal(),
-            ];
+            $ranges[] = [$lower, $upper];
             if ($upper !== null) {
                 $lower = $upper;
             }
+        }
+
+        $query = self::valued()->selectRaw('COUNT(*) as n')->selectRaw('SUM(customers.lifetime_value) as total');
+        foreach ($ranges as $i => [$from, $to]) {
+            $when = $to === null
+                ? 'customers.lifetime_value >= CAST(? AS DECIMAL(14,2))'
+                : 'customers.lifetime_value >= CAST(? AS DECIMAL(14,2)) AND customers.lifetime_value < CAST(? AS DECIMAL(14,2))';
+            $bindings = $to === null ? [$from->toDecimal()] : [$from->toDecimal(), $to->toDecimal()];
+            $query->selectRaw("SUM(CASE WHEN {$when} THEN 1 ELSE 0 END) as c{$i}", $bindings)
+                ->selectRaw("SUM(CASE WHEN {$when} THEN customers.lifetime_value ELSE 0 END) as v{$i}", $bindings);
+        }
+        $row = $query->first();
+        $n = (int) ($row->n ?? 0);
+        $total = CustomerLedgerValues::money($row->total ?? null);
+
+        $median = null;
+        if ($n > 0) {
+            $middle = self::valued()->orderBy('customers.lifetime_value')
+                ->offset(intdiv($n - 1, 2))->limit($n % 2 === 1 ? 1 : 2)
+                ->pluck('customers.lifetime_value')
+                ->map(static fn (mixed $v): Money => CustomerLedgerValues::money($v))->values()->all();
+            $median = count($middle) === 1 ? $middle[0] : Money::of(bcdiv($middle[0]->plus($middle[1])->toDecimal(), '2', 6));
+        }
+
+        $buckets = [];
+        foreach ($ranges as $i => [$from, $to]) {
+            $buckets[] = [
+                'from' => $from->toDecimal(),
+                'to' => $to?->toDecimal(),
+                'customers' => (int) ($row->{"c{$i}"} ?? 0),
+                'lifetime_value' => CustomerLedgerValues::money($row->{"v{$i}"} ?? null)->toDecimal(),
+            ];
         }
 
         return [
@@ -182,7 +206,13 @@ final readonly class CustomerAnalytics
     public function period(DateRange $range): array
     {
         [$start, $end] = $range->utcBounds();
-        $firsts = self::firstOrders();
+        $inRange = DB::table('orders')
+            ->whereRaw(FirstOrders::placedAt().' >= ?', [$start->format('Y-m-d H:i:s')])
+            ->whereRaw(FirstOrders::placedAt().' < ?', [$end->format('Y-m-d H:i:s')])
+            ->whereNotNull('orders.customer_id')
+            ->select('orders.customer_id');
+        // First orders of only the customers who ordered in the range (audit FU-Q6).
+        $firsts = self::firstOrders()->whereIn('orders.customer_id', $inRange);
         $rows = DB::table('orders')
             ->joinSub($firsts, 'f', 'f.customer_id', '=', 'orders.customer_id')
             ->where('orders.status', '!=', OrderStatus::Cancelled->value)
@@ -206,10 +236,9 @@ final readonly class CustomerAnalytics
     /**
      * Monthly acquisition cohorts with retention by month since acquisition.
      *
-     * @param  array<int, Money>  $values  lifetime value by customer
      * @return list<array{month: string, customers: int, lifetime_value: string, average_lifetime_value: string|null, retention: list<array{offset: int, month: string, customers: int, rate: string|null}>}>
      */
-    public function cohorts(DateRange $range, array $values): array
+    public function cohorts(DateRange $range): array
     {
         $period = self::monthSpan($range);
         [$start, $end] = $period->utcBounds();
@@ -219,7 +248,14 @@ final readonly class CustomerAnalytics
         $members = [];
         /** @var array<int, string> $cohortOf */
         $cohortOf = [];
+        // Only customers who ordered in the span can have their first order in it (audit FU-Q6).
+        $inSpan = DB::table('orders')
+            ->whereRaw(FirstOrders::placedAt().' >= ?', [$start->format('Y-m-d H:i:s')])
+            ->whereRaw(FirstOrders::placedAt().' < ?', [$end->format('Y-m-d H:i:s')])
+            ->whereNotNull('orders.customer_id')
+            ->select('orders.customer_id');
         foreach (self::firstOrders()
+            ->whereIn('orders.customer_id', $inSpan)
             ->havingRaw('first_at >= ?', [$start->format('Y-m-d H:i:s')])
             ->havingRaw('first_at < ?', [$end->format('Y-m-d H:i:s')])
             ->get() as $row) {
@@ -247,6 +283,13 @@ final readonly class CustomerAnalytics
                             $active[$cohort][$offset][$customer] = true;
                         }
                     });
+            }
+        }
+
+        $values = [];
+        foreach (array_chunk(array_keys($cohortOf), 1000) as $ids) {
+            foreach (DB::table('customers')->whereIn('id', $ids)->where('lifetime_value', '>', 0)->pluck('lifetime_value', 'id') as $id => $v) {
+                $values[(int) $id] = CustomerLedgerValues::money($v);
             }
         }
 
@@ -282,14 +325,11 @@ final readonly class CustomerAnalytics
     {
         $limit = config('customers.analytics.top_customers', 10);
 
-        return WalkInCustomer::excludeFromCustomers(DB::table('customers'))
-            ->joinSub(CustomerLedgerValues::subquery(), 'ltv', 'ltv.customer_id', '=', 'customers.id')
-            ->whereNull('customers.deleted_at')
-            ->where('ltv.lifetime_value', '>', 0)
-            ->orderByDesc('ltv.lifetime_value')
+        return self::valued()
+            ->orderByDesc('customers.lifetime_value')
             ->orderBy('customers.id')
             ->limit(is_int($limit) ? $limit : 10)
-            ->get(['customers.id', 'customers.name', 'customers.phone', 'customers.orders_count', 'customers.delivered_orders_count', 'customers.last_order_at', 'ltv.lifetime_value'])
+            ->get(['customers.id', 'customers.name', 'customers.phone', 'customers.orders_count', 'customers.delivered_orders_count', 'customers.last_order_at', 'customers.lifetime_value'])
             ->map(static fn (object $r): array => [
                 'id' => (int) $r->id,
                 'name' => (string) $r->name,

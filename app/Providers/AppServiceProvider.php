@@ -16,8 +16,12 @@ use App\Domain\Content\Listeners\RevalidateBrandPages;
 use App\Domain\Content\Listeners\RevalidateCategoryPages;
 use App\Domain\Content\Listeners\RevalidateProductPages;
 use App\Domain\Content\Listeners\RevalidateStockPages;
+use App\Domain\Customer\Contracts\CustomerLifetimeValues;
 use App\Domain\Customer\Contracts\CustomerOrderHistory;
 use App\Domain\Customer\Listeners\RefreshAggregatesOnOrderChange;
+use App\Domain\Customer\Listeners\RefreshLifetimeValueOnFinancials;
+use App\Domain\Finance\Events\OrderFinancialsRefreshed;
+use App\Domain\Finance\Queries\LedgerCustomerLifetimeValues;
 use App\Domain\Fulfilment\Contracts\FreeShippingPromotion;
 use App\Domain\Inbox\Events\CustomerMessageReceived;
 use App\Domain\Inbox\Listeners\RecordBroadcastOptOutOnReply;
@@ -56,6 +60,7 @@ class AppServiceProvider extends ServiceProvider
 
         // Customer declares what it reads from orders; Ordering implements it (deptrac).
         $this->app->bind(CustomerOrderHistory::class, EloquentCustomerOrderHistory::class);
+        $this->app->bind(CustomerLifetimeValues::class, LedgerCustomerLifetimeValues::class);
         // Reviews ask Ordering whether a line is a delivered purchase (P4-CAT-12, deptrac).
         $this->app->bind(\App\Domain\Catalog\Reviews\Contracts\DeliveredPurchases::class, \App\Domain\Ordering\Queries\EloquentDeliveredPurchases::class);
         // The product import writes rows through the product FormRequests (P4-CAT-10).
@@ -151,6 +156,7 @@ class AppServiceProvider extends ServiceProvider
         // event implements OrderStatusTransition. Payments → order payment_status.
         Event::listen(OrderPlaced::class, RefreshAggregatesOnOrderChange::class);
         Event::listen(OrderStatusTransition::class, RefreshAggregatesOnOrderChange::class);
+        Event::listen(OrderFinancialsRefreshed::class, RefreshLifetimeValueOnFinancials::class);
         Event::listen(PaymentStatusChanged::class, SyncPaymentStatusOnPaymentChange::class);
         // P7 marketing: a cancelled order gives back its coupon/promotion usage (flash units too);
         // promotion saves and start/end boundaries revalidate the storefront; a reminded cart

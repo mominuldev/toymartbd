@@ -7,12 +7,17 @@ use App\Domain\Customer\Enums\CustomerSegment;
 use App\Domain\Customer\Models\Customer;
 use App\Domain\Customer\Support\SegmentThresholds;
 use App\Domain\Customer\Support\WalkInCustomer;
+use App\Domain\Finance\Contracts\Ledger;
+use App\Domain\Finance\DTOs\LedgerEntry;
+use App\Domain\Finance\Enums\Direction;
+use App\Domain\Finance\Enums\LedgerEntryType;
 use App\Domain\Finance\Reports\Enums\ReportGranularity;
 use App\Domain\Finance\Reports\LedgerTotals;
 use App\Domain\Finance\Reports\ReportPeriod;
 use App\Domain\Ordering\Enums\OrderStatus;
 use App\Domain\Ordering\Models\Order;
 use App\Domain\Reporting\Queries\Customers\CustomerAnalytics;
+use App\Domain\Reporting\Queries\Customers\CustomerLedgerValues;
 use App\Domain\Reporting\Queries\Dashboard\PlacedOrders as DashboardPlacedOrders;
 use App\Domain\Reporting\Queries\Sales\SalesAnalytics;
 use App\Domain\Reporting\Support\DateRange;
@@ -126,7 +131,7 @@ it('builds acquisition cohorts on Dhaka month edges, not UTC', function (): void
     $nov = $make('2026-10-15 10:00:00', null, OrderStatus::Cancelled);
     $make('2026-11-05 10:00:00', $nov);
 
-    $cohorts = app(CustomerAnalytics::class)->cohorts(DateRange::custom('2026-10-01', '2026-11-30'), []);
+    $cohorts = app(CustomerAnalytics::class)->cohorts(DateRange::custom('2026-10-01', '2026-11-30'));
 
     expect(array_column($cohorts, 'month'))->toBe(['2026-10', '2026-11'])
         ->and($cohorts[0]['customers'])->toBe(2)
@@ -218,4 +223,47 @@ it('calls a customer whose first order was cancelled new, on every screen and in
     expect($placed->customers($range, ReportGranularity::Day, $placed->scan($range, ReportGranularity::Day)['customer_ids']))
         ->toMatchArray(['new' => 1, 'returning' => 0])
         ->and($c->refresh()->first_order_at?->toDateString())->toBe(now()->subDays(2)->toDateString());
+});
+
+it('stores lifetime value on the customer, kept equal to the ledger through delivery and refund (audit FU-Q6)', function (): void {
+    FinanceKit::actingAs(Role::SuperAdmin);
+    [$a, $b, $c] = [Customer::factory()->create(), Customer::factory()->create(), Customer::factory()->create()];
+    $order = caDelivered($a);
+    caDelivered($a);
+    caDelivered($b);
+    caDelivered($b);
+    caDelivered($b);
+    caDelivered($c);
+    $stored = static fn (Customer $x): string => $x->refresh()->lifetime_value->toDecimal();
+
+    // No rebuild: the delivery's ledger entries refreshed the stored value.
+    expect([$stored($a), $stored($b), $stored($c)])->toBe(['2200.00', '3300.00', '1100.00']);
+
+    // A recognised refund on one of A's orders lowers A's stored value at once.
+    DB::transaction(fn () => app(Ledger::class)->record(new LedgerEntry(
+        type: LedgerEntryType::Refund,
+        direction: Direction::Out,
+        amount: Money::of('300.00'),
+        occurredOn: DhakaDate::todayDate(),
+        sourceType: 'order_reversal',
+        sourceId: $order->id,
+        isCashMovement: false,
+        isRecognisedRevenue: true,
+    )));
+    expect($stored($a))->toBe('1900.00');
+
+    // Every stored value equals the ledger definition, and the page's SQL aggregates read it.
+    $ledger = CustomerLedgerValues::subquery()->pluck('lifetime_value', 'orders.customer_id')
+        ->map(static fn (mixed $v): string => CustomerLedgerValues::money($v)->toDecimal())->all();
+    $values = array_map(static fn (Money $m): string => $m->toDecimal(), app(CustomerAnalytics::class)->lifetimeValues());
+    ksort($ledger);
+    ksort($values);
+    expect($values)->toBe($ledger);
+
+    $distribution = app(CustomerAnalytics::class)->distribution();
+    expect($distribution['customers_with_value'])->toBe(3)
+        ->and($distribution['total'])->toBe('6300.00')
+        ->and($distribution['median'])->toBe('1900.00') // odd count: the middle value
+        ->and(array_sum(array_column($distribution['buckets'], 'customers')))->toBe(3)
+        ->and(array_column(app(CustomerAnalytics::class)->topCustomers(), 'id'))->toBe([$b->id, $a->id, $c->id]);
 });

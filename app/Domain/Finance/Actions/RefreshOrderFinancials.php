@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domain\Finance\Actions;
 
+use App\Domain\Finance\Events\OrderFinancialsRefreshed;
 use App\Domain\Finance\Services\OrderFinancialsProjector;
 use Illuminate\Support\Facades\DB;
 
@@ -34,9 +35,16 @@ final readonly class RefreshOrderFinancials
         }
         sort($orderIds);
 
-        DB::transaction(function () use ($orderIds): void {
-            DB::table('orders')->whereIn('id', $orderIds)->orderBy('id')->lockForUpdate()->pluck('id');
+        $customerIds = DB::transaction(function () use ($orderIds): array {
+            $customers = DB::table('orders')->whereIn('id', $orderIds)->orderBy('id')->lockForUpdate()->pluck('customer_id');
             $this->projector->refresh($orderIds);
+
+            return array_values(array_unique(array_map(intval(...), array_filter($customers->all(), static fn (mixed $id): bool => $id !== null))));
         });
+
+        // The customers' stored lifetime value follows their orders' financials (audit FU-Q6).
+        if ($customerIds !== []) {
+            OrderFinancialsRefreshed::dispatch($customerIds);
+        }
     }
 }
