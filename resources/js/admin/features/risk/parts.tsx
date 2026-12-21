@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import { EyeIcon, PlugsIcon, ProhibitIcon, SealCheckIcon, ShieldIcon, ShieldWarningIcon, WifiSlashIcon } from '@phosphor-icons/react';
 import { useI18n } from '@/i18n/I18nProvider';
@@ -89,6 +89,24 @@ export function RiskTabs({ waiting }: { waiting?: number }) {
 }
 
 export const crumbs = (t: (k: MessageKey) => string, page: MessageKey) => [{ label: t('risk.crumb.deliver') }, { label: t('risk.crumb.section'), to: '/risk/queue' }, { label: t(page) }];
+
+/** Opens and closes a native <dialog> with `open` (focus trap, Esc); the attribute stands in where showModal is missing (jsdom). */
+export function useDialog(open: boolean) {
+    const ref = useRef<HTMLDialogElement>(null);
+    useEffect(() => {
+        const dialog = ref.current;
+        if (!dialog) return;
+        if (open && !dialog.open) {
+            if (typeof dialog.showModal === 'function') dialog.showModal();
+            else dialog.setAttribute('open', '');
+        }
+        if (!open && dialog.open) {
+            if (typeof dialog.close === 'function') dialog.close();
+            else dialog.removeAttribute('open');
+        }
+    }, [open]);
+    return ref;
+}
 
 export const cardClass = 'flex flex-col gap-4 rounded-md border border-line-default bg-surface p-5 shadow-e1';
 

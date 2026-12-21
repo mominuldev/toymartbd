@@ -170,26 +170,48 @@ describe('risk rules', () => {
         const minutes = await screen.findByRole('textbox', { name: 'Minutes between orders' });
         await waitFor(() => expect((minutes as HTMLInputElement).value).toBe('10'));
         expect(screen.getByText('95')).toBeTruthy();
+        expect(screen.getByText('5 points left')).toBeTruthy();
+        expect(screen.getByText('All changes saved')).toBeTruthy();
 
         fireEvent.change(screen.getByRole('textbox', { name: 'Points for Thin address' }), { target: { value: '15' } });
         expect(screen.getByText('105')).toBeTruthy();
-        expect(screen.getByText('Over 100 — lower some points before saving.')).toBeTruthy();
+        expect(screen.getAllByText('Over 100 — lower some points before saving.').length).toBeGreaterThan(0);
+        expect(screen.getByText('1 unsaved change')).toBeTruthy();
 
         fireEvent.change(minutes, { target: { value: '20' } });
+        expect(screen.getByText('2 unsaved changes')).toBeTruthy();
         fireEvent.click(screen.getByRole('button', { name: 'Save rules' }));
         await waitFor(() => expect(posts(calls)).toHaveLength(1));
         expect(posts(calls)[0]?.body).toMatchObject({ rapid_repeat_minutes: 20, value_norm_multiplier: 2, weights: { address_quality: 15 } });
     });
+
+    it('groups the signs and moves a threshold from its slider without crossing the other', async () => {
+        const calls = riskApi(manager);
+        renderApp('/risk/rules');
+        const history = await screen.findByRole('group', { name: 'From their past orders' });
+        expect(within(history).getByText('Cancels a lot')).toBeTruthy();
+        expect(within(screen.getByRole('group', { name: 'About this order' })).getByText('Thin address')).toBeTruthy();
+
+        const look = screen.getByRole('slider', { name: 'Where “worth a look” begins' });
+        await waitFor(() => expect(look.getAttribute('aria-valuenow')).toBe('40'));
+        fireEvent.keyDown(look, { key: 'End' });
+        expect((screen.getByRole('textbox', { name: '“Worth a look” from' }) as HTMLInputElement).value).toBe('69');
+        const pause = screen.getByRole('slider', { name: 'Where “pause for a call” begins' });
+        fireEvent.keyDown(pause, { key: 'PageUp' });
+        expect(pause.getAttribute('aria-valuenow')).toBe('80');
+
+        fireEvent.click(screen.getByRole('button', { name: 'Save rules' }));
+        await waitFor(() => expect(posts(calls)).toHaveLength(1));
+        expect(posts(calls)[0]?.body).toMatchObject({ medium_threshold: 69, high_threshold: 80 });
+    });
 });
 
 describe('courier fraud check — BD Courier', () => {
-    it('shows the saved key only as its last four characters and switches the courier fallback', async () => {
+    it('sums up the connection in the rail and switches the courier fallback there', async () => {
         const calls = riskApi(manager);
         renderApp('/risk/rules');
-        const card = await screen.findByRole('region', { name: 'Courier fraud check — BD Courier' });
-        const key = (await within(card).findByLabelText('API key')) as HTMLInputElement;
-        expect(key.value).toBe('');
-        expect(key.placeholder).toBe('••••a1f3');
+        const card = await screen.findByRole('region', { name: 'Courier fraud check' });
+        expect(within(card).getByText('BD Courier · key ••••a1f3')).toBeTruthy();
         expect(within(card).getByText('Connected')).toBeTruthy();
 
         const fallback = within(card).getByRole('switch', { name: 'Use the connected couriers’ own checks when BD Courier can’t answer' });
@@ -199,11 +221,35 @@ describe('courier fraud check — BD Courier', () => {
         expect(posts(calls).find((p) => p.url === '/api/v1/admin/risk/fraud-check/settings')?.body).toEqual({ use_courier_checks: false });
     });
 
+    it('opens Manage connection as a drawer that shows the key only as its last four characters', async () => {
+        const calls = riskApi(manager);
+        renderApp('/risk/rules');
+        const card = await screen.findByRole('region', { name: 'Courier fraud check' });
+        fireEvent.click(within(card).getByRole('button', { name: 'Manage connection' }));
+        const drawer = await screen.findByRole('dialog', { name: 'Courier fraud check — BD Courier' });
+        const key = within(drawer).getByLabelText('API key') as HTMLInputElement;
+        expect(key.value).toBe('');
+        expect(key.placeholder).toBe('••••a1f3');
+        expect(within(drawer).getByText(/never added to it, and never a reason by itself/)).toBeTruthy();
+
+        fireEvent.change(key, { target: { value: 'new-key-9z8y' } });
+        fireEvent.click(within(drawer).getByRole('button', { name: 'Save' }));
+        await waitFor(() => expect(posts(calls).some((p) => p.url === '/api/v1/admin/risk/providers/bdcourier')).toBe(true));
+        expect(posts(calls).find((p) => p.url === '/api/v1/admin/risk/providers/bdcourier')?.body).toMatchObject({ api_key: 'new-key-9z8y' });
+
+        fireEvent.click(within(drawer).getByRole('button', { name: 'Close' }));
+        await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Courier fraud check — BD Courier' })).toBeNull());
+    });
+
     it('is read-only without risk.manage_rules', async () => {
         riskApi(operator);
         renderApp('/risk/rules');
-        const card = await screen.findByRole('region', { name: 'Courier fraud check — BD Courier' });
+        const card = await screen.findByRole('region', { name: 'Courier fraud check' });
         expect(within(card).queryByRole('switch')).toBeNull();
-        expect(within(card).queryByRole('button', { name: 'Save' })).toBeNull();
+        fireEvent.click(within(card).getByRole('button', { name: 'View connection' }));
+        const drawer = await screen.findByRole('dialog', { name: 'Courier fraud check — BD Courier' });
+        expect(within(drawer).queryByRole('switch')).toBeNull();
+        expect(within(drawer).queryByRole('button', { name: 'Save' })).toBeNull();
+        expect((within(drawer).getByLabelText('API key') as HTMLInputElement).disabled).toBe(true);
     });
 });
