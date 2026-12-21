@@ -200,7 +200,7 @@ Updated expectations, on purpose: the English order-placed SMS is now 2 segments
 - Deploy runs `2026_12_30_800000` and `800100` (the backfill touches every order once, 500 per batch; run off-peak on a large table).
 - Set `STOREFRONT_SHOPPER_IP_SECRET` (`openssl rand -hex 32`) in the API env **and** the storefront's server-only env. Optional: `STOREFRONT_SHOPPER_IP_WINDOW` (60), `STOREFRONT_TOKEN_TTL_DAYS`. When rotating the storefront token, use `--rotate --grace-hours=24` so the old token keeps working until the new one is deployed.
 - **SMS cost:** the tracking link now ends `&code=XXXXXX`; with short links off (the default) the English order-placed SMS goes from 1 segment to 2 (Bangla stays 3). Setting the short-link base (`notifications.short_links.base`) brings it back to 1.
-- Inbox `{tracking_link}` saved replies and the Inbox order-tracking link still carry the order number only (staff-sent; the customer types the code from their SMS or invoice). Say if those should carry the code too.
+- ~~Inbox `{tracking_link}` saved replies and the Inbox order-tracking link still carry the order number only.~~ Done on the combined branch (below): they carry the code on WhatsApp, Messenger and Instagram, never on live chat.
 - **Storefront repo changes needed** (not made here): (1) track page and the live-chat track form: a "Tracking code" field, required when the customer enters only the last 4 digits, prefilled from `?code=`; send it as `code`; show the new 422 (`code`) and 429 (daily cap) messages. (2) Every server-side API call on behalf of a shopper sends the three `X-Shopper-IP*` headers (docs/api/shopper-ip.md), with the secret in server-only env. (3) `npm run sync:storefront` for the regenerated api-types (`code` on the track body).
 - Pre-existing admin issues seen, not changed (UI changes): the Search Console card multiplies `ctr` by 100 though the server sends a percent; a sitemap submission answered `status: error` is toasted as success; the performance query still runs (and retries a 409 twice) while not connected — hidden by the card, harmless.
 - The default exception handler's `report()` may still write a `QueryException` message (with bindings) to the log; S-9 covers the app's own log calls only.
@@ -259,3 +259,12 @@ Results: `php artisan test --parallel --processes=4` **6,426 passed, 18 skipped*
 - Online-gateway captures still book no cash-in (D-4, open), so a C-1 refund payout's cash-out has no matching cash-in on the ledger — as for every online refund today.
 - FU-S1 needs an answer: are refunds ever paid from the POS till?
 - Throwaway check worktrees were removed; the four reviewers ran read-only.
+
+## Batches 7–9 combined (branch `phase-10/review-b7-b8-b9`)
+
+Batch 7, then Batch 8 and Batch 9 cherry-picked on top (all three branched from Batch 6, `bcb2dbdc`). Conflicts: the invoice view (Batch 8 moved `OrderInvoicePdf` to `Domain/Invoicing/Pdf`; Batch 7's tracking-code QR and `trackingCode()` calls now use the new namespace, as does `TrackingCodeTest`) and this file. The original three branches are left as they were.
+
+| Item | Change | Verified by |
+|---|---|---|
+| S-2 follow-up | Inbox tracking links carry the order's tracking code (`&code=`): the `tracking_link` quick action and the `{tracking_link}` saved-reply blank, through `OrderTrackingLink::forConversation()`. Only where the conversation's customer is known to be that customer — WhatsApp (the channel proves the number), Messenger and Instagram (only staff link those). **Never live chat**: its customer is matched from a phone the visitor typed and nothing verifies it, so there the link stays number-only and the customer types the code from their SMS or invoice. docs/api/inbox.md | `InboxApiTest` (quick action with code; Messenger with code, live chat without), `SavedRepliesTest` (blank with code; live chat without). The with-code cases fail on the old code |
+

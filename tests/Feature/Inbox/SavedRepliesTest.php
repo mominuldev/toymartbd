@@ -204,7 +204,7 @@ describe('the / picker', function (): void {
         savedStaff();
         $customer = Customer::factory()->create(['name' => 'Rahim Uddin', 'preferred_language' => 'bn']);
         Order::factory()->create(['customer_id' => $customer->id, 'number' => 'TMB-26-00100', 'status' => OrderStatus::Delivered, 'created_at' => now()->subWeek()]);
-        Order::factory()->create(['customer_id' => $customer->id, 'number' => 'TMB-26-00121', 'status' => OrderStatus::Shipped]);
+        Order::factory()->create(['customer_id' => $customer->id, 'number' => 'TMB-26-00121', 'status' => OrderStatus::Shipped, 'tracking_code' => 'K7M3QX']);
         $c = InboxFixtures::conversation(['customer_id' => $customer->id]);
         savedReply(['name' => 'Order status', 'shortcut' => 'status'], [['kind' => 'text', 'body' => '{customer_name}, আপনার অর্ডার {order_number} এখন {order_status}। ট্র্যাক করুন: {tracking_link}']]);
         savedReply(['name' => 'Delivery charge', 'shortcut' => 'delivery'], [['kind' => 'text', 'body' => 'ঢাকার ভিতরে {delivery_inside_dhaka}, বাইরে {delivery_outside_dhaka}। {store_name}']]);
@@ -215,8 +215,20 @@ describe('the / picker', function (): void {
             ->and($rows[0]['ready'])->toBeTrue();
 
         $status = $this->getJson('/api/v1/admin/inbox/conversations/'.$c->id.'/saved-replies?filter[search]=status')->json('data.0');
-        expect($status['text'])->toBe('Rahim, আপনার অর্ডার TMB-26-00121 এখন '.__('ai_inbox.order.shipped', [], 'bn').'। ট্র্যাক করুন: '.rtrim((string) config('inbox.storefront_url'), '/').'/track?number=TMB-26-00121')
+        expect($status['text'])->toBe('Rahim, আপনার অর্ডার TMB-26-00121 এখন '.__('ai_inbox.order.shipped', [], 'bn').'। ট্র্যাক করুন: '.rtrim((string) config('inbox.storefront_url'), '/').'/track?number=TMB-26-00121&code=K7M3QX')
             ->and($status['missing'])->toBe([]);
+    });
+
+    it('fills {tracking_link} without the tracking code on live chat (audit S-2)', function (): void {
+        savedStaff();
+        $customer = Customer::factory()->create(['preferred_language' => 'bn']);
+        Order::factory()->create(['customer_id' => $customer->id, 'number' => 'TMB-26-00121', 'tracking_code' => 'K7M3QX']);
+        $c = InboxFixtures::conversation(['channel' => InboxChannel::LiveChat, 'customer_id' => $customer->id]);
+        savedReply(['shortcut' => 'track'], [['kind' => 'text', 'body' => '{tracking_link}']]);
+
+        $text = $this->getJson('/api/v1/admin/inbox/conversations/'.$c->id.'/saved-replies?filter[search]=track')->json('data.0.text');
+
+        expect($text)->toBe(rtrim((string) config('inbox.storefront_url'), '/').'/track?number=TMB-26-00121');
     });
 
     it('leaves an order blank unfilled in a chat with no linked customer, and delivery blanks with no rate card', function (): void {

@@ -24,8 +24,9 @@ use App\Domain\Ordering\Models\Order;
  *  - `store_name`, `hotline`, `delivery_*`, `free_delivery_over` — {@see ReplyShopFacts}: Store settings
  *    › Business and the published courier rate card, the figures the storefront shows;
  *  - `order_number`, `order_status`, `tracking_link` — the latest order of the conversation's
- *    linked customer (the order the tracking-link quick action may share). The tracking page asks
- *    for the phone digits (rule 22).
+ *    linked customer (the order the tracking-link quick action may share). The link carries the
+ *    order's tracking code except on live chat ({@see OrderTrackingLink::carriesCode()}); the
+ *    tracking page asks for the phone digits (rule 22).
  *
  * A product message is available while the product is active on the online store — the rule the
  * product-card quick action enforces when it is sent. A photo, video or voice note (F1b) is available
@@ -92,14 +93,14 @@ final class SavedReplyRenderer
         $order = $conversation->customer_id === null ? null : Order::query()
             ->where('customer_id', $conversation->customer_id)
             ->orderByDesc('created_at')->orderByDesc('id')
-            ->first(['id', 'number', 'status']);
+            ->first(['id', 'number', 'status', 'tracking_code']);
 
         return [
             ReplyBlank::CustomerName->value => $first,
             ...($this->shop[$locale] ??= $this->facts->values($locale)),
             ReplyBlank::OrderNumber->value => $order?->number,
             ReplyBlank::OrderStatus->value => $order === null ? null : __('ai_inbox.order.'.$order->status->value, [], $locale),
-            ReplyBlank::TrackingLink->value => $order === null ? null : OrderTrackingLink::url($order->number, $locale),
+            ReplyBlank::TrackingLink->value => $order === null ? null : OrderTrackingLink::forConversation($conversation, $order, $locale),
         ];
     }
 

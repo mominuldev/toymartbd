@@ -23,7 +23,9 @@ use App\Models\User;
  *    quoted price here could be wrong (rule 1). Messenger and WhatsApp unfurl the link; the
  *    live-chat widget shows a card with a "View" link (`meta.card`, no add-to-cart).
  *  - `tracking_link`: the order number and the full tracking page link with that number
- *    pre-filled ({@see OrderTrackingLink}). Only an order of the conversation's linked customer. Tracking still asks for the phone digits (rule 22).
+ *    pre-filled ({@see OrderTrackingLink}), plus the order's tracking code on WhatsApp, Messenger and
+ *    Instagram (never live chat, whose customer match is unverified). Only an order of the
+ *    conversation's linked customer. Tracking still asks for the phone digits (rule 22).
  */
 final readonly class SendQuickReply
 {
@@ -71,7 +73,7 @@ final readonly class SendQuickReply
 
         return __('inbox.quick.tracking_link', [
             'number' => $order->number,
-            'url' => OrderTrackingLink::url($order->number, $locale),
+            'url' => OrderTrackingLink::forConversation($conversation, $order, $locale),
         ], $locale);
     }
 }

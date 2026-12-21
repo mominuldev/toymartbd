@@ -422,14 +422,32 @@ describe('quick replies', function (): void {
         Queue::fake();
         inboxStaff();
         $customer = Customer::factory()->create(['preferred_language' => 'en']);
-        $own = Order::factory()->create(['customer_id' => $customer->id, 'number' => 'TMB-26-00121']);
+        $own = Order::factory()->create(['customer_id' => $customer->id, 'number' => 'TMB-26-00121', 'tracking_code' => 'K7M3QX']);
         $other = Order::factory()->create();
         $c = InboxFixtures::conversation(['customer_id' => $customer->id]);
 
         $this->postJson(INBOX.'/conversations/'.$c->id.'/quick-replies', ['kind' => 'tracking_link', 'target_id' => $own->id])
             ->assertStatus(202)
-            ->assertJsonPath('body', 'Track your order TMB-26-00121 here: '.rtrim((string) config('inbox.storefront_url'), '/').'/en/track?number=TMB-26-00121');
+            ->assertJsonPath('body', 'Track your order TMB-26-00121 here: '.rtrim((string) config('inbox.storefront_url'), '/').'/en/track?number=TMB-26-00121&code=K7M3QX');
         $this->postJson(INBOX.'/conversations/'.$c->id.'/quick-replies', ['kind' => 'tracking_link', 'target_id' => $other->id])->assertStatus(409);
         $this->postJson(INBOX.'/conversations/'.$c->id.'/quick-replies', ['kind' => 'bkash_link', 'target_id' => 1])->assertStatus(422);
+    });
+
+    it('carries the tracking code on a staff-linked Messenger chat but never on live chat (audit S-2)', function (): void {
+        Queue::fake();
+        inboxStaff();
+        $customer = Customer::factory()->create(['preferred_language' => 'en']);
+        $order = Order::factory()->create(['customer_id' => $customer->id, 'number' => 'TMB-26-00121', 'tracking_code' => 'K7M3QX']);
+        $base = rtrim((string) config('inbox.storefront_url'), '/').'/en/track?number=TMB-26-00121';
+
+        $messenger = InboxFixtures::conversation(['channel' => InboxChannel::Messenger, 'contact_phone' => null, 'customer_id' => $customer->id]);
+        $this->postJson(INBOX.'/conversations/'.$messenger->id.'/quick-replies', ['kind' => 'tracking_link', 'target_id' => $order->id])
+            ->assertStatus(202)->assertJsonPath('body', 'Track your order TMB-26-00121 here: '.$base.'&code=K7M3QX');
+
+        // A live-chat visitor is matched from a phone they typed — nothing proves it is theirs.
+        $live = InboxFixtures::conversation(['channel' => InboxChannel::LiveChat, 'customer_id' => $customer->id]);
+        $body = $this->postJson(INBOX.'/conversations/'.$live->id.'/quick-replies', ['kind' => 'tracking_link', 'target_id' => $order->id])
+            ->assertStatus(202)->json('body');
+        expect($body)->toBe('Track your order TMB-26-00121 here: '.$base)->not->toContain('K7M3QX');
     });
 });
