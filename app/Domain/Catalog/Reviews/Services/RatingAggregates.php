@@ -17,12 +17,13 @@ use App\Domain\Catalog\Reviews\Models\Review;
  */
 final class RatingAggregates
 {
-    public function recompute(int $productId): void
+    /** @return bool whether the product card's rating or count changed */
+    public function recompute(int $productId): bool
     {
         $product = Product::withTrashed()->lockForUpdate()->find($productId);
 
         if ($product === null) {
-            return;
+            return false;
         }
 
         $row = Review::query()
@@ -35,12 +36,19 @@ final class RatingAggregates
         $count = (int) ($row->n ?? 0);
         $total = (int) ($row->total ?? 0);
 
+        // As the card shows them (DECIMAL(3,2) text; SQLite hands back a number).
+        $before = [(int) $product->rating_count, $product->rating_avg === null ? null : number_format((float) $product->rating_avg, 2, '.', '')];
+
         $product->rating_count = $count;
         $product->rating_avg = $count === 0 ? null : self::average($total, $count);
+
+        $changed = $before !== [$count, $product->rating_avg];
 
         // A moderation change is not a product edit: updated_at stays put. Model events still
         // fire, so the search document picks up the new rating.
         Product::withoutTimestamps(static fn (): bool => $product->save());
+
+        return $changed;
     }
 
     /** total / count, rounded half-up to 2 places in integer arithmetic ("4.67"). */

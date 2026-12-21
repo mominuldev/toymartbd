@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Domain\Catalog\Reviews\Actions;
 
 use App\Domain\Catalog\Events\ProductChanged;
+use App\Domain\Catalog\Events\ProductPageChanged;
 use App\Domain\Catalog\Models\Product;
 use App\Domain\Catalog\Reviews\Enums\ReviewStatus;
 use App\Domain\Catalog\Reviews\Models\Review;
@@ -16,8 +17,9 @@ use Illuminate\Support\Facades\DB;
  * approved reviews in the same transaction, so the aggregate is never out of step
  * with what the storefront lists. Moving an approved review back to rejected (or
  * the reverse) is allowed; re-applying the same status changes nothing. When the
- * public rating may have changed, ProductChanged fires after commit (PDP
- * revalidation, search re-index).
+ * card's rating or count changed, ProductChanged fires after commit (listings + PDP
+ * revalidation, listing stats); when only the page's review list changed,
+ * ProductPageChanged purges the product page alone (audit FU-W2).
  */
 final readonly class ModerateReview
 {
@@ -40,12 +42,15 @@ final readonly class ModerateReview
                 'moderated_at' => now(),
             ])->save();
 
-            $this->aggregates->recompute($review->product_id);
+            $cardChanged = $this->aggregates->recompute($review->product_id);
 
             if ($touchesPublic) {
                 $slug = Product::withTrashed()->whereKey($review->product_id)->value('slug');
                 if (is_string($slug)) {
-                    ProductChanged::dispatch($review->product_id, $slug);
+                    // The card shows the rating and count: only a change to them purges the listings (audit FU-W2).
+                    $cardChanged
+                        ? ProductChanged::dispatch($review->product_id, $slug)
+                        : ProductPageChanged::dispatch($review->product_id, $slug);
                 }
             }
 

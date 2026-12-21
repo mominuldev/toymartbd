@@ -149,6 +149,7 @@ class AppServiceProvider extends ServiceProvider
         Event::listen(ProductChanged::class, [\App\Domain\Catalog\Listeners\RefreshListingStatsOnChange::class, 'onProduct']);
         Event::listen(\App\Domain\Catalog\Events\ProductListingChanged::class, \App\Domain\Content\Listeners\RevalidateListings::class);
         Event::listen(ProductChanged::class, RevalidateProductPages::class);
+        Event::listen(\App\Domain\Catalog\Events\ProductPageChanged::class, [RevalidateProductPages::class, 'onPage']);
         Event::listen(StockLevelChanged::class, RevalidateStockPages::class);
         Event::listen(StockLevelChanged::class, ForgetLowStockCount::class);
 

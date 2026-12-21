@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domain\Catalog\Reviews\Actions;
 
-use App\Domain\Catalog\Events\ProductChanged;
+use App\Domain\Catalog\Events\ProductPageChanged;
 use App\Domain\Catalog\Models\Product;
 use App\Domain\Catalog\Reviews\Enums\ReviewStatus;
 use App\Domain\Catalog\Reviews\Models\Review;
@@ -29,7 +29,8 @@ final readonly class ReplyToReview
             if ($review->status === ReviewStatus::Approved) {
                 $slug = Product::withTrashed()->whereKey($review->product_id)->value('slug');
                 if (is_string($slug)) {
-                    ProductChanged::dispatch($review->product_id, $slug);
+                    // The reply shows on the product page only: never purge every listing (audit FU-W2).
+                    ProductPageChanged::dispatch($review->product_id, $slug);
                 }
             }
 

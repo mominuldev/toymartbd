@@ -6,6 +6,7 @@ use App\Domain\Catalog\Models\Product;
 use App\Domain\Catalog\Reviews\Enums\ReviewStatus;
 use App\Domain\Catalog\Reviews\Models\Review;
 use App\Domain\Catalog\Reviews\Services\RatingAggregates;
+use App\Domain\Content\Jobs\RevalidateStorefrontTags;
 use App\Domain\Customer\Models\Customer;
 use App\Domain\Ordering\Enums\OrderStatus;
 use App\Domain\Ordering\Models\Order;
@@ -15,6 +16,7 @@ use App\Models\Enums\Role;
 use App\Models\User;
 use Database\Seeders\RolesAndPermissionsSeeder;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Queue;
 use Laravel\Sanctum\Sanctum;
 use Tests\Support\RoleMatrix;
 
@@ -179,6 +181,25 @@ it('recomputes the rating aggregates on approve and reject', function (): void {
 
     // The moderator is recorded.
     expect(Review::query()->findOrFail($five->id)->moderated_by)->not->toBeNull();
+});
+
+it('purges only the product page for a reply, and the listings only when the card rating moves (audit FU-W2)', function (): void {
+    $this->seed(RolesAndPermissionsSeeder::class);
+    $this->actingAs(User::factory()->withRole(Role::ContentEditor)->create()->refresh(), 'web');
+    $approved = Review::factory()->approved()->rating(5)->create(['product_id' => $this->product->id]);
+    app(RatingAggregates::class)->recompute($this->product->id);
+    $pending = Review::factory()->rating(3)->create(['product_id' => $this->product->id]);
+    $page = 'product:'.$this->product->slug;
+    Queue::fake();
+
+    // A reply shows on the product page only: `products` (every listing, home block, blog post) stays cached.
+    $this->putJson("/api/v1/admin/reviews/{$approved->id}/reply", ['reply' => 'ধন্যবাদ!'])->assertOk();
+    Queue::assertPushed(RevalidateStorefrontTags::class, 1);
+    Queue::assertPushed(RevalidateStorefrontTags::class, fn (RevalidateStorefrontTags $job): bool => $job->tags === [$page]);
+
+    // Approving moves the card's rating and count (5.00 × 1 → 4.00 × 2): the listings are purged too.
+    $this->postJson("/api/v1/admin/reviews/{$pending->id}/approve")->assertOk();
+    Queue::assertPushed(RevalidateStorefrontTags::class, fn (RevalidateStorefrontTags $job): bool => in_array('products', $job->tags, true) && in_array($page, $job->tags, true));
 });
 
 it('rounds the average half-up to two places', function (): void {
