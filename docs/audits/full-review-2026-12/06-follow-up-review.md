@@ -42,9 +42,9 @@ fixed here. FU-P1 (HIGH) is the first candidate for the next batch; FU-X1 and FU
 | FU-M1 | LOW | verified gap, suspected race | A first-order-only coupon is never re-checked under a lock |
 | FU-M2 | LOW | suspected | Signing in takes over another customer's open cart if its token is presented |
 | FU-M3 | LOW | verified | Merging a guest cart ignores `Cart::MAX_LINES` |
-| FU-I1 | LOW | verified (timing) | The reserved-drift check reads two unsynchronised snapshots and can raise false alerts |
-| FU-I2 | LOW | suspected | Deactivating a location races a transfer into it |
-| FU-S2 | LOW | theoretical | Every anonymous POS sale locks the single walk-in customer row |
+| FU-I1 | LOW | verified (timing) | The reserved-drift check reads two unsynchronised snapshots and can raise false alerts — **fixed 2026-12-21** |
+| FU-I2 | LOW | suspected | Deactivating a location races a transfer into it — **fixed 2026-12-21** |
+| FU-S2 | LOW | theoretical | Every anonymous POS sale locks the single walk-in customer row — **fixed 2026-12-21** |
 | FU-A1 | LOW | verified | POS resources return the full customer phone to any `pos.use` holder, bypassing `customers.view_pii` |
 | FU-A2 | LOW | verified | Purchase and receipt quotes return cost figures without `catalog.view_cost` |
 | FU-A3 | LOW | verified (cost) | The audit log shows cost, capital and refund amounts to `audit.view` |
@@ -121,10 +121,10 @@ fixed here. FU-P1 (HIGH) is the first candidate for the next batch; FU-X1 and FU
 
 ## Inventory (FU-I)
 
-### FU-I1 LOW: false reserved-drift alerts
+### FU-I1 LOW: false reserved-drift alerts — fixed 2026-12-21 (PROGRESS, combined branch)
 `app/Domain/Inventory/Actions/ReconcileStockLevels.php:45-47, 142, 145`: `reservedDrift()` reads `OpenOrderReservations::quantities()` and `stock_levels.reserved` in two autocommit statements. A checkout/ship/cancel committing between them raises a false `ReservedDrift`, mails managers, and stays open until acknowledged. Fix: both reads in one consistent snapshot, or re-read drifted rows `FOR SHARE` before alerting.
 
-### FU-I2 LOW (suspected): deactivating a location races a transfer into it
+### FU-I2 LOW (suspected): deactivating a location races a transfer into it — fixed 2026-12-21 (PROGRESS, combined branch)
 `UpdateStockLocation.php:50-53`, `TransferStock.php:61-66`, `StoreStockTransferRequest.php:32-38`: "is it active" is checked only in the FormRequest; `TransferStock` neither locks nor re-checks the location; `UpdateStockLocation`'s "holds stock" check is a plain read. Units can land at an inactive location and vanish from the overview and pickers. Purchase receipts probably share the pattern (not checked). Fix: lock both location rows `FOR SHARE` (ascending id) and re-check `is_active` inside `TransferStock`.
 
 **Held up:** `TransferStock` (one ordered lock pass over both locations, only `on_hand − reserved` movable, `transfer_out` + `transfer_in` through `StockLedger`, destination average blended at source cost); adjustments (row lock → `AdjustmentAlreadyDecided`, no self-approval, never below reserved); `ReconcileStockLevels` writes only alerts; valuation (bcmath, `avg_cost` else `cost_price`, "as at" replay flags estimated rows); `BranchMode` lock order; no `DB::transaction` outside `Actions/`. The C-2 fix (`SaleLocation`) was read in passing with no finding.
@@ -134,7 +134,7 @@ fixed here. FU-P1 (HIGH) is the first candidate for the next batch; FU-X1 and FU
 ### FU-S1 LOW (MEDIUM if refunds are paid from the till; suspected): expected cash ignores cash paid out — fixed 2026-12-21 (owner answer, PROGRESS, combined branch)
 `app/Domain/Pos/Queries/DrawerTotals.php:32-70`, `CloseRegisterSession.php:39`: expected cash = float + Σ paid cash payments; refunds paid in cash carry no session link and there is no paid-out record. Handing cash back over the counter shows as a shortage at close. **Needs an owner answer:** either "refunds are never paid from the till" (say so in the UI) or drawer paid-outs (refund linked to `pos_session_id`) that DrawerTotals subtracts.
 
-### FU-S2 LOW (theoretical): walk-in row lock serialises anonymous sales
+### FU-S2 LOW (theoretical): walk-in row lock serialises anonymous sales — fixed 2026-12-21 (PROGRESS, combined branch)
 `app/Domain/Pos/Services/PosCustomers.php:57` locks the single walk-in customer `FOR UPDATE` for every sale without a phone, across all branches, to commit. Same class as C-8. Fix: a plain read — the walk-in row is never due-checked.
 
 **Held up:** ChargeSale (session lock first; re-price inside the transaction, `PriceChanged` on a differing total; reserve then consume at the branch; per-drawer idempotency); rule 33c (due writes no payment; permission, phone and real name; limit re-checked under the customer lock with a locking read); rule 33d (cap after promotions and coupon, refused never clamped, spread over lines); TenderPlanner (change only from cash; non-cash tenders ≤ total; Σ payments + due = total); due collections FIFO = lock order; held sales store no prices and no reservation, resume/discard once under a row lock, own cashier or `pos.manage`. Notes: holds parked at close cannot be resumed and the close does not warn; `TransferStock::absorbCost` truncates to 4 dp where `nextAverage` rounds (sub-poisha).
