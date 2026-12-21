@@ -1,6 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page, type TestInfo } from '@playwright/test';
-import { bn, en } from '../../resources/js/admin/i18n/messages';
+import { en } from '../../resources/js/admin/i18n/messages';
+import { bn } from '../../resources/js/admin/i18n/messages.bn';
 
 // Phase 10: the POS register for offline (in-store) selling — accessibility on every device the
 // shop may use (owner, 2026-11-15: "support all device"). Three parts, all on the real app with

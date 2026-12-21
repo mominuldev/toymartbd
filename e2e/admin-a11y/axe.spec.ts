@@ -1,7 +1,8 @@
 import { createHmac } from 'node:crypto';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page, type TestInfo } from '@playwright/test';
-import { bn, en } from '../../resources/js/admin/i18n/messages';
+import { en } from '../../resources/js/admin/i18n/messages';
+import { bn } from '../../resources/js/admin/i18n/messages.bn';
 
 // Phase 9 admin accessibility audit (docs/audits/ACCESSIBILITY-AND-BILINGUAL.md). axe-core over the
 // main admin screens, signed in as the owner on the demo data, in English and Bangla (the per-staff

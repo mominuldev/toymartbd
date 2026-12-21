@@ -1,6 +1,7 @@
 import { createHmac } from 'node:crypto';
 import { expect, test, type Browser, type Page } from '@playwright/test';
-import { bn, en } from '../../resources/js/admin/i18n/messages';
+import { en } from '../../resources/js/admin/i18n/messages';
+import { bn } from '../../resources/js/admin/i18n/messages.bn';
 
 // Phase 10 batch 4: screen-reader readiness (docs/audits/SCREEN-READER-CHECKLIST.md). axe proves
 // the markup is valid; these assert what a screen reader would actually announce on the key
