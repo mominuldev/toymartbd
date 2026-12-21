@@ -295,10 +295,15 @@ payment's `bank_tran_id` (kept in `payments.gateway_reference` once paid). `succ
 (SSLCommerz: 5–7 working days), so it returns `processing` with `refund_ref_id`; `refundStatus()`
 reads the refund query (`refunded` → completed).
 
-`toymart:payments:refunds` (hourly; `--limit`, `--sync`) re-queries every `processing` refund that has
-a provider reference, through the optional driver capability `ChecksRefundStatus`, and settles it with
-`PayRefund::settle()`. Only SSLCommerz implements it. bKash answers a refund at once, and PayStation
-has no refund call. A driver error leaves the refund `processing`.
+`toymart:payments:refunds` (hourly; `--limit`, `--sync`) re-queries every `processing` refund. One with
+a provider reference goes through the optional driver capability `ChecksRefundStatus` (SSLCommerz). One
+with no reference — its outcome was unknown — goes through `FindsUnconfirmedRefund`, which looks for it
+on the payment by amount (bKash; it never answers `failed`). Either way it settles with
+`PayRefund::settle()`. A refund neither can ask about is skipped and stamped as checked, so it moves to
+the back of the queue. PayStation has no refund call. A driver error leaves the refund `processing`.
+`settle()` never completes a refund with a provider reference another refund of the same payment
+already holds. Refunds still `processing` count against what was captured, as completed ones do
+(audit FU-P4), so a second refund cannot be paid out over the first.
 
 **[UNVERIFIED] `cancelled`:** the v4 docs give it the same description as `refunded`. It, and any
 undocumented status, stays `processing`: marking it `failed` would let staff pay the customer twice.
@@ -381,9 +386,15 @@ sweeper's query settle every payment.
 ### Refunds
 
 `BkashGateway::refund()` uses the v2 refund call (`paymentId`, `trxId`, `refundAmount`, `sku` = our
-invoice, `reason`); `Completed` → completed with `refundTrxId`. On a timeout it asks Refund Status
-and accepts only a `Completed` refund of exactly that amount not already recorded; otherwise failed
-(bKash: never repeat a refund within 10 minutes). A POS counter bKash payment (same `method`, no
+invoice, `reason`); `Completed` → completed with `refundTrxId`. A definite bKash error code →
+failed (staff may pay again). Anything else — a timeout, a 5xx, an unreadable answer, a 2xx without
+`Completed` — asks Refund Status and accepts only a `Completed` refund of exactly that amount not
+already recorded. Otherwise the outcome is **unknown: `processing`** with `review: outcome_unknown`
+and no reference (log `payment.bkash.refund_outcome_unknown`), never `failed` — bKash may have taken
+it, and a failed refund could be paid twice (audit FU-P1, 2026-12-21; bKash: never repeat a refund
+within 10 minutes). The poller then looks for it through `FindsUnconfirmedRefund`: Refund Status
+lists the payment's refunds, and a `Completed` one of exactly this amount that no other refund of
+ours records completes it. Not listed, or Refund Status down: still `processing`. A POS counter bKash payment (same `method`, no
 driver marker) is never queried, executed or refunded through the API.
 
 ### Not done / unverified

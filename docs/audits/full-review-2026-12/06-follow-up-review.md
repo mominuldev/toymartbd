@@ -20,7 +20,7 @@ fixed here. FU-P1 (HIGH) is the first candidate for the next batch; FU-X1 and FU
 
 | ID | Sev | Status | Title |
 |---|---|---|---|
-| FU-P1 | HIGH | verified (code path); bKash timing suspected | A bKash refund whose outcome is unknown is returned as `failed`, so staff can pay it again |
+| FU-P1 | HIGH | verified (code path); bKash timing suspected — **fixed 2026-12-21** (branch `phase-10/review-b7-b8-b9`) | A bKash refund whose outcome is unknown is returned as `failed`, so staff can pay it again |
 | FU-P2 | MEDIUM | verified | The expiry sweeper treats "provider unreachable" as "unpaid"; a captured bKash payment it closes is never re-checked |
 | FU-P3 | MEDIUM | verified | Refunds of POS counter tenders (bKash, Nagad, Card) can never be paid |
 | FU-X1 | MEDIUM | verified (not exercised) | Live chat links a customer by a typed phone; auto-answers then disclose that customer's order (rule 22 reduced to "phone only") |
@@ -32,7 +32,7 @@ fixed here. FU-P1 (HIGH) is the first candidate for the next batch; FU-X1 and FU
 | FU-Q6 | MEDIUM | suspected (scale) | Customer analytics and the customer list aggregate every order and customer per request |
 | FU-Q7 | MEDIUM | suspected (scale) | Product analytics loads every active product and stock level per request |
 | FU-S1 | LOW (MEDIUM if refunds are paid from the till) | suspected | Drawer expected cash ignores cash paid out (refunds) — needs an owner answer |
-| FU-P4 | LOW | verified | The refund cap ignores refunds still `processing` |
+| FU-P4 | LOW | verified — **fixed 2026-12-21** | The refund cap ignores refunds still `processing` |
 | FU-P5 | LOW | suspected | Lock lifetimes shorter than the worst-case work they guard (bKash callback, token) |
 | FU-P6 | LOW | verified | SSLCommerz `risk_level` is stored but never acted on |
 | FU-P7 | LOW | suspected | The SSLCommerz signature check does not require `tran_id`/`status`/`val_id` to be signed |
@@ -61,7 +61,7 @@ fixed here. FU-P1 (HIGH) is the first candidate for the next batch; FU-X1 and FU
 
 ## Payment gateways (FU-P)
 
-### FU-P1 HIGH: bKash refund with an unknown outcome becomes `failed`, so it can be paid twice
+### FU-P1 HIGH: bKash refund with an unknown outcome becomes `failed`, so it can be paid twice — fixed 2026-12-21 (PROGRESS, combined branch)
 - **Where:** `app/Domain/Payment/Gateways/Bkash/BkashGateway.php:237-249`, `:296-316`; `app/Domain/Ordering/Actions/Returns/PayRefund.php:75, 96-101, 144-148`.
 - **Evidence:** a timeout, 5xx, unreadable answer, or a 2xx without `refundTransactionStatus: Completed` goes to `refundByStatus()`, which returns `RefundStatus::Failed` both when the status call itself fails (`'refund_status_checked' => false`) and when the status list does not yet show the refund. `PayRefund` accepts `Failed` as payable again, and each retry posts a new refund. This contradicts PayRefund's own contract ("never `failed` (staff could pay it again)") and the SSLCommerz driver's `refundOutcomeUnknown()`, which stays `processing`. bKash does not implement `ChecksRefundStatus`, so nothing polls it later.
 - **Impact:** if bKash processed the first request but its status API lagged or was down, a staff retry refunds the customer twice (bounded by bKash's `maxRefundableAmount`). The lost refund never reaches the ledger. C-1's new refund flow (Batch 9) sends more refunds down this path.

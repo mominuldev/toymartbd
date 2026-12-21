@@ -154,9 +154,18 @@ final class BkashSandbox
     private function refundStatus(Request $request): PromiseInterface
     {
         $this->calls['refund_status']++;
+        if ($this->refundStatus === 'down') {
+            return Http::failedConnection();
+        }
+        if ($this->refundStatus === 'empty') {
+            return Http::response(['paymentId' => (string) $request['paymentId'], 'trxId' => (string) $request['trxId'], 'refundTransactions' => []]);
+        }
 
         return Http::response(Fixtures::load('refund_status.success', $this->refundValues($request, (string) ($this->lastRefundAmount ?? '0.00'))));
     }
+
+    /** Refund Status: `ok` lists the last refund as completed, `empty` lists none (not yet), `down` times out. */
+    public string $refundStatus = 'ok';
 
     /** The amount of the last refund asked for (what Refund Status reports as completed). */
     public ?string $lastRefundAmount = null;

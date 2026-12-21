@@ -6,6 +6,7 @@ namespace App\Domain\Payment\Gateways\Bkash;
 
 use App\Domain\Payment\Contracts\ChecksConfiguration;
 use App\Domain\Payment\Contracts\ChecksConnection;
+use App\Domain\Payment\Contracts\FindsUnconfirmedRefund;
 use App\Domain\Payment\Contracts\PaymentGateway;
 use App\Domain\Payment\DTOs\GatewayResult;
 use App\Domain\Payment\DTOs\PaymentContext;
@@ -54,7 +55,7 @@ use Throwable;
  * exception messages are logged or copied into a result — only the exception class (rule 20).
  * The payer's wallet number (`payerAccount`) is never kept.
  */
-final readonly class BkashGateway implements ChecksConfiguration, ChecksConnection, PaymentGateway
+final readonly class BkashGateway implements ChecksConfiguration, ChecksConnection, FindsUnconfirmedRefund, PaymentGateway
 {
     public const string PROVIDER = 'bkash';
 
@@ -215,8 +216,12 @@ final readonly class BkashGateway implements ChecksConfiguration, ChecksConnecti
      * Refund (v2) of a paid online bKash payment: up to 10 partial refunds, within 60 days, at
      * most `maxRefundableAmount`. On a timeout bKash says to ask Refund Status before retrying
      * (and never to repeat a refund within 10 minutes): a Completed refund of exactly this
-     * amount that none of our refunds already records is taken as this one; otherwise failed,
-     * so staff retry later rather than paying twice.
+     * amount that none of our refunds already records is taken as this one. Anything else that
+     * is not a definite bKash error code — a timeout, a 5xx, an unreadable answer, a 2xx without
+     * `Completed`, a status list that does not (yet) show it or could not be read — is an unknown
+     * outcome: `processing` with `review: outcome_unknown`, never `failed` (a failed refund can be
+     * paid again, so a refund bKash did process would be paid twice — audit FU-P1). The refund
+     * poller settles it later through {@see findUnconfirmedRefund()}.
      */
     public function refund(Payment $payment, Money $amount, string $reason): RefundResult
     {
@@ -293,7 +298,23 @@ final readonly class BkashGateway implements ChecksConfiguration, ChecksConnecti
         );
     }
 
-    private function refundByStatus(BkashCredentials $credentials, Payment $payment, string $trxId, Money $amount, string $why): RefundResult
+    /**
+     * The poller's capability ({@see FindsUnconfirmedRefund}): bKash's Refund Status lists the
+     * refunds of a payment, so a refund whose outcome was unknown is looked for there by amount.
+     * Not listed, or the call failed: still `processing` — never a guessed failure.
+     */
+    public function findUnconfirmedRefund(Payment $payment, Money $amount): RefundResult
+    {
+        $credentials = BkashCredentials::resolve();
+        $trxId = $payment->gateway_reference;
+        if ($credentials === null || ! self::isOnlinePayment($payment) || $payment->transaction_id === null || $trxId === null) {
+            return new RefundResult(RefundStatus::Processing, payload: ['driver' => self::PROVIDER, 'error' => 'not_queryable', 'review' => 'outcome_unknown']);
+        }
+
+        return $this->refundByStatus($credentials, $payment, $trxId, $amount, 'not_listed', log: false);
+    }
+
+    private function refundByStatus(BkashCredentials $credentials, Payment $payment, string $trxId, Money $amount, string $why, bool $log = true): RefundResult
     {
         $answer = $this->post($credentials, '/refund/payment/status', ['paymentId' => (string) $payment->transaction_id, 'trxId' => $trxId], 'refund_status');
         $list = $answer['body']['refundTransactions'] ?? null;
@@ -312,7 +333,12 @@ final readonly class BkashGateway implements ChecksConfiguration, ChecksConnecti
             }
         }
 
-        return new RefundResult(RefundStatus::Failed, payload: ['driver' => self::PROVIDER, 'error' => $why, 'refund_status_checked' => is_array($list)]);
+        // bKash may have taken the refund and not listed it yet, or the status call itself failed.
+        if ($log) {
+            Log::warning('payment.bkash.refund_outcome_unknown', ['payment_id' => $payment->id, 'error' => $why, 'refund_status_checked' => is_array($list)]);
+        }
+
+        return new RefundResult(RefundStatus::Processing, payload: ['driver' => self::PROVIDER, 'error' => $why, 'refund_status_checked' => is_array($list), 'review' => 'outcome_unknown']);
     }
 
     /**

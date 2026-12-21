@@ -32,7 +32,7 @@ use Throwable;
  * completed refund again returns it unchanged and fires nothing; the endpoint also
  * carries an Idempotency-Key (rule 17 spirit).
  *
- * Never more than was captured: Σ completed refunds + this one ≤ Σ paid payments.
+ * Never more than was captured: Σ completed and processing refunds + this one ≤ Σ paid payments.
  *
  *   COD (and cash) — there is no provider to call. Staff paid by hand (bKash / Nagad
  *     send-money, cash, bank) and enter the method and reference; the COD driver turns
@@ -139,6 +139,15 @@ final readonly class PayRefund
                 return $locked;
             }
 
+            // One provider refund settles one of our refunds: a reference another refund of this
+            // payment already holds is that refund's money, not this one's (audit FU-P1).
+            if ($result->status === RefundStatus::Completed && $result->gatewayReference !== null
+                && Refund::query()->where('payment_id', $locked->payment_id)->where('gateway_reference', $result->gatewayReference)->whereKeyNot($locked->id)->exists()) {
+                Log::warning('refund.reference_already_used', ['refund_id' => $locked->id]);
+
+                return $locked;
+            }
+
             return match ($result->status) {
                 RefundStatus::Completed => $this->complete($order, $locked, $result, null, $userId),
                 RefundStatus::Failed => tap($locked, static function (Refund $r) use ($result): void {
@@ -172,10 +181,15 @@ final readonly class PayRefund
         return [$order, $locked];
     }
 
+    /**
+     * Completed refunds and those still `processing` (the provider may have paid them — an
+     * SSLCommerz refund takes days, a bKash one with an unknown outcome is being looked for)
+     * both count against what was captured (audit FU-P4).
+     */
     private function assertWithinCaptured(Order $order, Refund $refund): void
     {
         $paidOut = Refund::query()->where('order_id', $order->id)
-            ->where('status', RefundStatus::Completed->value)
+            ->whereIn('status', [RefundStatus::Completed->value, RefundStatus::Processing->value])
             ->whereKeyNot($refund->id)
             ->get(['amount'])
             ->reduce(static fn (Money $c, Refund $r): Money => $c->plus($r->amount), Money::zero());

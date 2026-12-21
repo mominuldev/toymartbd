@@ -15,7 +15,9 @@ use Illuminate\Console\Command;
  * it but has not yet said the money went back — SSLCommerz: 5–7 working days) is re-queried
  * through its driver's ChecksRefundStatus capability and settled by PayRefund::settle().
  * Least recently checked first. Queues one PollGatewayRefund job per refund; `--sync` runs
- * them inline (ops, tests). Refunds whose driver cannot be queried are skipped by the job.
+ * them inline (ops, tests). A refund with no provider reference (its outcome was unknown) is
+ * included: a driver that lists a payment's refunds (bKash) can still settle it. Refunds whose
+ * driver cannot be queried are skipped by the job and go to the back of the queue.
  */
 final class PollGatewayRefundsCommand extends Command
 {
@@ -30,7 +32,6 @@ final class PollGatewayRefundsCommand extends Command
         $ids = Refund::query()
             ->where('status', RefundStatus::Processing->value)
             ->whereNotNull('payment_id')
-            ->whereNotNull('gateway_reference')
             ->orderByRaw('gateway_checked_at IS NOT NULL')
             ->orderBy('gateway_checked_at')
             ->orderBy('id')

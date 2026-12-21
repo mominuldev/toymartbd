@@ -160,7 +160,7 @@ it('refunds a paid payment through the v2 refund call', function (): void {
         && $r['sku'] === $payment->gateway_payload['merchant_invoice']);
 });
 
-it('settles a refund timeout from Refund Status, and fails a refused refund', function (): void {
+it('settles a refund timeout from Refund Status, keeps an unmatched one processing, and fails a refused refund', function (): void {
     $payment = bkPaid(bkInitiate(bkGatewayPayment()));
     $this->bkash->refund = 'timeout';
     $this->bkash->lastRefundAmount = '300.00';
@@ -168,9 +168,10 @@ it('settles a refund timeout from Refund Status, and fails a refused refund', fu
     $result = $this->gateway->refund($payment, Money::of('300.00'), 'not received');
     expect($result->status)->toBe(RefundStatus::Completed)->and($this->bkash->calls['refund_status'])->toBe(1);
 
-    // A completed refund of a different amount is not this one.
+    // A completed refund of a different amount is not this one — but bKash may still have taken
+    // it, so the outcome is unknown: processing, never failed (audit FU-P1).
     $other = $this->gateway->refund($payment, Money::of('120.00'), 'not received');
-    expect($other->status)->toBe(RefundStatus::Failed);
+    expect($other->status)->toBe(RefundStatus::Processing)->and($other->payload['review'])->toBe('outcome_unknown');
 
     $this->bkash->refund = 'refused';
     expect($this->gateway->refund($payment, Money::of('50.00'), 'x')->payload['error_code'])->toBe('2071');
