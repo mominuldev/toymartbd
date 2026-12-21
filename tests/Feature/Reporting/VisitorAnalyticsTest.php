@@ -135,6 +135,15 @@ it('counts each funnel step by distinct session over Dhaka dates', function (): 
         ->assertJsonPath('tracking.places_recorded', false);
 });
 
+it('never counts a returned-undelivered order as in progress (audit FU-Q8)', function (): void {
+    // s3 placed an order the courier brought back (RTO): returned, never delivered. It is settled, not in progress.
+    visitorOrder($this->customer, '1764730003', '2026-12-03 05:20:00', OrderStatus::Returned);
+
+    $this->actingAs(visitorsManager())->getJson(VISITORS_URL)->assertOk()
+        ->assertJsonPath('summary.in_progress', 1)
+        ->assertJsonPath('summary.orders_total', 4);
+});
+
 it('puts each visit and order on its Dhaka day', function (): void {
     $daily = collect($this->actingAs(visitorsManager())->getJson(VISITORS_URL)->json('daily'))->keyBy('date');
 

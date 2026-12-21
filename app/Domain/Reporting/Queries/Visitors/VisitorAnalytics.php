@@ -6,7 +6,7 @@ namespace App\Domain\Reporting\Queries\Visitors;
 
 use App\Domain\Finance\Reports\Enums\ReportGranularity;
 use App\Domain\Finance\Reports\Profitability;
-use App\Domain\Ordering\Enums\OrderStatus;
+use App\Domain\Finance\Reports\ProfitAndLoss;
 use App\Domain\Reporting\Queries\Sales\PlacedOrders;
 use App\Domain\Reporting\Support\DateRange;
 use App\Domain\Reporting\Support\Rates;
@@ -208,9 +208,10 @@ final readonly class VisitorAnalytics
             ->whereNotNull('orders.delivered_at')
             ->whereIn('orders.status', Profitability::DELIVERED_STATUSES)
             ->distinct()->count('otc.ga_session_id');
+        // Still in the pipeline: a cancelled order or one the courier brought back (RTO — returned
+        // without delivery) is settled and never counts here (audit FU-Q8).
         $inProgress = (int) (clone $placedOrders)
-            ->whereNull('orders.delivered_at')
-            ->where('orders.status', '!=', OrderStatus::Cancelled->value)
+            ->whereIn('orders.status', ProfitAndLoss::OPEN_STATUSES)
             ->distinct()->count('otc.ga_session_id');
 
         return [
