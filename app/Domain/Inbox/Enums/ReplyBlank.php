@@ -13,8 +13,9 @@ namespace App\Domain\Inbox\Enums;
  * depends on variant and promotions, which only the storefront resolves.
  *
  * Order blanks read the latest order of the conversation's linked customer — the same order the
- * quick-action tracking link may share, with its tracking code except on live chat. The tracking
- * page itself still asks for the phone digits (rule 22).
+ * quick-action tracking link may share — only for a verified link (never live chat or the web
+ * form, matched from a typed phone; audit FU-X1). The tracking page itself still asks for the
+ * phone digits (rule 22).
  */
 enum ReplyBlank: string
 {

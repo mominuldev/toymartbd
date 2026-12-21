@@ -23,7 +23,7 @@ fixed here. FU-P1 (HIGH) is the first candidate for the next batch; FU-X1 and FU
 | FU-P1 | HIGH | verified (code path); bKash timing suspected — **fixed 2026-12-21** (branch `phase-10/review-b7-b8-b9`) | A bKash refund whose outcome is unknown is returned as `failed`, so staff can pay it again |
 | FU-P2 | MEDIUM | verified — **fixed 2026-12-21**  | The expiry sweeper treats "provider unreachable" as "unpaid"; a captured bKash payment it closes is never re-checked |
 | FU-P3 | MEDIUM | verified — **fixed 2026-12-21**  | Refunds of POS counter tenders (bKash, Nagad, Card) can never be paid |
-| FU-X1 | MEDIUM | verified (not exercised) | Live chat links a customer by a typed phone; auto-answers then disclose that customer's order (rule 22 reduced to "phone only") |
+| FU-X1 | MEDIUM | verified (not exercised) — **fixed 2026-12-21**  | Live chat links a customer by a typed phone; auto-answers then disclose that customer's order (rule 22 reduced to "phone only") |
 | FU-Q1 | MEDIUM | verified | Marketing ROI counts RTO (never-delivered) coupon orders as delivered, at full grand total |
 | FU-Q2 | MEDIUM | verified | The coupon/promotion usage report calls `grand_total` "revenue" and disagrees with Marketing ROI on "delivered" |
 | FU-Q3 | MEDIUM | verified | For ranges over 92 days, today's finance figures freeze at their 01:00 Dhaka value |
@@ -49,7 +49,7 @@ fixed here. FU-P1 (HIGH) is the first candidate for the next batch; FU-X1 and FU
 | FU-A2 | LOW | verified | Purchase and receipt quotes return cost figures without `catalog.view_cost` |
 | FU-A3 | LOW | verified (cost) | The audit log shows cost, capital and refund amounts to `audit.view` |
 | FU-A4 | LOW | verified | Tracking-event detail returns Meta CAPI `ph`/`em` — unsalted SHA-256, reversible for BD numbers |
-| FU-X2 | LOW | verified | The staff AI draft for a live-chat thread includes the unverified-linked customer's orders |
+| FU-X2 | LOW | verified — **fixed 2026-12-21**  | The staff AI draft for a live-chat thread includes the unverified-linked customer's orders |
 | FU-X3 | LOW | suspected | An inbox send can go twice when the provider accepts it and the client times out |
 | FU-Q8 | LOW | verified | The visitor funnel shows returned-undelivered orders as "in progress" forever |
 | FU-Q9 | LOW | verified | Sales "delivered value / AOV" is `grand_total` of a cohort that includes returned orders |
@@ -166,13 +166,13 @@ fixed here. FU-P1 (HIGH) is the first candidate for the next batch; FU-X1 and FU
 
 ## Inbox (FU-X)
 
-### FU-X1 MEDIUM: a typed phone links a live-chat visitor to a customer, and auto-answers then disclose that customer's order
+### FU-X1 MEDIUM: a typed phone links a live-chat visitor to a customer, and auto-answers then disclose that customer's order — fixed 2026-12-21 (PROGRESS, combined branch)
 - **Where:** `app/Domain/Inbox/Actions/IdentifyLiveChatVisitor.php:35,45`; `IngestInboundMessage.php:101-102` (via `ReceiveLiveChatMessage.php:44`); `Services/SavedReplyRenderer.php:88-102`; `Actions/AnswerWithSavedReply.php:69-99`; `AutoReplySettings.php:45,55` (`live_chat` on by default).
 - **Evidence:** `$locked->customer_id = Customer::findByPhone($phoneE164)?->id;` then `$conversation->customer_id = $locked->customer_id;`. The docblock says the match is "never proof for an order lookup", yet the renderer fills `order_number`, `order_status` and `tracking_link` from `Order::where('customer_id', $conversation->customer_id)` with no verified check, and the free saved-reply answer auto-sends on live chat when every blank is filled (`docs/_design/10-inbox-free-replies.md:148` documents those blanks).
 - **Impact:** an anonymous visitor who knows a victim's phone identifies with it, asks "where is my order", and receives the order number — then the public tracking page (order number + the phone they already know) shows items, area and first name. Automatic, no staff involved; needs only the natural "order status" saved reply. Rule 22 is reduced to "phone only".
 - **Fix:** treat a typed-phone match as a suggestion (`customer_link = unverified`, `customer_id` null until staff link it or the provider proves the phone, as WhatsApp does); or have `SavedReplyRenderer` leave order blanks unfilled for an unverified link so the reply never auto-sends. Test: live chat + another customer's phone + order-status saved reply → no auto answer.
 
-### FU-X2 LOW: the staff AI draft includes an unverified-linked customer's orders
+### FU-X2 LOW: the staff AI draft includes an unverified-linked customer's orders — fixed 2026-12-21
 `Http/Controllers/Api/V1/Admin/Ai/AiInboxDraftController.php:31-36` → `Domain/Ai/Inbox/InboxReplyContext.php:81-86`: `includeOrders` needs only `customers.view` and `customer_id !== null` (contrast `AutoReplyWriter.php:43`, WhatsApp only). A "Use draft" click on a social-engineering chat sends a stranger the victim's order status, courier, district and COD amount. Fix: same root as FU-X1; until then `includeOrders = false` for an unverified link.
 
 ### FU-X3 LOW (suspected): duplicate sends after a post-send timeout

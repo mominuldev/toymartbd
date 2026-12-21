@@ -142,10 +142,10 @@ The admin composer and the auto-sender both call one server resolver, `SavedRepl
 
 | Blank (built in F1) | Source | Rule |
 |---|---|---|
-| `{customer_name}` | Linked customer's name, else the chat's contact name | First word only |
+| `{customer_name}` | Linked customer's name when the link is verified, else the chat's contact name | First word only. Live chat and the web form never use the matched customer's name (audit FU-X1) |
 | `{store_name}`, `{hotline}` | Settings › Store › Business | Hotline only once it is a real one (`StoreHotline::confirmed`) |
 | `{delivery_inside_dhaka}`, `{delivery_dhaka_suburb}`, `{delivery_outside_dhaka}`, `{free_delivery_over}` | The published rate card (`DeliveryChargeResolver::publishedRates`) | The storefront's own figures; no rate card → unfilled |
-| `{order_number}`, `{order_status}`, `{tracking_link}` | Latest order of the conversation's linked customer | The same order the tracking-link quick action may share; the tracking page still asks for the phone digits (rule 22). No linked customer (most Messenger chats) → unfilled |
+| `{order_number}`, `{order_status}`, `{tracking_link}` | Latest order of the conversation's linked customer | The same order the tracking-link quick action may share; the tracking page still asks for the phone digits (rule 22). No linked customer (most Messenger chats) → unfilled. **Live chat and the web form → always unfilled** (audit FU-X1, 2026-12-21): their customer is matched from a phone the visitor typed, so an auto-answer naming an order would tell a stranger someone else's order. `Conversation::hasVerifiedCustomer()` — WhatsApp, or Messenger/Instagram linked by staff |
 
 **No product price blank.** What a customer pays depends on variant and promotions, which only the storefront resolves; the existing product-card quick action quotes no price for the same reason (rule 1). A product is sent as a **product card message** (name + link). Order total / COD due, how to pay, address and hours are left for later; they need their own sources checked first.
 

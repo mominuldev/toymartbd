@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Domain\Ai\Inbox\AutoReply\AutoReplyToConversation;
 use App\Domain\Ai\Services\AiDrivers;
 use App\Domain\Catalog\Models\Product;
+use App\Domain\Customer\Models\Customer;
 use App\Domain\Inbox\Actions\IngestInboundMessage;
 use App\Domain\Inbox\Actions\SendReply;
 use App\Domain\Inbox\DTOs\InboundMessage;
@@ -17,6 +18,7 @@ use App\Domain\Inbox\Models\ConversationMessage;
 use App\Domain\Inbox\Models\SavedReply;
 use App\Domain\Inbox\Services\AutoReplySettings;
 use App\Domain\Inbox\Support\ReplyText;
+use App\Domain\Ordering\Models\Order;
 use App\Models\Enums\Permission;
 use App\Models\Enums\Role;
 use App\Models\Enums\SettingGroup;
@@ -347,5 +349,31 @@ describe('answering by itself', function (): void {
             ->assertJsonPath('data.0.auto.match', 'words')
             ->assertJsonPath('data.0.auto.trigger', 'delivery + charge')
             ->assertJsonPath('data.0.ai', null);
+    });
+});
+
+describe('a customer matched from a typed phone (audit FU-X1)', function (): void {
+    it("never auto-answers a live-chat visitor with the customer's order — but does on WhatsApp", function (): void {
+        freeReply('status', 'Hi {customer_name}, your order {order_number} is {order_status}: {tracking_link}', ['order kothay']);
+        $victim = Customer::factory()->create(['name' => 'Rahima Begum']);
+        Order::factory()->create(['customer_id' => $victim->id, 'number' => 'TMB-26-00121', 'tracking_code' => 'K7M3QX']);
+
+        // A visitor typed the victim's phone: the chat is matched to them, nothing verified it.
+        [$live, $first] = freeCustomerWrites(['hello'], InboxChannel::LiveChat);
+        $live->forceFill(['customer_id' => $victim->id])->save();
+        [, $m] = freeCustomerWrites(['order kothay?'], InboxChannel::LiveChat, $live->external_thread_id);
+        freeRun($m);
+
+        expect(freeAnswers($live))->toHaveCount(0)
+            ->and(ConversationMessage::query()->where('conversation_id', $live->id)->where('body', 'like', '%TMB-26-00121%')->exists())->toBeFalse();
+
+        // The same reply on WhatsApp, whose number the channel proves, answers.
+        [$wa, $first] = freeCustomerWrites(['hello']);
+        $wa->forceFill(['customer_id' => $victim->id])->save();
+        [, $m2] = freeCustomerWrites(['order kothay?'], InboxChannel::WhatsApp, $wa->external_thread_id);
+        freeRun($m2);
+
+        expect(freeAnswers($wa))->toHaveCount(1)
+            ->and(freeAnswers($wa)[0]->body)->toContain('TMB-26-00121')->toContain('Rahima')->toContain('&code=K7M3QX');
     });
 });

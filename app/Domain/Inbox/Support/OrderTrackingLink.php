@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Domain\Inbox\Support;
 
-use App\Domain\Inbox\Enums\InboxChannel;
 use App\Domain\Inbox\Models\Conversation;
 use App\Domain\Ordering\Models\Order;
 use App\Support\StorefrontUrl;
@@ -42,8 +41,6 @@ final class OrderTrackingLink
 
     public static function carriesCode(Conversation $conversation): bool
     {
-        return $conversation->customer_id !== null && in_array($conversation->channel, [
-            InboxChannel::WhatsApp, InboxChannel::Messenger, InboxChannel::Instagram,
-        ], true);
+        return $conversation->hasVerifiedCustomer();
     }
 }

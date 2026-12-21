@@ -219,16 +219,18 @@ describe('the / picker', function (): void {
             ->and($status['missing'])->toBe([]);
     });
 
-    it('fills {tracking_link} without the tracking code on live chat (audit S-2)', function (): void {
+    it('leaves order blanks and the matched name unfilled on live chat, where the match is a typed phone (audit FU-X1)', function (): void {
         savedStaff();
-        $customer = Customer::factory()->create(['preferred_language' => 'bn']);
+        $customer = Customer::factory()->create(['name' => 'Rahima Begum', 'preferred_language' => 'bn']);
         Order::factory()->create(['customer_id' => $customer->id, 'number' => 'TMB-26-00121', 'tracking_code' => 'K7M3QX']);
-        $c = InboxFixtures::conversation(['channel' => InboxChannel::LiveChat, 'customer_id' => $customer->id]);
-        savedReply(['shortcut' => 'track'], [['kind' => 'text', 'body' => '{tracking_link}']]);
+        $c = InboxFixtures::conversation(['channel' => InboxChannel::LiveChat, 'customer_id' => $customer->id, 'contact_name' => 'Visitor']);
+        savedReply(['shortcut' => 'track'], [['kind' => 'text', 'body' => '{customer_name}: {order_number} {tracking_link}']]);
 
-        $text = $this->getJson('/api/v1/admin/inbox/conversations/'.$c->id.'/saved-replies?filter[search]=track')->json('data.0.text');
+        $row = $this->getJson('/api/v1/admin/inbox/conversations/'.$c->id.'/saved-replies?filter[search]=track')->json('data.0');
 
-        expect($text)->toBe(rtrim((string) config('inbox.storefront_url'), '/').'/track?number=TMB-26-00121');
+        expect($row['text'])->toBe('Visitor: {order_number} {tracking_link}')
+            ->and($row['missing'])->toBe(['order_number', 'tracking_link'])
+            ->and($row['ready'])->toBeFalse();
     });
 
     it('leaves an order blank unfilled in a chat with no linked customer, and delivery blanks with no rate card', function (): void {

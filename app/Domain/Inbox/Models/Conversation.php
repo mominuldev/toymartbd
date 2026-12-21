@@ -133,6 +133,21 @@ final class Conversation extends Model
         return $this->not_customer_at !== null;
     }
 
+    /**
+     * The linked customer is known to be the person writing: WhatsApp (the channel proves the
+     * number) or Messenger/Instagram (only staff link those). Never live chat or the web form,
+     * whose customer is matched from a phone the visitor TYPED — anyone who knows a customer's
+     * number could claim it. Nothing automatic may tell such a chat that customer's orders, name
+     * or tracking code (audit FU-X1, FU-X2; rule 22); staff still see the match, marked "not
+     * verified", in the customer panel.
+     */
+    public function hasVerifiedCustomer(): bool
+    {
+        return $this->customer_id !== null && in_array($this->channel, [
+            InboxChannel::WhatsApp, InboxChannel::Messenger, InboxChannel::Instagram,
+        ], true);
+    }
+
     /** The language we write to the customer in: their preferred language, Bangla when unknown. */
     public function locale(): string
     {

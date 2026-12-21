@@ -78,7 +78,9 @@ final class InboxReplyContext
 
         $orders = [];
         $basedOn = [];
-        if ($includeOrders && $conversation->customer_id !== null) {
+        // Only a verified link: a live-chat visitor who typed someone's phone gets nobody's orders
+        // in a draft staff may send with one click (audit FU-X2).
+        if ($includeOrders && $conversation->hasVerifiedCustomer() && $conversation->customer_id !== null) {
             foreach (self::orders($conversation->customer_id, array_column($lines, 'text')) as $order) {
                 [$fact, $chips] = self::orderFact($order, $locale);
                 $orders[] = $fact;
@@ -115,7 +117,7 @@ final class InboxReplyContext
 
     private static function firstName(Conversation $conversation): ?string
     {
-        $name = $conversation->customer !== null ? $conversation->customer->name : $conversation->contact_name;
+        $name = $conversation->hasVerifiedCustomer() && $conversation->customer !== null ? $conversation->customer->name : $conversation->contact_name;
         $first = trim(explode(' ', trim((string) $name))[0]);
 
         // A "name" that is digits or an email is not a name.

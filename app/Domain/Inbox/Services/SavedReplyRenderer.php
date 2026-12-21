@@ -24,9 +24,10 @@ use App\Domain\Ordering\Models\Order;
  *  - `store_name`, `hotline`, `delivery_*`, `free_delivery_over` — {@see ReplyShopFacts}: Store settings
  *    › Business and the published courier rate card, the figures the storefront shows;
  *  - `order_number`, `order_status`, `tracking_link` — the latest order of the conversation's
- *    linked customer (the order the tracking-link quick action may share). The link carries the
- *    order's tracking code except on live chat ({@see OrderTrackingLink::carriesCode()}); the
- *    tracking page asks for the phone digits (rule 22).
+ *    linked customer (the order the tracking-link quick action may share), with its tracking code.
+ *    Only for a verified link ({@see Conversation::hasVerifiedCustomer()}): on live chat and the
+ *    web form they stay unfilled, so an auto-answer never discloses a typed phone's orders
+ *    (audit FU-X1). The tracking page asks for the phone digits (rule 22).
  *
  * A product message is available while the product is active on the online store — the rule the
  * product-card quick action enforces when it is sent. A photo, video or voice note (F1b) is available
@@ -86,11 +87,15 @@ final class SavedReplyRenderer
     /** @return array<string, string|null> */
     private function values(Conversation $conversation, string $locale): array
     {
-        $customer = $conversation->customer;
+        // An unverified match (live chat, web form: a typed phone) is not this customer: no name
+        // from their record and no order blanks — so an auto-answer naming one never sends
+        // (audit FU-X1). The visitor's own name still fills `customer_name`.
+        $verified = $conversation->hasVerifiedCustomer();
+        $customer = $verified ? $conversation->customer : null;
         $name = trim((string) ($customer !== null ? $customer->name : $conversation->contact_name));
         $first = $name === '' ? null : (preg_split('/\s+/u', $name)[0] ?? null);
 
-        $order = $conversation->customer_id === null ? null : Order::query()
+        $order = ! $verified ? null : Order::query()
             ->where('customer_id', $conversation->customer_id)
             ->orderByDesc('created_at')->orderByDesc('id')
             ->first(['id', 'number', 'status', 'tracking_code']);

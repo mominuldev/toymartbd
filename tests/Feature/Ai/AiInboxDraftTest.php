@@ -219,6 +219,16 @@ it('leaves order facts out for a role without customers.view', function (): void
     expect(aiDraftPrompt())->not->toContain('Steadfast')->not->toContain('6,260');
 });
 
+it("leaves a live-chat visitor's matched orders and the matched name out of the draft (audit FU-X2)", function (): void {
+    aiDraftStaff();
+    [$c] = aiDraftThread('Where is my parcel?', InboxChannel::LiveChat);
+    $c->forceFill(['contact_name' => 'Visitor'])->save();
+    $this->fake->respond(['reply' => 'Please share your order number and we will check.']);
+
+    $this->postJson(aiDraftUrl($c))->assertOk()->assertJsonPath('based_on', []);
+    expect(aiDraftPrompt())->not->toContain('TMB-26-00126')->not->toContain('Steadfast')->not->toContain('6,260')->not->toContain('Rafi');
+});
+
 describe('role matrix', function (): void {
     it('guards POST ai-draft with inbox.reply', function (): void {
         [$c] = aiDraftThread();
