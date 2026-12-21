@@ -46,6 +46,13 @@ function seedHeld(): { id: string; number: string; phone: string } {
     return { id, number, phone };
 }
 
+/**
+ * BD Courier cannot answer in e2e, but which reason depends on run order: order-detail-fraud.spec.ts
+ * saves a test key on the shared DB, so later specs see a refused key rather than no key. Either way
+ * it must be words, never a number (rule 24e).
+ */
+const BD_COURIER_CANNOT_ANSWER = /BD Courier (is not connected|did not accept the API key|gave no answer)|BD Courier’s plan has no calls left/;
+
 async function signIn(page: Page) {
     await page.goto('/admin/risk/queue');
     await expect(page.getByRole('heading', { name: 'Welcome back' })).toBeVisible();
@@ -80,7 +87,7 @@ test('works a held order in plain words: why it waits, one-tap outcome, confirm 
     await expect(ours).toContainText('+25');
     await expect(ours).toContainText('Our record with this phone');
     const courier = panel.getByRole('region', { name: 'BD Courier' });
-    await expect(courier).toContainText('BD Courier is not connected');
+    await expect(courier).toContainText(BD_COURIER_CANNOT_ANSWER);
     await expect(courier).not.toContainText('%');
     await shot(page, 'risk-queue-1440');
 
@@ -115,7 +122,9 @@ test('looks up a phone: a verdict from our level, our record and the couriers’
     const ours = page.getByRole('region', { name: 'Our score' });
     await expect(ours).toContainText('Our record with this phone');
     // BD Courier's record is its own card, never merged into ours (rules 24, 24e).
-    await expect(page.getByRole('region', { name: 'BD Courier' })).toContainText('BD Courier is not connected');
+    const courier = page.getByRole('region', { name: 'BD Courier' });
+    await expect(courier).toContainText(BD_COURIER_CANNOT_ANSWER);
+    await expect(courier).not.toContainText('%');
     await expect(page.getByRole('region', { name: 'List status' })).toContainText('No list');
     await shot(page, 'risk-lookup-1440');
     await page.setViewportSize({ width: 390, height: 844 });
