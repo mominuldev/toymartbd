@@ -74,7 +74,9 @@ final class ReturnsKit
                 app(CollectCodPayment::class)->handle($payment, $payment->amount);
             }
         } else {
-            DB::transaction(fn () => app(PaymentTransitions::class)->apply($payment, new GatewayResult(PaymentStatus::Paid, amount: $payment->amount, transactionId: 'TRX-1')));
+            // Paid through the online gateway: the driver's marker, as a real online payment carries
+            // (a bKash payment without it is a counter tender, refunded by hand — audit FU-P3).
+            DB::transaction(fn () => app(PaymentTransitions::class)->apply($payment, new GatewayResult(PaymentStatus::Paid, amount: $payment->amount, transactionId: 'TRX-1', payload: ['driver' => $method->value])));
         }
 
         return $order->refresh()->load('items');

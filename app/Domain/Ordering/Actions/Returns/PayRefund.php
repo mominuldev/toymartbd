@@ -16,6 +16,7 @@ use App\Domain\Ordering\Services\ReturnQuantities;
 use App\Domain\Payment\DTOs\RefundResult;
 use App\Domain\Payment\Enums\PaymentMethod;
 use App\Domain\Payment\Enums\RefundStatus;
+use App\Domain\Payment\Gateways\Bkash\BkashGateway;
 use App\Domain\Payment\Gateways\CashOnDeliveryGateway;
 use App\Domain\Payment\Models\Payment;
 use App\Domain\Payment\Models\Refund;
@@ -34,7 +35,7 @@ use Throwable;
  *
  * Never more than was captured: Σ completed and processing refunds + this one ≤ Σ paid payments.
  *
- *   COD (and cash) — there is no provider to call. Staff paid by hand (bKash / Nagad
+ *   COD, cash and POS counter tenders ({@see isManual()}) — there is no provider to call. Staff paid by hand (bKash / Nagad
  *     send-money, cash, bank) and enter the method and reference; the COD driver turns
  *     that into a `completed` result, all in one transaction.
  *   Online — three steps so no lock is held across network I/O (rule 4):
@@ -165,9 +166,21 @@ final readonly class PayRefund
         });
     }
 
+    /**
+     * Paid back by hand unless an online gateway took the money: SSLCommerz, PayStation, or a
+     * bKash payment the bKash driver opened. Everything else — COD, cash, and a POS counter
+     * bKash / Nagad / Card tender or a bKash advance staff recorded (same `method`, no driver
+     * marker) — has no provider to call, so staff pay it and enter how (audit FU-P3). Without
+     * this, a counter bKash refund failed every time (`not_refundable_online`) and a Nagad or
+     * Card one stuck in `processing` (no driver).
+     */
     public static function isManual(Payment $payment): bool
     {
-        return in_array($payment->method, [PaymentMethod::Cod, PaymentMethod::Cash], true);
+        return match ($payment->method) {
+            PaymentMethod::Sslcommerz, PaymentMethod::Paystation => false,
+            PaymentMethod::Bkash => ! BkashGateway::isOnlinePayment($payment),
+            default => true,
+        };
     }
 
     /** @return array{0: Order, 1: Refund} order first, then refund — the order every return Action locks in */

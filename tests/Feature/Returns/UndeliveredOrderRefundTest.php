@@ -56,7 +56,7 @@ function uorPaidOrder(): Order
 {
     $order = OrderFixtures::place([test()->variant->id => 2], PaymentMethod::Bkash);
     $payment = Payment::query()->where('order_id', $order->id)->sole();
-    DB::transaction(fn () => app(PaymentTransitions::class)->apply($payment, new GatewayResult(PaymentStatus::Paid, amount: $payment->amount, transactionId: 'TRX-UOR', gatewayReference: 'BK-UOR')));
+    DB::transaction(fn () => app(PaymentTransitions::class)->apply($payment, new GatewayResult(PaymentStatus::Paid, amount: $payment->amount, transactionId: 'TRX-UOR', gatewayReference: 'BK-UOR', payload: ['driver' => 'bkash'])));
 
     return $order->refresh();
 }

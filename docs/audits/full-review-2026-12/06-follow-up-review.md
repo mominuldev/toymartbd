@@ -21,8 +21,8 @@ fixed here. FU-P1 (HIGH) is the first candidate for the next batch; FU-X1 and FU
 | ID | Sev | Status | Title |
 |---|---|---|---|
 | FU-P1 | HIGH | verified (code path); bKash timing suspected — **fixed 2026-12-21** (branch `phase-10/review-b7-b8-b9`) | A bKash refund whose outcome is unknown is returned as `failed`, so staff can pay it again |
-| FU-P2 | MEDIUM | verified | The expiry sweeper treats "provider unreachable" as "unpaid"; a captured bKash payment it closes is never re-checked |
-| FU-P3 | MEDIUM | verified | Refunds of POS counter tenders (bKash, Nagad, Card) can never be paid |
+| FU-P2 | MEDIUM | verified — **fixed 2026-12-21**  | The expiry sweeper treats "provider unreachable" as "unpaid"; a captured bKash payment it closes is never re-checked |
+| FU-P3 | MEDIUM | verified — **fixed 2026-12-21**  | Refunds of POS counter tenders (bKash, Nagad, Card) can never be paid |
 | FU-X1 | MEDIUM | verified (not exercised) | Live chat links a customer by a typed phone; auto-answers then disclose that customer's order (rule 22 reduced to "phone only") |
 | FU-Q1 | MEDIUM | verified | Marketing ROI counts RTO (never-delivered) coupon orders as delivered, at full grand total |
 | FU-Q2 | MEDIUM | verified | The coupon/promotion usage report calls `grand_total` "revenue" and disagrees with Marketing ROI on "delivered" |
@@ -67,13 +67,13 @@ fixed here. FU-P1 (HIGH) is the first candidate for the next batch; FU-X1 and FU
 - **Impact:** if bKash processed the first request but its status API lagged or was down, a staff retry refunds the customer twice (bounded by bKash's `maxRefundableAmount`). The lost refund never reaches the ledger. C-1's new refund flow (Batch 9) sends more refunds down this path.
 - **Fix:** return `Processing` with `review => outcome_unknown` for every unknown outcome; keep `Failed` for a definite error code. Implement `ChecksRefundStatus` (`/refund/payment/status`) so `PollRefundStatus` settles it. Test: timeout + empty status list → `processing`, and PayRefund refuses to pay again.
 
-### FU-P2 MEDIUM: the sweeper expires on "unreachable"; a captured bKash payment it closes is never found
+### FU-P2 MEDIUM: the sweeper expires on "unreachable"; a captured bKash payment it closes is never found — fixed 2026-12-21 (PROGRESS, combined branch)
 - **Where:** `app/Domain/Ordering/Actions/ExpireOnlinePayment.php:55-86`; `BkashGateway::verify` (`:182-195`); `HandleBkashCallback.php:149-166`.
 - **Evidence:** step 1 stops only on `Paid` or `FLAGGED`; an "unchanged" answer because the provider was down falls through to `Expired` + `CancelOrder`. bKash has no IPN and nothing re-queries terminal payments, so `paid_after_close` can never fire for bKash. A sandbox↔live switch while attempts are open does the same (other mode's keys → `credentials_rejected`); for SSLCommerz such a switch makes later IPNs fail the signature.
 - **Impact:** money taken, order cancelled, nobody flagged — and C-1's refund flow cannot see it, because the payment never shows as captured.
 - **Fix:** do not expire when the re-query was unreachable/malformed/rejected — retry next sweep, flag for review after a ceiling. Optionally re-query bKash attempts closed in the last 7 days daily. Store the mode on the payment and query with that mode's keys.
 
-### FU-P3 MEDIUM: POS counter-tender refunds (bKash, Nagad, Card) cannot be paid
+### FU-P3 MEDIUM: POS counter-tender refunds (bKash, Nagad, Card) cannot be paid — fixed 2026-12-21 (PROGRESS, combined branch)
 - **Where:** `PayRefund.php:85, 112, 159-162`; `app/Domain/Pos/Enums/CounterTender.php:25-33`; `AppServiceProvider.php:107-116`; `BkashGateway.php:225-226`.
 - **Evidence:** `isManual()` covers only `Cod` and `Cash`. A counter bKash tender refunds through `BkashGateway::refund` → `Failed 'not_refundable_online'` every time; Nagad and Card make `registry->for()` throw `UnsupportedPaymentMethod`, caught as `Processing/outcome_unknown` with no reference — stuck for good.
 - **Impact:** returns of POS sales paid by wallet or card can never be recorded as paid: no `RefundPaid`, no ledger cash-out.
