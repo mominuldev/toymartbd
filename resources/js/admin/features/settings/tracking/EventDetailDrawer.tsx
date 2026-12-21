@@ -9,7 +9,7 @@ import { DispatchChip, dhakaWhen, formatMoney } from './parts';
 
 /**
  * One tracking event (PRD K-03): what we recorded, the payload AS SENT to each destination
- * (user data already SHA-256 hashed, IP / user agent redacted, never a secret) and what each
+ * (customer identifiers and their hashes, IP / user agent redacted, never a secret) and what each
  * provider answered. The 480 right drawer of CourierBookingPanel 196:743 — no frame of its own.
  */
 export function EventDetailDrawer({ id, onClose }: { id: number | null; onClose: () => void }) {

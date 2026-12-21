@@ -143,8 +143,10 @@ it('never stores raw PII: phone, email, name, IP and user agent are absent from 
         ->not->toContain('রাহেলা')
         ->not->toContain('103.4.145.27')
         ->not->toContain('TrackingTestUA')
-        // The hashes the driver sent are kept (as sent).
-        ->toContain(hash('sha256', 'rahela.khatun@example.com'));
+        // Nor their hashes: an unsalted SHA-256 of a BD number is reversible (audit FU-A4).
+        ->not->toContain(hash('sha256', 'rahela.khatun@example.com'))
+        ->not->toContain(hash('sha256', '8801712345678'))
+        ->and($row->payload['sent']['meta']['user_data']['ph'])->toBe('[redacted]');
 });
 
 it('sends a staff-entered order with server context only in notice mode', function (): void {
