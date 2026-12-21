@@ -140,3 +140,25 @@ it('does not hand another customer\'s open cart to whoever signs in next (audit 
     // The customer's own cart token still resolves to their cart.
     expect(app(MergeGuestCart::class)->handle($result->cart->token, MERGE_CUSTOMER_ID)->cart->id)->toBe($result->cart->id);
 });
+
+it('stops a merge at the line limit, the customer\'s lines first (audit FU-M3)', function (): void {
+    $variants = [];
+    for ($i = 0; $i < Cart::MAX_LINES + 3; $i++) {
+        $variants[] = CartTestKit::variant('10.00', 20)->id;
+    }
+    $customerLines = array_slice($variants, 0, Cart::MAX_LINES - 2);
+    $guestLines = array_slice($variants, Cart::MAX_LINES - 2);
+
+    $customer = guestCart(array_fill_keys($customerLines, 1));
+    $customer->update(['customer_id' => MERGE_CUSTOMER_ID]);
+    // One shared variant (raises a quantity, adds no line) and five new ones: only two fit.
+    $guest = guestCart(array_fill_keys([$customerLines[0], ...$guestLines], 1));
+
+    app(MergeGuestCart::class)->handle($guest->token, MERGE_CUSTOMER_ID);
+
+    $merged = CartItem::query()->where('cart_id', $customer->id)->pluck('quantity', 'variant_id');
+    expect($merged)->toHaveCount(Cart::MAX_LINES)
+        ->and($merged[$customerLines[0]])->toBe(2)
+        ->and(array_diff($customerLines, $merged->keys()->all()))->toBe([])
+        ->and(array_values(array_intersect($guestLines, $merged->keys()->all())))->toBe(array_slice($guestLines, 0, 2));
+});

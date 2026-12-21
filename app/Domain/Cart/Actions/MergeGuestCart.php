@@ -16,7 +16,8 @@ use Illuminate\Support\Facades\DB;
  *
  * - No open customer cart → the guest cart simply becomes the customer's.
  * - Otherwise each guest line moves across; a variant on both carts becomes ONE line
- *   with the quantities added (capped at Cart::MAX_LINE_QUANTITY) — never two lines.
+ *   with the quantities added (capped at Cart::MAX_LINE_QUANTITY) — never two lines. New
+ *   lines stop at Cart::MAX_LINES, the customer's own lines first (audit FU-M3).
  * - A token whose cart belongs to another customer counts as unknown (audit FU-M2).
  *   Stock is not enforced here (a login must not fail on stock): the cart response
  *   flags any line above availability and checkout refuses it.
@@ -62,11 +63,18 @@ final readonly class MergeGuestCart
             }
 
             $existing = CartItem::query()->where('cart_id', $target->id)->get()->keyBy('variant_id');
+            $lines = $existing->count();
             foreach (CartItem::query()->where('cart_id', $guest->id)->orderBy('id')->get() as $item) {
                 $same = $existing->get($item->variant_id);
                 if ($same === null) {
+                    // The customer's lines come first; guest lines that would pass
+                    // Cart::MAX_LINES stay on the closed guest cart (audit FU-M3).
+                    if ($lines >= Cart::MAX_LINES) {
+                        continue;
+                    }
                     $item->cart_id = $target->id;
                     $item->save();
+                    $lines++;
 
                     continue;
                 }

@@ -142,7 +142,8 @@ sellable and in stock, the coupon (if any) applied, and a serviced destination g
 from customer login with the forwarded guest token. A variant on both carts becomes one line with the
 quantities added (capped at 99; stock is flagged, not enforced, so login never fails); the customer's
 coupon wins; the guest cart closes (`merged_into_cart_id`). Carts are locked in ascending id order.
-A token whose open cart belongs to another customer is treated as
+New lines stop at `Cart::MAX_LINES` (50), the customer's own lines first; guest lines past the cap stay on
+the closed guest cart (audit FU-M3). A token whose open cart belongs to another customer is treated as
 unknown — the signing-in customer gets their own cart, never someone else's (audit FU-M2).
 
 ## Admin API — `/api/v1/admin/coupons`
