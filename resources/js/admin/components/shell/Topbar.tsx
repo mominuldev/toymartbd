@@ -1,13 +1,28 @@
-import { forwardRef, useEffect, useId, useRef, useState, type Ref } from 'react';
+import { forwardRef, useEffect, useId, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type Ref } from 'react';
 import { Link } from 'react-router';
-import { ArrowSquareOutIcon, BellIcon, CaretDownIcon, ClockIcon, ListIcon, MoonIcon, ShieldCheckIcon, SidebarSimpleIcon, SignOutIcon, SparkleIcon, SunIcon, UserCircleIcon } from '@phosphor-icons/react';
-import { useI18n } from '@/i18n/I18nProvider';
-import { useTheme } from '@/lib/theme';
+import {
+    ArrowSquareOutIcon,
+    BellIcon,
+    CaretDownIcon,
+    ClockIcon,
+    DesktopIcon,
+    ListIcon,
+    MoonIcon,
+    ShieldCheckIcon,
+    SidebarSimpleIcon,
+    SignOutIcon,
+    SparkleIcon,
+    SunIcon,
+    UserCircleIcon,
+    type Icon,
+} from '@phosphor-icons/react';
+import { useI18n, type Locale } from '@/i18n/I18nProvider';
+import { useTheme, type ThemePreference } from '@/lib/theme';
 import { buttonClass } from '@/components/ui/Button';
 import { IconButton } from '@/components/ui/IconButton';
 import { SearchField } from '@/components/ui/SearchField';
 import { Avatar } from './Avatar';
-import { LanguageSwitch } from './LanguageSwitch';
+import { useWorkingBranch } from './workingBranch';
 import type { Me } from '@/lib/auth';
 
 type TopbarProps = {
@@ -70,14 +85,45 @@ export function storefrontHref(base: string, locale: string, path = ''): string 
 
 const storefrontUrl = typeof document === 'undefined' ? null : readStorefrontUrl();
 
-/** User block (avatar · name · role · caret) opening a small menu with Sign out. */
+const themeOptions: {
+    value: ThemePreference;
+    label: 'shell.theme.light' | 'shell.theme.dark' | 'shell.theme.system';
+    icon: Icon;
+}[] = [
+    { value: 'light', label: 'shell.theme.light', icon: SunIcon },
+    { value: 'dark', label: 'shell.theme.dark', icon: MoonIcon },
+    { value: 'system', label: 'shell.theme.system', icon: DesktopIcon },
+];
+
+/** Each language named in itself (CLAUDE.md rule 35); `lang` lets a screen reader say it right. */
+const languageOptions: { value: Locale; label: string }[] = [
+    { value: 'en', label: 'English' },
+    { value: 'bn', label: 'বাংলা' },
+];
+
+const itemClass = 'flex h-9 w-full items-center gap-3 rounded-xs px-3 t-admin-body whitespace-nowrap text-fg-primary outline-none hover:bg-subtle focus-visible:bg-subtle';
+const optionClass =
+    'flex h-8 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-xs border border-transparent px-2 t-admin-button-sm text-fg-secondary outline-none hover:text-fg-primary focus-visible:ring-2 focus-visible:ring-line-focus aria-checked:border-line-default aria-checked:bg-surface-raised aria-checked:text-fg-primary aria-checked:shadow-e1';
+
+/**
+ * The user menu (Figma `UserMenu / Panel` 855:85863, page frame 856:85884): who is signed in,
+ * Appearance (Light / Dark / System — System follows the device, live), Language (each in its own
+ * language), My account, Two-factor sign-in, Sign out. Appearance and Language are radio groups
+ * (`menuitemradio`); the arrow keys move through every item, Escape closes and returns focus.
+ */
 function UserMenu({ me, roleLabel, onSignOut, signingOut }: Pick<TopbarProps, 'me' | 'roleLabel' | 'onSignOut' | 'signingOut'>) {
-    const { t } = useI18n();
+    const { t, locale, setLocale } = useI18n();
+    const { theme, preference, setPreference } = useTheme();
+    const { multi, current } = useWorkingBranch();
     const [open, setOpen] = useState(false);
     const menuId = useId();
     const root = useRef<HTMLDivElement>(null);
+    const menu = useRef<HTMLDivElement>(null);
     const trigger = useRef<HTMLButtonElement>(null);
     const firstName = me.name.trim().split(/\s+/)[0] ?? me.name;
+    const dark = theme === 'admin-dark';
+    const themeHint = preference === 'system' ? (dark ? 'shell.theme.followsDark' : 'shell.theme.followsLight') : preference === 'dark' ? 'shell.theme.fixedDark' : 'shell.theme.fixedLight';
+    const subtitle = multi && current ? `${roleLabel} · ${current.name}` : roleLabel;
 
     useEffect(() => {
         if (!open) return;
@@ -96,6 +142,17 @@ function UserMenu({ me, roleLabel, onSignOut, signingOut }: Pick<TopbarProps, 'm
         };
     }, [open]);
 
+    /** Up/Down/Home/End move between the menu's items (WAI-ARIA menu pattern). */
+    const onMenuKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>) => {
+        if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) return;
+        const items = Array.from(menu.current?.querySelectorAll<HTMLElement>('[role^="menuitem"]:not([disabled])') ?? []);
+        if (items.length === 0) return;
+        event.preventDefault();
+        const at = items.indexOf(document.activeElement as HTMLElement);
+        const next = event.key === 'Home' ? 0 : event.key === 'End' ? items.length - 1 : (at + (event.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length;
+        items[next]?.focus();
+    };
+
     return (
         <div ref={root} className="relative">
             <button
@@ -105,7 +162,7 @@ function UserMenu({ me, roleLabel, onSignOut, signingOut }: Pick<TopbarProps, 'm
                 aria-expanded={open}
                 aria-controls={open ? menuId : undefined}
                 onClick={() => setOpen((value) => !value)}
-                className="flex items-center gap-2 rounded-sm p-0.5 text-fg-primary hover:bg-subtle"
+                className="flex items-center gap-2 rounded-sm p-0.5 text-fg-primary hover:bg-subtle aria-expanded:bg-subtle lg:pe-1.5"
             >
                 {/* Named by its content, not an aria-label (WCAG 2.5.3 label in name): below lg only the
                     avatar shows, so the full label is visually hidden there; from lg the visible name and role. */}
@@ -115,38 +172,65 @@ function UserMenu({ me, roleLabel, onSignOut, signingOut }: Pick<TopbarProps, 'm
                     <span className="max-w-32 truncate t-admin-body-strong text-fg-primary">{firstName}</span>
                     <span className="max-w-32 truncate t-admin-caption text-fg-tertiary">{roleLabel}</span>
                 </span>
-                <CaretDownIcon size={16} aria-hidden className="hidden text-fg-primary lg:block" />
+                <CaretDownIcon size={16} aria-hidden className={`hidden text-fg-primary transition-transform duration-150 ease-standard motion-reduce:transition-none lg:block ${open ? 'rotate-180' : ''}`} />
             </button>
             {open && (
-                <div id={menuId} role="menu" className="absolute end-0 top-full z-30 mt-1 min-w-44 rounded-sm border border-line-default bg-surface-raised p-1 shadow-e3">
-                    <Link
-                        to="/account"
-                        role="menuitem"
-                        autoFocus
-                        onClick={() => setOpen(false)}
-                        className="flex h-9 w-full items-center gap-2 rounded-xs px-3 t-admin-body whitespace-nowrap text-fg-primary hover:bg-subtle"
-                    >
-                        <UserCircleIcon size={18} aria-hidden />
-                        {t('account.menu')}
-                    </Link>
-                    <Link
-                        to="/account/two-factor"
-                        role="menuitem"
-                        className="flex h-9 w-full items-center gap-2 rounded-xs px-3 t-admin-body whitespace-nowrap text-fg-primary hover:bg-subtle"
-                    >
-                        <ShieldCheckIcon size={18} aria-hidden />
-                        {t('twoFactor.menu')}
-                    </Link>
-                    <button
-                        type="button"
-                        role="menuitem"
-                        disabled={signingOut}
-                        onClick={onSignOut}
-                        className="flex h-9 w-full items-center gap-2 rounded-xs px-3 t-admin-body text-fg-primary hover:bg-subtle disabled:text-fg-disabled"
-                    >
-                        <SignOutIcon size={18} aria-hidden />
-                        {t('shell.signOut')}
-                    </button>
+                <div className="absolute end-0 top-full z-30 mt-1 flex w-80 max-w-[calc(100vw-2rem)] flex-col gap-1 rounded-md border border-line-default bg-surface-raised p-2 shadow-e3">
+                    <div className="flex items-center gap-3 p-3">
+                        <Avatar name={me.name} src={me.avatar_url} size="md" />
+                        <div className="flex min-w-0 flex-col gap-0.5">
+                            <div className="truncate t-admin-body-strong text-fg-primary">{me.name}</div>
+                            <div className="truncate t-admin-caption text-fg-secondary">{subtitle}</div>
+                        </div>
+                    </div>
+                    <hr className="border-line-default" />
+
+                    <div ref={menu} id={menuId} role="menu" aria-label={t('shell.userMenu', { name: me.name })} onKeyDown={onMenuKeyDown} className="flex flex-col gap-1">
+                        <div role="group" aria-label={t('shell.appearance')} className="flex flex-col gap-2 px-3 py-2">
+                            <div aria-hidden className="t-admin-overline text-fg-tertiary">
+                                {t('shell.appearance')}
+                            </div>
+                            <div className="flex gap-0.5 rounded-sm border border-line-default bg-canvas p-0.5">
+                                {themeOptions.map(({ value, label, icon: OptionIcon }, index) => (
+                                    <button key={value} type="button" role="menuitemradio" aria-checked={preference === value} aria-describedby={`${menuId}-theme-hint`} autoFocus={index === 0} onClick={() => setPreference(value)} className={optionClass}>
+                                        <OptionIcon size={16} aria-hidden className="shrink-0" />
+                                        <span className="truncate">{t(label)}</span>
+                                    </button>
+                                ))}
+                            </div>
+                            <div id={`${menuId}-theme-hint`} aria-hidden className="t-admin-caption text-fg-secondary">
+                                {t(themeHint)}
+                            </div>
+                        </div>
+
+                        <div role="group" aria-label={t('shell.language')} className="flex flex-col gap-2 px-3 py-2">
+                            <div aria-hidden className="t-admin-overline text-fg-tertiary">
+                                {t('shell.language')}
+                            </div>
+                            <div className="flex gap-0.5 rounded-sm border border-line-default bg-canvas p-0.5">
+                                {languageOptions.map(({ value, label }) => (
+                                    <button key={value} type="button" role="menuitemradio" lang={value} aria-checked={locale === value} onClick={() => setLocale(value)} className={optionClass}>
+                                        {label}
+                                    </button>
+                                ))}
+                            </div>
+                        </div>
+                        <hr className="border-line-default" />
+
+                        <Link to="/account" role="menuitem" onClick={() => setOpen(false)} className={itemClass}>
+                            <UserCircleIcon size={18} aria-hidden className="text-fg-secondary" />
+                            {t('account.menu')}
+                        </Link>
+                        <Link to="/account/two-factor" role="menuitem" onClick={() => setOpen(false)} className={itemClass}>
+                            <ShieldCheckIcon size={18} aria-hidden className="text-fg-secondary" />
+                            {t('twoFactor.menu')}
+                        </Link>
+                        <hr className="border-line-default" />
+                        <button type="button" role="menuitem" disabled={signingOut} onClick={onSignOut} className={`${itemClass} disabled:text-fg-disabled`}>
+                            <SignOutIcon size={18} aria-hidden className="text-fg-secondary" />
+                            {t('shell.signOut')}
+                        </button>
+                    </div>
                 </div>
             )}
         </div>
@@ -156,7 +240,8 @@ function UserMenu({ me, roleLabel, onSignOut, signingOut }: Pick<TopbarProps, 'm
 /**
  * Figma Topbar 187:474 (≥1024) and Topbar / Tablet 228:1857 (<1024): 60 high, bg/surface,
  * border/default bottom edge, no shadow. Search 420 wide with ⌘K, Ask, Dhaka clock chip,
- * EN | বাং, theme, notifications, user menu. Below 1024 the menu button opens the drawer; from
+ * notifications, user menu (which carries the language and the Light / Dark / System theme since
+ * 2026-12-21, Figma 856:85884). Below 1024 the menu button opens the drawer; from
  * 1280 (where the sidebar can expand) a collapse / expand button sits before the search.
  * While the Ask AI panel pushes the page (from `dock`, 1720) the bar compacts (Figma 605:50940):
  * search 200, the clock and View store hidden. Narrower, the panel docks below the bar, which
@@ -164,9 +249,7 @@ function UserMenu({ me, roleLabel, onSignOut, signingOut }: Pick<TopbarProps, 'm
  */
 export const Topbar = forwardRef<HTMLButtonElement, TopbarProps>(function Topbar({ me, roleLabel, onOpenMenu, collapsed, onToggleCollapsed, ask, onSignOut, signingOut }, menuButtonRef) {
     const { t, locale } = useI18n();
-    const { theme, toggle } = useTheme();
     const time = useDhakaTime(locale);
-    const dark = theme === 'admin-dark';
     const compact = ask?.open === true;
 
     return (
@@ -218,12 +301,6 @@ export const Topbar = forwardRef<HTMLButtonElement, TopbarProps>(function Topbar
                     <span className="hidden md:inline">{t('shell.viewSite')}</span>
                 </a>
             )}
-            <div className="hidden sm:block">
-                <LanguageSwitch />
-            </div>
-            <IconButton onClick={toggle} aria-pressed={dark} aria-label={dark ? t('shell.themeLight') : t('shell.themeDark')}>
-                {dark ? <SunIcon size={18} aria-hidden /> : <MoonIcon size={18} aria-hidden />}
-            </IconButton>
             <IconButton aria-label={t('shell.notifications')}>
                 <BellIcon size={20} aria-hidden />
             </IconButton>

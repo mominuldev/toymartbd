@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { switchToBangla } from './language';
 
 async function signIn(page: Page) {
     await page.goto('/admin/inventory');
@@ -94,7 +95,7 @@ test('owner records damage on a variant; the ledger shows it and still matches t
     await expect(page.getByText(/^Ledger matches stock levels for all \d+ variants$/)).toBeVisible();
 
     // Bangla: same screen, Western digits.
-    await page.getByRole('button', { name: 'বাং' }).click();
+    await switchToBangla(page);
     await expect(page.getByRole('heading', { name: 'স্টক মুভমেন্ট' })).toBeVisible();
     await expect(page.getByText(/^লেজার ও স্টক লেভেল সব \d+টি ভ্যারিয়েন্টে মিলেছে$/)).toBeVisible();
 });

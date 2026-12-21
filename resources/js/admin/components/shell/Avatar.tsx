@@ -7,11 +7,12 @@ export function initials(name: string): string {
 
 const sizes = {
     sm: 'size-8 text-xs/none',
+    md: 'size-10 text-sm/none',
     lg: 'size-16 text-xl/none',
 } as const;
 
 /**
- * Figma Avatar 52:483 — Small (32) or Large (64) round, border/default hairline. The person's
+ * Figma Avatar 52:483 — Small (32), Medium (40) or Large (64) round, border/default hairline. The person's
  * profile photo (My account, B · 40) when they have one, otherwise initials in the display face
  * at 700 weight. Decorative here: the name is always shown or announced next to it.
  */

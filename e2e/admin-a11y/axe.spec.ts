@@ -118,12 +118,14 @@ async function settle(page: Page) {
     await page.evaluate(() => document.fonts.ready);
 }
 
-async function audit(page: Page, testInfo: TestInfo, label: string) {
+async function audit(page: Page, testInfo: TestInfo, label: string, include?: string) {
     await settle(page);
     // One scan for both tag sets, split by tag afterwards: a second full scan for the advice
     // doubled the time of every sweep (54 screens). A rule carrying a WCAG tag is a failure even
     // if it is also tagged best-practice, exactly as when the WCAG scan ran on its own.
-    const results = await new AxeBuilder({ page }).withTags([...WCAG_TAGS, 'best-practice']).analyze();
+    const builder = new AxeBuilder({ page }).withTags([...WCAG_TAGS, 'best-practice']);
+    // `include` scopes the scan to an open popover, so the page it covers is not judged through it.
+    const results = await (include ? builder.include(include) : builder).analyze();
     const isWcag = (v: (typeof results.violations)[number]) => v.tags.some((tag) => WCAG_TAGS.includes(tag));
     const shape = (vs: typeof results.violations) =>
         vs.map((v) => ({ rule: v.id, impact: v.impact, help: v.help, targets: v.nodes.slice(0, 5).map((n) => n.target.join(' ')) }));
@@ -159,6 +161,19 @@ test.describe('admin axe', () => {
             await audit(page, testInfo, `390-${label}`);
         }
     });
+
+    // The user menu (Figma 855:85863): Appearance and Language radios, in both themes and languages.
+    for (const locale of ['en', 'bn'] as const) {
+        for (const theme of ['admin-light', 'admin-dark'] as const) {
+            test(`${locale} · ${theme}: user menu open`, async ({ page }, testInfo) => {
+                await signIn(page, locale, theme);
+                await page.goto('/admin');
+                await page.getByRole('banner').locator('button[aria-haspopup="menu"]').click();
+                await expect(page.getByRole('menu')).toBeVisible();
+                await audit(page, testInfo, `${locale}-${theme}-user-menu`, '[role="menu"]');
+            });
+        }
+    }
 
     // Phase 10 screens at the tablet width the frames are checked at, both languages.
     for (const locale of ['en', 'bn'] as const) {
