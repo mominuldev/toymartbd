@@ -20,15 +20,27 @@ use SensitiveParameter;
  *
  * Runs on the raw posted strings, before anything is parsed into a domain object or
  * written (rule 19). Comparison is constant-time.
+ *
+ * The posted `verify_key` itself chooses what is signed, so a valid signature over a short
+ * list would leave every other field unauthenticated. A notification is refused unless the
+ * list covers {@see REQUIRED} — the fields the handler reads (audit FU-P7). The re-query
+ * already protects the money; this is defence in depth.
  */
 final class SslcommerzSignature
 {
+    /** Fields every accepted notification must have signed: the handler acts on these. */
+    public const array REQUIRED = ['amount', 'status', 'tran_id', 'val_id'];
+
     /** @param  array<string, mixed>  $post */
     public static function verify(array $post, #[SensitiveParameter] string $storePassword): bool
     {
         $sign = $post['verify_sign'] ?? null;
         $keys = $post['verify_key'] ?? null;
         if (! is_string($sign) || ! is_string($keys) || $sign === '' || trim($keys) === '') {
+            return false;
+        }
+        $signed = array_map(trim(...), explode(',', $keys));
+        if (array_diff(self::REQUIRED, $signed) !== []) {
             return false;
         }
 

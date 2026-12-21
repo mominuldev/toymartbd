@@ -265,7 +265,10 @@ live store has been tested end to end; an owner decision).
 
 1. **Signature first** (rule 19): `verify_sign` checked with the official library's algorithm —
    fields named in `verify_key` + `store_passwd=md5(password)`, ksort, `k=v&…`, md5. Invalid → **401**,
-   nothing parsed into a domain object, nothing written. `verify_sign_sha2` is undocumented
+   nothing parsed into a domain object, nothing written. A `verify_key` that does not name all of
+   `amount`, `status`, `tran_id` and `val_id` is refused the same way, even with a correct signature —
+   the post chooses what it signs, so the fields we act on must be among them (audit FU-P7).
+   `verify_sign_sha2` is undocumented
    ([UNVERIFIED]) and never relied on. Optional `SSLCOMMERZ_IPN_ALLOWED_IPS` → 403 before that.
 2. `webhook_receipts` row keyed `(sslcommerz, "{tran_id}:{status}:{val_id}")` — a replay of a processed
    notification is a no-op (IPN and return carry the same fields, so whichever comes second is the replay).

@@ -243,6 +243,17 @@ describe('signature (the official library\'s md5 verify_sign)', function (): voi
         expect(SslcommerzSignature::verify($post, Fixtures::STORE_PASSWORD))->toBeTrue();
     });
 
+    it('rejects a correctly signed post whose verify_key leaves out tran_id, status, val_id or amount (audit FU-P7)', function (): void {
+        $base = ['amount' => '1930.00', 'status' => 'VALID', 'tran_id' => 'TMB-26-00001-P1', 'val_id' => 'V1'];
+        foreach (['amount', 'status', 'tran_id', 'val_id'] as $left) {
+            $keys = implode(',', array_diff(['amount', 'status', 'tran_id', 'val_id'], [$left]));
+            $post = $base + ['verify_key' => $keys];
+            $post['verify_sign'] = SslcommerzSignature::sign($post, $keys, Fixtures::STORE_PASSWORD);
+
+            expect(SslcommerzSignature::verify($post, Fixtures::STORE_PASSWORD))->toBeFalse();
+        }
+    });
+
     it('rejects a tampered field, a wrong password, a missing verify_key, and verify_sign_sha2 alone', function (): void {
         $good = Fixtures::signedNotification('ipn.valid', ['tran_id' => 'T-1', 'val_id' => 'V', 'amount' => '1930.00', 'store_amount' => '1881.75', 'store_id' => Fixtures::STORE_ID]);
 
