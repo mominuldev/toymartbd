@@ -19,7 +19,7 @@ import { can, useMe } from '@/lib/auth';
 import { IntegrationLogo } from '@/features/integrations/logos/IntegrationLogo';
 import { Button } from '@/components/ui/Button';
 import { dataTable } from '@/components/ui/DataTable';
-import { Field, monoInputClass } from '@/components/ui/Field';
+import { Field, controlHeight, monoInputClass } from '@/components/ui/Field';
 import { IconButton } from '@/components/ui/IconButton';
 import { KpiCard } from '@/components/ui/KpiCard';
 import { QueryError } from '@/components/ui/QueryError';
@@ -616,7 +616,7 @@ function SearchConsoleSettingsDrawer({ open, settings, canManage, onClose }: Dra
                                     onChange={(e) => setPropertyUrl(e.target.value)}
                                     placeholder={t('seo.console.field.propertyUrlPlaceholder')}
                                     disabled={!canManage}
-                                    className={monoInputClass}
+                                    className={`${controlHeight.md} ${monoInputClass}`}
                                 />
                             )}
                         </Field>
@@ -635,7 +635,7 @@ function SearchConsoleSettingsDrawer({ open, settings, canManage, onClose }: Dra
                                     onChange={(e) => setVerificationCode(e.target.value)}
                                     placeholder={t('seo.console.field.verificationCodePlaceholder')}
                                     disabled={!canManage}
-                                    className={monoInputClass}
+                                    className={`${controlHeight.md} ${monoInputClass}`}
                                 />
                             )}
                         </Field>
@@ -668,7 +668,7 @@ function SearchConsoleSettingsDrawer({ open, settings, canManage, onClose }: Dra
                                                 : t('seo.console.field.serviceAccountPlaceholder')
                                         }
                                         disabled={!canManage}
-                                        className={`${monoInputClass} text-xs`}
+                                        className={`py-2 ${monoInputClass} text-xs`}
                                     />
                                 </div>
                             )}
