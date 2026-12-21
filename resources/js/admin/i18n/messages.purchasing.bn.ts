@@ -132,6 +132,7 @@ export const premiumBn: Record<keyof typeof premiumEn, string> = {
     'rcv.goods': '{units}টি ইউনিট · পণ্য',
     'rcv.extra': 'বাড়তি খরচ',
     'rcv.owe': 'সাপ্লায়ারের পাওনা হবে',
+    'rcv.costHidden': '{units}টি ইউনিট। পণ্যের মূল্য, সাপ্লায়ারের পাওনা আর গড় খরচ আপনার ভূমিকায় দেখা যায় না।',
     'rcv.avg': 'গড় খরচের পরিবর্তন:',
     'rcv.avgLine': '{name} {before} → {after}',
     'rcv.footer': 'কিছু লেখার আগে সার্ভার দাম মিলিয়ে দেখে।',

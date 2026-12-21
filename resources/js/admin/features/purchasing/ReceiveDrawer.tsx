@@ -167,6 +167,8 @@ function ReceiveForm({ purchase, titleId, onClose }: { purchase: Purchase; title
         return here ? (locale === 'bn' ? (here.name_bn ?? here.name) : here.name) : '';
     };
     const avgChanges = quoted?.lines.filter((l) => l.quantity > 0) ?? [];
+    const goodsValue = quoted?.goods_value ?? null;
+    const payable = quoted?.payable_amount ?? null;
     const nameOf = (itemId: number) => {
         const line = outstanding.find((l) => l.id === itemId);
         return line ? lineName(line, locale) : '';
@@ -310,16 +312,22 @@ function ReceiveForm({ purchase, titleId, onClose }: { purchase: Purchase; title
                         </Field>
                     )}
                     <div aria-live="polite" className="flex flex-col gap-2 rounded-sm bg-subtle px-4 py-3.5">
-                        {quoted ? (
+                        {quoted && (goodsValue === null || payable === null) ? (
+                            // No catalog.view_cost: the server withholds PO and average costs (audit FU-A2).
                             <>
-                                <SummaryRow label={t('rcv.goods', { units: formatUnits(quoted.units) })} amount={quoted.goods_value} />
                                 <SummaryRow label={t(toSupplier ? 'rcv.extraSupplier' : 'rcv.extraElsewhere')} amount={quoted.landed_total} />
-                                <SummaryRow strong label={t('rcv.owe')} amount={quoted.payable_amount} />
+                                <p className="t-admin-caption text-fg-secondary">{t('rcv.costHidden', { units: formatUnits(quoted.units) })}</p>
+                            </>
+                        ) : quoted && goodsValue !== null && payable !== null ? (
+                            <>
+                                <SummaryRow label={t('rcv.goods', { units: formatUnits(quoted.units) })} amount={goodsValue} />
+                                <SummaryRow label={t(toSupplier ? 'rcv.extraSupplier' : 'rcv.extraElsewhere')} amount={quoted.landed_total} />
+                                <SummaryRow strong label={t('rcv.owe')} amount={payable} />
                                 {avgChanges.length > 0 && (
                                     <p className="t-admin-caption tabular text-fg-secondary">
                                         {t('rcv.avg')}{' '}
                                         {avgChanges
-                                            .map((l) => t('rcv.avgLine', { name: nameOf(l.purchase_item_id), before: takaText(l.avg_cost_before), after: takaText(l.avg_cost_after) }))
+                                            .map((l) => t('rcv.avgLine', { name: nameOf(l.purchase_item_id), before: takaText(l.avg_cost_before ?? '0'), after: takaText(l.avg_cost_after ?? '0') }))
                                             .join(' · ')}
                                     </p>
                                 )}

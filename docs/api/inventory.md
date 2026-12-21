@@ -109,7 +109,19 @@ location; ids distinct). Response `InventoryReplenishmentQuote`:
   `order_quantity` > 0 — lines open POs already cover are left out, and the bar says how many
   (draft PO, up to 200 lines, `purchasing.create`); the supplier and unit
   costs come from the PO form, with `POST /purchases/quote` adding `last_unit_cost` per
-  supplier.
+  supplier — only with `catalog.view_cost` (audit FU-A2).
+
+**Cost in the purchasing previews (audit FU-A2, 2026-12-21).** The two quotes gate cost exactly as
+the saved PO and receipt do, with `InventoryVariantPart::canViewCost` (`catalog.view_cost`), and
+carry `cost_visible`. `POST /purchases/quote` (`purchasing.create`) always returns the totals of the
+unit costs the user typed; `lines[].last_unit_cost` — the supplier's last price — is null without
+the permission. `POST /purchases/{id}/receipts/quote` (`purchasing.receive`) always echoes the
+extra costs typed (`freight`, `labour_cost`, `customs_duty`, `other_cost`, `landed_total`) and the
+units; `goods_value`, `payable_amount` and each line's `unit_cost`, `line_value`,
+`allocated_cost`, `landed_unit_cost`, `avg_cost_before`, `avg_cost_after` are null without it, and
+the receive drawer says those are hidden. Every default role holding either permission also holds
+`catalog.view_cost`; this guards custom roles (rule 20b), which would otherwise see supplier prices
+and average cost while escaping the money 2FA rule (20a).
 
 ### `GET /inventory/stock/export`
 

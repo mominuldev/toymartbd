@@ -377,7 +377,8 @@ function PurchaseForm({ id, purchase }: { id: number | null; purchase?: Purchase
                                         const q = byVariant.get(line.variant_id);
                                         const name = lineName(line, locale);
                                         const error = lineError(index);
-                                        const hint = q?.last_unit_cost ? t('poForm.lastBought', { amount: takaText(q.last_unit_cost) }) : quoted?.supplier_known && q ? t('poForm.newToSupplier') : null;
+                                        // Without catalog.view_cost the server withholds the last price (audit FU-A2): say nothing rather than "new to supplier".
+                                        const hint = q?.last_unit_cost ? t('poForm.lastBought', { amount: takaText(q.last_unit_cost) }) : quoted?.supplier_known && quoted.cost_visible && q ? t('poForm.newToSupplier') : null;
                                         return (
                                             <tr key={line.variant_id} className="flex flex-wrap items-center gap-3 border-t border-line-default px-5 py-3 md:table-row md:p-0">
                                                 <td className="min-w-0 basis-full overflow-hidden align-middle md:basis-auto md:py-3 md:ps-5 md:pe-3">

@@ -190,6 +190,7 @@ const receiptQuote: ReceiptQuote = {
     location_id: 1,
     apportion_method: 'value',
     units: 22,
+    cost_visible: true,
     goods_value: '31000.00',
     freight: '400.00',
     labour_cost: '0.00',
@@ -204,6 +205,15 @@ const receiptQuote: ReceiptQuote = {
     ],
 };
 
+/** The same quote for a receiver without catalog.view_cost (audit FU-A2): PO and average costs withheld. */
+const receiptQuoteNoCost: ReceiptQuote = {
+    ...receiptQuote,
+    cost_visible: false,
+    goods_value: null,
+    payable_amount: null,
+    lines: receiptQuote.lines.map((l) => ({ ...l, unit_cost: null, line_value: null, allocated_cost: null, landed_unit_cost: null, avg_cost_before: null, avg_cost_after: null })),
+};
+
 const poQuote: PurchaseQuote = {
     products: 1,
     units: 20,
@@ -211,6 +221,7 @@ const poQuote: PurchaseQuote = {
     discount: '0.00',
     total: '14400.00',
     supplier_known: true,
+    cost_visible: true,
     lines: [{ variant_id: 111, quantity: 20, line_total: '14400.00', last_unit_cost: '720.0000' }],
 };
 
@@ -238,8 +249,8 @@ function purchasingApi(me: Me) {
         if (url.endsWith('/auth/me')) return { status: 200, body: me };
         if (url.includes('/purchases/counts')) return { status: 200, body: { all: 9, draft: 1, ordered: 1, partially_received: 1, received: 5, cancelled: 1, closed_short: 1, closed: 2 } };
         if (url.includes('/purchases/summary')) return { status: 200, body: { ...summaryKpi, open_value: cost ? summaryKpi.open_value : null, owed: finance ? summaryKpi.owed : null, owed_suppliers: finance ? 3 : null } };
-        if (url.endsWith('/purchases/quote') && post) return { status: 200, body: poQuote };
-        if (url.includes('/receipts/quote')) return { status: 200, body: receiptQuote };
+        if (url.endsWith('/purchases/quote') && post) return { status: 200, body: cost ? poQuote : { ...poQuote, cost_visible: false, lines: poQuote.lines.map((l) => ({ ...l, last_unit_cost: null })) } };
+        if (url.includes('/receipts/quote')) return { status: 200, body: cost ? receiptQuote : receiptQuoteNoCost };
         if (url.endsWith('/purchases/8/receipts') && post) return { status: 201, body: { ...received, id: 8 } };
         if (url.endsWith('/purchases/8/close') && post) return { status: 200, body: { ...partial, status: 'closed_short' } };
         if (url.endsWith('/purchases/10/order') && post) return { status: 200, body: { ...draft, status: 'ordered' } };
@@ -412,6 +423,19 @@ describe('purchase order page', () => {
 });
 
 describe('receive stock drawer', () => {
+    it('shows only the extra costs typed, and says the rest is hidden, without catalog.view_cost (audit FU-A2)', async () => {
+        purchasingApi({ ...manager, permissions: manager.permissions.filter((p) => p !== 'catalog.view_cost') });
+        renderApp('/purchasing/8');
+
+        fireEvent.click(await screen.findByRole('button', { name: 'Receive stock' }));
+        const drawer = await screen.findByRole('dialog', { name: 'Receive stock' });
+        fireEvent.change(within(drawer).getByRole('textbox', { name: 'Transport (৳)' }), { target: { value: '400' } });
+
+        expect(await within(drawer).findByText('22 units. Goods value, what you will owe and average costs are hidden for your role.')).toBeTruthy();
+        expect(within(drawer).queryByText(/You will owe the supplier/)).toBeNull();
+        expect(within(drawer).queryByText(/Average cost changes/)).toBeNull();
+    });
+
     it('quotes on the server, shows plain totals at 2 decimals and receives with an Idempotency-Key', async () => {
         const calls = purchasingApi(manager);
         renderApp('/purchasing/8');

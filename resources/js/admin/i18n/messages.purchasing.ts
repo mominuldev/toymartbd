@@ -137,6 +137,7 @@ export const premiumEn = {
     'rcv.goods': '{units} units · goods',
     'rcv.extra': 'Extra costs',
     'rcv.owe': 'You will owe the supplier',
+    'rcv.costHidden': '{units} units. Goods value, what you will owe and average costs are hidden for your role.',
     'rcv.avg': 'Average cost changes:',
     'rcv.avgLine': '{name} {before} → {after}',
     'rcv.footer': 'Prices are checked by the server before anything is booked.',
