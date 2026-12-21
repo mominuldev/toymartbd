@@ -24,7 +24,11 @@ use Illuminate\Support\Facades\DB;
  *   3. a refused `paid` (amount or currency mismatch, or the attempt already closed) is
  *      NEVER written as paid: the payment is flagged for review instead, and Ordering
  *      holds the order — or, when the order is already closed, opens a refund for the
- *      money that arrived after close (audit C-1).
+ *      money that arrived after close (audit C-1);
+ *   4. a `paid` the provider itself warned about (`GatewayResult::$reviewReason`, e.g.
+ *      SSLCommerz `risk_level = 1`) is applied — the money did arrive — and flagged in the
+ *      same transaction, so Ordering holds the order for a person (never cancels it,
+ *      rule 24b — audit FU-P6).
  *
  * Returns what happened, for the webhook receipt and the caller.
  */
@@ -50,7 +54,17 @@ final readonly class ReconcileOnlinePayment
         $before = $payment->status;
 
         try {
-            $applied = DB::transaction(fn (): Payment => $this->transitions->apply($payment, $answer));
+            $applied = DB::transaction(function () use ($payment, $answer): Payment {
+                $wasPaid = Payment::query()->lockForUpdate()->whereKey($payment->id)->value('status') === PaymentStatus::Paid->value;
+                $applied = $this->transitions->apply($payment, $answer);
+                // Only on the transition to paid: a later re-check of a paid payment staff have
+                // already reviewed must not flag it again.
+                if ($answer->reviewReason !== null && ! $wasPaid && $applied->status === PaymentStatus::Paid) {
+                    $applied = $this->transitions->flagForReview($applied, $answer->reviewReason);
+                }
+
+                return $applied;
+            });
         } catch (PaymentAmountMismatch) {
             return $this->flag($payment, $answer->failureReason === 'currency_mismatch' ? 'currency_mismatch' : 'amount_mismatch');
         } catch (InvalidPaymentTransition) {
@@ -71,7 +85,7 @@ final readonly class ReconcileOnlinePayment
         return [
             'outcome' => $applied->status === $before ? self::UNCHANGED : self::APPLIED,
             'payment' => $applied,
-            'reason' => $answer->failureReason,
+            'reason' => $answer->failureReason ?? ($applied->status !== $before ? $answer->reviewReason : null),
         ];
     }
 

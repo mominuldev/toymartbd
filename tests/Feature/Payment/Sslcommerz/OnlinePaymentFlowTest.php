@@ -195,6 +195,35 @@ it('flags an amount mismatch from the validation API for review: never paid, ord
     expect($order->refresh()->status)->toBe(OrderStatus::OnHold)->and(sslReserved($this->variant->id))->toBe(2);
 });
 
+it('applies a VALID payment SSLCommerz marks risky, then holds the order for review — never cancelled (audit FU-P6)', function (): void {
+    [$order, $cart] = sslOnlineOrder();
+    sslFakeSession();
+    sslStartPayment($order, $cart)->assertOk();
+    $payment = Fixtures::initiatedPayment($order);
+    $values = Fixtures::values($payment);
+    $answer = Fixtures::load('validation.valid', $values);
+    $answer['risk_level'] = '1';
+    $answer['risk_title'] = 'High';
+    Http::fake([Fixtures::SANDBOX.'/validator/*' => Http::response($answer)]);
+
+    sslIpn(Fixtures::signedNotification('ipn.valid', $values))->assertOk();
+
+    $payment->refresh();
+    expect($payment->status)->toBe(PaymentStatus::Paid)
+        ->and($payment->review_reason)->toBe('gateway_risk')
+        ->and($payment->gateway_payload['risk_level'] ?? null)->toBe('1')
+        ->and($order->refresh()->payment_status)->toBe(OrderPaymentStatus::Paid)
+        ->and($order->status)->toBe(OrderStatus::OnHold)
+        ->and(WebhookReceipt::query()->sole()->result)->toBe('applied');
+    Support::assertStockInvariants();
+    Support::assertOrderFinancials($order);
+
+    // A re-check of the paid payment does not flag it again once staff have cleared it.
+    $payment->forceFill(['review_reason' => null, 'review_flagged_at' => null])->save();
+    app(App\Domain\Payment\Actions\ReconcileOnlinePayment::class)->handle($payment->refresh());
+    expect($payment->refresh()->review_reason)->toBeNull();
+});
+
 it('flags a currency mismatch the same way', function (): void {
     [$order, $cart] = sslOnlineOrder();
     sslFakeSession();

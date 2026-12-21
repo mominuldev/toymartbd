@@ -11,6 +11,9 @@ use App\Support\Money;
  * A driver's normalised answer (initiate / verify / collection). `payload` keeps the
  * provider's raw answer verbatim (DATABASE-DESIGN §1.7). `amount` is the provider's
  * authoritative paid amount — PaymentTransitions refuses `paid` when it differs.
+ * `reviewReason` is set by a driver whose provider accepted the money but warned about it
+ * (SSLCommerz `risk_level = 1`): the payment is applied, then flagged so the order is held
+ * for a person — never cancelled (rules 23, 24b).
  */
 final readonly class GatewayResult
 {
@@ -24,6 +27,7 @@ final readonly class GatewayResult
         public ?string $failureReason = null,
         public ?Money $fee = null,
         public array $payload = [],
+        public ?string $reviewReason = null,
     ) {}
 
     /**

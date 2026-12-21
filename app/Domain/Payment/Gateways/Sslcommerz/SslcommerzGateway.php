@@ -54,6 +54,13 @@ final readonly class SslcommerzGateway implements ChecksConfiguration, ChecksCon
 
     private const array PAID = ['VALID', 'VALIDATED'];
 
+    /**
+     * The review reason for a paid answer SSLCommerz marks risky: `risk_level` 1 ("High",
+     * the v4 doc: hold the service until the transaction is checked). The money is applied;
+     * the order is held for a person, never cancelled (rules 23, 24b — audit FU-P6).
+     */
+    public const string RISK_REVIEW_REASON = 'gateway_risk';
+
     /** Fields of a validation / query answer kept on the payment (no card number, no customer data). */
     private const array KEPT = [
         'status', 'tran_id', 'val_id', 'amount', 'store_amount', 'currency', 'bank_tran_id', 'card_type',
@@ -426,6 +433,7 @@ final readonly class SslcommerzGateway implements ChecksConfiguration, ChecksCon
             failureReason: $amount === null ? 'amount_unreadable' : null,
             fee: $fee,
             payload: $kept,
+            reviewReason: self::str($answer['risk_level'] ?? null) === '1' ? self::RISK_REVIEW_REASON : null,
         );
     }
 

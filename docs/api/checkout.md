@@ -281,6 +281,11 @@ live store has been tested end to end; an owner decision).
    already closed, is **never** marked paid: `payments.review_reason` is set, and the order goes
    **on hold** (or gets a staff-only timeline note if it can no longer be held). Staff use
    "Re-check with gateway" on the order's payment card (`…/payments/{id}/verify`).
+5. **Risky payments (audit FU-P6).** A VALID answer whose `risk_level` is `1` (SSLCommerz: hold the
+   service until the transaction is checked) is applied as paid — the money did arrive — and in the
+   same transaction flagged `review_reason = gateway_risk`, so the order goes **on hold** for a person.
+   It is never cancelled (rules 23, 24b). Flagged only on the transition to paid: a later re-check of
+   a payment staff have already cleared does not flag it again.
 
 ### Expiry (P4-PAY-04)
 
