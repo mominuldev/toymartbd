@@ -209,8 +209,8 @@ export function LayoutBuilder({ base, title, breadcrumb, titleAddon, actions, ba
     const liveLine = live ? t('homeBuilder.status.live', { version: live.version, date: live.published_at ? formatDhakaDayMonth(live.published_at, locale) : '' }) : t('homeBuilder.status.neverLive');
 
     return (
-        <div className="flex h-dvh bg-canvas text-fg-primary">
-            <aside data-theme="admin-dark" className="sticky top-0 hidden h-dvh w-16 shrink-0 lg:block">
+        <div className="flex h-dvh overflow-hidden bg-canvas text-fg-primary">
+            <aside data-theme="admin-dark" className="sticky top-0 hidden h-dvh w-16 shrink-0 overflow-hidden lg:block">
                 <Sidebar permissions={me?.permissions ?? []} collapsed user={me ? { name: me.name, role: '' } : undefined} />
             </aside>
 
