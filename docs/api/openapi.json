@@ -49619,63 +49619,37 @@
                         ]
                     },
                     "changes": {
-                        "anyOf": [
-                            {
-                                "type": "array",
-                                "items": {
-                                    "type": "object",
-                                    "properties": {
-                                        "field": {
-                                            "type": "string"
-                                        },
-                                        "before": {
-                                            "type": [
-                                                "string",
-                                                "null"
-                                            ]
-                                        },
-                                        "after": {
-                                            "type": [
-                                                "string",
-                                                "null"
-                                            ]
-                                        }
-                                    },
-                                    "required": [
-                                        "field",
-                                        "before",
-                                        "after"
+                        "type": "array",
+                        "description": "Field changes. `hidden`: a money figure this reader may not see on its own screen\n(cost, refund, capital, supplier payment, ad spend \u2014 audit FU-A3); both values are null.",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "field": {
+                                    "type": "string"
+                                },
+                                "before": {
+                                    "type": [
+                                        "string",
+                                        "null"
                                     ]
+                                },
+                                "after": {
+                                    "type": [
+                                        "string",
+                                        "null"
+                                    ]
+                                },
+                                "hidden": {
+                                    "type": "boolean"
                                 }
                             },
-                            {
-                                "type": "array",
-                                "prefixItems": [
-                                    {
-                                        "type": "object",
-                                        "properties": {
-                                            "field": {
-                                                "type": "string",
-                                                "const": "permissions"
-                                            },
-                                            "before": {
-                                                "type": "null"
-                                            },
-                                            "after": {
-                                                "type": "string"
-                                            }
-                                        },
-                                        "required": [
-                                            "field",
-                                            "before",
-                                            "after"
-                                        ]
-                                    }
-                                ],
-                                "minItems": 1,
-                                "maxItems": 1
-                            }
-                        ]
+                            "required": [
+                                "field",
+                                "before",
+                                "after",
+                                "hidden"
+                            ]
+                        }
                     },
                     "created_at": {
                         "type": "string"
@@ -65053,6 +65027,7 @@
                             "string",
                             "null"
                         ],
+                        "description": "A message being sent right now (`sending`) shows as `queued`.",
                         "enum": [
                             "queued",
                             "sent",
@@ -65067,7 +65042,7 @@
                             "string",
                             "null"
                         ],
-                        "description": "`outside_window`, `not_configured`, `transport`, `template_unavailable`, `template_not_allowed`, `provider_error:{code}`"
+                        "description": "`outside_window`, `not_configured`, `transport`, `unconfirmed` (no answer after the request went: it may have reached the customer), `template_unavailable`, `template_not_allowed`, `provider_error:{code}`"
                     },
                     "failure_reason": {
                         "type": [
@@ -75982,8 +75957,26 @@
                         "type": "string"
                     },
                     "phone": {
-                        "type": "string",
-                        "description": "01XXXXXXXXX"
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "01XXXXXXXXX \u2014 only with customers.view_pii, or when the search was this exact\nnumber (the cashier typed it). Null otherwise: pick the customer by typing it."
+                    },
+                    "phone_masked": {
+                        "description": "017****5678, always.",
+                        "anyOf": [
+                            {
+                                "type": "string"
+                            },
+                            {
+                                "type": "string",
+                                "enum": [
+                                    "***",
+                                    ""
+                                ]
+                            }
+                        ]
                     },
                     "orders_count": {
                         "type": "integer"
@@ -76002,6 +75995,7 @@
                     "id",
                     "name",
                     "phone",
+                    "phone_masked",
                     "orders_count",
                     "open_due",
                     "due_limit",
@@ -76017,18 +76011,25 @@
                     },
                     "customer": {
                         "type": "object",
+                        "description": "`phone` (01XXXXXXXXX) only with customers.view_pii.",
                         "properties": {
                             "name": {
                                 "type": "string"
                             },
                             "phone": {
-                                "type": "string",
-                                "description": "01XXXXXXXXX"
+                                "type": [
+                                    "string",
+                                    "null"
+                                ]
+                            },
+                            "phone_masked": {
+                                "type": "string"
                             }
                         },
                         "required": [
                             "name",
-                            "phone"
+                            "phone",
+                            "phone_masked"
                         ]
                     },
                     "collected": {
@@ -76092,17 +76093,25 @@
                             "object",
                             "null"
                         ],
+                        "description": "`phone` (01XXXXXXXXX) only with customers.view_pii.",
                         "properties": {
                             "name": {
                                 "type": "string"
                             },
                             "phone": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ]
+                            },
+                            "phone_masked": {
                                 "type": "string"
                             }
                         },
                         "required": [
                             "name",
-                            "phone"
+                            "phone",
+                            "phone_masked"
                         ]
                     },
                     "open_due": {
@@ -76233,7 +76242,14 @@
                             "string",
                             "null"
                         ],
-                        "description": "01XXXXXXXXX."
+                        "description": "01XXXXXXXXX. In the list only with customers.view_pii; holding and resuming\nalways return it \u2014 the register rings the sale up with it."
+                    },
+                    "customer_phone_masked": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "017****5678; null when the cart has no customer."
                     },
                     "customer_name": {
                         "type": [
@@ -76261,6 +76277,7 @@
                     "item_count",
                     "coupon_code",
                     "customer_phone",
+                    "customer_phone_masked",
                     "customer_name",
                     "held_at",
                     "resumed_at"
@@ -80844,7 +80861,11 @@
                     },
                     "supplier_known": {
                         "type": "boolean",
-                        "description": "True when a supplier was named, so a null `last_unit_cost` means \"new to this supplier\"."
+                        "description": "True when a supplier was named, so a null `last_unit_cost` (with `cost_visible`) means \"new to this supplier\"."
+                    },
+                    "cost_visible": {
+                        "type": "boolean",
+                        "description": "Whether this user holds catalog.view_cost; without it `last_unit_cost` is always null."
                     },
                     "lines": {
                         "type": "array",
@@ -80883,6 +80904,7 @@
                     "discount",
                     "total",
                     "supplier_known",
+                    "cost_visible",
                     "lines"
                 ],
                 "title": "PurchaseQuote"
@@ -81026,8 +81048,15 @@
                     "units": {
                         "type": "integer"
                     },
+                    "cost_visible": {
+                        "type": "boolean",
+                        "description": "Whether this user holds catalog.view_cost; without it every PO-cost figure is null."
+                    },
                     "goods_value": {
-                        "type": "string"
+                        "type": [
+                            "string",
+                            "null"
+                        ]
                     },
                     "freight": {
                         "type": "string"
@@ -81045,7 +81074,10 @@
                         "type": "string"
                     },
                     "payable_amount": {
-                        "type": "string",
+                        "type": [
+                            "string",
+                            "null"
+                        ],
                         "description": "What the supplier is owed for this delivery."
                     },
                     "lines": {
@@ -81066,25 +81098,43 @@
                                     "type": "integer"
                                 },
                                 "unit_cost": {
-                                    "type": "string"
+                                    "type": [
+                                        "string",
+                                        "null"
+                                    ]
                                 },
                                 "line_value": {
-                                    "type": "string"
+                                    "type": [
+                                        "string",
+                                        "null"
+                                    ]
                                 },
                                 "allocated_cost": {
-                                    "type": "string"
+                                    "type": [
+                                        "string",
+                                        "null"
+                                    ]
                                 },
                                 "landed_unit_cost": {
-                                    "type": "string"
+                                    "type": [
+                                        "string",
+                                        "null"
+                                    ]
                                 },
                                 "on_hand": {
                                     "type": "integer"
                                 },
                                 "avg_cost_before": {
-                                    "type": "string"
+                                    "type": [
+                                        "string",
+                                        "null"
+                                    ]
                                 },
                                 "avg_cost_after": {
-                                    "type": "string"
+                                    "type": [
+                                        "string",
+                                        "null"
+                                    ]
                                 }
                             },
                             "required": [
@@ -81107,6 +81157,7 @@
                     "location_id",
                     "apportion_method",
                     "units",
+                    "cost_visible",
                     "goods_value",
                     "freight",
                     "labour_cost",
@@ -85572,7 +85623,7 @@
             },
             "SaveBdCourierAccountRequest": {
                 "type": "object",
-                "description": "`PUT /risk/providers/bdcourier` \u2014 save the BD Courier API key and base URL (Risk rules page).\nThe key is required only when none is saved yet; a blank key keeps the saved one. The base URL\nmust be https. Needs risk.manage_rules.",
+                "description": "`PUT /risk/providers/bdcourier` \u2014 save the BD Courier API key and base URL (Risk rules page).\nThe key is required only when none is saved yet; a blank key keeps the saved one \u2014 unless the\nbase URL changes, which needs the key typed again. The base URL must be https on BD Courier's\nown host (`risk.bdcourier.allowed_hosts`, audit FU-R1). Needs risk.manage_rules.",
                 "properties": {
                     "api_key": {
                         "type": "string",
@@ -96883,7 +96934,7 @@
             },
             "TestBdCourierAccountRequest": {
                 "type": "object",
-                "description": "`POST /risk/providers/bdcourier/test` \u2014 check a key (the one typed, else the saved one) against\nBD Courier without saving it. Needs risk.manage_rules.",
+                "description": "`POST /risk/providers/bdcourier/test` \u2014 check a key (the one typed, else the saved one) against\nBD Courier without saving it. Needs risk.manage_rules. The address must be BD Courier's own\nhost, and testing another address than the saved one needs the key typed (audit FU-R1).",
                 "properties": {
                     "api_key": {
                         "type": [

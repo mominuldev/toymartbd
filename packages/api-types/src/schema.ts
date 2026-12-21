@@ -11107,18 +11107,16 @@ export interface components {
                 id: number | null;
                 label: string | null;
             } | null;
+            /**
+             * @description Field changes. `hidden`: a money figure this reader may not see on its own screen
+             *     (cost, refund, capital, supplier payment, ad spend — audit FU-A3); both values are null.
+             */
             changes: {
                 field: string;
                 before: string | null;
                 after: string | null;
-            }[] | [
-                {
-                    /** @constant */
-                    field: "permissions";
-                    before: null;
-                    after: string;
-                }
-            ];
+                hidden: boolean;
+            }[];
             created_at: string;
             day: string;
             ip: string | null;
@@ -15040,9 +15038,12 @@ export interface components {
                 id: number;
                 name: string;
             } | null;
-            /** @enum {string|null} */
+            /**
+             * @description A message being sent right now (`sending`) shows as `queued`.
+             * @enum {string|null}
+             */
             delivery_status: "queued" | "sent" | "delivered" | "read" | "failed" | null;
-            /** @description `outside_window`, `not_configured`, `transport`, `template_unavailable`, `template_not_allowed`, `provider_error:{code}` */
+            /** @description `outside_window`, `not_configured`, `transport`, `unconfirmed` (no answer after the request went: it may have reached the customer), `template_unavailable`, `template_not_allowed`, `provider_error:{code}` */
             failure_code: string | null;
             failure_reason: string | null;
             /** @description When it was written (inbound: the provider's timestamp). */
@@ -17858,8 +17859,13 @@ export interface components {
         PosCustomerMatch: {
             id: number;
             name: string;
-            /** @description 01XXXXXXXXX */
-            phone: string;
+            /**
+             * @description 01XXXXXXXXX — only with customers.view_pii, or when the search was this exact
+             *     number (the cashier typed it). Null otherwise: pick the customer by typing it.
+             */
+            phone: string | null;
+            /** @description 017****5678, always. */
+            phone_masked: string | ("***" | "");
             orders_count: number;
             open_due: string;
             due_limit: string;
@@ -17868,10 +17874,11 @@ export interface components {
         /** PosDueCollection */
         PosDueCollection: {
             id: number;
+            /** @description `phone` (01XXXXXXXXX) only with customers.view_pii. */
             customer: {
                 name: string;
-                /** @description 01XXXXXXXXX */
-                phone: string;
+                phone: string | null;
+                phone_masked: string;
             };
             collected: string;
             tendered_total: string;
@@ -17886,9 +17893,11 @@ export interface components {
         };
         /** PosDueQuote */
         PosDueQuote: {
+            /** @description `phone` (01XXXXXXXXX) only with customers.view_pii. */
             customer: {
                 name: string;
-                phone: string;
+                phone: string | null;
+                phone_masked: string;
             } | null;
             open_due: string;
             orders: {
@@ -17919,8 +17928,13 @@ export interface components {
             }[];
             item_count: number;
             coupon_code: string | null;
-            /** @description 01XXXXXXXXX. */
+            /**
+             * @description 01XXXXXXXXX. In the list only with customers.view_pii; holding and resuming
+             *     always return it — the register rings the sale up with it.
+             */
             customer_phone: string | null;
+            /** @description 017****5678; null when the cart has no customer. */
+            customer_phone_masked: string | null;
             customer_name: string | null;
             held_at: string | null;
             resumed_at: string | null;
@@ -19140,8 +19154,10 @@ export interface components {
             subtotal: string;
             discount: string;
             total: string;
-            /** @description True when a supplier was named, so a null `last_unit_cost` means "new to this supplier". */
+            /** @description True when a supplier was named, so a null `last_unit_cost` (with `cost_visible`) means "new to this supplier". */
             supplier_known: boolean;
+            /** @description Whether this user holds catalog.view_cost; without it `last_unit_cost` is always null. */
+            cost_visible: boolean;
             lines: {
                 variant_id: number;
                 quantity: number;
@@ -19191,26 +19207,28 @@ export interface components {
             /** @enum {string} */
             apportion_method: "value" | "quantity" | "weight";
             units: number;
-            goods_value: string;
+            /** @description Whether this user holds catalog.view_cost; without it every PO-cost figure is null. */
+            cost_visible: boolean;
+            goods_value: string | null;
             freight: string;
             labour_cost: string;
             customs_duty: string;
             other_cost: string;
             landed_total: string;
             /** @description What the supplier is owed for this delivery. */
-            payable_amount: string;
+            payable_amount: string | null;
             lines: {
                 purchase_item_id: number;
                 variant_id: number;
                 quantity: number;
                 quantity_outstanding_after: number;
-                unit_cost: string;
-                line_value: string;
-                allocated_cost: string;
-                landed_unit_cost: string;
+                unit_cost: string | null;
+                line_value: string | null;
+                allocated_cost: string | null;
+                landed_unit_cost: string | null;
                 on_hand: number;
-                avg_cost_before: string;
-                avg_cost_after: string;
+                avg_cost_before: string | null;
+                avg_cost_after: string | null;
             }[];
         };
         /** PurchaseSummary */
@@ -20468,8 +20486,9 @@ export interface components {
         /**
          * SaveBdCourierAccountRequest
          * @description `PUT /risk/providers/bdcourier` — save the BD Courier API key and base URL (Risk rules page).
-         *     The key is required only when none is saved yet; a blank key keeps the saved one. The base URL
-         *     must be https. Needs risk.manage_rules.
+         *     The key is required only when none is saved yet; a blank key keeps the saved one — unless the
+         *     base URL changes, which needs the key typed again. The base URL must be https on BD Courier's
+         *     own host (`risk.bdcourier.allowed_hosts`, audit FU-R1). Needs risk.manage_rules.
          */
         SaveBdCourierAccountRequest: {
             api_key: string;
@@ -23421,7 +23440,8 @@ export interface components {
         /**
          * TestBdCourierAccountRequest
          * @description `POST /risk/providers/bdcourier/test` — check a key (the one typed, else the saved one) against
-         *     BD Courier without saving it. Needs risk.manage_rules.
+         *     BD Courier without saving it. Needs risk.manage_rules. The address must be BD Courier's own
+         *     host, and testing another address than the saved one needs the key typed (audit FU-R1).
          */
         TestBdCourierAccountRequest: {
             api_key?: string | null;
