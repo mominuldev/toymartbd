@@ -100,6 +100,22 @@ it('reuses the token, refreshes it when it expires, and falls back to a grant af
     expect($this->bkash->calls['grant'])->toBe(1);
 });
 
+it('keeps the token renewal lock through a refresh and a grant at their timeouts (audit FU-P5)', function (): void {
+    $credentials = BkashCredentials::resolve();
+    $secondGotLock = null;
+    $this->bkash->duringToken = function () use ($credentials, &$secondGotLock): void {
+        test()->travel(60)->seconds(); // two token calls at bKash's documented 30 s timeout
+        $lock = Illuminate\Support\Facades\Cache::lock('payments:bkash:token:'.$credentials->cacheId().':lock', 10);
+        $secondGotLock = $lock->get();
+        if ($secondGotLock) {
+            $lock->release();
+        }
+    };
+
+    expect(app(BkashTokenStore::class)->token($credentials))->not->toBeNull()
+        ->and($secondGotLock)->toBeFalse();
+});
+
 it('never refreshes more than twice within an hour', function (): void {
     $store = app(BkashTokenStore::class);
     $credentials = BkashCredentials::resolve();

@@ -30,9 +30,10 @@ use Illuminate\Support\Str;
  *      twice). Still `Initiated`:
  *        - status `success` → EXECUTE (the capture; the storefront route that triggers it
  *          requires an Idempotency-Key, rule 17), then QUERY AGAIN and apply only that answer.
- *          If Execute was definitely refused and the query still says Initiated, the attempt
- *          is closed `failed` — bKash spends a paymentId on any execute attempt. A timeout is
- *          left open for a retry or the sweeper.
+ *          If Execute was definitely refused and the query — asked once more, in case it lags a
+ *          capture another process made — still says Initiated, the attempt is closed `failed`
+ *          — bKash spends a paymentId on any execute attempt. A timeout is left open for a
+ *          retry or the sweeper.
  *        - status `failure` / `cancel` → the attempt is closed `failed` / `cancelled`. That
  *          writes no money and only ends this attempt: a retry opens a new one, and if bKash
  *          ever reports it Completed, PaymentTransitions refuses paid-after-close and flags
@@ -55,6 +56,9 @@ final readonly class HandleBkashCallback
     /** Query answers that mean "ask again later": the receipt stays unprocessed. */
     private const array NOT_YET = ['gateway_unreachable', 'malformed_response', 'token_unavailable', 'credentials_rejected', 'gateway_error'];
 
+    /** How long a second callback for the same payment waits before it is deferred. */
+    private const int LOCK_WAIT_SECONDS = 45;
+
     /** Headers worth keeping for a dispute — never Authorization, cookies or tokens. */
     private const array KEPT_HEADERS = ['user-agent', 'content-type', 'x-request-id'];
 
@@ -62,6 +66,18 @@ final readonly class HandleBkashCallback
         private BkashGateway $gateway,
         private ReconcileOnlinePayment $reconcile,
     ) {}
+
+    /**
+     * The per-payment lock outlives the longest settle: query, execute, query, and the one
+     * re-query after a refused execute, each at its worst ({@see BkashGateway::worstCaseCallSeconds()}).
+     * A lock that lapsed mid-execute would let a second callback close the attempt `failed`
+     * while the first one captures (audit FU-P5). It is released as soon as the work ends; the
+     * length only matters if a process dies holding it.
+     */
+    public static function lockSeconds(): int
+    {
+        return 4 * BkashGateway::worstCaseCallSeconds() + 30;
+    }
 
     /** Our online bKash payment for this order and paymentID, or null (the caller answers 404). */
     public static function payment(int $orderId, string $paymentId): ?Payment
@@ -125,7 +141,7 @@ final readonly class HandleBkashCallback
         try {
             // One execute per payment, however many callbacks or retries race (bKash spends the
             // paymentId on the first execute attempt).
-            return Cache::lock('payments:bkash:callback:'.$payment->id, 90)->block(45, fn (): string => $this->settle($receipt, $payment, $status));
+            return Cache::lock('payments:bkash:callback:'.$payment->id, self::lockSeconds())->block(self::LOCK_WAIT_SECONDS, fn (): string => $this->settle($receipt, $payment, $status));
         } catch (LockTimeoutException) {
             $receipt->forceFill(['result' => 'deferred', 'error' => 'busy'])->save();
 
@@ -149,6 +165,12 @@ final readonly class HandleBkashCallback
             $executed = $this->gateway->execute($payment);
             $answer = $this->gateway->verify($payment);
             $unchanged = $answer->payload['unchanged'] ?? null;
+            if ($unchanged === 'initiated' && $executed['outcome'] === 'refused') {
+                // A refusal can mean another process already captured it ("already completed")
+                // and the query has not caught up: ask once more before closing the attempt.
+                $answer = $this->gateway->verify($payment);
+                $unchanged = $answer->payload['unchanged'] ?? null;
+            }
             if ($unchanged === 'initiated' && $executed['outcome'] === 'refused') {
                 return $this->apply($receipt, $payment, self::close($payment, PaymentStatus::Failed, 'execute_refused:'.$executed['code']));
             }

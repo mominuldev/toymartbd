@@ -200,6 +200,41 @@ it('closes the attempt as failed when execute is refused, then retries with a ne
     Support::assertStockInvariants();
 });
 
+it('keeps the callback lock through a slow execute, so a second callback cannot settle alongside it (audit FU-P5)', function (): void {
+    [$order, $cart] = bkOrder();
+    bkStart($order, $cart)->assertOk();
+    $payment = Fixtures::latestPayment($order->id);
+    $secondGotLock = null;
+    // A token wait plus a slow execute: well past the old 90 s lock, within the worst case.
+    bkSandbox()->duringExecute = function () use ($payment, &$secondGotLock): void {
+        test()->travel(150)->seconds();
+        $lock = Illuminate\Support\Facades\Cache::lock('payments:bkash:callback:'.$payment->id, 10);
+        $secondGotLock = $lock->get();
+        if ($secondGotLock) {
+            $lock->release();
+        }
+    };
+
+    bkReturn($order, (string) $payment->transaction_id)->assertOk()->assertJsonPath('data.payment_status', 'paid');
+    expect($secondGotLock)->toBeFalse();
+});
+
+it('asks bKash once more after a refused execute before closing the attempt (audit FU-P5)', function (): void {
+    [$order, $cart] = bkOrder();
+    bkStart($order, $cart)->assertOk();
+    $payment = Fixtures::latestPayment($order->id);
+    // Another process captured it just before ours: execute says "already completed", and the
+    // first query after it has not caught up yet.
+    bkSandbox()->duringExecute = function () use ($payment): void {
+        bkSandbox()->complete((string) $payment->transaction_id);
+        bkSandbox()->staleQueries = 1;
+    };
+
+    bkReturn($order, (string) $payment->transaction_id)->assertOk()->assertJsonPath('data.payment_status', 'paid');
+    expect($payment->refresh()->status)->toBe(PaymentStatus::Paid)
+        ->and(bkSandbox()->calls['query'])->toBe(3);
+});
+
 it('closes a cancelled attempt without executing, but a cancel bKash contradicts is paid from the query', function (): void {
     [$order, $cart] = bkOrder();
     bkStart($order, $cart)->assertOk();

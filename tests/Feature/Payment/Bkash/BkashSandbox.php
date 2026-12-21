@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Payment\Bkash;
 
+use Closure;
 use GuzzleHttp\Promise\PromiseInterface;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
@@ -21,6 +22,15 @@ final class BkashSandbox
 
     /** `success` | `insufficient_balance` | `already_completed` | `timeout` | `timeout_but_completed` */
     public string $execute = 'success';
+
+    /** Runs inside the Execute call (e.g. to move the clock, as a slow execute would). */
+    public ?Closure $duringExecute = null;
+
+    /** Runs inside a Grant / Refresh Token call. */
+    public ?Closure $duringToken = null;
+
+    /** The next N queries of a Completed payment still say Initiated (bKash lagging a capture). */
+    public int $staleQueries = 0;
 
     /** The query answer leaves out `merchantInvoice`. */
     public bool $queryOmitsInvoice = false;
@@ -49,6 +59,9 @@ final class BkashSandbox
         if ($path === '/auth/grant-token' || $path === '/auth/refresh-token') {
             $kind = $path === '/auth/grant-token' ? 'grant' : 'refresh';
             $this->calls[$kind]++;
+            if ($this->duringToken !== null) {
+                ($this->duringToken)();
+            }
 
             return match ($this->grant) {
                 'refused' => Http::response(Fixtures::load('grant.refused')),
@@ -105,6 +118,9 @@ final class BkashSandbox
     private function executePayment(Request $request): PromiseInterface
     {
         $this->calls['execute']++;
+        if ($this->duringExecute !== null) {
+            ($this->duringExecute)();
+        }
         $id = (string) $request['paymentId'];
         if (! isset($this->payments[$id])) {
             return Http::response(Fixtures::load('query.invalid_payment_id'));
@@ -141,7 +157,12 @@ final class BkashSandbox
         if (! isset($this->payments[$id])) {
             return Http::response(Fixtures::load('query.invalid_payment_id'));
         }
-        $name = $this->payments[$id]['status'] === 'Completed' ? 'query.completed' : 'query.initiated';
+        $completed = $this->payments[$id]['status'] === 'Completed';
+        if ($completed && $this->staleQueries > 0) {
+            $this->staleQueries--;
+            $completed = false;
+        }
+        $name = $completed ? 'query.completed' : 'query.initiated';
         $answer = Fixtures::load($name, $this->values($id, $this->queryAmount));
         if ($this->queryOmitsInvoice) {
             unset($answer['merchantInvoice']);

@@ -90,6 +90,15 @@ final readonly class BkashGateway implements ChecksConfiguration, ChecksConnecti
     }
 
     /** True for a payment this driver opened online — never a POS counter bKash tender (same method). */
+    /**
+     * The longest one authorised call can take: fetch a token, send; on a 401, renew the token
+     * and send once more. What a lock around bKash calls must outlive (audit FU-P5).
+     */
+    public static function worstCaseCallSeconds(): int
+    {
+        return 2 * (BkashTokenStore::worstCaseSeconds() + BkashTokenStore::callSeconds());
+    }
+
     public static function isOnlinePayment(Payment $payment): bool
     {
         return $payment->method === PaymentMethod::Bkash && ($payment->gateway_payload['driver'] ?? null) === self::PROVIDER;

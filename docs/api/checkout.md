@@ -398,8 +398,15 @@ sweeper's query settle every payment.
    Payment**. `Completed` → applied (never executed twice). Still `Initiated`: on `success` →
    **Execute** (the capture), then **query again** and apply only that; on `failure` / `cancel` →
    the attempt is closed `failed` / `cancelled` (no money; a retry opens a new paymentId).
-   An execute refusal (e.g. 2023 insufficient balance) with the query still `Initiated` closes it
-   `failed` (`execute_refused:2023`); an execute timeout leaves it open, `deferred: true`.
+   An execute refusal (e.g. 2023 insufficient balance) with the query still `Initiated` — asked
+   **once more**, in case it lags a capture another process made — closes it `failed`
+   (`execute_refused:2023`); an execute timeout leaves it open, `deferred: true`.
+   **Lock lifetimes (audit FU-P5).** The per-payment callback lock lasts longer than the worst
+   case it guards (query, execute, query, re-query — each possibly a token wait, a renewal and a
+   401 retry at `BKASH_TIMEOUT`), so it cannot lapse while an execute is in flight and let a second
+   callback close the attempt. The token-renewal lock likewise outlives a refresh plus a grant.
+   Both are derived from `payments.bkash.timeout_seconds` (`HandleBkashCallback::lockSeconds()`,
+   `BkashTokenStore::lockSeconds()`); a lock is released as soon as its work ends.
 4. Apply through `ReconcileOnlinePayment`: paid only when the query says `Completed` for our
    paymentId and invoice, in BDT, with a `trxId`, at exactly the payment's amount — a mismatch is
    flagged for review and the order held. A `Completed` answer that does not echo our invoice

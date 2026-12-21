@@ -36,6 +36,30 @@ final readonly class BkashTokenStore
     /** bKash's documented limit: refresh at most twice an hour. */
     private const int MAX_REFRESHES_PER_HOUR = 2;
 
+    /** How long a caller waits for another process that is renewing the token. */
+    public const int LOCK_WAIT_SECONDS = 35;
+
+    /** The longest one bKash call can take: the configured timeout plus the connect timeout. */
+    public static function callSeconds(): int
+    {
+        return max(1, (int) config('payments.bkash.timeout_seconds', 30)) + 5;
+    }
+
+    /**
+     * The renewal lock outlives the work it guards — a refresh then a grant, both at their
+     * timeout — so a second process never renews alongside a slow first one (audit FU-P5).
+     */
+    public static function lockSeconds(): int
+    {
+        return 2 * self::callSeconds() + 10;
+    }
+
+    /** The longest {@see token()} can take: waiting out a renewal, then renewing itself. */
+    public static function worstCaseSeconds(): int
+    {
+        return self::LOCK_WAIT_SECONDS + 2 * self::callSeconds();
+    }
+
     public function __construct(private HttpFactory $http) {}
 
     /** A usable id_token, or null when bKash refused the keys or could not be reached. */
@@ -47,7 +71,7 @@ final readonly class BkashTokenStore
         }
 
         try {
-            return Cache::lock($key.':lock', 40)->block(35, function () use ($credentials, $key, $renew): ?string {
+            return Cache::lock($key.':lock', self::lockSeconds())->block(self::LOCK_WAIT_SECONDS, function () use ($credentials, $key, $renew): ?string {
                 $record = $this->read($key);
                 // Another process renewed while this one waited.
                 if (($cached = self::usable($record)) !== null && (! $renew || ($record['issued_at'] ?? 0) > now()->getTimestamp() - 30)) {
