@@ -21,7 +21,8 @@ function initials(name: string): string {
 
 /**
  * Customer (F9) — Figma B · 33 POS v2 351:64874. Search by name or phone (the server matches),
- * pick Walk-in, a match (open due and limit shown, as the server reports them), or add a new
+ * pick Walk-in, a match (open due and limit shown, as the server reports them; a masked number
+ * — no customers.view_pii — is picked by typing it in full), or add a new
  * customer by name + phone. Nothing is created here: the sale creates or finds the customer by
  * phone when it is charged (PosCustomers).
  */
@@ -95,15 +96,22 @@ export function CustomerDialog({ open, onClose, onPick }: { open: boolean; onClo
                     </li>
                     {matches.map((m: PosCustomerMatch) => (
                         <li key={m.id}>
-                            <button type="button" className={row} onClick={() => pick({ phone: m.phone, name: m.name })}>
+                            {/* Without customers.view_pii the number comes back masked: type it in full to pick them (audit FU-A1). */}
+                            <button
+                                type="button"
+                                className={`${row} disabled:cursor-not-allowed`}
+                                disabled={m.phone === null}
+                                onClick={() => m.phone !== null && pick({ phone: m.phone, name: m.name })}
+                            >
                                 <span aria-hidden className="grid size-8 shrink-0 place-items-center rounded-full bg-brand-subtle t-admin-caption-strong text-fg-brand">
                                     {initials(m.name)}
                                 </span>
                                 <span className="flex min-w-0 flex-1 flex-col">
                                     <span className="truncate t-admin-body-strong">{m.name}</span>
                                     <span className="truncate t-admin-caption text-fg-secondary">
-                                        {t('pos.customerDialog.meta', { phone: phoneDisplay(m.phone), count: m.orders_count, limit: takaText(m.due_limit) })}
+                                        {t('pos.customerDialog.meta', { phone: m.phone === null ? m.phone_masked : phoneDisplay(m.phone), count: m.orders_count, limit: takaText(m.due_limit) })}
                                     </span>
+                                    {m.phone === null && <span className="t-admin-caption text-fg-tertiary">{t('pos.customerDialog.typeNumber')}</span>}
                                 </span>
                                 {!isZeroAmount(m.open_due) && <span className="t-admin-num text-feedback-warning">{t('pos.customerDialog.due', { amount: takaText(m.open_due) })}</span>}
                             </button>

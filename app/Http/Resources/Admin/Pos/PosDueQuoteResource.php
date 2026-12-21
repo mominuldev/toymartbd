@@ -6,7 +6,6 @@ namespace App\Http\Resources\Admin\Pos;
 
 use App\Domain\Pos\DTOs\DueCollectionPlan;
 use App\Http\Resources\ApiResource;
-use App\Support\PhoneNumber;
 use Dedoc\Scramble\Attributes\SchemaName;
 use Illuminate\Http\Request;
 
@@ -28,11 +27,8 @@ final class PosDueQuoteResource extends ApiResource
         $customer = $plan->customer;
 
         return [
-            /** @var array{name: string, phone: string}|null */
-            'customer' => $customer === null ? null : [
-                'name' => $customer->name,
-                'phone' => PhoneNumber::tryParse($customer->phone)?->national() ?? '',
-            ],
+            /** @var array{name: string, phone: string|null, phone_masked: string}|null `phone` (01XXXXXXXXX) only with customers.view_pii. */
+            'customer' => $customer === null ? null : ['name' => $customer->name, ...PosCustomerPhone::for($customer->phone, $request)],
             'open_due' => $plan->openDue->toDecimal(),
             /** @var list<array{order_id: int, order_number: string, due: string, applied: string}> */
             'orders' => array_map(static fn (array $row): array => [

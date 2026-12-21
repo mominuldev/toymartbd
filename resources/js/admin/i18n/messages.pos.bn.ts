@@ -16,6 +16,7 @@ export const posBn: Record<keyof typeof posEn, string> = {
     'pos.customerDialog.walkIn': 'ওয়াক-ইন (কোনো গ্রাহক নয়)',
     'pos.customerDialog.walkInHint': 'ফোন নেই · বাকিতে কেনা যাবে না',
     'pos.customerDialog.meta': '{phone} · {count}টি অর্ডার · সীমা {limit}',
+    'pos.customerDialog.typeNumber': 'নম্বর লুকানো · বেছে নিতে পুরো নম্বর লিখুন',
     'pos.customerDialog.due': 'বাকি {amount}',
     'pos.customerDialog.none': 'কোনো গ্রাহক মেলেনি। নিচে যোগ করুন।',
     'pos.customerDialog.short': 'কমপক্ষে 2টি অক্ষর বা অঙ্ক লিখুন।',

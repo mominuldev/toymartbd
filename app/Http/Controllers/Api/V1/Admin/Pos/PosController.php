@@ -50,6 +50,7 @@ use App\Http\Resources\Admin\Pos\PosSessionResource;
 use App\Models\Enums\Permission;
 use App\Models\User;
 use App\Support\Money;
+use App\Support\PhoneNumber;
 use Dedoc\Scramble\Attributes\Response as OpenApiResponse;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -150,11 +151,13 @@ final class PosController extends ApiController
         $customers = $search->search($request->term());
         $open = $dues->openDueFor($customers->pluck('id')->map(static fn (mixed $id): int => (int) $id)->all());
         $limit = $dues->limit();
+        // The cashier typed this exact number: echoing it back reveals nothing (audit FU-A1).
+        $typed = PhoneNumber::tryParse($request->term())?->e164();
 
-        return PosCustomerMatchResource::collection($customers->map(static function ($customer) use ($open, $limit, $dues): array {
+        return PosCustomerMatchResource::collection($customers->map(static function ($customer) use ($open, $limit, $dues, $typed): array {
             $due = $open[$customer->id] ?? Money::zero();
 
-            return ['customer' => $customer, 'open_due' => $due, 'due_limit' => $limit, 'due_available' => $dues->available($due)];
+            return ['customer' => $customer, 'open_due' => $due, 'due_limit' => $limit, 'due_available' => $dues->available($due), 'exact' => $typed !== null && $typed === $customer->phone];
         })->values());
     }
 
@@ -220,7 +223,7 @@ final class PosController extends ApiController
         $user = $request->user();
         $held = $hold->handle($session, $request->lines(), $request->couponCode(), $request->phone(), $request->label(), $user->id, $request->customerName());
 
-        return (new PosHeldSaleResource($held))->response()->setStatusCode(201);
+        return PosHeldSaleResource::forRegister($held)->response()->setStatusCode(201);
     }
 
     /** `POST /pos/holds/{hold}/resume` — take a parked cart back (or discard it). Once only. */
@@ -231,7 +234,7 @@ final class PosController extends ApiController
         /** @var User $user */
         $user = $request->user();
 
-        return new PosHeldSaleResource($resume->handle($hold, $user->id));
+        return PosHeldSaleResource::forRegister($resume->handle($hold, $user->id));
     }
 
     /** `DELETE /pos/holds/{hold}` — throw a parked cart away. Once only; open drawer only. 204. */

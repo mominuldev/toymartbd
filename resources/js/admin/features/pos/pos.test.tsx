@@ -124,15 +124,15 @@ function stubPrint() {
     return print;
 }
 
-const rubina: PosCustomerMatch = { id: 7, name: 'Rubina Akter', phone: '01819552310', orders_count: 12, open_due: '1200.00', due_limit: '5000.00', due_available: '3800.00' };
+const rubina: PosCustomerMatch = { id: 7, name: 'Rubina Akter', phone: '01819552310', phone_masked: '018****2310', orders_count: 12, open_due: '1200.00', due_limit: '5000.00', due_available: '3800.00' };
 const rubinaLookup: PosCustomer = { phone: '01819552310', customer: { id: 7, name: 'Rubina Akter', orders_count: 12, open_due: '1200.00', due_limit: '5000.00', due_available: '3800.00' } };
 
-const held: PosHeldSale = { id: 9, label: 'Karim — school order', lines: [{ variant_id: 11, quantity: 2 }], item_count: 2, coupon_code: null, customer_phone: '01819552310', customer_name: 'Rubina Akter', held_at: '2026-11-15T07:05:00+00:00', resumed_at: null };
+const held: PosHeldSale = { id: 9, label: 'Karim — school order', lines: [{ variant_id: 11, quantity: 2 }], item_count: 2, coupon_code: null, customer_phone: '01819552310', customer_phone_masked: '018****2310', customer_name: 'Rubina Akter', held_at: '2026-11-15T07:05:00+00:00', resumed_at: null };
 
 const dueQuote = (tenders: SentTender[]): PosDueQuote => {
     const paid = tenders[0]?.amount ?? null;
     return {
-        customer: { name: 'Rubina Akter', phone: '01819552310' },
+        customer: { name: 'Rubina Akter', phone: '01819552310', phone_masked: '018****2310' },
         open_due: '1200.00',
         orders: [
             { order_id: 31, order_number: 'TMB-26-00031', due: '800.00', applied: paid ? '800.00' : '0.00' },
@@ -145,7 +145,7 @@ const dueQuote = (tenders: SentTender[]): PosDueQuote => {
 
 const collection: PosDueCollection = {
     id: 3,
-    customer: { name: 'Rubina Akter', phone: '01819552310' },
+    customer: { name: 'Rubina Akter', phone: '01819552310', phone_masked: '018****2310' },
     collected: '1200.00',
     tendered_total: '1200.00',
     cash_tendered: '1200.00',
@@ -155,7 +155,7 @@ const collection: PosDueCollection = {
     created_at: '2026-11-15T08:00:00+00:00',
 };
 
-function posApi(me: Me, open: PosSession | null = session, printed: PosReceipt = receipt) {
+function posApi(me: Me, open: PosSession | null = session, printed: PosReceipt = receipt, match: PosCustomerMatch = rubina) {
     return mockApi((url, init) => {
         const method = init?.method ?? 'GET';
         const path = new URL(url, 'http://x').pathname.replace('/api/v1/admin', '');
@@ -175,7 +175,7 @@ function posApi(me: Me, open: PosSession | null = session, printed: PosReceipt =
         }
         if (path === '/pos/sessions/1/sales' && method === 'POST') return { status: 201, body: sale };
         if (path === '/pos/sales/40/receipt') return { status: 200, body: printed };
-        if (path === '/pos/customers/search') return { status: 200, body: { data: [rubina] } };
+        if (path === '/pos/customers/search') return { status: 200, body: { data: [match] } };
         if (path === '/pos/customers') return { status: 200, body: rubinaLookup };
         if (path === '/pos/sessions/1/due-collections/quote') return { status: 200, body: dueQuote(sent().tenders ?? []) };
         if (path === '/pos/sessions/1/due-collections' && method === 'POST') return { status: 201, body: collection };
@@ -454,6 +454,19 @@ describe('POS register', () => {
         const dialog = await screen.findByRole('dialog', { name: 'Customer' });
         expect(await within(dialog).findByRole('button', { name: /^Rubina Akter/ })).toBeTruthy();
         expect(calls.mock.calls.some(([url]) => String(url).endsWith('/pos/customers/search'))).toBe(true);
+    });
+
+    it('shows a masked match without customers.view_pii and does not let it be picked (audit FU-A1)', async () => {
+        posApi(cashier, session, receipt, { ...rubina, phone: null });
+        renderApp('/pos');
+
+        await screen.findByRole('heading', { name: 'Chattogram · Agrabad · Register 1' });
+        fireEvent.click(within(cartPanel()).getByRole('button', { name: /^Add customer/ }));
+        const dialog = await screen.findByRole('dialog', { name: 'Customer' });
+        const row = await within(dialog).findByRole('button', { name: /^Rubina Akter/ });
+        expect(row).toHaveProperty('disabled', true);
+        expect(within(row).getByText(/018\*\*\*\*2310/)).toBeTruthy();
+        expect(within(row).getByText('Number hidden · type it in full to select')).toBeTruthy();
     });
 
     it('opens Held sales from the cart Hold button, the label prefilled with the customer name', async () => {

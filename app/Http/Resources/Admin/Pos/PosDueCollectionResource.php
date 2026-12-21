@@ -8,7 +8,6 @@ use App\Domain\Pos\Models\PosDueCollection;
 use App\Domain\Pos\Models\PosDueCollectionAllocation;
 use App\Http\Resources\ApiResource;
 use App\Support\Money;
-use App\Support\PhoneNumber;
 use Dedoc\Scramble\Attributes\SchemaName;
 use Illuminate\Http\Request;
 
@@ -37,11 +36,8 @@ final class PosDueCollectionResource extends ApiResource
         return [
             /** @var int */
             'id' => $collection->id,
-            'customer' => [
-                'name' => $collection->customer->name,
-                /** 01XXXXXXXXX */
-                'phone' => PhoneNumber::tryParse($collection->customer->phone)?->national() ?? '',
-            ],
+            /** @var array{name: string, phone: string|null, phone_masked: string} `phone` (01XXXXXXXXX) only with customers.view_pii. */
+            'customer' => ['name' => $collection->customer->name, ...PosCustomerPhone::for($collection->customer->phone, $request)],
             'collected' => $collection->collected->toDecimal(),
             'tendered_total' => $collection->tendered_total->toDecimal(),
             'cash_tendered' => $collection->cash_tendered->toDecimal(),

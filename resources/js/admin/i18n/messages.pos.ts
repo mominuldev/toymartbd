@@ -17,6 +17,7 @@ export const posEn = {
     'pos.customerDialog.walkIn': 'Walk-in (no customer)',
     'pos.customerDialog.walkInHint': 'No phone · cannot buy on due',
     'pos.customerDialog.meta': '{phone} · {count} orders · limit {limit}',
+    'pos.customerDialog.typeNumber': 'Number hidden · type it in full to select',
     'pos.customerDialog.due': 'Due {amount}',
     'pos.customerDialog.none': 'No customer matches. Add them below.',
     'pos.customerDialog.short': 'Type at least 2 letters or digits.',
