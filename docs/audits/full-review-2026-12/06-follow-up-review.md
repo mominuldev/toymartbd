@@ -30,7 +30,7 @@ fixed here. FU-P1 (HIGH) is the first candidate for the next batch; FU-X1 and FU
 | FU-Q4 | MEDIUM | verified — **fixed 2026-12-21**  | The shared POS walk-in customer is treated as one real customer in customer analytics |
 | FU-Q5 | MEDIUM | verified — **fixed 2026-12-21**  | Four different definitions of "new customer" (extends A-6) |
 | FU-Q6 | MEDIUM | suspected (scale) — **fixed 2026-12-21**  | Customer analytics and the customer list aggregate every order and customer per request |
-| FU-Q7 | MEDIUM | suspected (scale) | Product analytics loads every active product and stock level per request |
+| FU-Q7 | MEDIUM | suspected (scale) — **fixed 2026-12-21**  | Product analytics loads every active product and stock level per request |
 | FU-S1 | LOW (MEDIUM if refunds are paid from the till) | suspected | Drawer expected cash ignores cash paid out (refunds) — needs an owner answer |
 | FU-P4 | LOW | verified — **fixed 2026-12-21** | The refund cap ignores refunds still `processing` |
 | FU-P5 | LOW | suspected | Lock lifetimes shorter than the worst-case work they guard (bKash callback, token) |
@@ -200,7 +200,7 @@ fixed here. FU-P1 (HIGH) is the first candidate for the next batch; FU-X1 and FU
 ### FU-Q6 MEDIUM (suspected, scale): customer analytics aggregate everything per request — fixed 2026-12-21 (PROGRESS, combined branch)
 `CustomerAnalytics.php:71-79` (`lifetimeValues()` one row per customer via `->get()`), `:85-90` (`segments()` loads every customer row into PHP), `:176-184,213-216,307-314` (`firstOrders()` `GROUP BY customer_id` over all orders, twice); `CustomerDirectory.php:52-58,88` joins `CustomerLedgerValues::subquery()` (`orders ⋈ order_financials GROUP BY customer_id`, unfiltered) on every list page and again for the tiles. Fix: store `lifetime_value` and `first_order_at` on `customers`, maintained by the projector or aggregate listener; segment in SQL.
 
-### FU-Q7 MEDIUM (suspected, scale): product analytics loads the catalogue per request
+### FU-Q7 MEDIUM (suspected, scale): product analytics loads the catalogue per request — fixed 2026-12-21 (PROGRESS, combined branch)
 `Products/ProductAnalytics.php:244-266` (streams all `stock_levels` ⋈ variants), `:269-281` (all active products via `->get()`), `:89-98` (figures for each); the side cards keep 10 rows (`:152-153`). Cost grows with the catalogue, not the range (A-2's 100k products). Fix: compute "running out" / "not selling" in SQL with `ORDER BY … LIMIT`, or reuse the listing projection.
 
 ### FU-Q8 LOW: visitor funnel "in progress" never drains RTOs

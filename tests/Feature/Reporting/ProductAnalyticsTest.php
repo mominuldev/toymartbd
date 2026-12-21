@@ -10,6 +10,7 @@ use App\Domain\Inventory\Models\StockLocation;
 use App\Domain\Ordering\Enums\OrderStatus;
 use App\Domain\Ordering\Models\Order;
 use App\Domain\Ordering\Models\OrderItem;
+use App\Domain\Reporting\Queries\Products\ProductAnalytics;
 use App\Models\Enums\Permission;
 use App\Models\Enums\Role;
 use App\Models\User;
@@ -226,3 +227,39 @@ it('rejects an unlisted parameter or filter, an unknown preset or sort and a hal
     'half' => 'range=custom&filter[from]=2026-11-01',
     'future' => 'filter[from]=2026-12-01&filter[to]=2027-01-01',
 ]);
+
+it('counts every product on both side cards but lists only the first ten, in order (audit FU-Q7)', function (): void {
+    // 12 more products with stock and no placed unit: 13 not selling with the kite.
+    foreach (range(1, 12) as $i) {
+        productAnalyticsStock(Product::factory()->create(['name' => sprintf('Block set %02d', $i)]), $i, 0, '10.00');
+    }
+    // 11 more running out: 1 in stock, 3 placed in 30 days → 10 days, like the doll.
+    foreach (range(1, 11) as $i) {
+        $p = Product::factory()->create(['name' => sprintf('Yo-yo %02d', $i)]);
+        productAnalyticsStock($p, 1, 0, '50.00');
+        productAnalyticsOrder(Customer::factory()->create(), '2026-11-15 04:00:00', OrderStatus::Processing, $p, 3, '300.00', '50.0000');
+    }
+
+    $r = $this->actingAs($this->manager)->getJson(productAnalyticsNovember())->assertOk();
+
+    $r->assertJsonPath('summary.not_selling_count', 13)
+        ->assertJsonPath('summary.running_out_count', 13)
+        ->assertJsonPath('summary.running_out_urgent_count', 1)
+        ->assertJsonCount(ProductAnalytics::LIST, 'not_selling')
+        ->assertJsonCount(ProductAnalytics::LIST, 'running_out')
+        // Most stock value first: Block set 12 (12 × 10 = 120) … the kite (1,000) leads.
+        ->assertJsonPath('not_selling.0.name', 'Paper Kite')
+        ->assertJsonPath('not_selling.1.name', 'Block set 12')
+        ->assertJsonPath('not_selling.1.stock_value', '120.00')
+        // Fewest days first, then least stock, then name: the car (5 days), then the 10-day ties.
+        ->assertJsonPath('running_out.0.name', 'Race Car')
+        ->assertJsonPath('running_out.1.name', 'Rag Doll')
+        ->assertJsonPath('running_out.1.days_of_stock', 10)
+        ->assertJsonPath('running_out.2.name', 'Yo-yo 01')
+        ->assertJsonPath('running_out.9.name', 'Yo-yo 08');
+
+    // A viewer without cost: most units first.
+    $this->actingAs($this->viewer)->getJson(productAnalyticsNovember())->assertOk()
+        ->assertJsonPath('not_selling.0.name', 'Block set 12')
+        ->assertJsonPath('not_selling.0.stock_value', null);
+});

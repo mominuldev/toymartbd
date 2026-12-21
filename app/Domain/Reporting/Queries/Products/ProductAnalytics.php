@@ -12,6 +12,7 @@ use App\Domain\Ordering\Enums\OrderStatus;
 use App\Domain\Reporting\Support\DateRange;
 use App\Domain\Reporting\Support\Rates;
 use App\Support\Money;
+use Illuminate\Database\Query\Builder;
 use Illuminate\Database\Query\JoinClause;
 use Illuminate\Support\Facades\DB;
 
@@ -68,9 +69,35 @@ final readonly class ProductAnalytics
 
         $delivered = $this->delivered($range);
         $previousDelivered = $this->delivered($previousRange);
-        $pace = $this->pace($range);
-        $stock = $this->stock();
-        $products = $this->activeProducts();
+
+        // The side cards are found, counted and cut to LIST rows in SQL — never the whole
+        // catalogue in PHP (audit FU-Q7). Exact stock figures are then read for the shown rows only.
+        $runningOutQuery = $this->runningOut($range);
+        $notSellingQuery = $this->notSelling($range);
+        $urgent = (clone $runningOutQuery)->whereRaw('a.available * ? < ? * a.units', [$range->days(), self::URGENT_DAYS])->count();
+        $runningOutCount = (clone $runningOutQuery)->count();
+        $notSellingCount = (clone $notSellingQuery)->count();
+        $runningOutRows = $runningOutQuery
+            ->orderByRaw(self::daysSql().' asc', [$range->days(), $range->days()])->orderBy('a.available')->orderBy('a.name')->orderBy('a.id')
+            ->limit(self::LIST)->get()->all();
+        $notSellingRows = ($withProfit
+            ? $notSellingQuery->orderByDesc('a.stock_value_estimate')
+            : $notSellingQuery->orderByDesc('a.available'))
+            ->orderBy('a.name')->orderBy('a.id')->limit(self::LIST)->get()->all();
+
+        $shown = [];
+        foreach ($delivered['products'] as $p) {
+            if ($p['product_id'] !== null) {
+                $shown[] = $p['product_id'];
+            }
+        }
+        foreach ([...$runningOutRows, ...$notSellingRows] as $r) {
+            $shown[] = (int) $r->id;
+        }
+        $shown = array_values(array_unique($shown));
+        $stock = $this->stock($shown);
+        $pace = $this->pace($range, $shown);
+        $products = $this->productHeads($shown);
 
         $rows = [];
         foreach ($delivered['products'] as $p) {
@@ -84,27 +111,15 @@ final readonly class ProductAnalytics
 
         // A product sold in the range but no longer active still appears in the best sellers;
         // the stock side cards are for products on sale now.
-        $runningOut = [];
-        $notSelling = [];
-        foreach ($products as $id => $product) {
-            $figures = $this->stockFigures($id, $stock, $pace, $range, $withProfit);
-            $row = [...$this->head(['product_id' => $id, 'name' => $product->name, 'name_bn' => $product->name_bn], $product), ...$figures];
-            if ($figures['days_of_stock'] !== null && $figures['days_of_stock'] < self::RUNNING_OUT_DAYS) {
-                $runningOut[] = $row;
-            }
-            if (($pace[$id] ?? 0) === 0 && $figures['stock_left'] > 0) {
-                $notSelling[] = $row;
-            }
-        }
-        usort($runningOut, static fn (array $a, array $b): int => [$a['days_of_stock'], $a['stock_left'], $a['name']] <=> [$b['days_of_stock'], $b['stock_left'], $b['name']]);
-        usort($notSelling, static fn (array $a, array $b): int => [$b['stock_left'], $a['name']] <=> [$a['stock_left'], $b['name']]);
-        if ($withProfit) {
-            usort($notSelling, static fn (array $a, array $b): int => ReportMoney::of($b['stock_value'])->compareTo(ReportMoney::of($a['stock_value'])) ?: strcmp((string) $a['name'], (string) $b['name']));
-        }
+        $card = fn (object $r): array => [
+            ...$this->head(['product_id' => (int) $r->id, 'name' => (string) $r->name, 'name_bn' => is_string($r->name_bn) ? $r->name_bn : null], $r),
+            ...$this->stockFigures((int) $r->id, $stock, $pace, $range, $withProfit),
+        ];
+        $runningOut = array_map($card, $runningOutRows);
+        $notSelling = array_map($card, $notSellingRows);
 
         $totals = $delivered['totals'];
         $previousTotals = $previousDelivered['totals'];
-        $urgent = count(array_filter($runningOut, static fn (array $r): bool => $r['days_of_stock'] < self::URGENT_DAYS));
 
         $byRevenue = self::sorted($rows, 'revenue');
         $mostReturned = null;
@@ -130,7 +145,7 @@ final readonly class ProductAnalytics
             ],
             'summary' => [
                 'products_sold' => count($rows),
-                'products_on_sale' => count($products),
+                'products_on_sale' => $this->activeProducts()->count(),
                 'units_delivered' => $totals['units_sold'],
                 'units_delivered_previous' => $previousTotals['units_sold'],
                 'units_delivered_change' => $totals['units_sold'] - $previousTotals['units_sold'],
@@ -140,17 +155,17 @@ final readonly class ProductAnalytics
                 'margin_percent' => $withProfit ? ReportMoney::percent($totals['gross_profit'], $totals['net_revenue']) : null,
                 'units_returned' => $totals['units_returned'],
                 'return_rate' => Rates::percent($totals['units_returned'], $totals['units_sold']),
-                'running_out_count' => count($runningOut),
+                'running_out_count' => $runningOutCount,
                 'running_out_urgent_count' => $urgent,
-                'not_selling_count' => count($notSelling),
+                'not_selling_count' => $notSellingCount,
             ],
             'highlights' => [
                 'best_seller' => $byRevenue[0] ?? null,
                 'most_returned' => $mostReturned,
             ],
             'products' => array_slice(self::sorted($rows, $sort === 'margin' && ! $withProfit ? 'revenue' : $sort), 0, self::TOP),
-            'running_out' => array_slice($runningOut, 0, self::LIST),
-            'not_selling' => array_slice($notSelling, 0, self::LIST),
+            'running_out' => $runningOut,
+            'not_selling' => $notSelling,
         ];
     }
 
@@ -214,11 +229,27 @@ final readonly class ProductAnalytics
     }
 
     /**
-     * Units on orders placed in the range and not cancelled, by product.
+     * Units on orders placed in the range and not cancelled, by product (only these products,
+     * when given).
      *
+     * @param  list<int>|null  $productIds
      * @return array<int, int>
      */
-    private function pace(DateRange $range): array
+    private function pace(DateRange $range, ?array $productIds = null): array
+    {
+        if ($productIds === []) {
+            return [];
+        }
+
+        return $this->paceQuery($range)
+            ->when($productIds !== null, static fn (Builder $q): Builder => $q->whereIn('order_items.product_id', $productIds ?? []))
+            ->get()
+            ->mapWithKeys(static fn (object $r): array => [(int) $r->product_id => (int) $r->units])
+            ->all();
+    }
+
+    /** `product_id`, `units`: units on non-cancelled orders placed in the range. */
+    private function paceQuery(DateRange $range): Builder
     {
         [$start, $end] = $range->utcBounds();
 
@@ -230,21 +261,24 @@ final readonly class ProductAnalytics
             ->where('orders.status', '!=', OrderStatus::Cancelled->value)
             ->groupBy('order_items.product_id')
             ->select('order_items.product_id')
-            ->selectRaw('SUM(order_items.quantity) as units')
-            ->get()
-            ->mapWithKeys(static fn (object $r): array => [(int) $r->product_id => (int) $r->units])
-            ->all();
+            ->selectRaw('SUM(order_items.quantity) as units');
     }
 
     /**
-     * Available units and stock value at cost by product, over every variant and location.
+     * Available units and stock value at cost of these products, over every variant and
+     * location — exact, to the poisha ({@see StockValuation}).
      *
+     * @param  list<int>  $productIds
      * @return array<int, array{available: int, value: string}>
      */
-    private function stock(): array
+    private function stock(array $productIds): array
     {
+        if ($productIds === []) {
+            return [];
+        }
         $levels = DB::table('stock_levels')
             ->join('product_variants', 'product_variants.id', '=', 'stock_levels.variant_id')
+            ->whereIn('product_variants.product_id', $productIds)
             ->orderBy('stock_levels.id')
             ->select(['product_variants.product_id', 'stock_levels.on_hand', 'stock_levels.reserved', 'stock_levels.avg_cost', 'product_variants.cost_price'])
             ->cursor();
@@ -265,19 +299,80 @@ final readonly class ProductAnalytics
         return $stock;
     }
 
-    /** @return array<int, object{id: int, name: string, name_bn: string|null, category_name: string|null, category_name_bn: string|null}> */
-    private function activeProducts(): array
+    /** Active, not deleted products. */
+    private function activeProducts(): Builder
     {
-        /** @var array<int, object{id: int, name: string, name_bn: string|null, category_name: string|null, category_name_bn: string|null}> */
+        return DB::table('products')
+            ->where('products.status', ProductStatus::Active->value)
+            ->whereNull('products.deleted_at');
+    }
+
+    /**
+     * Names and categories of these products, by id.
+     *
+     * @param  list<int>  $productIds
+     * @return array<int, object>
+     */
+    private function productHeads(array $productIds): array
+    {
+        if ($productIds === []) {
+            return [];
+        }
+
         return DB::table('products')
             ->leftJoin('categories', 'categories.id', '=', 'products.primary_category_id')
-            ->where('products.status', ProductStatus::Active->value)
-            ->whereNull('products.deleted_at')
-            ->orderBy('products.id')
-            ->select(['products.id', 'products.name', 'products.name_bn', 'categories.name as category_name', 'categories.name_bn as category_name_bn'])
+            ->whereIn('products.id', $productIds)
+            ->select(['products.id', 'categories.name as category_name', 'categories.name_bn as category_name_bn'])
             ->get()
             ->keyBy(static fn (object $p): int => (int) $p->id)
             ->all();
+    }
+
+    /**
+     * Every active product with its available units (never below 0), an estimate of its stock
+     * value at cost (for ordering only — shown values come from {@see stock()}) and its placed
+     * units in the range (`units`, null when none). Aliased `a`.
+     */
+    private function catalogue(DateRange $range): Builder
+    {
+        $basis = 'CASE WHEN stock_levels.avg_cost > 0 THEN stock_levels.avg_cost ELSE COALESCE(product_variants.cost_price, 0) END';
+        $levels = DB::table('stock_levels')
+            ->join('product_variants', 'product_variants.id', '=', 'stock_levels.variant_id')
+            ->groupBy('product_variants.product_id')
+            ->select('product_variants.product_id')
+            ->selectRaw('SUM(stock_levels.on_hand - stock_levels.reserved) as available')
+            ->selectRaw("SUM(CASE WHEN stock_levels.on_hand > 0 THEN ROUND(stock_levels.on_hand * {$basis}, 2) ELSE 0 END) as stock_value");
+
+        $inner = $this->activeProducts()
+            ->leftJoinSub($levels, 's', 's.product_id', '=', 'products.id')
+            ->leftJoinSub($this->paceQuery($range), 'p', 'p.product_id', '=', 'products.id')
+            ->leftJoin('categories', 'categories.id', '=', 'products.primary_category_id')
+            ->select(['products.id', 'products.name', 'products.name_bn', 'categories.name as category_name', 'categories.name_bn as category_name_bn', 'p.units'])
+            ->selectRaw('CASE WHEN COALESCE(s.available, 0) > 0 THEN s.available ELSE 0 END as available')
+            ->selectRaw('COALESCE(s.stock_value, 0) as stock_value_estimate');
+
+        return DB::query()->fromSub($inner, 'a');
+    }
+
+    /** Active products with placed units and fewer than RUNNING_OUT_DAYS days of stock left. */
+    private function runningOut(DateRange $range): Builder
+    {
+        // floor(available × days ÷ units) < N  ⇔  available × days < N × units (integers).
+        return $this->catalogue($range)
+            ->where('a.units', '>', 0)
+            ->whereRaw('a.available * ? < ? * a.units', [$range->days(), self::RUNNING_OUT_DAYS]);
+    }
+
+    /** Active products with stock and no placed (non-cancelled) unit in the range. */
+    private function notSelling(DateRange $range): Builder
+    {
+        return $this->catalogue($range)->whereNull('a.units')->where('a.available', '>', 0);
+    }
+
+    /** Days of stock left, floored: (available × days − (available × days) mod units) ÷ units. */
+    private static function daysSql(): string
+    {
+        return '((a.available * ?) - ((a.available * ?) % a.units)) / a.units';
     }
 
     /**
