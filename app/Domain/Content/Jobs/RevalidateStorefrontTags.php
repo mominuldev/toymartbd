@@ -11,6 +11,7 @@ use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
+use LogicException;
 use RuntimeException;
 
 /**
@@ -22,6 +23,9 @@ use RuntimeException;
  * - Network errors and 5xx are retried with backoff; a 4xx is a bug on one side of
  *   the contract and is logged, not retried.
  * - No-op (debug log) when the storefront URL or secret is not configured.
+ * - Every tag must be in the shared vocabulary (`resources/contract/revalidation-tags.json`,
+ *   audit FU-W1). An unlisted tag is a contract bug: the test suite refuses to dispatch it
+ *   (LogicException); in production it is logged and still sent.
  */
 final class RevalidateStorefrontTags implements ShouldQueue
 {
@@ -36,6 +40,12 @@ final class RevalidateStorefrontTags implements ShouldQueue
 
     public const int MAX_TAGS = 50;
 
+    /** The tag vocabulary shared with the storefront (copied to its shared/contract/ by sync:storefront). */
+    public const string VOCABULARY = 'resources/contract/revalidation-tags.json';
+
+    /** @var list<string>|null One regex per vocabulary entry the API sends (`sent: true`), read once per process. */
+    private static ?array $patterns = null;
+
     public int $tries = 3;
 
     public int $timeout = 30;
@@ -49,8 +59,72 @@ final class RevalidateStorefrontTags implements ShouldQueue
     public function __construct(array $tags)
     {
         $this->tags = array_values(array_unique($tags));
+        $unlisted = self::unlisted($this->tags);
+        if ($unlisted !== []) {
+            if (app()->runningUnitTests()) {
+                throw new LogicException('Storefront tags outside '.self::VOCABULARY.': '.implode(', ', $unlisted));
+            }
+            Log::warning('Storefront revalidation sends tags outside the shared vocabulary.', ['unlisted' => $unlisted]);
+        }
         $this->afterCommit();
         $this->onQueue('realtime');
+    }
+
+    /**
+     * The tags that match no vocabulary entry. A tag outside the receiver's shape is not checked:
+     * {@see handle()} drops it anyway.
+     *
+     * @param  list<string>  $tags
+     * @return list<string>
+     */
+    public static function unlisted(array $tags): array
+    {
+        $patterns = self::patterns();
+        if ($patterns === []) {
+            return [];
+        }
+
+        return array_values(array_filter($tags, static function (string $tag) use ($patterns): bool {
+            if (preg_match(self::TAG_PATTERN, $tag) !== 1) {
+                return false;
+            }
+            foreach ($patterns as $pattern) {
+                if (preg_match($pattern, $tag) === 1) {
+                    return false;
+                }
+            }
+
+            return true;
+        }));
+    }
+
+    /**
+     * Every vocabulary entry: `tag` (with `{slug}` / `{id}` placeholders) and `sent`.
+     *
+     * @return list<array{tag: string, sent: bool}>
+     */
+    public static function vocabulary(): array
+    {
+        $path = base_path(self::VOCABULARY);
+        $json = is_file($path) ? json_decode((string) file_get_contents($path), true) : null;
+        $entries = is_array($json) && is_array($json['tags'] ?? null) ? $json['tags'] : [];
+        $out = [];
+        foreach ($entries as $entry) {
+            if (is_array($entry) && is_string($entry['tag'] ?? null)) {
+                $out[] = ['tag' => $entry['tag'], 'sent' => ($entry['sent'] ?? false) === true];
+            }
+        }
+
+        return $out;
+    }
+
+    /** @return list<string> */
+    private static function patterns(): array
+    {
+        return self::$patterns ??= array_map(
+            static fn (array $e): string => '/^'.strtr(preg_quote($e['tag'], '/'), ['\{slug\}' => '[a-z0-9_-]+', '\{id\}' => '[1-9][0-9]*']).'$/D',
+            array_values(array_filter(self::vocabulary(), static fn (array $e): bool => $e['sent'])),
+        );
     }
 
     /** @return list<int> */

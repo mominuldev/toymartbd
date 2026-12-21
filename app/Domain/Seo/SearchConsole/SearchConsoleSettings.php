@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domain\Seo\SearchConsole;
 
+use App\Domain\Seo\Events\SeoPagesStale;
 use App\Models\Enums\SettingGroup;
 use App\Models\Setting;
 use Throwable;
@@ -30,6 +31,9 @@ final class SearchConsoleSettings
     public const string DEMO_MODE = 'seo.search_console.demo_mode';
 
     public const array SECRET_KEYS = [self::SERVICE_ACCOUNT_JSON];
+
+    /** The storefront cache tag of `GET /storefront/seo/settings` (docs/api/revalidation.md). */
+    public const string STOREFRONT_TAG = 'seo-settings';
 
     public function isEnabled(): bool
     {
@@ -169,7 +173,14 @@ final class SearchConsoleSettings
 
         if (array_key_exists('verification_code', $data)) {
             $code = is_string($data['verification_code']) ? trim($data['verification_code']) : null;
-            Setting::put(self::VERIFICATION_CODE, $code !== '' ? $code : null, SettingGroup::Seo, false, $updatedBy);
+            $code = $code !== '' ? $code : null;
+            $before = $this->verificationCode();
+            Setting::put(self::VERIFICATION_CODE, $code, SettingGroup::Seo, false, $updatedBy);
+            if ($this->verificationCode() !== $before) {
+                // The storefront's <head> carries the code (GET /storefront/seo/settings, tag `seo-settings`):
+                // purge it now, so "Verify" in Search Console works straight after saving (audit FU-W1).
+                SeoPagesStale::dispatch([self::STOREFRONT_TAG]);
+            }
         }
 
         if (array_key_exists('service_account_json', $data)) {

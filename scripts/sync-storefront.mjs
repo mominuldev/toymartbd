@@ -12,9 +12,11 @@
 //   packages/tokens         dist/ (the CSS the storefront imports) + src/ + a trimmed package.json
 //   packages/api-types      src/index.ts + src/schema.ts (types only; the zod entry is admin-only)
 //   packages/observability  src/ (Sentry PII scrubbing, rule 20)
-//   contract/               config/payments.php + database/seeders/StaticPagesSeeder.php, verbatim —
-//                           read by the storefront's tests (CSP payment hosts, seeded CMS slugs)
-//                           so its links and policy stay in step with the API.
+//   contract/               config/payments.php + database/seeders/StaticPagesSeeder.php +
+//                           resources/contract/revalidation-tags.json, verbatim — read by the
+//                           storefront's tests (CSP payment hosts, seeded CMS slugs, the cache-tag
+//                           vocabulary every cached() tag must be in) so its links, policy and
+//                           cache tags stay in step with the API.
 import { execSync } from 'node:child_process';
 import { cpSync, existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync, mkdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -64,6 +66,7 @@ function build() {
 
     out.set('contract/payments.php', readFileSync(join(root, 'config/payments.php')));
     out.set('contract/StaticPagesSeeder.php', readFileSync(join(root, 'database/seeders/StaticPagesSeeder.php')));
+    out.set('contract/revalidation-tags.json', readFileSync(join(root, 'resources/contract/revalidation-tags.json')));
 
     out.set(
         'README.md',
@@ -76,8 +79,9 @@ function build() {
             '- `tokens/` — design tokens (`@toymart/tokens/css`, `@toymart/tokens/tailwind.css`).',
             '- `api-types/` — types generated from the API’s OpenAPI document (`Schema<…>`).',
             '- `observability/` — Sentry PII scrubbing (CLAUDE.md rule 20).',
-            '- `contract/` — `config/payments.php` and `StaticPagesSeeder.php` from the API, read by the tests',
-            '  (CSP payment hosts, seeded CMS slugs) so the storefront stays in step with the API.',
+            '- `contract/` — `config/payments.php`, `StaticPagesSeeder.php` and `revalidation-tags.json` from the API,',
+            '  read by the tests (CSP payment hosts, seeded CMS slugs, the cache-tag vocabulary) so the storefront',
+            '  stays in step with the API.',
             '',
         ].join('\n'),
     );
