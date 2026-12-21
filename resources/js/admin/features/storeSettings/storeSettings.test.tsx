@@ -296,6 +296,15 @@ describe('branches & warehouses', () => {
         expect(addressOf(dhaka, 'bn')).toBe('House 7, Road 2, Section 10, Mirpur, ঢাকা');
     });
 
+    it('never marks anything busy while the closed dialog waits to fetch districts', async () => {
+        storeApi(owner);
+        renderApp('/settings/branches');
+        await screen.findByText('Dhaka HQ · Mirpur');
+        // The districts query runs only once the dialog opens; a disabled query is still `isPending`,
+        // which left the hidden district select aria-busy for good (the a11y wide sweep waited 15 s).
+        expect(document.querySelectorAll('[aria-busy="true"]').length).toBe(0);
+    });
+
     it('adds a branch from the dialog with a rule-31 address', async () => {
         const calls = storeApi(owner);
         renderApp('/settings/branches');

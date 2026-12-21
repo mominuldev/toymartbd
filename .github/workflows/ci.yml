@@ -370,14 +370,14 @@ jobs:
           CI: '1'
         run: sh scripts/ci/a11y-group.sh ${{ matrix.group }} --trace off
       - name: Upload Playwright report
-        if: failure()
+        if: failure() || cancelled()
         uses: actions/upload-artifact@v4
         with:
           name: admin-a11y-playwright-report-${{ matrix.group }}
           path: e2e/admin-a11y/playwright-report
           retention-days: 7
       - name: Upload Laravel log
-        if: failure()
+        if: failure() || cancelled()
         uses: actions/upload-artifact@v4
         with:
           name: admin-a11y-laravel-log-${{ matrix.group }}

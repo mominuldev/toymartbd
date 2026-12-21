@@ -217,13 +217,16 @@ function measure(page: Page): Promise<Measure> {
 
 test.describe('admin wide screens', () => {
     test.use({ viewport: { width: 1920, height: 1080 } });
+    // No retry: a stalled sweep's retry ran the CI job into its 30 min limit, which cancels the job
+    // and skips the report upload (2026-12-21). A real failure here is deterministic anyway.
+    test.describe.configure({ retries: 0 });
 
     test('every registered screen fills the content width at 1920', async ({ page }, testInfo) => {
         const routes = registeredRoutes();
-        // ~1.5 min for the whole sweep locally, ~1 min on CI. Capped well under the CI job's 30 min
+        // ~1.5 min for the whole sweep locally and on CI. Capped well under the CI job's 30 min
         // so a stalled screen fails this test (named by its step below) instead of the runner
         // killing the job with no clue which screen it was (CI, 2026-12-21).
-        test.setTimeout(Math.min(routes.length * 20_000, 15 * 60_000));
+        test.setTimeout(Math.min(routes.length * 20_000, 8 * 60_000));
         // routes.tsx registers ~100 screens; a tiny list means the parser broke, not that the admin shrank.
         expect(routes.length, 'routes parsed from routes.tsx').toBeGreaterThan(60);
 
@@ -237,10 +240,14 @@ test.describe('admin wide screens', () => {
                 report.push(`skip  ${route.url} — ${ALLOWLIST[route.pattern]}`);
                 continue;
             }
+            const started = Date.now();
             const result = await test.step(route.url, async () => {
                 await visit(page, route.url);
                 return measure(page);
             });
+            // A screen that takes seconds, not milliseconds, is the one to look at when CI stalls.
+            const ms = Date.now() - started;
+            if (ms > 3_000) console.log(`[wide] slow screen ${route.url}: ${ms} ms`);
             if (!result.ok) {
                 offenders.push(`${route.url} (${route.pattern}): ${result.reason}`);
                 report.push(`FAIL  ${route.url} — ${result.reason}`);

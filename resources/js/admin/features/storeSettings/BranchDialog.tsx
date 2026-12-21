@@ -196,7 +196,9 @@ export function BranchDialog({ open, location, singleShop = false, onClose }: Br
                                 id={id}
                                 aria-describedby={describedBy}
                                 aria-invalid={invalid || undefined}
-                                aria-busy={districts.isPending || undefined}
+                                /* isLoading, not isPending: the query is disabled while the dialog is closed, and a
+                                   disabled query is still pending, which left the hidden select busy for good. */
+                                aria-busy={districts.isLoading || undefined}
                                 value={values.district_id}
                                 onChange={(e) => setValues((v) => ({ ...v, district_id: e.target.value, upazila_id: '' }))}
                             >
