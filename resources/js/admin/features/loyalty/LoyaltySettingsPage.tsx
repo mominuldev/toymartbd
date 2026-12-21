@@ -13,7 +13,7 @@ import { Select } from '@/components/ui/Select';
 import { StatusChip } from '@/components/ui/StatusChip';
 import { useToast } from '@/components/ui/Toast';
 import { can, useMe } from '@/lib/auth';
-import { translate, useI18n } from '@/i18n/I18nProvider';
+import { translate, useI18n, useCatalog } from '@/i18n/I18nProvider';
 import type { MessageKey } from '@/i18n/messages';
 import { ApiError } from '@/lib/api';
 import { TAKA, formatCount } from '@/lib/money';
@@ -112,6 +112,7 @@ export function LoyaltySettingsPage() {
 }
 
 function SettingsForm({ settings, members }: { settings: LoyaltySettings; members?: number }) {
+    useCatalog('bn'); // its Bangla text needs the Bangla catalog in an English session
     const { t, locale } = useI18n();
     const { notify } = useToast();
     const crumbs = useLoyaltyCrumbs();
@@ -513,6 +514,7 @@ function UnsavedChanges({ settings, changes }: { settings: LoyaltySettings; chan
  * with the saved settings — the admin never computes them.
  */
 function CustomerPreview({ settings }: { settings: LoyaltySettings }) {
+    useCatalog('bn'); // its Bangla text needs the Bangla catalog in an English session
     const { t } = useI18n();
     const [lang, setLang] = useState<'bn' | 'en'>('bn');
     const other = lang === 'bn' ? 'en' : 'bn';

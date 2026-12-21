@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { ImageIcon } from '@phosphor-icons/react';
-import { translate } from '@/i18n/I18nProvider';
+import { translate, useCatalog } from '@/i18n/I18nProvider';
 import type { MessageKey } from '@/i18n/messages';
 import type { InvoicePrint } from './api';
 import { invoiceSample as sample } from './invoiceSample';
@@ -30,6 +30,7 @@ const PAPER = { a4: { width: 794, height: 1123 }, a5: { width: 559, height: 794 
  * Decorative barcode and QR marks stand in for the real ones ("Open full size" has those).
  */
 export function InvoicePreview({ print, store }: { print: InvoicePrint; store: InvoiceStore }) {
+    useCatalog('bn'); // its Bangla text needs the Bangla catalog in an English session
     const frame = useRef<HTMLDivElement>(null);
     const [available, setAvailable] = useState<number | null>(null);
     const paper = PAPER[print.paper];

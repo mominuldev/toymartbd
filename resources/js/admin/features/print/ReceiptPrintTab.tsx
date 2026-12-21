@@ -2,7 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { PrinterIcon, StorefrontIcon } from '@phosphor-icons/react';
 import { updatePrintSettingsRequestSchema } from '@toymart/api-types/zod';
 import { ApiError } from '@/lib/api';
-import { translate, useI18n, type Locale } from '@/i18n/I18nProvider';
+import { translate, useI18n, type Locale, useCatalog } from '@/i18n/I18nProvider';
 import { Button } from '@/components/ui/Button';
 import { Field } from '@/components/ui/Field';
 import { Input } from '@/components/ui/Input';
@@ -64,6 +64,7 @@ export function ReceiptPrintTab() {
 }
 
 function ReceiptForm({ saved, editable }: { saved: ReceiptSettings; editable: boolean }) {
+    useCatalog('bn'); // its Bangla text needs the Bangla catalog in an English session
     const { t, locale } = useI18n();
     const { notify } = useToast();
     const save = useSavePrintSettings();

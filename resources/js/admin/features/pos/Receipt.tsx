@@ -1,6 +1,6 @@
 import { useEffect, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
-import { translate, type Locale } from '@/i18n/I18nProvider';
+import { translate, type Locale, useCatalog } from '@/i18n/I18nProvider';
 import type { MessageKey } from '@/i18n/messages';
 import type { PosReceipt } from './api';
 import { discountReasonKey } from './cart';
@@ -60,6 +60,7 @@ export function ReceiptPrint({ receipt, language, logo, onDone }: { receipt: Pos
  * logo image (the settings preview's stand-in).
  */
 export function ReceiptBody({ receipt, language, logo, testId = 'pos-receipt' }: { receipt: PosReceipt; language: Locale; logo?: ReactNode; testId?: string }) {
+    useCatalog('bn'); // its Bangla text needs the Bangla catalog in an English session
     const t = (key: MessageKey, vars?: Record<string, string | number>) => translate(language, key, vars);
     const bn = language === 'bn';
     const look = receipt.print;

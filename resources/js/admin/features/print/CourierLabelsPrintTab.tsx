@@ -4,7 +4,7 @@ import { QueryError } from '@/components/ui/QueryError';
 import { SegmentedControl } from '@/components/ui/SegmentedControl';
 import { useToast } from '@/components/ui/Toast';
 import { StickySaveBar, UnsavedChangesGuard, useChangeSummary, useSavedFlash, useSettingsAccess } from '@/features/storeSettings/parts';
-import { translate, useI18n, type Locale } from '@/i18n/I18nProvider';
+import { translate, useI18n, type Locale, useCatalog } from '@/i18n/I18nProvider';
 import type { MessageKey } from '@/i18n/messages';
 import { ApiError } from '@/lib/api';
 import { usePrintSettings, useSavePrintSettings, type CourierLabelPrint } from './api';
@@ -223,6 +223,7 @@ const mm = (value: number) => `calc(${(value * 0.75).toFixed(3)} * var(--spacing
  * thermal printer prints them.
  */
 export function CourierLabelPreview({ value, booked }: { value: CourierLabelPrint; booked: boolean }) {
+    useCatalog('bn'); // its Bangla text needs the Bangla catalog in an English session
     const lang: Locale = value.language;
     const tr = (key: MessageKey, params?: Record<string, string | number>) => translate(lang, key, params);
     const size = PAPER[value.paper];

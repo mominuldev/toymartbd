@@ -2,7 +2,7 @@ import { useEffect, useId, useState, type FormEvent, type ReactNode } from 'reac
 import { Link } from 'react-router';
 import { ChatCircleIcon, ChatsCircleIcon, CheckCircleIcon, GlobeIcon, InfoIcon, LockSimpleIcon, PaperPlaneRightIcon, RobotIcon, WarningIcon, XIcon } from '@phosphor-icons/react';
 import { updateLiveChatSettingsRequestSchema } from '@toymart/api-types/zod';
-import { translate, useI18n } from '@/i18n/I18nProvider';
+import { translate, useI18n, useCatalog } from '@/i18n/I18nProvider';
 import type { MessageKey } from '@/i18n/messages';
 import { can, useMe } from '@/lib/auth';
 import { ContentHeader } from '@/components/shell/ContentHeader';
@@ -511,6 +511,7 @@ function DomainsCard({ draft, set, errors, editable }: CardProps & { errors: Rec
 }
 
 function AiCard({ data, draft, set }: CardProps & { data: LiveChatSettings }) {
+    useCatalog('bn'); // its Bangla text needs the Bangla catalog in an English session
     const { t } = useI18n();
     const id = useId();
     return (
@@ -550,6 +551,7 @@ function useBothLanguages() {
  * Display only — the storefront renders the real one from GET /storefront/live-chat/config.
  */
 function Preview({ draft }: { draft: Draft }) {
+    useCatalog('bn'); // its Bangla text needs the Bangla catalog in an English session
     const { t } = useI18n();
     const id = useId();
     const [lang, setLang] = useState<'bn' | 'en'>('bn');

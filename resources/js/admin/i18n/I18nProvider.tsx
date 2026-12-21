@@ -30,6 +30,33 @@ export function loadLocale(locale: Locale): Promise<void> {
     return bnLoading;
 }
 
+/**
+ * For a component that writes in a language other than the session's own — the POS receipt and
+ * the print previews in the customer's language, bilingual settings previews. `translate()` falls
+ * back to English for a catalog that is not loaded, and an English session never loads Bangla
+ * (AUDIT F-3), so such a component loads it here and re-renders once it arrives. Returns whether
+ * it is loaded.
+ */
+export function useCatalog(locale: Locale): boolean {
+    const [loaded, setLoaded] = useState(() => isLocaleLoaded(locale));
+    useEffect(() => {
+        if (isLocaleLoaded(locale)) {
+            setLoaded(true);
+            return;
+        }
+        let live = true;
+        setLoaded(false);
+        loadLocale(locale).then(
+            () => live && setLoaded(true),
+            () => undefined, // the chunk failed: stay on the English fallback; the next mount retries
+        );
+        return () => {
+            live = false;
+        };
+    }, [locale]);
+    return loaded && isLocaleLoaded(locale);
+}
+
 type Vars = Record<string, string | number>;
 
 type I18nValue = {
