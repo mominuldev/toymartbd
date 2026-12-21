@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
+use App\Domain\Invoicing\Pdf\OrderInvoicePdf;
 use App\Domain\Notification\Actions\ResolveShortLink;
 use App\Domain\Ordering\Models\Order;
 use App\Domain\Ordering\Support\TrackingCode;
-use App\Domain\Invoicing\Pdf\OrderInvoicePdf;
 use Illuminate\Support\Facades\DB;
 
 /* Audit S-2 (owner decision 2026-12-21): every order carries a short tracking code. */
