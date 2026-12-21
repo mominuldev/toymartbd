@@ -6,6 +6,7 @@ namespace App\Http\Resources\Admin;
 
 use App\Models\AuditSensitive;
 use App\Models\Enums\AuditAction;
+use App\Models\Enums\Permission;
 use App\Models\User;
 
 /**
@@ -16,6 +17,26 @@ use App\Models\User;
  */
 final readonly class AuditEntry
 {
+    /**
+     * Money a row carries, and the permission that reads the same figure on its own screen
+     * (audit FU-A3). audit.view alone is not a money permission (Permission::revealsMoney), so
+     * a reader without the matching one sees the field changed, never the amount. The prices
+     * on price_changed are the public selling price and stay visible.
+     *
+     * @var array<string, array<string, Permission>>
+     */
+    private const array MONEY_FIELDS = [
+        'cost_changed' => ['cost_price' => Permission::CatalogViewCost],
+        'refund_created' => ['amount' => Permission::RefundsView],
+        'refund_approved' => ['amount' => Permission::RefundsView],
+        'capital_entry_recorded' => ['amount' => Permission::FinanceView],
+        'capital_entry_reversed' => ['amount' => Permission::FinanceView],
+        'supplier_payment_reversed' => ['amount' => Permission::FinanceView],
+        'ad_spend_created' => ['amount' => Permission::ReportsView],
+        'ad_spend_updated' => ['amount' => Permission::ReportsView],
+        'ad_spend_deleted' => ['amount' => Permission::ReportsView],
+    ];
+
     /** @param  array{type: string, id: int|null, label: string|null}|null  $subject */
     public function __construct(public AuditSensitive $audit, public ?array $subject) {}
 
@@ -89,11 +110,29 @@ final readonly class AuditEntry
     /**
      * `before` / `after` as a list of field changes, `scope` dropped (it names the row, it is
      * not a change). A field equal on both sides is context, not a change, and is dropped too.
-     * A role's permission edit becomes one `permissions` change: "+added −removed".
+     * A role's permission edit becomes one `permissions` change: "+added −removed". A money
+     * field `$viewer` may not read elsewhere ({@see self::MONEY_FIELDS}) keeps its name with
+     * both values null and `hidden: true`; a null viewer reads no money.
      *
-     * @return list<array{field: string, before: string|null, after: string|null}>
+     * @return list<array{field: string, before: string|null, after: string|null, hidden: bool}>
      */
-    public function changes(): array
+    public function changes(?User $viewer): array
+    {
+        $hidden = array_keys(array_filter(
+            self::MONEY_FIELDS[$this->audit->action->value] ?? [],
+            static fn (Permission $p): bool => $viewer === null || ! $viewer->checkPermissionTo($p->value),
+        ));
+
+        return array_map(
+            static fn (array $c): array => in_array($c['field'], $hidden, true)
+                ? ['field' => $c['field'], 'before' => null, 'after' => null, 'hidden' => true]
+                : [...$c, 'hidden' => false],
+            $this->rawChanges(),
+        );
+    }
+
+    /** @return list<array{field: string, before: string|null, after: string|null}> */
+    private function rawChanges(): array
     {
         $before = $this->audit->before ?? [];
         $after = $this->audit->after ?? [];

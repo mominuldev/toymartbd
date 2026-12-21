@@ -43,6 +43,7 @@ export const auditEn = {
     'audit.system': 'System',
     'audit.audited': 'Audited',
     'audit.auditedHint': 'Kept in the immutable audit trail',
+    'audit.hidden': 'hidden for your role',
     'audit.changes': 'Changes',
     'audit.loadMore': 'Load more',
     'audit.loading': 'Loading activity…',

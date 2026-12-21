@@ -247,8 +247,16 @@ function Row({ row }: { row: AuditEntry }) {
                     <ul aria-label={t('audit.changes')} className="flex flex-wrap gap-1.5">
                         {row.changes.map((change) => (
                             <li key={change.field} className="rounded-xs bg-subtle px-2 py-1 t-admin-mono-sm text-fg-primary">
-                                {change.field}: {change.before !== null ? `${change.before} → ` : ''}
-                                {change.after ?? '—'}
+                                {change.field}:{' '}
+                                {/* A money figure this reader may not see elsewhere (audit FU-A3): the server sends no values. */}
+                                {change.hidden ? (
+                                    <span className="text-fg-secondary">{t('audit.hidden')}</span>
+                                ) : (
+                                    <>
+                                        {change.before !== null ? `${change.before} → ` : ''}
+                                        {change.after ?? '—'}
+                                    </>
+                                )}
                             </li>
                         ))}
                     </ul>

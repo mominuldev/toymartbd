@@ -70,7 +70,7 @@ it('lists newest first with actor, subject, changes, area, Dhaka day, masked IP 
         ->and($system['kind'])->toBe('messaging_settings')
         ->and($system['area'])->toBe('integrations')
         ->and($system['subject'])->toBeNull()
-        ->and($system['changes'])->toBe([['field' => 'sms_sender_id', 'before' => 'OLD', 'after' => 'TOYMART']])
+        ->and($system['changes'])->toBe([['field' => 'sms_sender_id', 'before' => 'OLD', 'after' => 'TOYMART', 'hidden' => false]])
         ->and($system['ip'])->toBeNull();
 
     $cost = $response->json('data.1');
@@ -80,7 +80,7 @@ it('lists newest first with actor, subject, changes, area, Dhaka day, masked IP 
         ->and($cost['actor'])->toBe(['id' => $owner->id, 'name' => 'Mominul Islam'])
         ->and($cost['subject']['type'])->toBe('variant')
         ->and($cost['subject']['label'])->toBe('Brick Box 500 / Classic')
-        ->and($cost['changes'])->toBe([['field' => 'cost_price', 'before' => '1050.00', 'after' => '1120.00']])
+        ->and($cost['changes'])->toBe([['field' => 'cost_price', 'before' => '1050.00', 'after' => '1120.00', 'hidden' => false]])
         ->and($cost['day'])->toBe('2026-11-08')
         ->and($cost['ip'])->toBe('103.108.xx.xx')
         ->and($cost['device'])->toBe('Chrome · macOS')
@@ -123,7 +123,7 @@ it('records the IP and device of a real request', function (): void {
     $row = $this->getJson(AUDIT_URL)->json('data.0');
     expect($row['kind'])->toBe('permissions_changed')
         ->and($row['subject'])->toMatchArray(['type' => 'role', 'label' => 'viewer'])
-        ->and($row['changes'])->toBe([['field' => 'permissions', 'before' => null, 'after' => '+finance.view']])
+        ->and($row['changes'])->toBe([['field' => 'permissions', 'before' => null, 'after' => '+finance.view', 'hidden' => false]])
         ->and($row['ip'])->toBe('103.108.xx.xx')
         ->and($row['device'])->toBe('Chrome · macOS');
 });

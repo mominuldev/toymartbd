@@ -12,6 +12,7 @@ use App\Http\Resources\Admin\AuditEntry;
 use App\Http\Resources\Admin\AuditEntryResource;
 use App\Http\Resources\Admin\AuditSubjects;
 use App\Models\AuditSensitive;
+use App\Models\User;
 use App\Support\DhakaDate;
 use Dedoc\Scramble\Attributes\QueryParameter;
 use Dedoc\Scramble\Attributes\Response as OpenApiResponse;
@@ -83,11 +84,12 @@ final class AuditLogController extends ApiController
         $filters = AuditFilters::from($request);
         $query = $this->query($filters);
 
-        $rows = (static function () use ($query): iterable {
+        $viewer = $request->user() instanceof User ? $request->user() : null;
+        $rows = (static function () use ($query, $viewer): iterable {
             foreach ($query->lazyByIdDesc(self::EXPORT_CHUNK)->chunk(self::EXPORT_CHUNK) as $chunk) {
                 $subjects = AuditSubjects::resolve($chunk);
                 foreach ($chunk as $audit) {
-                    yield self::exportRow($subjects->entry($audit));
+                    yield self::exportRow($subjects->entry($audit), $viewer);
                 }
             }
         })();
@@ -113,12 +115,12 @@ final class AuditLogController extends ApiController
     }
 
     /** @return list<string|int|null> */
-    private static function exportRow(AuditEntry $entry): array
+    private static function exportRow(AuditEntry $entry, ?User $viewer): array
     {
         $audit = $entry->audit;
         $changes = array_map(
-            static fn (array $c): string => $c['field'].': '.($c['before'] === null ? '' : $c['before'].' → ').($c['after'] ?? '—'),
-            $entry->changes(),
+            static fn (array $c): string => $c['field'].': '.($c['hidden'] ? 'hidden' : ($c['before'] === null ? '' : $c['before'].' → ').($c['after'] ?? '—')),
+            $entry->changes($viewer),
         );
 
         return [

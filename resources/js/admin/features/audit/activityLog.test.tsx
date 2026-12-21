@@ -25,7 +25,7 @@ function entry(id: number, extra: Partial<AuditEntry>): AuditEntry {
         area: 'catalog',
         actor: { id: 1, name: 'Mominul Islam' },
         subject: { type: 'variant', id: 10, label: 'Brick Box 500 / Classic' },
-        changes: [{ field: 'cost_price', before: '1050.00', after: '1120.00' }],
+        changes: [{ field: 'cost_price', before: '1050.00', after: '1120.00', hidden: false }],
         created_at: `${today}T04:04:00Z`,
         day: today,
         ip: '103.108.xx.xx',
@@ -42,7 +42,7 @@ const rows: AuditEntry[] = [
         kind: 'permissions_changed',
         area: 'staff',
         subject: { type: 'role', id: 3, label: 'order_operator' },
-        changes: [{ field: 'permissions', before: null, after: '+refunds.approve' }],
+        changes: [{ field: 'permissions', before: null, after: '+refunds.approve', hidden: false }],
         created_at: `${yesterday}T12:40:00Z`,
         day: yesterday,
     }),
@@ -83,6 +83,19 @@ describe('Activity log (B · 39)', () => {
         // A role subject shows its translated name.
         expect(screen.getByText('changed what the Order operator role can do', { exact: false })).toBeTruthy();
         expect(screen.getByText('permissions: +refunds.approve', { exact: false })).toBeTruthy();
+    });
+
+    it('says a money figure is hidden when the server withholds it (audit FU-A3)', async () => {
+        mockApi((url) => {
+            const path = new URL(url, 'http://x').pathname.replace('/api/v1/admin', '');
+            if (path === '/auth/me') return { status: 200, body: accountant };
+            if (path === '/audit') return { status: 200, body: { data: [entry(3, { changes: [{ field: 'cost_price', before: null, after: null, hidden: true }] })], links: {}, meta: { next_cursor: null } } };
+            return { status: 404, body: { type: 'about:blank', title: 'Not found', status: 404 } };
+        });
+        renderApp('/staff/activity');
+
+        const chips = await screen.findByRole('list', { name: 'Changes' });
+        expect(within(chips).getByRole('listitem').textContent).toBe('cost_price: hidden for your role');
     });
 
     it('sends the last 7 Dhaka days by default, then the person and area filters', async () => {

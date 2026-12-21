@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Resources\Admin;
 
 use App\Http\Resources\ApiResource;
+use App\Models\User;
 use App\Support\DhakaDate;
 use Illuminate\Http\Request;
 
@@ -20,13 +21,15 @@ use Illuminate\Http\Request;
 final class AuditEntryResource extends ApiResource
 {
     /**
-     * @return array{id: int, action: string, kind: string, area: string, actor: array{id: int, name: string}|null, subject: array{type: string, id: int|null, label: string|null}|null, changes: list<array{field: string, before: string|null, after: string|null}>, created_at: string, day: string, ip: string|null, device: string|null}
+     * @return array{id: int, action: string, kind: string, area: string, actor: array{id: int, name: string}|null, subject: array{type: string, id: int|null, label: string|null}|null, changes: list<array{field: string, before: string|null, after: string|null, hidden: bool}>, created_at: string, day: string, ip: string|null, device: string|null}
      */
     public function toArray(Request $request): array
     {
         $entry = $this->resource;
         $audit = $entry->audit;
         $actor = $audit->user;
+        $viewer = $request->user();
+        $viewer = $viewer instanceof User ? $viewer : null;
 
         return [
             'id' => $audit->id,
@@ -36,7 +39,13 @@ final class AuditEntryResource extends ApiResource
             'area' => $entry->area(),
             'actor' => $actor === null ? null : ['id' => (int) $actor->getKey(), 'name' => $actor->name],
             'subject' => $entry->subject,
-            'changes' => $entry->changes(),
+            /**
+             * Field changes. `hidden`: a money figure this reader may not see on its own screen
+             * (cost, refund, capital, supplier payment, ad spend — audit FU-A3); both values are null.
+             *
+             * @var list<array{field: string, before: string|null, after: string|null, hidden: bool}>
+             */
+            'changes' => $entry->changes($viewer),
             'created_at' => $audit->created_at->toIso8601String(),
             'day' => DhakaDate::dayOf($audit->created_at),
             'ip' => $entry->maskedIp(),

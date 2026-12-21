@@ -41,6 +41,7 @@ export const auditBn: Record<keyof typeof auditEn, string> = {
     'audit.system': 'সিস্টেম',
     'audit.audited': 'অডিটকৃত',
     'audit.auditedHint': 'অপরিবর্তনীয় অডিট ট্রেইলে সংরক্ষিত',
+    'audit.hidden': 'আপনার ভূমিকায় দেখা যায় না',
     'audit.changes': 'পরিবর্তন',
     'audit.loadMore': 'আরও দেখুন',
     'audit.loading': 'কার্যকলাপ লোড হচ্ছে…',

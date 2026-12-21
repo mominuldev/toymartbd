@@ -140,6 +140,8 @@ Writes a new entry (same kind, holder, amount, method; `reversal_of_id` = `{id}`
 
 Every write adds an `audit_sensitive` row shown in the activity log under area **`finance`**: `capital_entry_recorded` (kind `capital_contribution_recorded` / `capital_drawing_recorded`), `capital_entry_reversed` (with the reason), `capital_holder_saved` (kind `capital_holder_added` / `capital_holder_changed`, only the changed fields). Subjects are named by holder, never by amount.
 
+**Amounts in the activity log (audit FU-A3, 2026-12-21).** `audit.view` is not a money permission (`Permission::revealsMoney`), so `GET /audit` and `GET /audit/export` show a money field only to a reader holding the permission that reads the same figure on its own screen (`AuditEntry::MONEY_FIELDS`): `cost_price` on `cost_changed` → `catalog.view_cost`; `amount` on `refund_created` / `refund_approved` → `refunds.view`; on `capital_entry_recorded` / `capital_entry_reversed` / `supplier_payment_reversed` → `finance.view`; on `ad_spend_*` → `reports.view`. Otherwise the change is still listed, with `before`/`after` null and `hidden: true` (every change carries `hidden`); the export writes `field: hidden`, and the screen "hidden for your role". The public selling price on `price_changed` is not withheld. Every default role holding `audit.view` (owner, manager, accountant) holds all four, so nothing changes for them; this guards custom roles (rule 20b).
+
 ## Ledger and reports
 
 - `GET /finance/ledger?filter[type]=owner_capital_in,owner_drawing` lists the ledger rows (description "Mominul Islam · bKash"; a reversal "… · reverses #10"); `filter[source_type]=capital_entry` or `capital_reversal` narrows by source.
