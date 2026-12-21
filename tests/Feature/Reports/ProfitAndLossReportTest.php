@@ -272,6 +272,24 @@ it('reads a long range from the nightly rollup and the ledger only after the las
         ->and(pnlAmounts($statement)['product_revenue'])->toBe('10249.00');
 });
 
+it('reads today from the ledger even after the nightly job rolled it up at 01:00 (audit FU-Q3)', function (): void {
+    CarbonImmutable::setTestNow(CarbonImmutable::parse('2026-11-08 06:00:00', 'UTC')); // 12:00 in Dhaka
+    pnlScenario();
+    // The 01:00 job rolls up yesterday and today, as it does every night.
+    app(DailySummaryRollup::class)->run('2026-08-01', '2026-11-08');
+    // Booked this morning, after the job ran.
+    pnlEntry(T::OtherIncome, Direction::In, '55.00', '2026-11-08', 'other', 1);
+
+    $long = ReportPeriod::of('2026-08-01', '2026-11-08');
+    $statement = app(ProfitAndLoss::class)->statement($long, 'none');
+    $ledgerOnly = ProfitAndLoss::totals(app(App\Domain\Finance\Reports\LedgerTotals::class)->recognisedByType($long));
+
+    expect($statement['source'])->toBe('mixed')
+        ->and($statement['totals']['net_profit']->toDecimal())->toBe($ledgerOnly['net_profit']->toDecimal());
+
+    CarbonImmutable::setTestNow();
+});
+
 it('keeps cash-only payments of a P&L type out of the rollup, so a long range matches the ledger (AUDIT D-1)', function (): void {
     // Rent approved unpaid (recognised, no cash), then paid later (cash only, same P&L type).
     pnlEntry(T::Rent, Direction::Out, '10000.00', '2026-09-01', 'expense', 7);

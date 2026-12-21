@@ -26,7 +26,7 @@ fixed here. FU-P1 (HIGH) is the first candidate for the next batch; FU-X1 and FU
 | FU-X1 | MEDIUM | verified (not exercised) — **fixed 2026-12-21**  | Live chat links a customer by a typed phone; auto-answers then disclose that customer's order (rule 22 reduced to "phone only") |
 | FU-Q1 | MEDIUM | verified — **fixed 2026-12-21**  | Marketing ROI counts RTO (never-delivered) coupon orders as delivered, at full grand total |
 | FU-Q2 | MEDIUM | verified — **fixed 2026-12-21**  | The coupon/promotion usage report calls `grand_total` "revenue" and disagrees with Marketing ROI on "delivered" |
-| FU-Q3 | MEDIUM | verified | For ranges over 92 days, today's finance figures freeze at their 01:00 Dhaka value |
+| FU-Q3 | MEDIUM | verified — **fixed 2026-12-21**  | For ranges over 92 days, today's finance figures freeze at their 01:00 Dhaka value |
 | FU-Q4 | MEDIUM | verified | The shared POS walk-in customer is treated as one real customer in customer analytics |
 | FU-Q5 | MEDIUM | verified | Four different definitions of "new customer" (extends A-6) |
 | FU-Q6 | MEDIUM | suspected (scale) | Customer analytics and the customer list aggregate every order and customer per request |
@@ -188,7 +188,7 @@ fixed here. FU-P1 (HIGH) is the first candidate for the next batch; FU-X1 and FU
 ### FU-Q2 MEDIUM: usage report "revenue" is `grand_total`, and "delivered" differs from FU-Q1 — fixed 2026-12-21 (PROGRESS, combined branch)
 `app/Domain/Ordering/Queries/MarketingUsageReport.php:74-79`: `delivered_revenue = SUM(CASE WHEN o.status IN ('delivered','completed') THEN o.grand_total …)` — includes delivery, not net of refunds or returns (rule 10: revenue comes from the ledger), and leaves out `partially_returned`, while FU-Q1 counts returned and RTO. One coupon shows two "delivered" figures on two screens. Fix: read `order_financials` (`revenue − refund_amount`), or rename to "delivered order value"; one cohort (`delivered_at` not null) for both.
 
-### FU-Q3 MEDIUM: ranges over 92 days freeze today's finance figures at 01:00
+### FU-Q3 MEDIUM: ranges over 92 days freeze today's finance figures at 01:00 — fixed 2026-12-21 (PROGRESS, combined branch)
 `Finance/Reports/DailyTotals.php:72-84`; `Console/Commands/Finance/RollupDailyFinanceCommand.php:64-65`; `Finance/Services/DailySummaryRollup.php:50-64`: the nightly rollup writes a row for **today**, so `lastSummarisedDate()` is today and `split()` returns `[$period, null]` — today's later ledger entries are never read. `tests/Feature/Reports/ProfitAndLossReportTest.php:259-262` encodes this. P&L, dashboard and sales analytics on long ranges show today as of 01:00 while `source: summaries` reads as complete; the class doc (`DailyTotals.php:14-16`) says today comes from the ledger. Fix: cap the rolled-up part at yesterday in `split()`, or stop rolling up today; test a ledger entry written today after the rollup.
 
 ### FU-Q4 MEDIUM: the POS walk-in customer counts as one real customer

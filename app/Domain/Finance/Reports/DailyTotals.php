@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domain\Finance\Reports;
 
+use App\Support\DhakaDate;
 use App\Support\Money;
 use Carbon\CarbonImmutable;
 
@@ -15,6 +16,10 @@ use Carbon\CarbonImmutable;
  * `daily_financial_summaries` rollup for every day it covers and the ledger only for the
  * days after the last rollup (today, and any night the job has not run yet), so a
  * 12-month chart never scans a year of ledger rows (DATABASE-DESIGN §3.7).
+ *
+ * Today (Dhaka date, rule 11) always comes from the ledger, even though the nightly job writes
+ * a row for it: that row is a snapshot from 01:00 and misses everything booked since. The job
+ * re-rolls yesterday each night, so only days before today are read from the rollup (audit FU-Q3).
  */
 final readonly class DailyTotals
 {
@@ -72,6 +77,10 @@ final readonly class DailyTotals
             return null;
         }
         $last = $this->summaries->lastSummarisedDate();
+        $yesterday = DhakaDate::todayDate()->subDay()->toDateString();
+        if ($last !== null && $last > $yesterday) {
+            $last = $yesterday;
+        }
         if ($last === null || $last < $period->fromDate()) {
             return null;
         }
