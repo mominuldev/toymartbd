@@ -15,12 +15,13 @@ use App\Support\PhoneNumber;
  */
 final class PhoneOrderHistory implements CustomerOrderHistory
 {
-    public function hasOrdered(PhoneNumber $phone): bool
+    public function hasOrdered(PhoneNumber $phone, ?int $exceptOrderId = null): bool
     {
         $e164 = $phone->e164();
 
         return Order::query()
             ->where('status', '!=', OrderStatus::Cancelled)
+            ->when($exceptOrderId !== null, fn ($query) => $query->whereKeyNot($exceptOrderId))
             ->where(function ($query) use ($e164): void {
                 $query->where('shipping_phone', $e164)
                     ->orWhereHas('customer', fn ($customer) => $customer->where('phone', $e164));

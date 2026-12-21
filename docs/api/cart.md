@@ -63,7 +63,11 @@ Checks, in order: exists (code is case-insensitive, stored upper-case) → `is_a
 **Per-customer limit is keyed on the phone (E.164)**, plus the customer id when known, so it holds across
 guest checkouts on one phone however it is typed (`017…`, `+880 17…`, Bengali digits). A cart has no
 phone, so the cart can only check it at checkout. `CouponUsages::record()` re-checks total and per-phone
-limits under `SELECT … FOR UPDATE` on the coupon row, inside the order transaction.
+limits under `SELECT … FOR UPDATE` on the coupon row, inside the order transaction — and, when an order is
+placed (checkout or POS, not an edit), `first_order_only`: another use of the coupon by the phone or
+customer, or any other non-cancelled order of the phone, refuses it with `first_order_only` (audit FU-M1).
+The usage counts under that lock are locking reads, so a checkout that overlapped and committed first is
+seen despite MySQL's REPEATABLE READ snapshot.
 
 Rejection codes (`coupon.reason`): `not_found`, `inactive`, `not_started`, `expired`, `minimum_not_met`,
 `usage_limit_reached`, `customer_limit_reached`, `not_applicable`, `first_order_only`, `not_combinable`,

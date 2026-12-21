@@ -17,5 +17,6 @@ use Illuminate\Container\Attributes\Bind;
 #[Bind(NoCustomerOrderHistory::class)]
 interface CustomerOrderHistory
 {
-    public function hasOrdered(PhoneNumber $phone): bool;
+    /** `$exceptOrderId`: leave out the order being written (the re-check at use, audit FU-M1). */
+    public function hasOrdered(PhoneNumber $phone, ?int $exceptOrderId = null): bool;
 }

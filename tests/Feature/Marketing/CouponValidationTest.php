@@ -172,7 +172,7 @@ it('rejects a first-order coupon for a phone with order history', function (): v
     Coupon::factory()->create(['code' => 'FIRST', 'first_order_only' => true]);
     app()->instance(CustomerOrderHistory::class, new class implements CustomerOrderHistory
     {
-        public function hasOrdered(PhoneNumber $phone): bool
+        public function hasOrdered(PhoneNumber $phone, ?int $exceptOrderId = null): bool
         {
             return $phone->national() === '01712345678';
         }

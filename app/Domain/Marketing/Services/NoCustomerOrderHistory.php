@@ -10,7 +10,7 @@ use App\Support\PhoneNumber;
 /** No orders exist yet (Ordering, P4 batch 5, binds the real answer). */
 final class NoCustomerOrderHistory implements CustomerOrderHistory
 {
-    public function hasOrdered(PhoneNumber $phone): bool
+    public function hasOrdered(PhoneNumber $phone, ?int $exceptOrderId = null): bool
     {
         return false;
     }

@@ -155,7 +155,7 @@ final readonly class EditOrder
             $coupon = $breakdown->coupon?->applied() === true ? $breakdown->coupon->coupon : null;
             if ($coupon !== null) {
                 $usagePhone = PhoneNumber::tryParse($locked->customer->phone) ?? $data->phone;
-                $this->couponUsages->record($coupon, $locked->id, $usagePhone, $breakdown->couponDiscount, $locked->customer_id);
+                $this->couponUsages->record($coupon, $locked->id, $usagePhone, $breakdown->couponDiscount, $locked->customer_id, firstOrderCheck: false);
             }
 
             // Promotion usage (P7): re-claimed under lock for the edited figures (released before pricing).

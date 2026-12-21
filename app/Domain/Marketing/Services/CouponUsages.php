@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domain\Marketing\Services;
 
+use App\Domain\Marketing\Contracts\CustomerOrderHistory;
 use App\Domain\Marketing\Enums\CouponRejection;
 use App\Domain\Marketing\Exceptions\CouponRejected;
 use App\Domain\Marketing\Models\Coupon;
@@ -20,15 +21,26 @@ use LogicException;
  *
  * Both methods MUST run inside the caller's transaction (PlaceOrder / CancelOrder own
  * the boundary, rule 3) and refuse to run outside one. record() locks the coupon row
- * FOR UPDATE and re-checks the total and per-phone limits under that lock, so two
- * concurrent checkouts on one phone cannot both use a one-per-customer coupon.
+ * FOR UPDATE and re-checks the total and per-phone limits — and, at placement, a
+ * first-order-only coupon — under that lock, so two concurrent checkouts on one phone cannot
+ * both use a one-per-customer or a first-order coupon (audit FU-M1).
+ *
+ * The usage counts under the lock are LOCKING reads: under MySQL's REPEATABLE READ a plain
+ * read sees the snapshot taken at the transaction's first read, before the other checkout
+ * committed its usage. Every redeemer holds the coupon row first, so these row locks on the
+ * coupon's own usages add no new lock-order edge.
  */
-final class CouponUsages
+final readonly class CouponUsages
 {
+    public function __construct(private CustomerOrderHistory $history) {}
+
     /**
+     * `$firstOrderCheck`: false only for an edit of an order that already holds the coupon —
+     * the first-order question was answered when it was placed (OrderQuotes::forEdit).
+     *
      * @throws CouponRejected when a limit has been reached since the cart was priced
      */
-    public function record(Coupon $coupon, int $orderId, PhoneNumber $phone, Money $discount, ?int $customerId = null, ?DateTimeInterface $at = null): CouponUsage
+    public function record(Coupon $coupon, int $orderId, PhoneNumber $phone, Money $discount, ?int $customerId = null, ?DateTimeInterface $at = null, bool $firstOrderCheck = true): CouponUsage
     {
         self::assertInTransaction();
 
@@ -40,8 +52,15 @@ final class CouponUsages
         if ($coupon->usage_limit_total !== null && $coupon->used_count >= $coupon->usage_limit_total) {
             throw new CouponRejected(CouponRejection::UsageLimitReached);
         }
-        if ($coupon->usage_limit_per_customer !== null && self::countFor($coupon, $phone, $customerId) >= $coupon->usage_limit_per_customer) {
+        if ($coupon->usage_limit_per_customer !== null && self::countFor($coupon, $phone, $customerId, locking: true, exceptOrderId: $orderId) >= $coupon->usage_limit_per_customer) {
             throw new CouponRejected(CouponRejection::CustomerLimitReached);
+        }
+        // First order only, re-checked now the coupon is held: another redemption of this coupon
+        // by the phone (locking read: committed by a checkout that overlapped this one), or any
+        // other order of the phone this transaction can see (audit FU-M1).
+        if ($firstOrderCheck && $coupon->first_order_only
+            && (self::countFor($coupon, $phone, $customerId, locking: true, exceptOrderId: $orderId) > 0 || $this->history->hasOrdered($phone, $orderId))) {
+            throw new CouponRejected(CouponRejection::FirstOrderOnly);
         }
 
         $usage = CouponUsage::query()->create([
@@ -75,8 +94,11 @@ final class CouponUsages
         return $usages->count();
     }
 
-    /** Usages by this phone (E.164) or this customer. */
-    public static function countFor(Coupon $coupon, ?PhoneNumber $phone, ?int $customerId): int
+    /**
+     * Usages by this phone (E.164) or this customer. `$locking` reads the latest committed rows
+     * (only under the coupon's own lock, inside record()).
+     */
+    public static function countFor(Coupon $coupon, ?PhoneNumber $phone, ?int $customerId, bool $locking = false, ?int $exceptOrderId = null): int
     {
         if ($phone === null && $customerId === null) {
             return 0;
@@ -92,6 +114,8 @@ final class CouponUsages
                     $q->orWhere('customer_id', $customerId);
                 }
             })
+            ->when($exceptOrderId !== null, fn ($q) => $q->where('order_id', '!=', $exceptOrderId))
+            ->when($locking, fn ($q) => $q->lockForUpdate())
             ->count();
     }
 
