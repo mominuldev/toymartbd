@@ -62,11 +62,11 @@ async function expectShell(page: Page, h1: string | RegExp) {
         - navigation "Main navigation"
       - banner:
         - searchbox
-        - group "Language":
-          - button "EN" [pressed]
-          - button "বাং"
       - main
     `);
+    // Since 2026-12-21 language and appearance live in the user menu (Figma 855:85863): a closed menu button.
+    const account = page.getByRole('banner').locator('button[aria-haspopup="menu"]');
+    await expect(account).toHaveAttribute('aria-expanded', 'false');
     await expect(page.getByRole('main')).toHaveCount(1);
     await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1);
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(h1);

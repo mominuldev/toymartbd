@@ -73,11 +73,15 @@ test('works a held order in plain words: why it waits, one-tap outcome, confirm 
     const panel = page.getByRole('region', { name: 'Chosen order' });
     await expect(panel.getByRole('heading', { name: /Call শাহরিয়ার কবির/ })).toBeVisible();
     const why = panel.getByRole('region', { name: 'Why this order is paused' });
-    await expect(why).toContainText('2 of 3 parcels came back from the courier');
-    await expect(why).toContainText('+25');
-    // Our record and the couriers' stay two named blocks; none connected is never a zero (rules 24, 33b).
-    await expect(panel.getByRole('region', { name: 'From our orders' })).toBeVisible();
-    await expect(panel.getByRole('region', { name: 'What the couriers say' })).toContainText('Provider not connected');
+    await expect(why).toContainText('Our score is high for this phone');
+    // Our score and BD Courier stay two named cards; not connected is words, never a zero (rules 24, 24e).
+    const ours = panel.getByRole('region', { name: 'Our score' });
+    await expect(ours).toContainText('2 of 3 parcels came back from the courier');
+    await expect(ours).toContainText('+25');
+    await expect(ours).toContainText('Our record with this phone');
+    const courier = panel.getByRole('region', { name: 'BD Courier' });
+    await expect(courier).toContainText('BD Courier is not connected');
+    await expect(courier).not.toContainText('%');
     await shot(page, 'risk-queue-1440');
 
     await panel.getByRole('button', { name: 'No answer' }).click();
@@ -108,9 +112,10 @@ test('looks up a phone: a verdict from our level, our record and the couriers’
     expect(await field.evaluate((el) => getComputedStyle(el).boxShadow)).not.toMatch(/rgb\(|rgba\((?!0, 0, 0, 0\))/);
     if (shots) await page.locator('form').first().screenshot({ path: `${shots}/risk-lookup-focus.png` });
     await page.getByRole('button', { name: 'Look up' }).click();
-    await expect(page.getByRole('region', { name: 'Our score' })).toBeVisible();
-    await expect(page.getByRole('region', { name: 'From our orders' })).toBeVisible();
-    await expect(page.getByRole('region', { name: 'What the couriers say' })).toBeVisible();
+    const ours = page.getByRole('region', { name: 'Our score' });
+    await expect(ours).toContainText('Our record with this phone');
+    // BD Courier's record is its own card, never merged into ours (rules 24, 24e).
+    await expect(page.getByRole('region', { name: 'BD Courier' })).toContainText('BD Courier is not connected');
     await expect(page.getByRole('region', { name: 'List status' })).toContainText('No list');
     await shot(page, 'risk-lookup-1440');
     await page.setViewportSize({ width: 390, height: 844 });
