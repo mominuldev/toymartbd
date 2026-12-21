@@ -17,6 +17,7 @@ use Illuminate\Support\Facades\DB;
  * - No open customer cart → the guest cart simply becomes the customer's.
  * - Otherwise each guest line moves across; a variant on both carts becomes ONE line
  *   with the quantities added (capped at Cart::MAX_LINE_QUANTITY) — never two lines.
+ * - A token whose cart belongs to another customer counts as unknown (audit FU-M2).
  *   Stock is not enforced here (a login must not fail on stock): the cart response
  *   flags any line above availability and checkout refuses it.
  * - The customer's coupon wins; the guest's is kept only when the customer had none.
@@ -33,7 +34,13 @@ final readonly class MergeGuestCart
     public function handle(?string $guestToken, int $customerId): PricedCart
     {
         return DB::transaction(function () use ($guestToken, $customerId): PricedCart {
-            $guestId = $guestToken === null ? null : Cart::query()->open()->where('token', strtolower($guestToken))->value('id');
+            // A token whose cart belongs to ANOTHER customer is treated as unknown: a cart cookie
+            // left behind after someone signed out must not hand their cart (lines, coupon,
+            // attribution) to whoever signs in next (audit FU-M2).
+            $guestId = $guestToken === null ? null : Cart::query()->open()
+                ->where('token', strtolower($guestToken))
+                ->where(fn ($q) => $q->whereNull('customer_id')->orWhere('customer_id', $customerId))
+                ->value('id');
             $customerCartId = Cart::query()->open()->where('customer_id', $customerId)->latest('id')->value('id');
 
             $ids = array_values(array_filter([$guestId, $customerCartId]));

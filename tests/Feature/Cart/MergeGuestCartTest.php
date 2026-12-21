@@ -116,3 +116,27 @@ it('closes a converted cart', function (): void {
     expect($cart->refresh()->order_id)->toBe(77)
         ->and(fn () => app(CartResolver::class)->find($cart->token))->toThrow(CartNotFound::class);
 });
+
+it('does not hand another customer\'s open cart to whoever signs in next (audit FU-M2)', function (): void {
+    $v = CartTestKit::variant('1000.00');
+    $coupon = Coupon::factory()->create(['code' => 'THEIRS']);
+    $other = Customer::factory()->create();
+    // Customer A's cart, its cookie left in the browser after A signed out.
+    $theirs = guestCart([$v->id => 2]);
+    $theirs->update(['customer_id' => $other->id, 'coupon_id' => $coupon->id]);
+
+    $result = app(MergeGuestCart::class)->handle($theirs->token, MERGE_CUSTOMER_ID);
+
+    expect($result->cart->id)->not->toBe($theirs->id)
+        ->and($result->cart->customer_id)->toBe(MERGE_CUSTOMER_ID)
+        ->and(CartItem::query()->where('cart_id', $result->cart->id)->count())->toBe(0)
+        ->and($result->cart->coupon_id)->toBeNull();
+    $theirs->refresh();
+    expect($theirs->customer_id)->toBe($other->id)
+        ->and($theirs->merged_into_cart_id)->toBeNull()
+        ->and($theirs->coupon_id)->toBe($coupon->id)
+        ->and(CartItem::query()->where('cart_id', $theirs->id)->sole()->quantity)->toBe(2);
+
+    // The customer's own cart token still resolves to their cart.
+    expect(app(MergeGuestCart::class)->handle($result->cart->token, MERGE_CUSTOMER_ID)->cart->id)->toBe($result->cart->id);
+});
