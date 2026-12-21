@@ -207,7 +207,7 @@ final readonly class BkashGateway implements ChecksConfiguration, ChecksConnecti
         return match (self::field($body, 'transactionStatus')) {
             'Completed' => $this->paid($payment, $body, $kept),
             // Documented: created, or "cancelled or failed verification" — still open on bKash's side.
-            'Initiated' => self::unchanged($payment, 'initiated', $kept),
+            'Initiated' => self::unchanged($payment, 'initiated', $kept + ['not_paid' => true]),
             default => self::unchanged($payment, 'unknown_status', $kept),
         };
     }

@@ -218,7 +218,8 @@ final readonly class SslcommerzGateway implements ChecksConfiguration, ChecksCon
 
         $elements = is_array($body['element'] ?? null) ? array_values(array_filter($body['element'], is_array(...))) : [];
         if ($elements === []) {
-            return self::unchanged($payment, 'not_found', ['action' => 'query', 'no_of_trans_found' => 0]);
+            // No transaction at all for our tran_id: the customer never paid (a definite answer).
+            return self::unchanged($payment, 'not_found', ['action' => 'query', 'no_of_trans_found' => 0, 'not_paid' => true]);
         }
 
         // A paid attempt wins over a failed one for the same tran_id.

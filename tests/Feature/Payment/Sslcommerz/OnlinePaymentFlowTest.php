@@ -283,6 +283,21 @@ it('expires an abandoned online payment: payment expired, order cancelled, stock
     Support::assertStockInvariants();
 });
 
+it('never expires an attempt while SSLCommerz is unreachable or answers unreadably (audit FU-P2)', function (string $mode): void {
+    [$order, $cart] = sslOnlineOrder(3);
+    sslFakeSession();
+    sslStartPayment($order, $cart)->assertOk();
+    $payment = Fixtures::initiatedPayment($order);
+    Http::fake([Fixtures::SANDBOX.'/validator/*' => $mode === 'down' ? Http::failedConnection() : Http::response('<html>maintenance</html>', 503)]);
+
+    $this->travel(config('payments.online.expiry_minutes') + 1)->minutes();
+    $this->artisan('toymart:payments:expire')->expectsOutputToContain('unconfirmed 1')->assertSuccessful();
+
+    expect($payment->refresh()->status)->toBe(PaymentStatus::Initiated)
+        ->and($order->refresh()->status)->toBe(OrderStatus::Pending)
+        ->and(sslReserved($this->variant->id))->toBe(3);
+})->with(['down', 'unreadable']);
+
 it('expires an order whose only attempt never reached the gateway, and never expires a COD order', function (): void {
     [$online] = sslOnlineOrder(1);
     $codCart = CheckoutKit::cart([$this->variant->id => 1]);

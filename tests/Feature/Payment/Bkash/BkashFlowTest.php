@@ -290,6 +290,46 @@ it('the expiry sweeper re-queries bKash: a lost callback is found paid, an aband
     Support::assertStockInvariants();
 });
 
+it('never expires an attempt bKash could not be asked about, and finds it paid once bKash answers (audit FU-P2)', function (): void {
+    [$order, $cart] = bkOrder(1);
+    bkStart($order, $cart)->assertOk();
+    $payment = Fixtures::latestPayment($order->id);
+    bkSandbox()->complete((string) $payment->transaction_id); // the customer paid; the callback was lost
+    bkSandbox()->queryDown = true;
+
+    $this->travel(1)->hours();
+    $this->artisan('toymart:payments:expire')->expectsOutputToContain('unconfirmed 1')->assertSuccessful();
+
+    expect($payment->refresh()->status)->toBe(PaymentStatus::Initiated)
+        ->and($payment->review_reason)->toBeNull()
+        ->and($order->refresh()->status)->toBe(OrderStatus::Pending);
+
+    bkSandbox()->queryDown = false;
+    $this->artisan('toymart:payments:expire')->expectsOutputToContain('found paid 1')->assertSuccessful();
+    expect($payment->refresh()->status)->toBe(PaymentStatus::Paid);
+    Support::assertStockInvariants();
+});
+
+it('holds the order for a person once bKash stays unreachable past the review ceiling — never cancels it (audit FU-P2)', function (): void {
+    config(['payments.online.unconfirmed_review_minutes' => 120]);
+    [$order, $cart] = bkOrder(1);
+    bkStart($order, $cart)->assertOk();
+    $payment = Fixtures::latestPayment($order->id);
+    bkSandbox()->queryDown = true;
+
+    $this->travel(3)->hours(); // 30-minute window + more than 120 minutes
+    $this->artisan('toymart:payments:expire')->expectsOutputToContain('unconfirmed 1')->assertSuccessful();
+
+    expect($payment->refresh()->status)->toBe(PaymentStatus::Initiated)
+        ->and($payment->review_reason)->toBe('unconfirmed_at_expiry')
+        ->and($order->refresh()->status)->toBe(OrderStatus::OnHold);
+
+    // Flagged: later sweeps leave it to the person.
+    $this->artisan('toymart:payments:expire')->assertSuccessful();
+    expect($order->refresh()->status)->toBe(OrderStatus::OnHold);
+    Support::assertStockInvariants();
+});
+
 it('refuses to start a payment in production while bKash is unverified', function (): void {
     [$order, $cart] = bkOrder();
     app()->detectEnvironment(fn (): string => 'production');

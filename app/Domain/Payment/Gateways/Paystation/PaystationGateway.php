@@ -173,8 +173,11 @@ final readonly class PaystationGateway implements ChecksConfiguration, ChecksCon
         $kept = ['action' => 'query', 'status_code' => $code, 'message' => self::str($body['message'] ?? null)] + self::keep($data);
 
         if ($code !== '200' || $data === []) {
-            // 2001 means "invalid or not resolved" — not proof the attempt failed.
-            return self::unchanged($payment, 'not_found', $kept);
+            // 2001 means "invalid or not resolved" — not proof the attempt failed, so nothing changes.
+            // It is how an abandoned checkout answers, so the expiry sweeper may expire on it
+            // (`not_paid`): a payment that does arrive later reaches us by IPN, is re-queried and
+            // flagged paid-after-close (audit C-1). bKash, with no IPN, gets no such marker.
+            return self::unchanged($payment, 'not_found', $kept + ['not_paid' => true]);
         }
         if (self::str($data['invoice_number'] ?? null) !== $payment->transaction_id) {
             return self::unchanged($payment, 'invoice_mismatch', $kept);

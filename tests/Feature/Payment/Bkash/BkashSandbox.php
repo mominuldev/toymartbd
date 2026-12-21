@@ -131,6 +131,9 @@ final class BkashSandbox
     private function query(Request $request): PromiseInterface
     {
         $this->calls['query']++;
+        if ($this->queryDown) {
+            return Http::failedConnection();
+        }
         $id = (string) $request['paymentId'];
         if (! isset($this->payments[$id])) {
             return Http::response(Fixtures::load('query.invalid_payment_id'));
@@ -163,6 +166,9 @@ final class BkashSandbox
 
         return Http::response(Fixtures::load('refund_status.success', $this->refundValues($request, (string) ($this->lastRefundAmount ?? '0.00'))));
     }
+
+    /** Query Payment times out (bKash unreachable). */
+    public bool $queryDown = false;
 
     /** Refund Status: `ok` lists the last refund as completed, `empty` lists none (not yet), `down` times out. */
     public string $refundStatus = 'ok';

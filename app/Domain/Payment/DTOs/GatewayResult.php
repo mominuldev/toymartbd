@@ -25,4 +25,16 @@ final readonly class GatewayResult
         public ?Money $fee = null,
         public array $payload = [],
     ) {}
+
+    /**
+     * The provider did not give an answer we can act on: it was unreachable, its answer was
+     * unreadable or refused our keys, or it named a status, id or invoice we cannot trust. Every
+     * driver marks such an answer `payload.unchanged`; one that is a definite "not paid" (bKash
+     * `Initiated`, SSLCommerz "no transaction") also carries `payload.not_paid`. The expiry
+     * sweeper never expires on an answer like this (audit FU-P2): the customer may have paid.
+     */
+    public function couldNotConfirm(): bool
+    {
+        return isset($this->payload['unchanged']) && ($this->payload['not_paid'] ?? false) !== true;
+    }
 }

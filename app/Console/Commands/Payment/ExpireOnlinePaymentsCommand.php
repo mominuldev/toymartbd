@@ -15,7 +15,8 @@ use Throwable;
 /**
  * The online-payment expiry sweeper (P4-PAY-04): every unpaid online order whose latest
  * attempt's window has passed is re-queried, then expired — payment `expired`, stock
- * released, order cancelled (ExpireOnlinePayment). Scheduled every five minutes.
+ * released, order cancelled (ExpireOnlinePayment). An attempt the provider could not confirm
+ * is never expired (`unconfirmed`; audit FU-P2). Scheduled every five minutes.
  */
 final class ExpireOnlinePaymentsCommand extends Command
 {
@@ -38,7 +39,7 @@ final class ExpireOnlinePaymentsCommand extends Command
             ->limit(max(1, (int) $this->option('limit')))
             ->get();
 
-        $counts = [ExpireOnlinePayment::EXPIRED => 0, ExpireOnlinePayment::PAID => 0, ExpireOnlinePayment::SKIPPED => 0];
+        $counts = [ExpireOnlinePayment::EXPIRED => 0, ExpireOnlinePayment::PAID => 0, ExpireOnlinePayment::UNCONFIRMED => 0, ExpireOnlinePayment::SKIPPED => 0];
         $failed = 0;
         foreach ($orders as $order) {
             try {
@@ -49,7 +50,7 @@ final class ExpireOnlinePaymentsCommand extends Command
             }
         }
 
-        $this->info("Expired {$counts['expired']}, found paid {$counts['paid']}, skipped {$counts['skipped']}, failed {$failed}.");
+        $this->info("Expired {$counts['expired']}, found paid {$counts['paid']}, unconfirmed {$counts['unconfirmed']}, skipped {$counts['skipped']}, failed {$failed}.");
 
         return $failed === 0 ? self::SUCCESS : self::FAILURE;
     }

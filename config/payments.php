@@ -23,6 +23,11 @@ return [
         'expiry_minutes' => (int) env('PAYMENT_ONLINE_EXPIRY_MINUTES', 30),
         // PLACEHOLDER: payment attempts (sessions) one order may open.
         'max_attempts' => (int) env('PAYMENT_ONLINE_MAX_ATTEMPTS', 5),
+        // PLACEHOLDER: when the sweeper cannot confirm an attempt with its provider (unreachable,
+        // unreadable, keys refused), it never expires it and asks again next sweep. This many
+        // minutes past the window it flags the payment for review instead — the order is held
+        // for a person, never cancelled (audit FU-P2).
+        'unconfirmed_review_minutes' => (int) env('PAYMENT_ONLINE_UNCONFIRMED_REVIEW_MINUTES', 120),
     ],
 
     'sslcommerz' => [

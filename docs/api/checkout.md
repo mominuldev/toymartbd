@@ -288,6 +288,19 @@ one transaction, open attempts → `expired`, then `CancelOrder` (reason `paymen
 releases the reservation through `ReleaseStock` (FOR UPDATE, ascending variant id). COD orders are
 never touched.
 
+**An unconfirmed answer never expires (audit FU-P2, 2026-12-21).** If the re-query could not confirm
+anything — the provider unreachable, an unreadable answer, our keys refused (say, after a
+sandbox↔live switch), an undocumented status, or an id/invoice we cannot match
+(`GatewayResult::couldNotConfirm()`: the driver's `payload.unchanged` without `payload.not_paid`) — the
+order is not expired; it counts as `unconfirmed` and the next sweep asks again. bKash has no IPN, so
+an attempt closed while bKash was down would never be found paid. Definite "not paid" answers still
+expire: bKash `Initiated`, SSLCommerz "no transaction", PayStation 2001 (PayStation's IPN still reports
+a later payment, flagged paid-after-close), and any failed / cancelled status. Once
+`payments.online.unconfirmed_review_minutes` (PLACEHOLDER 120, `PAYMENT_ONLINE_UNCONFIRMED_REVIEW_MINUTES`)
+past the window, the payment is flagged `unconfirmed_at_expiry` and the order held for a person —
+never cancelled; the stock stays reserved until staff verify or reject it. bKash's "Invalid Payment
+ID" (2002) is unconfirmed too, as the driver already treated it.
+
 ### Refunds
 
 `SslcommerzGateway::refund()` (the `PaymentGateway` contract) calls the refund API with the paid
