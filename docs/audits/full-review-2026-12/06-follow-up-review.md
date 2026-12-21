@@ -37,11 +37,11 @@ fixed here. FU-P1 (HIGH) is the first candidate for the next batch; FU-X1 and FU
 | FU-P6 | LOW | verified | SSLCommerz `risk_level` is stored but never acted on — **fixed 2026-12-21** |
 | FU-P7 | LOW | suspected | The SSLCommerz signature check does not require `tran_id`/`status`/`val_id` to be signed — **fixed 2026-12-21** |
 | FU-P8 | LOW | verified | The bKash query accepts an answer without `merchantInvoice` — **fixed 2026-12-21** |
-| FU-R1 | LOW | verified | BD Courier base URL is any https host — the saved key and phones can be sent elsewhere |
-| FU-R2 | LOW | suspected | An empty BD Courier `data` container is stored as a real answer and shows as zeros |
-| FU-M1 | LOW | verified gap, suspected race | A first-order-only coupon is never re-checked under a lock |
-| FU-M2 | LOW | suspected | Signing in takes over another customer's open cart if its token is presented |
-| FU-M3 | LOW | verified | Merging a guest cart ignores `Cart::MAX_LINES` |
+| FU-R1 | LOW | verified | BD Courier base URL is any https host — the saved key and phones can be sent elsewhere — **fixed 2026-12-21** |
+| FU-R2 | LOW | suspected | An empty BD Courier `data` container is stored as a real answer and shows as zeros — **fixed 2026-12-21** |
+| FU-M1 | LOW | verified gap, suspected race | A first-order-only coupon is never re-checked under a lock — **fixed 2026-12-21** |
+| FU-M2 | LOW | suspected | Signing in takes over another customer's open cart if its token is presented — **fixed 2026-12-21** |
+| FU-M3 | LOW | verified | Merging a guest cart ignores `Cart::MAX_LINES` — **fixed 2026-12-21** |
 | FU-I1 | LOW | verified (timing) | The reserved-drift check reads two unsynchronised snapshots and can raise false alerts — **fixed 2026-12-21** |
 | FU-I2 | LOW | suspected | Deactivating a location races a transfer into it — **fixed 2026-12-21** |
 | FU-S2 | LOW | theoretical | Every anonymous POS sale locks the single walk-in customer row — **fixed 2026-12-21** |
@@ -98,23 +98,23 @@ fixed here. FU-P1 (HIGH) is the first candidate for the next batch; FU-X1 and FU
 
 ## Risk and BD Courier (FU-R)
 
-### FU-R1 LOW: BD Courier base URL is not restricted
+### FU-R1 LOW: BD Courier base URL is not restricted — fixed 2026-12-21 (PROGRESS, combined branch)
 `SaveBdCourierAccountRequest.php` / `TestBdCourierAccountRequest.php` (`'base_url' => ['url:https']`), `BdCourierAccount.php:82-93`, `BdCourierClient.php:64-66`, `FraudCheckAccountPolicy.php:25` (`risk.manage_rules`, Manager by default). `test()` without `api_key` sends the **saved** key to a caller-supplied host; saving such a host sends the key and every looked-up phone there (audited only as `changed: [base_url]`). Also an SSRF primitive towards internal https hosts. Fix: allow only BD Courier's host (config) or refuse private ranges like the other SSRF guards; require `api_key` when `base_url` changes; audit old/new host.
 
-### FU-R2 LOW (suspected): an empty answer becomes zeros
+### FU-R2 LOW (suspected): an empty answer becomes zeros — fixed 2026-12-21 (PROGRESS, combined branch)
 `BdCourierClient.php:120-196`: any array at `courierData`, `data.courierData` or `data` is a recognised answer, so `{"data":{}}` yields six couriers at 0 parcels, stored and cached 24 h — against rule 24e's "never zeros". (The documented "Phone number not found" case is handled.) Fix: no courier entries and not the documented not-found error → `FraudCheckUnavailable('unrecognised answer')`.
 
 **Held up:** rules 23/24b (no cancel path in `app/Domain/Risk`; holds only from `OrderRiskAssessor`); rule 24 (BD Courier and courier data separate from `internal_score`, fallback labelled `fallback_from`); rule 24e (24 h stored answers; failures not stored, `connected: false` plus a reason; fallback only when the owner's switch is on; the board reads stored answers only); rule 33b (first order above the threshold held whatever the score; history read before the order row is written); rule 30 (013–019 regex, E.164); scoring capped per factor and at 100.
 
 ## Marketing and cart (FU-M)
 
-### FU-M1 LOW: first-order-only coupon not re-checked under a lock
+### FU-M1 LOW: first-order-only coupon not re-checked under a lock — fixed 2026-12-21 (PROGRESS, combined branch)
 `app/Domain/Marketing/Services/CouponEvaluator.php:110`, `CouponUsages.php:37-45`, `PlaceOrder.php:103/128/197`. `first_order_only && hasOrdered($phone)` runs only during pricing (plain read); `CouponUsages::record()` re-checks limits under the coupon lock but not first-order. Two overlapping checkouts (or checkout + POS) on one phone can both redeem it when `usage_limit_per_customer` is null. Fix: re-check `hasOrdered` (excluding the order being written) after the coupon lock; fork-race test.
 
-### FU-M2 LOW (suspected): sign-in takes over another customer's open cart
+### FU-M2 LOW (suspected): sign-in takes over another customer's open cart — fixed 2026-12-21 (PROGRESS, combined branch)
 `app/Domain/Cart/Actions/MergeGuestCart.php:36, 46-49`: the guest cart is found by token alone (no `whereNull('customer_id')`) and re-owned. If the storefront keeps the cart cookie after customer A logs out, B signing in gets A's cart (lines, coupon, attribution). No money effect. The storefront's logout behaviour was not checked. Fix: treat a token whose cart has another `customer_id` as unknown.
 
-### FU-M3 LOW: merge ignores `Cart::MAX_LINES`
+### FU-M3 LOW: merge ignores `Cart::MAX_LINES` — fixed 2026-12-21 (PROGRESS, combined branch)
 `MergeGuestCart.php:57-71` moves guest lines with no line count; `AddCartLine.php:43` enforces 50. A merged cart can reach ~100 lines. Fix: cap at `MAX_LINES` (customer's lines first).
 
 **Held up:** `Allocator` (largest remainder, never more than a line's base, clamps); `PromotionEngine` (every discount capped at the line's remaining amount; budget and `max_discount` via `Allocator::cap`; non-stackable stops the chain only when it matches; flash allotment and per-order limit; BXGY percent ≤ 100); `CouponEvaluator` (excludes lines of `allows_coupons=false` promotions, caps fixed coupons, personal coupons refused to others); `PriceBreakdown` self-check; time windows `starts_at ≤ now < ends_at` in UTC from Dhaka inputs; usage re-checks under ordered locks; `CartResolver`, `PruneExpiredCarts`; no floats.
