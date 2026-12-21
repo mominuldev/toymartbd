@@ -21,6 +21,8 @@ return [
         'self' => 'Someone other than the person who requested this adjustment must approve it.',
     ],
 
+    'location_inactive' => 'Choose an active stock location; this one has been switched off.',
+
     'transfer' => [
         'exceeds_available' => 'Only :available available to transfer at the source (reserved units stay for their orders).',
         'same_location' => 'Choose a destination different from the source.',

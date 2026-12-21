@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Domain\Purchasing\Actions;
 
 use App\Domain\Inventory\Actions\ReceivePurchasedStock;
-use App\Domain\Inventory\Models\StockLocation;
+use App\Domain\Inventory\Services\ActiveLocationLocks;
 use App\Domain\Purchasing\DTOs\ReceiptData;
 use App\Domain\Purchasing\Enums\PurchaseStatus;
 use App\Domain\Purchasing\Events\LandedCostsPaidToThirdParty;
@@ -52,6 +52,7 @@ final readonly class ReceivePurchase
     public function __construct(
         private ReceiptCalculator $calculator,
         private ReceivePurchasedStock $receiveStock,
+        private ActiveLocationLocks $locations,
     ) {}
 
     /**
@@ -66,7 +67,8 @@ final readonly class ReceivePurchase
                 throw PurchaseConflict::notReceivable((string) $locked->number, $locked->status->value);
             }
             $locationId = $data->locationId ?? $locked->location_id;
-            if (! StockLocation::query()->whereKey($locationId)->where('is_active', true)->exists()) {
+            // FOR SHARE, so the location cannot be switched off before the stock lands (audit FU-I2).
+            if ($this->locations->lockShared([(int) $locationId]) !== []) {
                 throw ValidationException::withMessages(['location_id' => __('purchasing.receive.location_inactive')]);
             }
 

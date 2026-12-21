@@ -2,16 +2,24 @@
 
 declare(strict_types=1);
 
+use App\Domain\Inventory\Actions\AdjustStock;
 use App\Domain\Inventory\Actions\ReserveStock;
 use App\Domain\Inventory\Actions\TransferStock;
+use App\Domain\Inventory\DTOs\StockAdjustmentData;
+use App\Domain\Inventory\DTOs\StockAdjustmentLine;
 use App\Domain\Inventory\DTOs\StockTransferData;
+use App\Domain\Inventory\Enums\StockAdjustmentReason;
+use App\Domain\Inventory\Models\StockAdjustment;
 use App\Domain\Inventory\Models\StockLevel;
 use App\Domain\Inventory\Models\StockLocation;
 use App\Domain\Inventory\Models\StockMovement;
 use App\Domain\Inventory\Models\StockTransfer;
 use App\Models\Enums\Role;
+use Illuminate\Database\Events\QueryExecuted;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 use Tests\Feature\Inventory\InventoryOpsKit as Kit;
 
 /*
@@ -125,4 +133,46 @@ it('transfers both ways in a row without losing a unit', function (): void {
         ->and(Kit::onHand($this->doll->id))->toBe(4)
         ->and(totalOnHand())->toBe(26);
     Kit::assertInvariants();
+});
+
+it('re-checks under a shared lock that both locations are still active, so a deactivation after validation cannot strand units (audit FU-I2)', function (): void {
+    // The FormRequest saw Chattogram active; a manager switched it off before the write ran.
+    StockLocation::query()->whereKey($this->ctg)->update(['is_active' => false]);
+    $before = totalOnHand();
+    $queries = [];
+    DB::listen(static function (QueryExecuted $q) use (&$queries): void {
+        $queries[] = $q->sql;
+    });
+
+    expect(fn () => app(TransferStock::class)->handle(new StockTransferData($this->main, $this->ctg, [$this->puzzle->id => 5])))
+        ->toThrow(ValidationException::class);
+
+    // The location rows are read (FOR SHARE on MySQL) before any stock level is touched.
+    $firstLocation = collect($queries)->search(static fn (string $sql): bool => str_contains($sql, 'from "stock_locations"'));
+    $firstLevel = collect($queries)->search(static fn (string $sql): bool => str_contains($sql, 'stock_levels'));
+    expect($firstLocation)->not->toBeFalse()
+        ->and($firstLevel === false || $firstLocation < $firstLevel)->toBeTrue();
+
+    try {
+        app(TransferStock::class)->handle(new StockTransferData($this->ctg, $this->main, [$this->puzzle->id => 1]));
+        $this->fail('A transfer from a switched-off location must be refused.');
+    } catch (ValidationException $e) {
+        expect(array_keys($e->errors()))->toBe(['from_location_id']);
+    }
+    expect(StockTransfer::query()->count())->toBe(0)
+        ->and(StockLevel::query()->where('location_id', $this->ctg)->sum('on_hand'))->toEqual(0)
+        ->and(totalOnHand())->toBe($before);
+});
+
+it('re-checks the adjustment location under a shared lock (audit FU-I2)', function (): void {
+    StockLocation::query()->whereKey($this->ctg)->update(['is_active' => false]);
+
+    try {
+        app(AdjustStock::class)->handle(new StockAdjustmentData(StockAdjustmentReason::Found, [new StockAdjustmentLine($this->puzzle->id, quantity: 3)], $this->ctg));
+        $this->fail('An adjustment at a switched-off location must be refused.');
+    } catch (ValidationException $e) {
+        expect(array_keys($e->errors()))->toBe(['location_id']);
+    }
+    expect(StockAdjustment::query()->count())->toBe(0)
+        ->and(StockLevel::query()->where('location_id', $this->ctg)->sum('on_hand'))->toEqual(0);
 });

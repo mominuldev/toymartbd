@@ -21,7 +21,9 @@ use Illuminate\Support\Facades\DB;
  *
  * Deactivating is refused (409) for the default location and for one that still holds,
  * reserves or expects stock: those units would vanish from every count. The location row
- * is locked first, so the check and the write see the same state.
+ * is locked first, so the check and the write see the same state; a stock write locks the
+ * same row FOR SHARE and re-checks it is active (ActiveLocationLocks, audit FU-I2), so units
+ * can never land at a location switched off under them.
  *
  * Switching one back on is refused while the store runs as a single shop ({@see BranchMode}). The
  * active rows and this one are locked together in ascending id order — UpdateBranchMode's order.
@@ -47,10 +49,13 @@ final readonly class UpdateStockLocation
                 if ($locked->is_default) {
                     throw StockLocationConflict::defaultLocation();
                 }
+                // A locking read: it waits for a transfer, adjustment or receipt that already holds
+                // this location FOR SHARE (ActiveLocationLocks) and sees the stock it landed.
                 $holds = StockLevel::query()
                     ->where('location_id', $locked->id)
                     ->where(fn ($q) => $q->where('on_hand', '!=', 0)->orWhere('reserved', '!=', 0)->orWhere('incoming', '!=', 0))
-                    ->exists();
+                    ->orderBy('id')->limit(1)->sharedLock()
+                    ->value('id') !== null;
                 if ($holds) {
                     throw StockLocationConflict::holdsStock();
                 }

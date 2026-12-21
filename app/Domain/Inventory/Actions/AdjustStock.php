@@ -10,6 +10,7 @@ use App\Domain\Inventory\Enums\StockAdjustmentStatus;
 use App\Domain\Inventory\Models\StockAdjustment;
 use App\Domain\Inventory\Models\StockAdjustmentItem;
 use App\Domain\Inventory\Models\StockLocation;
+use App\Domain\Inventory\Services\ActiveLocationLocks;
 use App\Domain\Inventory\Services\StockAdjustmentLines;
 use App\Domain\Inventory\Services\StockLevelLocks;
 use Illuminate\Support\Facades\DB;
@@ -21,7 +22,9 @@ use Illuminate\Validation\ValidationException;
  * and — unless it needs approval — one ledger movement per line, moving
  * stock_levels.on_hand by the same amount (invariant §7.1).
  *
- * The levels are locked FOR UPDATE in ascending variant id order (rule 9) before
+ * The location row is locked FOR SHARE and re-checked active first (ActiveLocationLocks,
+ * audit FU-I2), so a deactivation cannot slip in after the request was validated. The
+ * levels are then locked FOR UPDATE in ascending variant id order (rule 9) before
  * anything is read, so a counted line's change is computed against the on_hand that
  * is actually there, and a concurrent checkout cannot reserve in between. Every line is
  * checked before any is written: an adjustment never takes on_hand below what is
@@ -36,6 +39,7 @@ use Illuminate\Validation\ValidationException;
 final readonly class AdjustStock
 {
     public function __construct(
+        private ActiveLocationLocks $locations,
         private StockLevelLocks $locks,
         private StockAdjustmentLines $lines,
     ) {}
@@ -48,6 +52,11 @@ final readonly class AdjustStock
         return DB::transaction(function () use ($data, $userId, $canApprove): StockAdjustment {
             $locationId = $data->locationId ?? StockLocation::defaultId();
             $variantIds = array_map(static fn (StockAdjustmentLine $l): int => $l->variantId, $data->lines);
+
+            // The location FOR SHARE and still active, before any level lock (audit FU-I2).
+            if ($this->locations->lockShared([$locationId]) !== []) {
+                throw ValidationException::withMessages(['location_id' => __('inventory.location_inactive')]);
+            }
 
             $levels = $this->locks->lock($variantIds, $locationId);
             $unitCosts = StockAdjustmentLines::unitCosts($levels);

@@ -11,6 +11,7 @@ use App\Domain\Inventory\Enums\StockTransferStatus;
 use App\Domain\Inventory\Models\StockLevel;
 use App\Domain\Inventory\Models\StockTransfer;
 use App\Domain\Inventory\Models\StockTransferItem;
+use App\Domain\Inventory\Services\ActiveLocationLocks;
 use App\Domain\Inventory\Services\StockLedger;
 use App\Domain\Inventory\Services\StockLevelLocks;
 use App\Domain\Inventory\Services\StockValuation;
@@ -23,7 +24,8 @@ use InvalidArgumentException;
  * `transfer_out` at the source and a `transfer_in` at the destination per line, so the
  * business's total on hand never changes and invariant §7.1 holds at both ends.
  *
- * Locks every level involved — both locations — in one pass ordered by (variant_id,
+ * Locks both location rows FOR SHARE first and refuses one switched off since the request
+ * was validated (ActiveLocationLocks, audit FU-I2). Then locks every level involved — both locations — in one pass ordered by (variant_id,
  * location_id) before reading anything (rule 9; StockLevelLocks::lockAcross), so two
  * opposite transfers, or a transfer and a checkout reserving at the source, queue
  * instead of deadlocking. A transfer may only take what is AVAILABLE at the source
@@ -37,12 +39,13 @@ use InvalidArgumentException;
 final readonly class TransferStock
 {
     public function __construct(
+        private ActiveLocationLocks $locations,
         private StockLevelLocks $locks,
         private StockLedger $ledger,
     ) {}
 
     /**
-     * @throws ValidationException naming each line that exceeds what is available (`lines.N.quantity`)
+     * @throws ValidationException naming each line that exceeds what is available (`lines.N.quantity`), or an inactive location (`from_location_id` / `to_location_id`)
      */
     public function handle(StockTransferData $data, ?int $userId = null): StockTransfer
     {
@@ -62,6 +65,18 @@ final readonly class TransferStock
             $lines = $data->lines;
             ksort($lines);
             $variantIds = array_keys($lines);
+
+            // Both locations FOR SHARE and still active, before any level lock (audit FU-I2).
+            $inactive = $this->locations->lockShared([$data->fromLocationId, $data->toLocationId]);
+            if ($inactive !== []) {
+                $errors = [];
+                foreach (['from_location_id' => $data->fromLocationId, 'to_location_id' => $data->toLocationId] as $field => $id) {
+                    if (in_array($id, $inactive, true)) {
+                        $errors[$field] = __('inventory.location_inactive');
+                    }
+                }
+                throw ValidationException::withMessages($errors);
+            }
 
             $levels = $this->locks->lockAcross($variantIds, [$data->fromLocationId, $data->toLocationId]);
             $from = $levels[$data->fromLocationId];

@@ -135,7 +135,11 @@ from the district), `upazila_id` (optional, must belong to the district), `area`
 - **Never deleted** (no DELETE route): movements are ledger history. Switch off with
   `is_active: false`. Refused with 409 `conflict` for the default location, or one whose
   `stock_levels` still hold, reserve or expect units. Inactive locations are already refused by
-  transfers, receipts and adjustments and left out of the inventory overview.
+  transfers, receipts and adjustments and left out of the inventory overview. Those writes
+  re-check it inside their transaction: they lock the location rows `FOR SHARE` (ascending id)
+  before any stock level, so a switch-off racing a transfer, receipt or adjustment either makes
+  the write a 422 (`inventory.location_inactive` on `from_location_id` / `to_location_id` /
+  `location_id`) or waits for it and is then a 409 because the location holds stock (audit FU-I2).
 - The list returns every location (default first, then active), with `holds_stock`.
 - `/settings/locations/districts` returns the 64 districts with division and upazilas for the
   address picker.
