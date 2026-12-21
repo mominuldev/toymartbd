@@ -33,10 +33,10 @@ fixed here. FU-P1 (HIGH) is the first candidate for the next batch; FU-X1 and FU
 | FU-Q7 | MEDIUM | suspected (scale) — **fixed 2026-12-21**  | Product analytics loads every active product and stock level per request |
 | FU-S1 | LOW (MEDIUM if refunds are paid from the till) | suspected | Drawer expected cash ignores cash paid out (refunds) — needs an owner answer — **fixed 2026-12-21** (owner: refunds are never paid from the till)  |
 | FU-P4 | LOW | verified — **fixed 2026-12-21** | The refund cap ignores refunds still `processing` |
-| FU-P5 | LOW | suspected | Lock lifetimes shorter than the worst-case work they guard (bKash callback, token) |
-| FU-P6 | LOW | verified | SSLCommerz `risk_level` is stored but never acted on |
-| FU-P7 | LOW | suspected | The SSLCommerz signature check does not require `tran_id`/`status`/`val_id` to be signed |
-| FU-P8 | LOW | verified | The bKash query accepts an answer without `merchantInvoice` |
+| FU-P5 | LOW | suspected | Lock lifetimes shorter than the worst-case work they guard (bKash callback, token) — **fixed 2026-12-21** |
+| FU-P6 | LOW | verified | SSLCommerz `risk_level` is stored but never acted on — **fixed 2026-12-21** |
+| FU-P7 | LOW | suspected | The SSLCommerz signature check does not require `tran_id`/`status`/`val_id` to be signed — **fixed 2026-12-21** |
+| FU-P8 | LOW | verified | The bKash query accepts an answer without `merchantInvoice` — **fixed 2026-12-21** |
 | FU-R1 | LOW | verified | BD Courier base URL is any https host — the saved key and phones can be sent elsewhere |
 | FU-R2 | LOW | suspected | An empty BD Courier `data` container is stored as a real answer and shows as zeros |
 | FU-M1 | LOW | verified gap, suspected race | A first-order-only coupon is never re-checked under a lock |
@@ -82,16 +82,16 @@ fixed here. FU-P1 (HIGH) is the first candidate for the next batch; FU-X1 and FU
 ### FU-P4 LOW: refund cap ignores in-flight refunds
 `PayRefund.php:175-187` — `assertWithinCaptured` sums only `Completed` refunds; an SSLCommerz refund is `processing` for days while another may be sent. Fix: count `Processing` (and `Failed` with `outcome_unknown`) in `paidOut`.
 
-### FU-P5 LOW (suspected): lock lifetimes shorter than the guarded work
+### FU-P5 LOW (suspected): lock lifetimes shorter than the guarded work — fixed 2026-12-21 (PROGRESS, combined branch)
 `HandleBkashCallback.php:128` (90 s) can hold a token fetch (≤ 35 s wait + 2 × 30 s) plus query/execute/query at 30 s each; `BkashTokenStore.php:50` (40 s) can hold 60 s of HTTP. A lapsed callback lock lets a second callback close the attempt `Failed` while the first execute captures (→ FU-P2). Fix: TTL ≥ sum of timeouts, or shorter timeouts; re-query once after a refused execute.
 
-### FU-P6 LOW: SSLCommerz `risk_level` ignored
+### FU-P6 LOW: SSLCommerz `risk_level` ignored — fixed 2026-12-21 (PROGRESS, combined branch)
 `SslcommerzGateway.php:58-61` keeps it; nothing reads it. A VALID transaction with `risk_level = 1` (SSLCommerz: hold the service) is marked paid. Fix: apply the payment, then `flagForReview($payment, 'gateway_risk')` (holds, never cancels — rule 24b).
 
-### FU-P7 LOW (suspected): signed-field set not enforced
+### FU-P7 LOW (suspected): signed-field set not enforced — fixed 2026-12-21 (PROGRESS, combined branch)
 `SslcommerzSignature.php:27-36` covers only the fields the post's own `verify_key` names. Money is safe (re-query + `tran_id` match); defence in depth is not. Fix: reject unless `verify_key` includes `tran_id`, `val_id`, `status`, `amount`.
 
-### FU-P8 LOW: bKash query accepts a missing invoice
+### FU-P8 LOW: bKash query accepts a missing invoice — fixed 2026-12-21 (PROGRESS, combined branch)
 `BkashGateway.php:200-204`: `if ($theirs !== null && … && $theirs !== $ours)` — the docblock (`:39-42`) says the invoice must come back. `paymentId` must still match. Fix: require it once bKash's shape is confirmed, or correct the docblock.
 
 **Held up:** rule 19 everywhere (money moves only on the re-query; exact `Money` amount; currency mismatch flagged; `paid_after_close` flagged); SSLCommerz signature before any parse/write with `hash_equals`; rule 4 (every gateway and BD Courier call outside a transaction); rule 20 (`#[SensitiveParameter]`, redacted `__debugInfo`, exception-class-only logs, encrypted token cache, hints ≤ last 4); live keys never from env, a mode switch clears `verified`; no floats (strict regex → `Money`; PayStation refuses non-whole taka); bKash token single-flight with a refresh budget; bKash callback replay-safe.
