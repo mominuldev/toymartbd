@@ -52,7 +52,8 @@ use Illuminate\Validation\ValidationException;
  *      `pos.sell_on_due` and a known customer (PosDues);
  *   4. reserve the lines at the SESSION'S BRANCH — FOR UPDATE, ascending variant id, all or
  *      nothing (rule 9); short anywhere → InsufficientStock, nothing written;
- *   5. customer by phone, or the anonymous walk-in row (PosCustomers) — locked FOR UPDATE.
+ *   5. customer by phone — locked FOR UPDATE — or the anonymous walk-in row, only read: it is
+ *      shared by every anonymous sale and can never sell on due (PosCustomers, audit FU-S2).
  *      With due, the guards run again on the LOCKED customer and a locking read of their open
  *      POS orders, so two concurrent due sales for one customer cannot both pass the limit;
  *   6. the order: source `pos`, at the branch's address, already handed over — so it is
@@ -153,7 +154,7 @@ final readonly class ChargeSale
         $locationId = $session->location_id;
         $this->reservations->reserve($lines, $locationId);
 
-        // 5. Customer, row-locked. Due: re-check the guards on the locked row (the limit with a
+        // 5. Customer, row-locked (the walk-in row is only read: it never sells on due). Due: re-check the guards on the locked row (the limit with a
         //    locking read — the quote above read a snapshot).
         $customer = $this->customers->forSale($data->phone, $data->customerName);
         if ($plan->hasDue()) {

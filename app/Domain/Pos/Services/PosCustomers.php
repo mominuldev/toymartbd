@@ -22,6 +22,9 @@ use LogicException;
  * rejects, so it can never be a real customer's number, never receives a message
  * (Notification parses the phone and skips it) and never matches a real phone lookup.
  *
+ * A sale with a phone gets its customer row locked FOR UPDATE — the due limit is checked under
+ * that lock. The walk-in row is only read (audit FU-S2; see forSale()).
+ *
  * Owns no transaction (rule 3); ChargeSale calls it inside its own. Same no-gap-lock
  * pattern as Ordering's CheckoutCustomers (P9 LOAD-AND-CONCURRENCY F-6).
  */
@@ -38,6 +41,20 @@ final class PosCustomers
     {
         if (DB::transactionLevel() === 0) {
             throw new LogicException('PosCustomers runs inside the sale transaction.');
+        }
+
+        // The anonymous walk-in row is shared by every sale without a phone, across all
+        // branches, so it is read, not locked (audit FU-S2): a lock would queue every anonymous
+        // sale behind the one before it until commit. Nothing needs it — the row is never
+        // written by a sale (no name to fill in) and can never sell on due (rule 33c: PosDues
+        // refuses the walk-in before the limit, the only check made under the customer lock).
+        // Only the first sale ever, or one after the row was deleted, takes the locked path
+        // below to create or restore it.
+        if ($phone === null) {
+            $walkIn = Customer::query()->withTrashed()->where('phone', self::WALK_IN_PHONE)->first();
+            if ($walkIn !== null && ! $walkIn->trashed()) {
+                return $walkIn;
+            }
         }
 
         $e164 = $phone?->e164() ?? self::WALK_IN_PHONE;

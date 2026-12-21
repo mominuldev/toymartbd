@@ -21,6 +21,10 @@ use App\Domain\Payment\Models\Payment;
 use App\Domain\Pos\Jobs\RecordPosTendersInLedger;
 use App\Domain\Pos\Models\PosSale;
 use App\Domain\Pos\Services\PosCustomers;
+use Illuminate\Database\Events\QueryExecuted;
+use Illuminate\Database\Query\Builder;
+use Illuminate\Database\Query\Grammars\SQLiteGrammar;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
 use Tests\Feature\Finance\FinanceKit;
@@ -219,6 +223,50 @@ it('finds or creates the customer by phone, else books the anonymous walk-in row
         ->assertJsonPath('customer.name', 'রুবিনা আক্তার')
         ->assertJsonPath('phone', '01819552310');
     $this->getJson('/api/v1/admin/pos/customers?phone=01119552310')->assertStatus(422);
+    posInvariants();
+});
+
+it('reads the shared walk-in row without locking it, and still locks a customer with a phone (audit FU-S2)', function (): void {
+    // The first anonymous sale creates the walk-in row (the locked create-or-find path).
+    PosKit::charge($this->session, [$this->cube->id => 1], [['method' => 'cash', 'amount' => '320']], '320.00')->assertCreated();
+
+    // SQLite drops FOR UPDATE from the SQL: mark every locking select so it can be seen.
+    $connection = DB::connection();
+    if ($connection->getDriverName() === 'sqlite') {
+        $connection->setQueryGrammar(new class($connection) extends SQLiteGrammar
+        {
+            protected function compileLock(Builder $query, $value): string
+            {
+                return $value === false ? '' : '/* for update */';
+            }
+        });
+    }
+    $locked = [];
+    DB::listen(static function (QueryExecuted $q) use (&$locked): void {
+        if (stripos($q->sql, 'for update') !== false && preg_match('/from [`"]?(\w+)[`"]?/i', $q->sql, $m) === 1) {
+            $locked[] = $m[1];
+        }
+    });
+
+    PosKit::charge($this->session, [$this->cube->id => 1], [['method' => 'cash', 'amount' => '320']], '320.00')->assertCreated();
+    expect($locked)->not->toContain('customers')
+        ->and($locked)->toContain('stock_levels');
+
+    $locked = [];
+    PosKit::charge($this->session, [$this->cube->id => 1], [['method' => 'cash', 'amount' => '320']], '320.00', ['customer_phone' => '01819552310', 'customer_name' => 'Rubina Akter'])->assertCreated();
+    expect($locked)->toContain('customers');
+
+    expect(Customer::query()->where('phone', PosCustomers::WALK_IN_PHONE)->count())->toBe(1)
+        ->and(Order::query()->where('customer_id', Customer::query()->where('phone', PosCustomers::WALK_IN_PHONE)->value('id'))->count())->toBe(2);
+    posInvariants();
+});
+
+it('restores a deleted walk-in row on the next anonymous sale (audit FU-S2)', function (): void {
+    PosKit::charge($this->session, [$this->cube->id => 1], [['method' => 'cash', 'amount' => '320']], '320.00')->assertCreated();
+    Customer::query()->where('phone', PosCustomers::WALK_IN_PHONE)->sole()->delete();
+
+    PosKit::charge($this->session, [$this->cube->id => 1], [['method' => 'cash', 'amount' => '320']], '320.00')->assertCreated();
+    expect(Customer::query()->where('phone', PosCustomers::WALK_IN_PHONE)->count())->toBe(1);
     posInvariants();
 });
 
