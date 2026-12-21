@@ -50,12 +50,12 @@ fixed here. FU-P1 (HIGH) is the first candidate for the next batch; FU-X1 and FU
 | FU-A3 | LOW | verified (cost) | The audit log shows cost, capital and refund amounts to `audit.view` — **fixed 2026-12-21** |
 | FU-A4 | LOW | verified | Tracking-event detail returns Meta CAPI `ph`/`em` — unsalted SHA-256, reversible for BD numbers — **fixed 2026-12-21** |
 | FU-X2 | LOW | verified — **fixed 2026-12-21**  | The staff AI draft for a live-chat thread includes the unverified-linked customer's orders |
-| FU-X3 | LOW | suspected | An inbox send can go twice when the provider accepts it and the client times out |
-| FU-Q8 | LOW | verified | The visitor funnel shows returned-undelivered orders as "in progress" forever |
-| FU-Q9 | LOW | verified | Sales "delivered value / AOV" is `grand_total` of a cohort that includes returned orders |
-| FU-W1 | LOW | verified | Revalidation tags drift between the two repos (`seo-settings` never sent) and no test checks them |
-| FU-W2 | LOW | verified | Replying to or moderating a review purges the whole storefront (A-3 residue) |
-| FU-W3 | LOW / INFO | verified | Product, category, brand and blog term pages render per request (extends F-21) |
+| FU-X3 | LOW | suspected | An inbox send can go twice when the provider accepts it and the client times out — **fixed 2026-12-21** |
+| FU-Q8 | LOW | verified | The visitor funnel shows returned-undelivered orders as "in progress" forever — **fixed 2026-12-21** |
+| FU-Q9 | LOW | verified | Sales "delivered value / AOV" is `grand_total` of a cohort that includes returned orders — **fixed 2026-12-21** |
+| FU-W1 | LOW | verified | Revalidation tags drift between the two repos (`seo-settings` never sent) and no test checks them — **fixed 2026-12-21** |
+| FU-W2 | LOW | verified | Replying to or moderating a review purges the whole storefront (A-3 residue) — **fixed 2026-12-21** |
+| FU-W3 | LOW / INFO | verified | Product, category, brand and blog term pages render per request (extends F-21) — **fixed 2026-12-21** |
 
 ---
 
@@ -175,7 +175,7 @@ fixed here. FU-P1 (HIGH) is the first candidate for the next batch; FU-X1 and FU
 ### FU-X2 LOW: the staff AI draft includes an unverified-linked customer's orders — fixed 2026-12-21
 `Http/Controllers/Api/V1/Admin/Ai/AiInboxDraftController.php:31-36` → `Domain/Ai/Inbox/InboxReplyContext.php:81-86`: `includeOrders` needs only `customers.view` and `customer_id !== null` (contrast `AutoReplyWriter.php:43`, WhatsApp only). A "Use draft" click on a social-engineering chat sends a stranger the victim's order status, courier, district and COD amount. Fix: same root as FU-X1; until then `includeOrders = false` for an unverified link.
 
-### FU-X3 LOW (suspected): duplicate sends after a post-send timeout
+### FU-X3 LOW (suspected): duplicate sends after a post-send timeout — fixed 2026-12-21 (PROGRESS, combined branch)
 `Inbox/Jobs/SendInboxMessage.php:193-224`; `Drivers/WhatsAppCloudDriver.php:121-129` (Messenger and Instagram the same): a `ConnectionException` after the POST was sent is retried (`tries` 3) with the row still `queued`. Fix: claim the row atomically (`queued → sending`), and on a post-send timeout mark it `unknown` rather than retrying blindly.
 
 **Held up:** webhook signature on raw bytes before any parse or write, `hash_equals`, no app secret → 401; GET handshake `hash_equals`; parsers check `object`; replay protection by UNIQUE (channel, sha256) receipt + UNIQUE (channel, provider_message_id); tokens stored encrypted, audited as changed/cleared only, Bearer header only, secrets scrubbed from errors and Sentry; rule 4 (provider calls before transactions, sends `afterCommit`); rule 39 (Messenger sends only UTILITY templates and only for order updates; retargeting excludes Messenger; `HUMAN_AGENT` only for staff replies); Inbox logs carry ids and codes only. Already reported: inbox webhook unthrottled (S-5), `getMessage()` in one log (S-9).
@@ -203,23 +203,23 @@ fixed here. FU-P1 (HIGH) is the first candidate for the next batch; FU-X1 and FU
 ### FU-Q7 MEDIUM (suspected, scale): product analytics loads the catalogue per request — fixed 2026-12-21 (PROGRESS, combined branch)
 `Products/ProductAnalytics.php:244-266` (streams all `stock_levels` ⋈ variants), `:269-281` (all active products via `->get()`), `:89-98` (figures for each); the side cards keep 10 rows (`:152-153`). Cost grows with the catalogue, not the range (A-2's 100k products). Fix: compute "running out" / "not selling" in SQL with `ORDER BY … LIMIT`, or reuse the listing projection.
 
-### FU-Q8 LOW: visitor funnel "in progress" never drains RTOs
+### FU-Q8 LOW: visitor funnel "in progress" never drains RTOs — fixed 2026-12-21 (PROGRESS, combined branch)
 `Visitors/VisitorAnalytics.php:211-214`: `in_progress` = `delivered_at IS NULL AND status != 'cancelled'`, so `returned` without delivery counts forever. Fix: `whereIn('orders.status', ProfitAndLoss::OPEN_STATUSES)`.
 
-### FU-Q9 LOW: Sales "delivered value / AOV" is order value of a cohort that includes returns
+### FU-Q9 LOW: Sales "delivered value / AOV" is order value of a cohort that includes returns — fixed 2026-12-21 (PROGRESS, combined branch)
 `Sales/SalesAnalytics.php:122-145,178-182`: cohort `DELIVERED_STATUSES` (includes `returned`, `partially_returned`), value `SUM(grand_total)` — includes delivery, not net of returns, beside the correct ledger revenue. Fix: label it "order value of delivered orders", or net it with `lineFigures`.
 
 **Held up:** rule 10 (recognised revenue from the ledger; placed value labelled as demand; dashboard cash = `cod_received` cash movements, labelled so; LTV from `order_financials`); rule 11 (every query through `DateRange::utcBounds()`, `DhakaDate` or the bucketer; no `DATE()`; `whereDate` only on DATE columns; weeks Saturday–Friday); rule 7 (COGS = `cost_price_snapshot` × delivered units via `Profitability::lineFigures`); returns net `max(returned share, completed refunds)`; RTO excluded from delivered-line cohorts by `delivered_at` (except FU-Q1/Q8); division by zero → null; bcmath `Money`; usage tables unique per (deal, order); recommendation funnel "not measured" before tracking began; phones masked; CSV formula-injection guard; D-1/D-3 fixes in place. Not done: no Reporting query was run on MySQL (one correlated `NOT EXISTS` inside `SUM()` at `MarketingAnalytics.php:327` unverified there); no timings (FU-Q6/Q7 are estimates).
 
 ## Storefront (FU-W) — `toymartbd-storefront` at `059f88d`
 
-### FU-W1 LOW: revalidation tags drift between repos, untested
+### FU-W1 LOW: revalidation tags drift between repos, untested — fixed 2026-12-21 (PROGRESS, combined branch)
 `toymartbd-storefront/lib/seo/fetch.ts:35,62` tags `['seo','seo-settings']` and `lib/live-chat/proxy.ts:36` `live-chat-config`; Laravel sends neither (`SearchConsoleController.php:45-51`, `SearchConsoleSettings` save dispatches nothing). Laravel sends `redirects`, which no `cached()` call uses. `e2e/isr-revalidate.spec.ts` tests only `brands` / `brand:{slug}`. A new Google verification code reaches pages only after up to 1 h, so "Verify" right after saving fails (live chat's 60 s TTL is harmless). Fix: dispatch `seo-settings` from `SearchConsoleSettings::save`; publish the tag vocabulary (`docs/api/revalidation.md`) as JSON in `shared/contract/`, with a storefront test that every `cached()` tag is listed and a Laravel test that every dispatched tag is.
 
-### FU-W2 LOW: a review reply purges the whole storefront (A-3 residue)
+### FU-W2 LOW: a review reply purges the whole storefront (A-3 residue) — fixed 2026-12-21 (PROGRESS, combined branch)
 `Domain/Catalog/Reviews/Actions/ReplyToReview.php:32`, `ModerateReview.php:48` → `Content/Listeners/RevalidateProductPages.php:19` sends `products` + `product:{slug}`; `products` is on every listing, the home blocks (`lib/content/home.ts:15`), every blog post (`lib/blog/fetch.ts:16`) and every product page (`lib/product/fetch.ts:13`). Fix: a reply sends only `product:{slug}`; moderation sends `products` only when the card rating/count changes; drop `products` from `blogPostTags` unless the post embeds product cards.
 
-### FU-W3 LOW / INFO: selling pages render per request (extends F-21)
+### FU-W3 LOW / INFO: selling pages render per request (extends F-21) — fixed 2026-12-21 (PROGRESS, combined branch)
 `toymartbd-storefront/app/[locale]/products/[slug]/page.tsx:53,91` (reads `searchParams`, `new Date()` cutoff), `categories/[slug]/page.tsx:67`, `brands/[slug]/page.tsx:63`, `blog/{author,category,tag}/[slug]/page.tsx`. Reading `searchParams` makes them dynamic; only the API calls stay tag-cached. Home and static pages are correctly static. Cost/latency, not correctness. Fix: as F-21; optionally move `?variant=`/`?reviews=` handling into client islands.
 
 **Held up:** revalidation endpoint (POST only; HMAC-SHA256 over `timestamp.rawBody` with `timingSafeEqual` before parsing; ±300 s skew; 503 without a secret; 1–50 tags; same tag pattern as Laravel); A-3 fixed on the Laravel side (stock sends only `product:{slug}`, merged through `RevalidationBuffer`); every other tag name matches; rule 28 (`lib/api.ts` `server-only`, `lib/env.ts` refuses `NEXT_PUBLIC_` secrets, no client component imports the API client); rule 1 (every money figure from the API); rule 35 (hreflang with `x-default` → Bangla, no `bn` prefix); rule 25d (events route same-origin, allowlist, never accepts `purchased`); checkout `Idempotency-Key` per render; gateway returns forward untouched and re-read the order.
