@@ -37,7 +37,9 @@ use Throwable;
  *
  * `payments.transaction_id` = bKash's `paymentId` (what every later call is keyed on);
  * `gateway_reference` = its `trxId` once paid. Our `merchantInvoiceNumber` is
- * `{order number}-P{payment id}` and must come back on the query.
+ * `{order number}-P{payment id}` and must come back on the query (as `merchantInvoice`, the
+ * published answer's field): a `Completed` answer without it, or with another invoice, is not
+ * taken as paid (audit FU-P8). A not-paid answer is only checked when it echoes one.
  *
  * Paid means: the QUERY (never Execute's answer, never the callback) says `Completed`, for our
  * paymentId and our invoice, in BDT, with a trxId and an amount equal to ours — an unequal
@@ -203,8 +205,14 @@ final readonly class BkashGateway implements ChecksConfiguration, ChecksConnecti
         if ($theirs !== null && is_string($ours) && $theirs !== $ours) {
             return self::unchanged($payment, 'invoice_mismatch', $kept);
         }
+        $status = self::field($body, 'transactionStatus');
+        if ($status === 'Completed' && ($theirs === null || ! is_string($ours))) {
+            // Money moves only on an answer that names our invoice as well as our paymentId
+            // (audit FU-P8). Nothing changes; the sweeper keeps asking, then holds the order.
+            return self::unchanged($payment, 'invoice_missing', $kept);
+        }
 
-        return match (self::field($body, 'transactionStatus')) {
+        return match ($status) {
             'Completed' => $this->paid($payment, $body, $kept),
             // Documented: created, or "cancelled or failed verification" — still open on bKash's side.
             'Initiated' => self::unchanged($payment, 'initiated', $kept + ['not_paid' => true]),

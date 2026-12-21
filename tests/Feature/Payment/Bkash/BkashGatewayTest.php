@@ -147,6 +147,20 @@ it('never queries, executes or refunds a POS counter bKash payment (same method,
     Http::assertNothingSent();
 });
 
+it('never takes a Completed query as paid unless it names our invoice (audit FU-P8)', function (): void {
+    $payment = bkInitiate(bkGatewayPayment());
+    $this->bkash->complete((string) $payment->transaction_id);
+    $this->bkash->queryOmitsInvoice = true;
+
+    $answer = $this->gateway->verify($payment);
+    expect($answer->status)->toBe(PaymentStatus::Initiated)
+        ->and($answer->payload['unchanged'] ?? null)->toBe('invoice_missing')
+        ->and($answer->couldNotConfirm())->toBeTrue();
+
+    $this->bkash->queryOmitsInvoice = false;
+    expect($this->gateway->verify($payment)->status)->toBe(PaymentStatus::Paid);
+});
+
 it('refunds a paid payment through the v2 refund call', function (): void {
     $payment = bkPaid(bkInitiate(bkGatewayPayment()));
 

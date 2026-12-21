@@ -402,7 +402,9 @@ sweeper's query settle every payment.
    `failed` (`execute_refused:2023`); an execute timeout leaves it open, `deferred: true`.
 4. Apply through `ReconcileOnlinePayment`: paid only when the query says `Completed` for our
    paymentId and invoice, in BDT, with a `trxId`, at exactly the payment's amount — a mismatch is
-   flagged for review and the order held. Nothing in the callback body is read as money.
+   flagged for review and the order held. A `Completed` answer that does not echo our invoice
+   (`merchantInvoice`) changes nothing (`invoice_missing`, unconfirmed — audit FU-P8). Nothing in the
+   callback body is read as money.
 
 ### Refunds
 

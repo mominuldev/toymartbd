@@ -109,8 +109,9 @@ Documented `transactionStatus`: **`Completed`** (success) and **`Initiated`** ("
 verification"). Nothing else is documented. The success sample itself shows `Initiated` — a doc
 inconsistency.
 
-**Driver:** paid only when the query says `Completed`, for our `paymentId`, with our invoice (if
-echoed), currency BDT, a `trxId`, and an amount equal to ours (PaymentTransitions refuses a
+**Driver:** paid only when the query says `Completed`, for our `paymentId`, with our invoice in
+`merchantInvoice` (required on a `Completed` answer since audit FU-P8 — a missing one is
+`invoice_missing`, unconfirmed; checked on other answers only when echoed), currency BDT, a `trxId`, and an amount equal to ours (PaymentTransitions refuses a
 mismatch and the payment is flagged for review). `Initiated` changes nothing. Any other status
 changes nothing.
 

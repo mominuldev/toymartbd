@@ -22,6 +22,9 @@ final class BkashSandbox
     /** `success` | `insufficient_balance` | `already_completed` | `timeout` | `timeout_but_completed` */
     public string $execute = 'success';
 
+    /** The query answer leaves out `merchantInvoice`. */
+    public bool $queryOmitsInvoice = false;
+
     /** Overrides the amount the query reports (a tampered or mismatched amount). */
     public ?string $queryAmount = null;
 
@@ -139,8 +142,12 @@ final class BkashSandbox
             return Http::response(Fixtures::load('query.invalid_payment_id'));
         }
         $name = $this->payments[$id]['status'] === 'Completed' ? 'query.completed' : 'query.initiated';
+        $answer = Fixtures::load($name, $this->values($id, $this->queryAmount));
+        if ($this->queryOmitsInvoice) {
+            unset($answer['merchantInvoice']);
+        }
 
-        return Http::response(Fixtures::load($name, $this->values($id, $this->queryAmount)));
+        return Http::response($answer);
     }
 
     private function refundPayment(Request $request): PromiseInterface
