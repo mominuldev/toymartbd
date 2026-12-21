@@ -10,19 +10,20 @@ use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
 
 /**
- * Seeds a deployed host with everything a developer machine has (owner request 2026-11-18):
- * run it over SSH on Hostinger. It runs DatabaseSeeder — the same seed as local, with `demo.live_seed` on — reference data, the owner
- * (mominulfed@gmail.com) and six staff demo logins, catalog with images, stock, inbox, and
- * ~60 days of orders, payments, shipments, returns, purchasing, finance, marketing, reviews,
- * content and SEO — once: refused when any order exists. Every live setting is snapshotted to
+ * Seeds a deployed host with the demo catalogue and CMS (owner requests 2026-11-18, narrowed
+ * 2026-12-21): run it over SSH on Hostinger. It runs DatabaseSeeder with `demo.live_seed` on —
+ * reference data, the owner login (mominulfed@gmail.com), categories, brands, products with
+ * images and opening stock, the home page, static pages, blog, banners, menus, testimonials
+ * and SEO. No staff, customers, orders, sales, purchasing, finance, marketing, reviews or
+ * inbox. Refused when any order exists. Every live setting is snapshotted to
  * storage/app/backups/ and restored afterwards.
  *
- * The demo logins get the password typed at a hidden prompt, never the factory "password":
+ * The owner login gets the password typed at a hidden prompt, never the factory "password":
  * a known password on an internet-facing host is a back door. Interactive only, like
  * toymart:owner:create, so the password never lands in shell history.
  */
 #[Signature('toymart:demo:seed {--no-images : Skip the product photos (if the host\'s GD cannot encode WebP/AVIF)}')]
-#[Description('Seed this host with the full local demo data set, once; live settings kept.')]
+#[Description('Seed this host with the demo catalogue and CMS content; live settings kept.')]
 final class SeedDemoCommand extends Command
 {
     public function handle(): int
@@ -34,15 +35,12 @@ final class SeedDemoCommand extends Command
         }
 
         $env = (string) app()->environment();
-        $this->components->warn("This fills the {$env} database with demo data: fake customers, orders, payments and finance, plus demo logins.");
-        if ($env === 'production') {
-            $this->components->warn('APP_ENV is production. Demo orders and money would mix with real ones in every report.');
-        }
-        if (! $this->confirm('Seed the full demo data set here?')) {
+        $this->components->warn("This fills the {$env} database with the demo catalogue (products, categories, brands, opening stock) and CMS content, plus the owner login. No customers, orders, sales or finance.");
+        if (! $this->confirm('Seed the demo catalogue and content here?')) {
             return self::FAILURE;
         }
 
-        $password = (string) $this->secret('Password for every demo login (min '.StoreStaffRequest::PASSWORD_MIN.' characters)');
+        $password = (string) $this->secret('Password for the owner login (min '.StoreStaffRequest::PASSWORD_MIN.' characters)');
         if (mb_strlen($password) < StoreStaffRequest::PASSWORD_MIN || $password !== (string) $this->secret('Confirm password')) {
             $this->components->error('Passwords must match and be at least '.StoreStaffRequest::PASSWORD_MIN.' characters.');
 
@@ -58,7 +56,7 @@ final class SeedDemoCommand extends Command
         $status = $this->call('db:seed', ['--force' => true]);
 
         if ($status === self::SUCCESS) {
-            $this->components->info('Done. Sign in as mominulfed@gmail.com (owner) or manager@, order_operator@, inventory_staff@, accountant@, content_editor@, viewer@toymart.test with the password you typed.');
+            $this->components->info('Done. Sign in as mominulfed@gmail.com (owner) with the password you typed.');
             $this->line('Then run: php artisan optimize:clear && php artisan config:cache && php artisan route:cache && php artisan view:cache');
         }
 

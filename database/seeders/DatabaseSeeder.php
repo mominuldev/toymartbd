@@ -9,6 +9,7 @@ use App\Domain\Ordering\Models\Order;
 use App\Models\Enums\Role;
 use App\Models\User;
 use Database\Seeders\Demo\DemoLogin;
+use Database\Seeders\Demo\DemoOrderSandbox;
 use Database\Seeders\Demo\SettingsSnapshot;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Hash;
@@ -22,11 +23,15 @@ use Illuminate\Support\Str;
 class DatabaseSeeder extends Seeder
 {
     /**
-     * The same seed everywhere. On a deployed host `php artisan toymart:demo:seed` runs it with
-     * `demo.live_seed` on, which seeds everything a developer machine gets — demo logins on the
-     * typed password, catalog, stock, inbox and the transactional history — once only (refused
-     * when any order exists), with every live setting snapshotted to storage/app/backups/ and
-     * restored afterwards. The deploy's own fresh-install `db:seed` leaves it off: reference only.
+     * One seed, two shapes. A developer machine gets everything. On a deployed host
+     * `php artisan toymart:demo:seed` runs it with `demo.live_seed` on, which seeds the
+     * catalogue and the CMS only (owner request 2026-12-21): reference data, the owner login on
+     * the typed password, categories, brands, products with photos and opening stock, the home
+     * page, static pages, blog, banners, menus, testimonials and SEO. Never staff, customers,
+     * orders, sales, purchasing, finance, marketing, reviews, inbox or anything a report reads.
+     * Refused when any order exists (a trading store is never seeded over); every live setting is
+     * snapshotted to storage/app/backups/ and restored afterwards. The deploy's own
+     * fresh-install `db:seed` leaves it off: reference only.
      */
     public function run(): void
     {
@@ -37,12 +42,13 @@ class DatabaseSeeder extends Seeder
         }
 
         if (Order::query()->exists()) {
-            $this->command?->info('Orders already exist: the full demo data is seeded only once. Nothing changed.');
+            $this->command?->info('Orders already exist: this store is trading, so no demo catalogue or content is seeded over it. Nothing changed.');
 
             return;
         }
 
-        config(['demo.transactions' => true]);
+        // Catalogue and CMS only: no transactional history, no demo inbox, whatever .env says.
+        config(['demo.transactions' => false, 'demo.inbox' => false]);
         $result = SettingsSnapshot::around('demo-seed', function (): void {
             $this->seedAll();
         });
@@ -87,6 +93,13 @@ class DatabaseSeeder extends Seeder
 
             if ((bool) config('demo.transactions')) {
                 $this->call(DemoDataSeeder::class);
+            } elseif ((bool) config('demo.live_seed')) {
+                // Live host: the CMS half of DemoDataSeeder only — blog, banners, menus,
+                // testimonials and SEO — in the same sandbox (sync queue, no outbound messages).
+                DemoOrderSandbox::run(fn () => $this->call([
+                    DemoContentSeeder::class,
+                    DemoSeoSeeder::class,
+                ]));
             }
         }
 
