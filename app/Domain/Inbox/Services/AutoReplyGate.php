@@ -62,7 +62,7 @@ final readonly class AutoReplyGate
         return ConversationMessage::query()
             ->where('conversation_id', $conversation->id)
             ->where('direction', MessageDirection::Out->value)
-            ->where('delivery_status', DeliveryStatus::Queued->value)
+            ->whereIn('delivery_status', [DeliveryStatus::Queued->value, DeliveryStatus::Sending->value])
             ->where('meta->author', 'ai')
             ->exists();
     }

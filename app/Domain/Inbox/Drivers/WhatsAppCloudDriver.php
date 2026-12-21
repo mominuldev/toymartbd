@@ -20,6 +20,7 @@ use App\Domain\Inbox\Services\InboxChannelSettings;
 use App\Domain\Inbox\Support\InboundMediaParser;
 use App\Domain\Inbox\Support\MetaMediaDownload;
 use App\Domain\Inbox\Support\MetaSignature;
+use App\Domain\Inbox\Support\SendTransport;
 use App\Support\PhoneNumber;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Carbon;
@@ -123,9 +124,9 @@ final readonly class WhatsAppCloudDriver implements FetchesInboundMedia, InboxCh
                 ->acceptJson()
                 ->timeout((int) config('inbox.timeout', 10))
                 ->post($url, self::payload($message));
-        } catch (ConnectionException) {
-            // Retryable. The exception text can carry the URL; never rethrow it as is.
-            throw new RuntimeException('WhatsApp Cloud API unreachable.');
+        } catch (ConnectionException $e) {
+            // Retryable only when the connection never opened (FU-X3). The exception text can carry the URL; never rethrow it as is.
+            throw SendTransport::failure($e, 'WhatsApp Cloud API');
         }
 
         if ($response->successful()) {

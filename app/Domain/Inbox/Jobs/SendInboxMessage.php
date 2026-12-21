@@ -7,8 +7,10 @@ namespace App\Domain\Inbox\Jobs;
 use App\Domain\Inbox\Actions\QueueAiReply;
 use App\Domain\Inbox\Actions\RecordBroadcastDelivery;
 use App\Domain\Inbox\Actions\WithdrawFollowUp;
+use App\Domain\Inbox\DTOs\OutboundAttachment;
 use App\Domain\Inbox\DTOs\OutboundMessage;
 use App\Domain\Inbox\DTOs\OutboundTemplate;
+use App\Domain\Inbox\DTOs\SendResult;
 use App\Domain\Inbox\Enums\BroadcastSkipReason;
 use App\Domain\Inbox\Enums\BroadcastStatus;
 use App\Domain\Inbox\Enums\DeliveryStatus;
@@ -17,6 +19,7 @@ use App\Domain\Inbox\Enums\InboxChannel;
 use App\Domain\Inbox\Enums\MessageDirection;
 use App\Domain\Inbox\Enums\MessageKind;
 use App\Domain\Inbox\Enums\ReplyState;
+use App\Domain\Inbox\Exceptions\SendUnconfirmed;
 use App\Domain\Inbox\Models\Conversation;
 use App\Domain\Inbox\Models\ConversationMessage;
 use App\Domain\Inbox\Models\InboxBroadcast;
@@ -46,8 +49,14 @@ use Throwable;
  * as `outside_window` rather than earning a provider error; on Messenger the tag is decided
  * now (`HUMAN_AGENT` only in the human-agent period, with the switch still on). A template is
  * sent only on WhatsApp in state `template_only` and only while the library still reports it
- * approved (`template_unavailable` otherwise). A thrown transport error is retried; after the
- * last try the message is `failed`.
+ * approved (`template_unavailable` otherwise).
+ *
+ * Audit FU-X3 — never a blind second send: the row is claimed atomically `queued → sending` before
+ * the provider call, so a duplicate job finds nothing to send. A failure that proves the provider
+ * never took it (no connection, a 5xx, a 429) puts it back to `queued` and is retried; after the last
+ * try the message is `failed` (`transport`). A failure after the request went (a read timeout —
+ * {@see SendUnconfirmed}) is not retried: the message is `failed` with code `unconfirmed`, because the
+ * provider may have delivered it. A row left `sending` by a dead worker is settled the same way.
  *
  * An AI reply (`meta.author = ai`) is queued with a delay while the customer sees the typing
  * indicator. When its turn comes it is checked again: if staff replied, paused or switched off the
@@ -84,6 +93,11 @@ final class SendInboxMessage implements ShouldQueue
     use InteractsWithQueue;
     use Queueable;
 
+    /** A `sending` row older than this belongs to a worker that died mid-send (FU-X3). */
+    public const int STUCK_SENDING_SECONDS = 120;
+
+    private const string UNCONFIRMED = 'The channel did not answer after the message went: it may have reached the customer. Check the chat before sending again.';
+
     public int $tries;
 
     /** @var list<int> */
@@ -103,6 +117,13 @@ final class SendInboxMessage implements ShouldQueue
     public function handle(InboxChannels $channels, ReplyWindow $window, WhatsAppTemplateLibrary $library, AutoReplyGate $gate, QueueAiReply $queue, FreeReplyGate $freeGate, WithdrawFollowUp $withdrawFollowUp, RecordBroadcastDelivery $broadcasts, BroadcastAudience $audience, ChatAttachments $attachments): void
     {
         $message = ConversationMessage::query()->with('conversation')->find($this->messageId);
+        if ($message !== null && $message->delivery_status === DeliveryStatus::Sending
+            && $message->updated_at !== null && $message->updated_at->lessThan(now()->subSeconds(self::STUCK_SENDING_SECONDS))) {
+            // A worker died mid-send: whether the provider took it is unknown, so never send it again.
+            $this->fail($message, 'unconfirmed', self::UNCONFIRMED);
+
+            return;
+        }
         if ($message === null
             || ! in_array($message->kind, [MessageKind::Text, MessageKind::Template], true)
             || $message->direction !== MessageDirection::Out
@@ -183,6 +204,16 @@ final class SendInboxMessage implements ShouldQueue
             }
         }
 
+        // Claim the row (`queued → sending`) atomically: a second copy of this job — a duplicate
+        // dispatch, or a retry racing a slow first try — finds it no longer queued and sends nothing.
+        $claimed = ConversationMessage::query()
+            ->whereKey($message->id)
+            ->where('delivery_status', DeliveryStatus::Queued->value)
+            ->update(['delivery_status' => DeliveryStatus::Sending->value, 'attempts' => $message->attempts + 1]);
+        if ($claimed !== 1) {
+            return;
+        }
+        $message->delivery_status = DeliveryStatus::Sending;
         $message->attempts++;
         if ($message->kind === MessageKind::Text) {
             $meta = $message->meta ?? [];
@@ -194,18 +225,20 @@ final class SendInboxMessage implements ShouldQueue
         }
         $message->save();
 
-        $result = $channels->sender($conversation->channel)->send(new OutboundMessage(
-            $conversation->channel,
-            $message->id,
-            $conversation->external_thread_id,
-            $message->body,
-            $template,
-            $tag,
-            // Proactive in-window sends go as UPDATE (F0 policy): follow-ups, and any message the
-            // writer marked `meta.messaging_type = UPDATE` (broadcasts). Replies stay RESPONSE.
-            (($message->meta['messaging_type'] ?? null) === 'UPDATE' || ($message->meta['author'] ?? null) === 'follow_up') ? 'UPDATE' : null,
-            $attachment,
-        ));
+        try {
+            $result = $this->send($channels, $conversation, $message, $template, $tag, $attachment);
+        } catch (SendUnconfirmed) {
+            // The request went and no answer came: the provider may have accepted it. Never retry blindly.
+            $this->fail($message, 'unconfirmed', self::UNCONFIRMED);
+
+            return;
+        } catch (Throwable $e) {
+            // The provider never took it (no connection, a 5xx, a 429): back to `queued` for the retry.
+            $message->delivery_status = DeliveryStatus::Queued;
+            $message->save();
+
+            throw $e;
+        }
 
         if ($result->accepted) {
             $message->delivery_status = DeliveryStatus::Sent;
@@ -223,6 +256,22 @@ final class SendInboxMessage implements ShouldQueue
         }
 
         $this->fail($message, (string) $result->code, $result->reason);
+    }
+
+    private function send(InboxChannels $channels, Conversation $conversation, ConversationMessage $message, ?OutboundTemplate $template, ?string $tag, ?OutboundAttachment $attachment): SendResult
+    {
+        return $channels->sender($conversation->channel)->send(new OutboundMessage(
+            $conversation->channel,
+            $message->id,
+            $conversation->external_thread_id,
+            $message->body,
+            $template,
+            $tag,
+            // Proactive in-window sends go as UPDATE (F0 policy): follow-ups, and any message the
+            // writer marked `meta.messaging_type = UPDATE` (broadcasts). Replies stay RESPONSE.
+            (($message->meta['messaging_type'] ?? null) === 'UPDATE' || ($message->meta['author'] ?? null) === 'follow_up') ? 'UPDATE' : null,
+            $attachment,
+        ));
     }
 
     /** The stored template send, re-validated against the library: still approved, same parameter count. */
@@ -326,6 +375,8 @@ final class SendInboxMessage implements ShouldQueue
         $message = ConversationMessage::query()->find($this->messageId);
         if ($message !== null && $message->delivery_status === DeliveryStatus::Queued) {
             $this->fail($message, 'transport', 'The channel could not be reached.');
+        } elseif ($message !== null && $message->delivery_status === DeliveryStatus::Sending) {
+            $this->fail($message, 'unconfirmed', self::UNCONFIRMED);
         }
     }
 

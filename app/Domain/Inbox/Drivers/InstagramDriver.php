@@ -19,6 +19,7 @@ use App\Domain\Inbox\Services\InboxChannelSettings;
 use App\Domain\Inbox\Support\InboundMediaParser;
 use App\Domain\Inbox\Support\MetaMediaDownload;
 use App\Domain\Inbox\Support\MetaSignature;
+use App\Domain\Inbox\Support\SendTransport;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Carbon;
@@ -152,8 +153,8 @@ final readonly class InstagramDriver implements FetchesInboundMedia, InboxChanne
                     ->acceptJson()
                     ->timeout((int) config('inbox.timeout', 10))
                     ->post($url, ['recipient' => ['id' => $message->recipient], ...$type, 'message' => ['attachment' => ['type' => $message->attachment->type, 'payload' => ['url' => $message->attachment->url]]]]);
-            } catch (ConnectionException) {
-                throw new RuntimeException('Instagram Send API unreachable.');
+            } catch (ConnectionException $e) {
+                throw SendTransport::failure($e, 'Instagram Send API');
             }
             $result = $this->result($response, $message->messageId, false);
 
@@ -167,7 +168,7 @@ final readonly class InstagramDriver implements FetchesInboundMedia, InboxChanne
                     ->acceptJson()
                     ->timeout((int) config('inbox.timeout', 10))
                     ->post($url, ['recipient' => ['id' => $message->recipient], ...$type, 'message' => ['text' => $chunk]]);
-            } catch (ConnectionException) {
+            } catch (ConnectionException $e) {
                 if ($firstId !== null) {
                     // Part of the reply is out: a retry would send it twice. Keep what went.
                     Log::warning('inbox.instagram.send_partial', ['message_id' => $message->messageId, 'part' => $i + 1]);
@@ -175,7 +176,7 @@ final readonly class InstagramDriver implements FetchesInboundMedia, InboxChanne
                     return SendResult::accepted($firstId);
                 }
 
-                throw new RuntimeException('Instagram Send API unreachable.');
+                throw SendTransport::failure($e, 'Instagram Send API');
             }
 
             $result = $this->result($response, $message->messageId, $firstId !== null);

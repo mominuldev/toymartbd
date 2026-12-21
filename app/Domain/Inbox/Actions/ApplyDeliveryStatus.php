@@ -82,7 +82,7 @@ final readonly class ApplyDeliveryStatus
             DeliveryStatus::Delivered => $message->delivered_at = $at,
             DeliveryStatus::Read => $message->read_at = $at,
             DeliveryStatus::Failed => $message->failed_at = $at,
-            DeliveryStatus::Queued => null,
+            DeliveryStatus::Queued, DeliveryStatus::Sending => null,
         };
         if ($next === DeliveryStatus::Read && $message->delivered_at === null) {
             $message->delivered_at = $at;

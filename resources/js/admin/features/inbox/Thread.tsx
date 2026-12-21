@@ -255,7 +255,7 @@ function Messages({ conversationId, detail }: { conversationId: number; detail: 
 }
 
 const failureKey = (code: string | null): MessageKey => {
-    if (code === 'outside_window' || code === 'not_configured' || code === 'transport' || code === 'template_unavailable' || code === 'template_not_allowed') return `inbox.failure.${code}` as MessageKey;
+    if (code === 'outside_window' || code === 'not_configured' || code === 'transport' || code === 'unconfirmed' || code === 'template_unavailable' || code === 'template_not_allowed') return `inbox.failure.${code}` as MessageKey;
     return 'inbox.failure.other';
 };
 

@@ -65,6 +65,7 @@ export const inboxEn = {
     'inbox.failure.outside_window': 'The 24-hour window had closed.',
     'inbox.failure.not_configured': 'The channel is not connected.',
     'inbox.failure.transport': 'The channel could not be reached.',
+    'inbox.failure.unconfirmed': 'The channel did not confirm it — it may have reached the customer. Check the chat before sending again.',
     'inbox.failure.other': 'The channel refused it.',
     'inbox.failure.template_unavailable': 'The template was no longer approved.',
     'inbox.failure.template_not_allowed': 'The 24-hour window had reopened — send a normal reply.',

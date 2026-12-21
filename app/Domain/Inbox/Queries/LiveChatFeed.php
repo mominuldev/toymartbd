@@ -90,7 +90,7 @@ final readonly class LiveChatFeed
             ->where('conversation_id', $session->conversation_id)
             ->where('direction', MessageDirection::Out->value)
             ->whereIn('kind', MessageKind::sentValues())
-            ->where('delivery_status', DeliveryStatus::Queued->value)
+            ->whereIn('delivery_status', [DeliveryStatus::Queued->value, DeliveryStatus::Sending->value])
             ->where('id', '>', $after)
             ->min('id');
         if (is_numeric($queued)) {

@@ -19,6 +19,9 @@ use App\Models\Enums\Permission;
 use App\Models\Enums\Role;
 use App\Models\User;
 use Database\Seeders\RolesAndPermissionsSeeder;
+use GuzzleHttp\Exception\ConnectException;
+use GuzzleHttp\Exception\NetworkTimeoutException;
+use GuzzleHttp\Promise\Create as GuzzlePromise;
 use Illuminate\Http\Client\Request as HttpRequest;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
@@ -264,6 +267,56 @@ describe('replies', function (): void {
         $second = $queued();
         expect(fn () => app()->call([new SendInboxMessage($second->id), 'handle']))->toThrow(RuntimeException::class);
         expect($second->refresh()->delivery_status)->toBe(DeliveryStatus::Queued);
+    });
+
+    it('never sends a reply twice when the provider may have taken it (audit FU-X3)', function (): void {
+        config(['inbox.whatsapp.driver' => 'cloud', 'inbox.whatsapp.phone_number_id' => '1', 'inbox.whatsapp.access_token' => 't']);
+        $c = InboxFixtures::conversation();
+        $queued = fn (): ConversationMessage => ConversationMessage::query()->create(['conversation_id' => $c->id, 'channel' => InboxChannel::WhatsApp, 'direction' => MessageDirection::Out, 'kind' => MessageKind::Text, 'body' => 'x', 'delivery_status' => DeliveryStatus::Queued]);
+
+        // One fake for the whole test (a later Http::fake would not replace it); `$provider` decides the answer.
+        $calls = 0;
+        $provider = null;
+        Http::fake(['graph.facebook.com/*' => function (HttpRequest $request) use (&$calls, &$provider) {
+            $calls++;
+
+            return $provider($request);
+        }]);
+
+        // 1. The request went and the answer timed out: settled as `unconfirmed`, not retried.
+        $provider = fn (HttpRequest $r) => GuzzlePromise::rejectionFor(new NetworkTimeoutException('cURL error 28: Operation timed out after 10001 milliseconds with 0 bytes received', $r->toPsrRequest()));
+        $timedOut = $queued();
+        app()->call([new SendInboxMessage($timedOut->id), 'handle']);
+        $timedOut->refresh();
+        expect($timedOut->delivery_status)->toBe(DeliveryStatus::Failed)->and($timedOut->failure_code)->toBe('unconfirmed')->and($timedOut->attempts)->toBe(1);
+        app()->call([new SendInboxMessage($timedOut->id), 'handle']);
+        expect($calls)->toBe(1);
+
+        // 2. The connection never opened: nothing left, so it goes back to `queued` and is retried.
+        $provider = fn (HttpRequest $r) => GuzzlePromise::rejectionFor(new ConnectException('cURL error 7: Failed to connect', $r->toPsrRequest()));
+        $refused = $queued();
+        expect(fn () => app()->call([new SendInboxMessage($refused->id), 'handle']))->toThrow(RuntimeException::class);
+        expect($refused->refresh()->delivery_status)->toBe(DeliveryStatus::Queued);
+
+        // 3. A second copy of the job, running while the first is mid-send, finds the row claimed.
+        $calls = 0;
+        $duplicate = $queued();
+        $provider = function () use (&$calls, $duplicate) {
+            if ($calls === 1) {
+                app()->call([new SendInboxMessage($duplicate->id), 'handle']);
+            }
+
+            return Http::response(['messages' => [['id' => 'wamid.ONCE']]]);
+        };
+        app()->call([new SendInboxMessage($duplicate->id), 'handle']);
+        expect($calls)->toBe(1)->and($duplicate->refresh()->delivery_status)->toBe(DeliveryStatus::Sent);
+
+        // 4. A row a dead worker left `sending` is settled as `unconfirmed` on the retry, never re-sent.
+        $calls = 0;
+        $stuck = $queued();
+        ConversationMessage::query()->whereKey($stuck->id)->update(['delivery_status' => 'sending', 'updated_at' => now()->subMinutes(5)]);
+        app()->call([new SendInboxMessage($stuck->id), 'handle']);
+        expect($calls)->toBe(0)->and($stuck->refresh()->failure_code)->toBe('unconfirmed')->and($stuck->delivery_status)->toBe(DeliveryStatus::Failed);
     });
 
     it('refuses a reply outside the 24-hour window and queues nothing', function (): void {

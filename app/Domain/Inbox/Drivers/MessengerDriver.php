@@ -19,6 +19,7 @@ use App\Domain\Inbox\Services\InboxChannelSettings;
 use App\Domain\Inbox\Support\InboundMediaParser;
 use App\Domain\Inbox\Support\MetaMediaDownload;
 use App\Domain\Inbox\Support\MetaSignature;
+use App\Domain\Inbox\Support\SendTransport;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Http;
@@ -160,8 +161,8 @@ final readonly class MessengerDriver implements FetchesInboundMedia, InboxChanne
                     ...($message->tag === null ? ['messaging_type' => $message->messagingType === 'UPDATE' ? 'UPDATE' : 'RESPONSE'] : ['messaging_type' => 'MESSAGE_TAG', 'tag' => $message->tag]),
                     'message' => self::message($message),
                 ]);
-        } catch (ConnectionException) {
-            throw new RuntimeException('Messenger Send API unreachable.');
+        } catch (ConnectionException $e) {
+            throw SendTransport::failure($e, 'Messenger Send API');
         }
 
         if ($response->successful()) {

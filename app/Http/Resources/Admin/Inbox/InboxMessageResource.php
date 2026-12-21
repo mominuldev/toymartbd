@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\Admin\Inbox;
 
+use App\Domain\Inbox\Enums\DeliveryStatus;
 use App\Domain\Inbox\Models\ConversationMessage;
 use App\Domain\Inbox\Models\InboxInboundMedia;
 use App\Domain\Inbox\Services\ChatAttachments;
@@ -123,9 +124,9 @@ final class InboxMessageResource extends ApiResource
             'tag' => is_string($meta['tag'] ?? null) ? $meta['tag'] : null,
             /** @var array{id: int, name: string}|null */
             'sender' => $m->sender === null ? null : ['id' => $m->sender->id, 'name' => $m->sender->name],
-            /** @var 'queued'|'sent'|'delivered'|'read'|'failed'|null */
-            'delivery_status' => $m->delivery_status?->value,
-            /** @var string|null `outside_window`, `not_configured`, `transport`, `template_unavailable`, `template_not_allowed`, `provider_error:{code}` */
+            /** @var 'queued'|'sent'|'delivered'|'read'|'failed'|null A message being sent right now (`sending`) shows as `queued`. */
+            'delivery_status' => $m->delivery_status === DeliveryStatus::Sending ? DeliveryStatus::Queued->value : $m->delivery_status?->value,
+            /** @var string|null `outside_window`, `not_configured`, `transport`, `unconfirmed` (no answer after the request went: it may have reached the customer), `template_unavailable`, `template_not_allowed`, `provider_error:{code}` */
             'failure_code' => $m->failure_code,
             /** @var string|null */
             'failure_reason' => $m->failure_reason,

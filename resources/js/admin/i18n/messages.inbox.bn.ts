@@ -64,6 +64,7 @@ export const inboxBn: Record<keyof typeof inboxEn, string> = {
     'inbox.failure.outside_window': '24 ঘণ্টার উইন্ডো বন্ধ হয়ে গিয়েছিল।',
     'inbox.failure.not_configured': 'চ্যানেলটি যুক্ত নয়।',
     'inbox.failure.transport': 'চ্যানেলে পৌঁছানো যায়নি।',
+    'inbox.failure.unconfirmed': 'চ্যানেল নিশ্চিত করেনি — বার্তাটি হয়তো গ্রাহকের কাছে পৌঁছেছে। আবার পাঠানোর আগে চ্যাটটি দেখে নিন।',
     'inbox.failure.other': 'চ্যানেল এটি গ্রহণ করেনি।',
     'inbox.failure.template_unavailable': 'টেমপ্লেটটি আর অনুমোদিত ছিল না।',
     'inbox.failure.template_not_allowed': '24 ঘণ্টার উইন্ডো আবার খুলে গিয়েছিল — সাধারণ উত্তর পাঠান।',
