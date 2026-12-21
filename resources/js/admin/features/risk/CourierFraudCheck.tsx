@@ -146,22 +146,150 @@ function CourierRow({ c }: { c: FraudCourierRow }) {
     );
 }
 
-/** Not connected, a refused key, a used-up plan with no fallback: words and a way to fix it, never zeros. */
-function Unavailable({ reason }: { reason: string | null }) {
+/**
+ * Not connected, a refused key, a used-up plan with no fallback: words and a way to fix it, never
+ * zeros. BD Courier giving no answer is not fixed in settings — it offers Re-check instead when the
+ * caller can ask again (Figma 852:85608).
+ */
+function Unavailable({ reason, onRecheck, rechecking }: { reason: string | null; onRecheck?: () => void; rechecking?: boolean }) {
     const { t } = useI18n();
     const { data: me } = useMe();
+    const retry = reason === 'provider_error' && onRecheck;
     return (
         <div className="flex flex-col items-center gap-2 rounded-md border border-dashed border-line-strong bg-subtle px-6 py-6 text-center">
             <WifiSlashIcon size={28} aria-hidden className="text-fg-secondary" />
             <p className="t-admin-section text-fg-primary">{t(`${reasonKey(reason)}.title` as MessageKey)}</p>
             <p className="max-w-xl t-admin-body text-fg-secondary">{t(`${reasonKey(reason)}.body` as MessageKey)}</p>
-            {can(me, 'risk.manage_rules') && (
-                <Link to="/risk/rules#bdcourier" className={buttonClass('outline')}>
-                    <PlugsIcon size={16} aria-hidden />
-                    {t(reason === 'not_connected' ? 'fraud.connect' : 'fraud.openSettings')}
-                </Link>
+            {retry ? (
+                <Button variant="outline" size="sm" onClick={onRecheck} disabled={rechecking}>
+                    <ArrowClockwiseIcon size={16} aria-hidden className={rechecking ? 'animate-spin motion-reduce:animate-none' : ''} />
+                    {t('fraud.recheck')}
+                </Button>
+            ) : (
+                can(me, 'risk.manage_rules') && (
+                    <Link to="/risk/rules#bdcourier" className={buttonClass('outline')}>
+                        <PlugsIcon size={16} aria-hidden />
+                        {t(reason === 'not_connected' ? 'fraud.connect' : 'fraud.openSettings')}
+                    </Link>
+                )
             )}
         </div>
+    );
+}
+
+/**
+ * The BD Courier card in its own column, beside Our score (Orders to check · V3 850:84726, Phone
+ * lookup · V3 853:85910; every state on strip 852:84901): a short provenance line, the summary as
+ * one box, one compact row per courier, the reports and the source. Third-party data — labelled,
+ * timestamped, never added to our score (rules 24, 24e).
+ */
+function ColumnView({ data, onRecheck, rechecking }: { data: CourierFraudCheck; onRecheck?: () => void; rechecking?: boolean }) {
+    const { t, locale } = useI18n();
+    const titleId = useId();
+    const fallback = data.fallback_from;
+    const summary = data.summary;
+    const when = data.fetched_at ? checkedAt(data.fetched_at, locale) : '—';
+    const caption = !data.connected
+        ? t('fraud.column.captionNone')
+        : fallback
+          ? t('fraud.caption.fallback', { when })
+          : t('fraud.column.caption', { when });
+    const withHistory = data.couriers.filter((c) => c.parcels > 0 || c.rate_only);
+    const rows = fallback ? data.couriers : [...withHistory, ...data.couriers.filter((c) => !withHistory.includes(c))];
+    const noRecord = !summary || summary.parcels === 0 || summary.rate === null;
+    return (
+        <section aria-labelledby={titleId} className="flex flex-col gap-4 rounded-md border border-line-default bg-surface p-5 shadow-e1">
+            <div className="flex items-start gap-3">
+                <span aria-hidden className="grid size-9 shrink-0 place-items-center rounded-sm bg-brand-subtle text-fg-brand">
+                    <ShieldCheckIcon size={20} />
+                </span>
+                <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+                    <h2 id={titleId} className="t-admin-section text-fg-primary">
+                        {t(fallback ? 'fraud.title' : 'fraud.column.title')}
+                    </h2>
+                    <p className="t-admin-caption tabular text-fg-secondary">{caption}</p>
+                </div>
+                {onRecheck && data.connected && (
+                    <Button variant="outline" size="sm" onClick={onRecheck} disabled={rechecking}>
+                        <ArrowClockwiseIcon size={16} aria-hidden className={rechecking ? 'animate-spin motion-reduce:animate-none' : ''} />
+                        {t('fraud.recheck')}
+                    </Button>
+                )}
+            </div>
+
+            {!data.connected && <Unavailable reason={data.reason} onRecheck={onRecheck} rechecking={rechecking} />}
+
+            {data.connected && fallback && (
+                <>
+                    <div role="status" className="flex items-start gap-2 rounded-sm bg-warning-subtle p-3">
+                        <WarningIcon size={18} aria-hidden className="mt-0.5 shrink-0 text-feedback-warning" />
+                        <div className="flex flex-col gap-0.5">
+                            <p className="t-admin-body-strong text-fg-primary">{t(`${reasonKey(fallback.reason)}.fallbackTitle` as MessageKey)}</p>
+                            <p className="t-admin-caption text-fg-secondary">{t('fraud.fallbackBody')}</p>
+                        </div>
+                    </div>
+                    <p className="flex flex-wrap gap-2">
+                        {data.couriers.map((c) => (
+                            <StatusChip key={c.code} label={t('fraud.ownCheck', { name: c.name })} tone="warning" />
+                        ))}
+                    </p>
+                </>
+            )}
+
+            {data.connected && !fallback && summary && (
+                <div className="flex flex-col items-start gap-2 rounded-md bg-subtle p-4">
+                    {noRecord ? (
+                        <>
+                            <p className="flex items-baseline gap-2">
+                                <span className="t-admin-num-md tabular text-fg-tertiary">—</span>
+                                <span className="t-admin-caption text-fg-secondary">{t('fraud.column.noRate')}</span>
+                            </p>
+                            <p className="t-admin-caption tabular text-fg-secondary">{t('fraud.column.noParcels', { parcels: summary.parcels, couriers: data.couriers.length })}</p>
+                        </>
+                    ) : (
+                        <>
+                            <p className="flex items-baseline gap-2">
+                                <span className={`t-admin-num-md tabular ${bandText[summary.band]}`}>{`${summary.rate}%`}</span>
+                                <span className="t-admin-caption text-fg-secondary">{t('fraud.summary.rate')}</span>
+                            </p>
+                            <SplitBar delivered={summary.delivered} returned={summary.returned} />
+                            <p className="t-admin-caption tabular text-fg-secondary">
+                                {t('fraud.summary.split', { parcels: summary.parcels, delivered: summary.delivered, returned: summary.returned, couriers: summary.couriers_with_history })}
+                            </p>
+                        </>
+                    )}
+                    <StatusChip label={t(`fraud.verdict.${summary.band}` as MessageKey)} tone={bandTone[summary.band]} />
+                </div>
+            )}
+
+            {data.connected && rows.length > 0 && (
+                <ul className="flex flex-col gap-2" aria-label={t('fraud.couriers')}>
+                    {rows.map((c) => (
+                        <CourierRow key={c.code} c={c} />
+                    ))}
+                </ul>
+            )}
+
+            {data.reports.length > 0 && (
+                <div className="flex flex-col gap-2">
+                    <h3 className="t-admin-overline text-fg-secondary">{t('fraud.reports', { count: data.reports.length })}</h3>
+                    <ul className="flex flex-col gap-2">
+                        {data.reports.map((r, i) => (
+                            <li key={i} className="flex items-start gap-2 rounded-sm bg-subtle px-3 py-2">
+                                <MegaphoneIcon size={16} aria-hidden className="mt-0.5 shrink-0 text-fg-secondary" />
+                                <p className="t-admin-caption text-fg-primary">
+                                    {r.courier_name && <span className="t-admin-caption-strong">{r.courier_name} · </span>}
+                                    {r.details}
+                                    {r.reported_at && <span className="tabular text-fg-tertiary"> · {checkedAt(r.reported_at, locale)}</span>}
+                                </p>
+                            </li>
+                        ))}
+                    </ul>
+                </div>
+            )}
+
+            {data.connected && <p className="t-admin-caption text-fg-tertiary">{t(fallback ? 'fraud.source.couriers' : 'fraud.source.column')}</p>}
+        </section>
     );
 }
 
@@ -171,6 +299,7 @@ export function CourierFraudCheckView({
     onRecheck,
     rechecking,
     bare = false,
+    column = false,
 }: {
     data: CourierFraudCheck;
     phoneLabel?: string | null;
@@ -178,8 +307,11 @@ export function CourierFraudCheckView({
     rechecking?: boolean;
     /** Inside the order header's dropdown: no card border or shadow of its own. */
     bare?: boolean;
+    /** Its own narrow card beside Our score (Orders to check, Phone lookup — V3). */
+    column?: boolean;
 }) {
     const { t, locale } = useI18n();
+    if (column) return <ColumnView data={data} onRecheck={onRecheck} rechecking={rechecking} />;
     const fallback = data.fallback_from;
     const summary = data.summary;
     const withHistory = data.couriers.filter((c) => c.parcels > 0 || c.rate_only);
@@ -284,13 +416,13 @@ export function CourierFraudCheckView({
     );
 }
 
-function Skeleton() {
+function Skeleton({ column = false }: { column?: boolean }) {
     const { t } = useI18n();
     return (
         <section aria-busy className="flex flex-col gap-4 rounded-md border border-line-default bg-surface p-5 shadow-e1">
-            <p className="t-admin-section text-fg-primary">{t('fraud.title')}</p>
+            <p className="t-admin-section text-fg-primary">{t(column ? 'fraud.column.title' : 'fraud.title')}</p>
             <p className="t-admin-caption text-fg-secondary">{t('fraud.loading')}</p>
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+            <div className={`grid grid-cols-1 gap-3 ${column ? '' : 'sm:grid-cols-3'}`}>
                 {[0, 1, 2].map((i) => (
                     <span key={i} className="h-24 animate-pulse rounded-md bg-subtle motion-reduce:animate-none" />
                 ))}
@@ -317,6 +449,27 @@ export function PhoneFraudCheck({ phone, phoneLabel }: { phone: string | null; p
     if (query.isPending) return <Skeleton />;
     if (query.isError || !query.data) return <Failed />;
     return <CourierFraudCheckView data={query.data} phoneLabel={phoneLabel} onRecheck={() => recheck.mutate({ phone })} rechecking={recheck.isPending} />;
+}
+
+/** Phone lookup · V3: the looked-up phone's BD Courier card, beside Our score. Asked when the phone is looked up. */
+export function PhoneFraudCheckCard({ phone }: { phone: string }) {
+    const query = usePhoneFraudCheck(phone);
+    const recheck = useRecheckFraud();
+    if (query.isPending) return <Skeleton column />;
+    if (query.isError || !query.data) return <Failed />;
+    return <CourierFraudCheckView column data={query.data} onRecheck={() => recheck.mutate({ phone })} rechecking={recheck.isPending} />;
+}
+
+/**
+ * Orders to check · V3: the chosen order's BD Courier card, beside Our score. BD Courier is asked
+ * only when an order is opened (its 24 h cache answers a repeat) — never per queue row (rule 24e).
+ */
+export function OrderFraudCheckCard({ orderId }: { orderId: number }) {
+    const query = useOrderFraudCheck(orderId);
+    const recheck = useRecheckFraud();
+    if (query.isPending) return <Skeleton column />;
+    if (query.isError || !query.data) return <Failed />;
+    return <CourierFraudCheckView column data={query.data} onRecheck={() => recheck.mutate({ orderId })} rechecking={recheck.isPending} />;
 }
 
 /**
@@ -433,6 +586,39 @@ export function CourierDeliveryLine({ delivery }: { delivery: { rate: number | n
             <span className={`t-admin-caption-strong ${bandText[delivery.band]}`}>{delivery.rate === null ? '—' : `${delivery.rate}%`}</span>
             {' · '}
             {t('fraud.parcels', { count: delivery.parcels })}
+        </span>
+    );
+}
+
+/**
+ * Orders to check · V3, inside each queue row (Figma 847:84961): BD Courier's STORED answer for the
+ * phone, read with the queue — never asked per row (rule 24e). Null means BD Courier was never asked:
+ * "not checked yet", never a zero (rule 33b). Labelled as BD Courier's and timestamped (rule 24).
+ */
+export function QueueCourierLine({ delivery }: { delivery: { rate: number | null; parcels: number; band: DeliveryBand; fetched_at: string } | null | undefined }) {
+    const { t, locale } = useI18n();
+    const empty = delivery && (delivery.rate === null || delivery.parcels === 0);
+    return (
+        <span className="flex flex-wrap items-center gap-x-2 gap-y-1 rounded-sm bg-subtle px-3 py-2">
+            <span className="t-admin-caption-strong text-fg-secondary">{t('risk.queue.bdcourier')}</span>
+            {!delivery ? (
+                <span className="min-w-0 flex-1 t-admin-caption text-fg-secondary">{t('risk.queue.courierNotChecked')}</span>
+            ) : (
+                <>
+                    <span className="min-w-0 flex-1 t-admin-caption tabular text-fg-secondary">
+                        {empty ? (
+                            t('risk.queue.courierNone')
+                        ) : (
+                            <>
+                                <span className={`t-admin-caption-strong ${bandText[delivery.band]}`}>{t('risk.queue.courierRate', { rate: delivery.rate ?? 0 })}</span>
+                                {` · ${parcelsText(t, delivery.parcels)}`}
+                            </>
+                        )}
+                        <span className="text-fg-tertiary">{` · ${t('risk.queue.courierChecked', { when: checkedAt(delivery.fetched_at, locale) })}`}</span>
+                    </span>
+                    <StatusChip label={t(`fraud.band.${delivery.band}` as MessageKey)} tone={bandTone[delivery.band]} />
+                </>
+            )}
         </span>
     );
 }

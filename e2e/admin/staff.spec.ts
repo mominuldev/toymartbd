@@ -1,4 +1,5 @@
 import { expect, test, type Browser, type Page } from '@playwright/test';
+import { switchToBangla } from './language';
 
 /*
  * Settings → Staff & roles (Figma B · 35) against the real app: the owner adds a person
@@ -105,7 +106,7 @@ test('owner adds, manages and deactivates a staff member', async ({ browser }) =
     await expect(owner.getByRole('checkbox', { name: 'View finance for Viewer' })).not.toBeChecked();
 
     // Bangla.
-    await owner.getByRole('group', { name: 'Language' }).getByRole('button', { name: 'বাং' }).click();
+    await switchToBangla(owner);
     await expect(owner.getByRole('heading', { name: 'স্টাফ ও ভূমিকা' })).toBeVisible();
     if (shots) await owner.screenshot({ path: `${shots}/roles-bn.png`, fullPage: true });
 });

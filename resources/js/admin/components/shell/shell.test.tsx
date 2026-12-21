@@ -28,22 +28,73 @@ describe('app shell', () => {
         signedInAs(viewer);
         renderApp('/');
 
-        fireEvent.click((await screen.findAllByRole('button', { name: 'বাং' }))[0]!);
+        fireEvent.click(await screen.findByRole('button', { name: new RegExp(`Account menu for ${viewer.name}`) }));
+        fireEvent.click(await screen.findByRole('menuitemradio', { name: 'বাংলা' }));
 
         expect(await screen.findByRole('heading', { name: 'সংক্ষিপ্ত চিত্র' })).toBeTruthy();
         expect(document.documentElement.lang).toBe('bn');
         expect(localStorage.getItem('tm-admin-locale')).toBe('bn');
     });
 
-    it('toggles the admin theme and remembers it', async () => {
+    it('chooses Light, Dark or System from the user menu and remembers a fixed choice', async () => {
         document.documentElement.setAttribute('data-theme', 'admin-light');
         signedInAs(viewer);
         renderApp('/');
 
-        fireEvent.click(await screen.findByRole('button', { name: 'Switch to dark theme' }));
+        fireEvent.click(await screen.findByRole('button', { name: new RegExp(`Account menu for ${viewer.name}`) }));
+        const menu = await screen.findByRole('menu');
+        // No stored choice: System, following the device (jsdom has no dark preference).
+        expect(within(menu).getByRole('menuitemradio', { name: 'System' }).getAttribute('aria-checked')).toBe('true');
+        expect(within(menu).getByText('Follows your device — Light right now')).toBeTruthy();
 
-        expect(document.documentElement.getAttribute('data-theme')).toBe('admin-dark');
+        fireEvent.click(within(menu).getByRole('menuitemradio', { name: 'Dark' }));
+        await waitFor(() => expect(document.documentElement.getAttribute('data-theme')).toBe('admin-dark'));
         expect(localStorage.getItem('tm-admin-theme')).toBe('admin-dark');
+        expect(within(menu).getByRole('menuitemradio', { name: 'Dark' }).getAttribute('aria-checked')).toBe('true');
+        expect(within(menu).getByText('Stays dark whatever your device uses')).toBeTruthy();
+
+        fireEvent.click(within(menu).getByRole('menuitemradio', { name: 'System' }));
+        await waitFor(() => expect(document.documentElement.getAttribute('data-theme')).toBe('admin-light'));
+        expect(localStorage.getItem('tm-admin-theme')).toBeNull();
+    });
+
+    it('follows the device live while System is chosen', async () => {
+        let dark = false;
+        const listeners = new Set<() => void>();
+        const original = window.matchMedia;
+        window.matchMedia = ((query: string) => ({
+            get matches() {
+                return query.includes('dark') && dark;
+            },
+            media: query,
+            addEventListener: (_: string, fn: () => void) => listeners.add(fn),
+            removeEventListener: (_: string, fn: () => void) => listeners.delete(fn),
+        })) as unknown as typeof window.matchMedia;
+        try {
+            signedInAs(viewer);
+            renderApp('/');
+            await screen.findByRole('button', { name: new RegExp(`Account menu for ${viewer.name}`) });
+            await waitFor(() => expect(document.documentElement.getAttribute('data-theme')).toBe('admin-light'));
+
+            dark = true;
+            act(() => listeners.forEach((fn) => fn()));
+            expect(document.documentElement.getAttribute('data-theme')).toBe('admin-dark');
+        } finally {
+            window.matchMedia = original;
+        }
+    });
+
+    it('moves through the menu with the arrow keys', async () => {
+        signedInAs(viewer);
+        renderApp('/');
+        fireEvent.click(await screen.findByRole('button', { name: new RegExp(`Account menu for ${viewer.name}`) }));
+        const menu = await screen.findByRole('menu');
+        const items = Array.from(menu.querySelectorAll<HTMLElement>('[role^="menuitem"]'));
+        items[0]!.focus();
+        fireEvent.keyDown(items[0]!, { key: 'End' });
+        expect(document.activeElement).toBe(within(menu).getByRole('menuitem', { name: 'Sign out' }));
+        fireEvent.keyDown(document.activeElement!, { key: 'ArrowDown' });
+        expect(document.activeElement).toBe(items[0]);
     });
 
     it('collapses and expands the sidebar from the topbar, before the search, and remembers it', async () => {
@@ -217,7 +268,8 @@ describe('inbox nav badge (owner decision 2026-11-15)', () => {
     it('labels the badge in Bangla with Western digits', async () => {
         withInbox(inboxViewer, 12);
         renderApp('/');
-        fireEvent.click((await screen.findAllByRole('button', { name: 'বাং' }))[0]!);
+        fireEvent.click(await screen.findByRole('button', { name: new RegExp(`Account menu for ${inboxViewer.name}`) }));
+        fireEvent.click(await screen.findByRole('menuitemradio', { name: 'বাংলা' }));
 
         const nav = (await screen.findAllByRole('navigation', { name: 'প্রধান নেভিগেশন' }))[0]!;
         await waitFor(() => expect(within(nav).getByRole('link', { name: /12টি কথোপকথনে মনোযোগ দরকার/ })).toBeTruthy());

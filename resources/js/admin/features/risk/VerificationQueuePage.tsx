@@ -31,7 +31,8 @@ import { Select } from '@/components/ui/Select';
 import { useToast } from '@/components/ui/Toast';
 import { ApiError } from '@/lib/api';
 import { useHeldOrder, useLogCall, useReject, useRiskQueue, useVerify, type CallOutcome, type HeldOrderDetail, type QueueRow } from './api';
-import { CourierPanel, ListStatusBanner, OurRecord, RiskPill, RiskTabs, StatusDialog, WhyPaused, asLevel, crumbs, dhakaTime, holdSentence, taka, useWide } from './parts';
+import { OrderFraudCheckCard, QueueCourierLine } from './CourierFraudCheck';
+import { ChecksNote, ListStatusBanner, OurScoreCheck, RiskPill, RiskTabs, StatusDialog, WhyPaused, asLevel, cardClass, crumbs, dhakaTime, holdSentence, taka, useWide } from './parts';
 
 const cancelReasons = ['customer_request', 'customer_unreachable', 'fake_order', 'duplicate_order', 'out_of_stock', 'pricing_error', 'address_unserviceable', 'payment_failed', 'other'] as const;
 type CancelReason = (typeof cancelReasons)[number];
@@ -48,10 +49,12 @@ const quickOutcomes: [Exclude<CallOutcome, 'confirmed'>, ComponentType<IconProps
 ];
 
 /**
- * Orders to check (Figma B · 05 premium 504:80340, 390: 504:81866): held orders on the left, each
- * saying in one line why it waits; the chosen order on the right with why it is paused, our record
- * and — separately — the couriers' (rule 24), what to confirm, and one tap per call outcome. A
- * person confirms or cancels; the system only holds (rules 23, 24b). Every figure is the server's.
+ * Orders to check (Figma B · 05 Orders to check · V3 847:84397, 390: 853:86120): held orders on the
+ * left, each saying in one line why it waits, with BD Courier's STORED line (rule 24e — the queue
+ * never asks BD Courier per row); the chosen order on the right — who to call and why it is paused,
+ * then Our score beside the BD Courier card (two checks, never one number — rule 24; BD Courier is
+ * asked only when an order is opened), then what to confirm and one tap per call outcome. A person
+ * confirms or cancels; the system only holds (rules 23, 24b). Every figure is the server's.
  */
 export function VerificationQueuePage() {
     const { t } = useI18n();
@@ -145,7 +148,7 @@ function QueueCard({ row, active, onSelect }: { row: QueueRow; active: boolean; 
             type="button"
             onClick={onSelect}
             aria-pressed={active}
-            className={`flex w-full flex-col gap-2 rounded-md bg-surface p-4 text-start shadow-e1 hover:bg-subtle ${active ? 'border-2 border-line-brand bg-brand-subtle' : 'border border-line-default'}`}
+            className={`flex w-full flex-col gap-3 rounded-md bg-surface p-4 text-start shadow-e1 hover:bg-subtle ${active ? 'border-2 border-line-brand bg-brand-subtle' : 'border border-line-default'}`}
         >
             <span className="flex items-center justify-between gap-2">
                 <span className="t-admin-mono text-fg-secondary">{row.number}</span>
@@ -164,6 +167,7 @@ function QueueCard({ row, active, onSelect }: { row: QueueRow; active: boolean; 
                     {why}
                 </span>
             )}
+            <QueueCourierLine delivery={row.courier_delivery} />
             <span className="t-admin-caption tabular text-fg-tertiary">
                 {[
                     row.placed_at ? t('risk.queue.placed', { when: dhakaTime(row.placed_at, locale) }) : null,
@@ -183,18 +187,33 @@ function HeldPanel({ id }: { id: number }) {
     if (held.isError) return <QueryError error={held.error} onRetry={() => void held.refetch()} />;
     if (!held.data) return <p className="t-admin-body text-fg-secondary" aria-busy="true" />;
     const { order, phone } = held.data;
+    const level = asLevel(order.order_risk.level);
     return (
-        <section className="flex flex-col gap-5 rounded-md border border-line-default bg-surface p-5 shadow-e1 sm:p-6" aria-label={t('risk.call.region')}>
-            <CallHeader detail={held.data} />
-            <WhyPaused score={order.order_risk.score} level={asLevel(order.order_risk.level)} signals={order.order_risk.signals} holds={order.order_risk.hold_reasons} />
-            {phone.status.value !== 'normal' && <ListStatusBanner status={phone.status} phone={phone.pii_masked ? null : order.phone} />}
-            <div className="grid items-start gap-4 lg:grid-cols-2">
-                <OurRecord ours={phone.ours} />
-                <CourierPanel checkedAt={phone.courier.checked_at} providers={phone.courier.providers} compact />
+        <section className="flex flex-col gap-5" aria-label={t('risk.call.region')}>
+            {/* Who to call, and why the order waits (849:84698). */}
+            <div className={`${cardClass} gap-5 sm:p-6`}>
+                <CallHeader detail={held.data} />
+                <WhyPaused score={order.order_risk.score} level={level} holds={order.order_risk.hold_reasons} />
+                {phone.status.value !== 'normal' && <ListStatusBanner status={phone.status} phone={phone.pii_masked ? null : order.phone} />}
             </div>
-            <ConfirmList amount={taka(order.grand_total)} />
-            <Outcomes detail={held.data} />
-            <CallLog detail={held.data} />
+            {/* Two checks, side by side — never one number (rule 24). */}
+            <ChecksNote />
+            <div className="grid items-start gap-5 lg:grid-cols-2">
+                <OurScoreCheck
+                    score={order.order_risk.score ?? 0}
+                    level={level}
+                    factors={order.order_risk.signals}
+                    computedAt={order.order_risk.computed_at}
+                    counts={phone.ours.counts}
+                />
+                <OrderFraudCheckCard orderId={order.id} />
+            </div>
+            {/* Confirm, or log what happened and keep holding (850:84905). */}
+            <div className={`${cardClass} gap-5 sm:p-6`}>
+                <ConfirmList amount={taka(order.grand_total)} cod={order.payment_method === 'cod'} />
+                <Outcomes detail={held.data} />
+                <CallLog detail={held.data} />
+            </div>
         </section>
     );
 }
@@ -210,7 +229,9 @@ function CallHeader({ detail }: { detail: HeldOrderDetail }) {
         <>
             <div className="flex flex-wrap items-start justify-between gap-3">
                 <div className="flex min-w-0 flex-col gap-1">
-                    <p className="t-admin-caption-strong tabular text-fg-secondary">{t('risk.call.meta', { number: order.number, amount: taka(order.grand_total) })}</p>
+                    <p className="t-admin-caption-strong tabular text-fg-secondary">
+                        {t(order.payment_method === 'cod' ? 'risk.call.meta' : 'risk.call.metaPaid', { number: order.number, amount: taka(order.grand_total) })}
+                    </p>
                     <h2 className="t-admin-page-title text-fg-primary">{t('risk.call.title', { name: order.customer_name })}</h2>
                     <p className="t-admin-num tabular text-fg-primary">{order.phone}</p>
                 </div>
@@ -245,7 +266,7 @@ function CallHeader({ detail }: { detail: HeldOrderDetail }) {
 }
 
 /** What to confirm on the call — a short checklist instead of a script paragraph. */
-function ConfirmList({ amount }: { amount: string }) {
+function ConfirmList({ amount, cod }: { amount: string; cod: boolean }) {
     const { t } = useI18n();
     return (
         <section aria-labelledby="risk-confirm" className="flex flex-col gap-2 rounded-md bg-subtle p-5">
@@ -256,7 +277,7 @@ function ConfirmList({ amount }: { amount: string }) {
             <ol className="flex list-decimal flex-col gap-1.5 ps-5 t-admin-body text-fg-primary">
                 <li>{t('risk.confirm.who')}</li>
                 <li>{t('risk.confirm.items')}</li>
-                <li>{t('risk.confirm.cash', { amount })}</li>
+                <li>{t(cod ? 'risk.confirm.cash' : 'risk.confirm.total', { amount })}</li>
             </ol>
         </section>
     );
@@ -314,6 +335,11 @@ function Outcomes({ detail }: { detail: HeldOrderDetail }) {
                 <CheckCircleIcon size={wide ? 16 : 20} aria-hidden />
                 {t('risk.call.verify')}
             </Button>
+            {wide && <p className="t-admin-caption text-fg-secondary">{t('risk.outcome.verifyHint')}</p>}
+            <p className="flex items-center gap-2 t-admin-caption text-fg-secondary">
+                <ArrowCounterClockwiseIcon size={16} aria-hidden className="shrink-0" />
+                {t(wide ? 'risk.outcome.keepHolding' : 'risk.outcome.keepHoldingShort')}
+            </p>
             <div className="flex flex-wrap gap-2">
                 {shown.map(([outcome, Icon]) => (
                     <Button key={outcome} variant="outline" size={wide ? 'sm' : 'lg'} className={wide ? '' : 'flex-1'} disabled={busy} onClick={() => logOutcome(outcome)}>

@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { switchToBangla } from './language';
 
 async function signIn(page: Page) {
     await page.goto('/admin/products/brands');
@@ -55,7 +56,7 @@ test('owner signs in, then creates, edits and archives a brand', async ({ page }
 
 test('the same screens work in Bangla', async ({ page }) => {
     await signIn(page);
-    await page.getByRole('button', { name: 'বাং' }).first().click();
+    await switchToBangla(page);
 
     await expect(page.getByRole('heading', { name: 'ব্র্যান্ড' })).toBeVisible();
     await expect(page.locator('html')).toHaveAttribute('lang', 'bn');

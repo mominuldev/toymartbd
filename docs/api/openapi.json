@@ -61018,6 +61018,43 @@
                                     }
                                 ]
                             },
+                            "courier_delivery": {
+                                "type": [
+                                    "object",
+                                    "null"
+                                ],
+                                "description": "BD Courier's stored record of this phone across couriers (rule 24e) \u2014 third-party\nevidence shown beside our score, never added to it (rule 24). Null when the phone\nwas never checked; the queue never asks BD Courier. Rate and band are the server's.",
+                                "properties": {
+                                    "rate": {
+                                        "type": [
+                                            "integer",
+                                            "null"
+                                        ]
+                                    },
+                                    "parcels": {
+                                        "type": "integer"
+                                    },
+                                    "band": {
+                                        "type": "string",
+                                        "enum": [
+                                            "trusted",
+                                            "good",
+                                            "watch",
+                                            "risky",
+                                            "no_record"
+                                        ]
+                                    },
+                                    "fetched_at": {
+                                        "type": "string"
+                                    }
+                                },
+                                "required": [
+                                    "rate",
+                                    "parcels",
+                                    "band",
+                                    "fetched_at"
+                                ]
+                            },
                             "status": {
                                 "anyOf": [
                                     {
@@ -61109,6 +61146,7 @@
                             "district",
                             "order_risk",
                             "ours",
+                            "courier_delivery",
                             "status",
                             "calls"
                         ]
@@ -84179,6 +84217,43 @@
                             }
                         ]
                     },
+                    "courier_delivery": {
+                        "type": [
+                            "object",
+                            "null"
+                        ],
+                        "description": "BD Courier's stored record of this phone across couriers (rule 24e) \u2014 third-party\nevidence shown beside our score, never added to it (rule 24). Null when the phone\nwas never checked; the queue never asks BD Courier. Rate and band are the server's.",
+                        "properties": {
+                            "rate": {
+                                "type": [
+                                    "integer",
+                                    "null"
+                                ]
+                            },
+                            "parcels": {
+                                "type": "integer"
+                            },
+                            "band": {
+                                "type": "string",
+                                "enum": [
+                                    "trusted",
+                                    "good",
+                                    "watch",
+                                    "risky",
+                                    "no_record"
+                                ]
+                            },
+                            "fetched_at": {
+                                "type": "string"
+                            }
+                        },
+                        "required": [
+                            "rate",
+                            "parcels",
+                            "band",
+                            "fetched_at"
+                        ]
+                    },
                     "status": {
                         "anyOf": [
                             {
@@ -84270,6 +84345,7 @@
                     "district",
                     "order_risk",
                     "ours",
+                    "courier_delivery",
                     "status",
                     "calls"
                 ],

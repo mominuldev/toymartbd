@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { switchToBangla } from './language';
 
 /*
  * Settings → Integrations hub (Figma B · 37) against the real app on the seeded database:
@@ -59,7 +60,7 @@ test('Bangla hub keeps Western digits in the tab counts', async ({ browser }) =>
     await page.getByRole('button', { name: 'Sign in' }).click();
     await expect(page.getByRole('heading', { name: 'Integrations', level: 1 })).toBeVisible();
 
-    await page.getByRole('button', { name: 'বাং' }).first().click();
+    await switchToBangla(page);
     await expect(page.getByRole('heading', { name: 'ইন্টিগ্রেশন', level: 1 })).toBeVisible();
     await expect(page.getByRole('navigation', { name: 'ইন্টিগ্রেশনের ধরন' })).toContainText(/সব\s*\d+/);
     if (shots) await page.screenshot({ path: `${shots}/integrations-bn-768.png`, fullPage: true });

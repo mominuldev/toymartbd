@@ -2,6 +2,7 @@ import { execFileSync } from 'node:child_process';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { expect, test, type Page } from '@playwright/test';
+import { switchToBangla } from './language';
 
 /*
  * Orders (P4-ORD-04/05) against the real Laravel app on serve.sh's throwaway SQLite DB.
@@ -112,6 +113,6 @@ test('owner works the board: bulk confirm, hold with a reason, typed cancel, a n
     await expect(page.getByRole('button', { name: 'Confirm order' })).toHaveCount(0);
 
     // Bangla: same screen, Western digits.
-    await page.getByRole('button', { name: 'বাং' }).click();
+    await switchToBangla(page);
     await expect(page.getByText('বেশি ঝুঁকি · 80 / 100')).toBeVisible();
 });

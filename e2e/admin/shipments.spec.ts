@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { switchToBangla } from './language';
 
 /*
  * Shipments & tracking (Figma B · 08) against the real app. serve.sh seeds no demo order
@@ -64,7 +65,7 @@ test('owner opens the shipments board: honest empty figures, tabs and filters', 
 test('the board reads in Bangla with Western digits', async ({ browser }) => {
     const page = await (await browser.newContext({ viewport: { width: 768, height: 1000 } })).newPage();
     await signIn(page);
-    await page.getByRole('button', { name: 'বাং' }).first().click();
+    await switchToBangla(page);
 
     await expect(page.getByRole('heading', { name: 'শিপমেন্ট', level: 1 })).toBeVisible();
     await expect(page.getByText('গত 30 দিন', { exact: true })).toBeVisible();

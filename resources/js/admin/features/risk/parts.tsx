@@ -1,6 +1,6 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
-import { EyeIcon, PlugsIcon, ProhibitIcon, SealCheckIcon, ShieldIcon, ShieldWarningIcon, WifiSlashIcon } from '@phosphor-icons/react';
+import { EyeIcon, InfoIcon, PlugsIcon, ProhibitIcon, SealCheckIcon, ShieldIcon, ShieldWarningIcon, WifiSlashIcon } from '@phosphor-icons/react';
 import { useI18n } from '@/i18n/I18nProvider';
 import type { MessageKey } from '@/i18n/messages';
 import { can, useMe } from '@/lib/auth';
@@ -90,6 +90,24 @@ export function RiskTabs({ waiting }: { waiting?: number }) {
 
 export const crumbs = (t: (k: MessageKey) => string, page: MessageKey) => [{ label: t('risk.crumb.deliver') }, { label: t('risk.crumb.section'), to: '/risk/queue' }, { label: t(page) }];
 
+/** Opens and closes a native <dialog> with `open` (focus trap, Esc); the attribute stands in where showModal is missing (jsdom). */
+export function useDialog(open: boolean) {
+    const ref = useRef<HTMLDialogElement>(null);
+    useEffect(() => {
+        const dialog = ref.current;
+        if (!dialog) return;
+        if (open && !dialog.open) {
+            if (typeof dialog.showModal === 'function') dialog.showModal();
+            else dialog.setAttribute('open', '');
+        }
+        if (!open && dialog.open) {
+            if (typeof dialog.close === 'function') dialog.close();
+            else dialog.removeAttribute('open');
+        }
+    }, [open]);
+    return ref;
+}
+
 export const cardClass = 'flex flex-col gap-4 rounded-md border border-line-default bg-surface p-5 shadow-e1';
 
 /** A thin progress bar. `percent` is a share the server already gave us (a ratio, a contribution of a weight) — display only. */
@@ -133,83 +151,159 @@ export function holdSentence(holds: string[], signals: Partial<RiskFactorRow>[],
 }
 
 /**
- * "Why this order is paused" (Figma 507:76930): our level, one plain sentence, then each factor
- * that added points as "+25 · Cancelled 4 of their 7 past orders". The server's contributions.
+ * "Why this order is paused" (Orders to check · V3, 849:84698): one plain sentence from our level,
+ * then each hold reason as a chip. The factors that raised the score sit in Our score, beside the
+ * BD Courier card — two checks, never one number (rule 24). Paused, never cancelled (rule 23).
  */
-export function WhyPaused({ score, level, signals, holds }: { score: number | null; level: RiskLevel; signals: Partial<RiskFactorRow>[]; holds: string[] }) {
+export function WhyPaused({ score, level, holds }: { score: number | null; level: RiskLevel; holds: string[] }) {
     const { t } = useI18n();
-    const fired = signals.filter((s) => (s.contribution ?? 0) > 0);
-    const extra = holds.filter((h) => h !== 'high_risk_score' && (holdReasons as readonly string[]).includes(h));
+    const known = holds.filter((h) => (holdReasons as readonly string[]).includes(h));
     return (
         <section aria-labelledby="risk-why" className={`flex flex-col gap-3 rounded-md ${levelLook[level].fill} p-5`}>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
                 <ShieldWarningIcon size={20} aria-hidden className={levelLook[level].icon} />
                 <h3 id="risk-why" className="flex-1 t-admin-body-strong text-fg-primary">
                     {t('risk.why.title')}
                 </h3>
-                {score !== null && <RiskPill level={level} score={score} />}
+                <StatusChip label={t('risk.why.paused')} tone={level === 'high' ? 'danger' : 'warning'} />
             </div>
             <p className="t-admin-body text-fg-primary">{t(`risk.why.lead.${level}` as MessageKey, { score: score ?? 0 })}</p>
-            {(fired.length > 0 || extra.length > 0) && (
-                <ul className="flex flex-col gap-2">
-                    {fired.map((f) => (
-                        <li key={f.code} className="flex items-center gap-3">
-                            <span className="inline-flex h-5.5 w-11 shrink-0 items-center justify-center rounded-xs bg-surface t-admin-caption-strong tabular text-feedback-danger">
-                                +{f.contribution}
-                            </span>
-                            <span className="t-admin-body text-fg-primary">{factorSentence(f, t)}</span>
-                        </li>
-                    ))}
-                    {extra.map((h) => (
-                        <li key={h} className="flex items-center gap-3">
-                            <span className="inline-flex h-5.5 w-11 shrink-0 items-center justify-center rounded-xs bg-surface">
-                                <ShieldWarningIcon size={14} aria-hidden className="text-feedback-danger" />
-                            </span>
-                            <span className="t-admin-body text-fg-primary">{t(`risk.holdWhy.${h}` as MessageKey)}</span>
-                        </li>
-                    ))}
-                </ul>
+            {known.length > 0 && (
+                <div className="flex flex-wrap items-center gap-2">
+                    <span className="t-admin-caption text-fg-secondary">{t('risk.why.heldBecause')}</span>
+                    <ul className="flex flex-wrap gap-2">
+                        {known.map((h) => (
+                            <li key={h}>
+                                <StatusChip label={t(`risk.holdWhy.${h}` as MessageKey)} tone={h === 'blacklisted' || h === 'high_risk_score' ? 'danger' : 'warning'} />
+                            </li>
+                        ))}
+                    </ul>
+                </div>
             )}
         </section>
     );
 }
 
-/** "From our orders": our own counts as one bar — delivered · cancelled · returned — labelled as ours. */
-export function OurRecord({ ours }: { ours: OurScore }) {
+/** "Two separate checks, side by side — never added together" over Our score and BD Courier. */
+export function ChecksNote({ lookup = false }: { lookup?: boolean }) {
     const { t } = useI18n();
-    const c = ours.counts;
-    const parts: [MessageKey, number, string, string][] = [
-        ['risk.record.delivered', c.delivered, 'bg-feedback-success', 'bg-feedback-success'],
-        ['risk.record.cancelled', c.cancelled, 'bg-feedback-danger', 'bg-feedback-danger'],
-        ['risk.record.returned', c.returned + c.refused, 'bg-feedback-warning', 'bg-feedback-warning'],
-    ];
-    const total = parts.reduce((s, p) => s + p[1], 0);
     return (
-        <section aria-labelledby="risk-ours-record" className="flex flex-col gap-3 rounded-md border border-line-default bg-surface p-5">
+        <p className="flex items-start gap-2 t-admin-caption text-fg-secondary">
+            <InfoIcon size={16} aria-hidden className="mt-px shrink-0" />
+            {t(lookup ? 'risk.checks.noteLookup' : 'risk.checks.note')}
+        </p>
+    );
+}
+
+/** The card header the V3 checks share: an icon tile, the title, a provenance line. */
+function CheckHead({ id, title, caption }: { id: string; title: string; caption: string }) {
+    return (
+        <div className="flex items-start gap-3">
+            <span aria-hidden className="grid size-9 shrink-0 place-items-center rounded-sm bg-brand-subtle text-fg-brand">
+                <ShieldIcon size={20} />
+            </span>
+            <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+                <h2 id={id} className="t-admin-section text-fg-primary">
+                    {title}
+                </h2>
+                <p className="t-admin-caption tabular text-fg-secondary">{caption}</p>
+            </div>
+        </div>
+    );
+}
+
+/**
+ * "Our score" (Orders to check · V3 849:84759, Phone lookup · V3): the number, our level, each
+ * factor that added points as a sentence, the ones that added nothing in one line, then our own
+ * record with this phone. Every figure is the server's (rule 1); never a courier figure (rule 24).
+ * On the queue it is the score the order was held on; on the lookup, the phone's score now.
+ */
+export function OurScoreCheck({
+    score,
+    level,
+    factors,
+    computedAt,
+    preview = false,
+    counts,
+}: {
+    score: number;
+    level: RiskLevel;
+    factors: Partial<RiskFactorRow>[];
+    computedAt: string | null;
+    preview?: boolean;
+    counts: OurScore['counts'];
+}) {
+    const { t, locale } = useI18n();
+    const fired = factors.filter((f) => (f.contribution ?? 0) > 0);
+    const quiet = factors.filter((f) => f.contribution === 0 && f.code);
+    const caption = !preview && computedAt ? t('risk.ours.provenance', { when: dhakaTime(computedAt, locale) }) : t('risk.ours.preview');
+    return (
+        <section className={cardClass} aria-labelledby="risk-ours">
+            <CheckHead id="risk-ours" title={t('risk.ours.title')} caption={caption} />
+            <div className="flex flex-wrap items-center gap-2">
+                <span className={`t-admin-num-xl tabular ${levelLook[level].icon}`}>{score}</span>
+                <span className="flex-1 t-admin-caption text-fg-secondary">{t('risk.ours.of100')}</span>
+                <RiskPill level={level} score={score} />
+            </div>
+            {fired.length > 0 ? (
+                <div className="flex flex-col gap-2">
+                    <p className="t-admin-overline text-fg-secondary">{t('risk.ours.raised')}</p>
+                    <ul className="flex flex-col gap-2" aria-label={t('risk.ours.raised')}>
+                        {fired.map((f) => (
+                            <li key={f.code} className="flex items-start gap-3">
+                                <span className="inline-flex h-5.5 w-9 shrink-0 items-center justify-center rounded-xs bg-danger-subtle t-admin-caption-strong tabular text-feedback-danger">
+                                    +{f.contribution}
+                                </span>
+                                <span className="t-admin-body text-fg-primary">{factorSentence(f, t)}</span>
+                            </li>
+                        ))}
+                    </ul>
+                </div>
+            ) : (
+                <p className="t-admin-body text-fg-secondary">{t('risk.ours.nothing')}</p>
+            )}
+            {quiet.length > 0 && (
+                <p className="t-admin-caption text-fg-tertiary">{t('risk.ours.quiet', { list: quiet.map((f) => t(`risk.factor.${f.code}` as MessageKey)).join(', ') })}</p>
+            )}
+            <OurRecord counts={counts} />
+        </section>
+    );
+}
+
+/** "Our record with this phone": our own counts as one bar — delivered · cancelled · returned. Inside Our score. */
+function OurRecord({ counts: c }: { counts: OurScore['counts'] }) {
+    const { t } = useI18n();
+    const parts: [MessageKey, number, string][] = [
+        ['risk.record.delivered', c.delivered, 'bg-feedback-success'],
+        ['risk.record.cancelled', c.cancelled, 'bg-feedback-danger'],
+        ['risk.record.returned', c.returned + c.refused, 'bg-feedback-warning'],
+    ];
+    const total = parts.reduce((sum, p) => sum + p[1], 0);
+    return (
+        <div aria-labelledby="risk-ours-record" role="group" className="flex flex-col gap-2 border-t border-line-default pt-4">
             <p id="risk-ours-record" className="t-admin-overline text-fg-secondary">
-                {t('risk.record.ours')}
+                {t('risk.ours.recordTitle')}
             </p>
             <p className="t-admin-body-strong tabular text-fg-primary">{c.total_orders === 0 ? t('risk.record.none') : t('risk.record.orders', { count: c.total_orders })}</p>
             {total > 0 && (
-                <span aria-hidden className="flex h-2 w-full gap-0.5 overflow-hidden rounded-full">
+                <span aria-hidden className="flex h-1.5 w-full gap-0.5 overflow-hidden rounded-full">
                     {parts
                         .filter((p) => p[1] > 0)
                         .map(([key, n, bar]) => (
-                            <span key={key} className={`h-full ${bar}`} style={{ flexGrow: n }} />
+                            <span key={key} className={`h-full rounded-full ${bar}`} style={{ flexGrow: n }} />
                         ))}
                 </span>
             )}
             <ul className="flex flex-wrap gap-x-4 gap-y-1">
-                {parts.map(([key, n, , dot]) => (
+                {parts.map(([key, n, dot]) => (
                     <li key={key} className="flex items-center gap-1.5 t-admin-caption tabular text-fg-secondary">
-                        <span aria-hidden className={`size-2 rounded-full ${dot}`} />
+                        <span aria-hidden className={`size-1.5 rounded-full ${dot}`} />
                         {t(key, { count: n })}
                     </li>
                 ))}
                 {c.failed_delivery > 0 && <li className="t-admin-caption tabular text-fg-secondary">{t('risk.record.failed', { count: c.failed_delivery })}</li>}
             </ul>
-            <p className="t-admin-caption text-fg-tertiary">{t('risk.record.oursNote')}</p>
-        </section>
+        </div>
     );
 }
 
@@ -366,56 +460,6 @@ export function CourierPanel({
     );
 }
 
-/**
- * "Our score" (Figma 504:80850 left column): the number, our level, a bar, and each factor that
- * added points as a sentence with its share of the factor's weight. Factors that added nothing
- * are named in one line. The server's numbers; never a courier figure (rule 24).
- */
-export function OurScoreCard({ ours }: { ours: OurScore }) {
-    const { t, locale } = useI18n();
-    const level = asLevel(ours.level);
-    const fired = ours.breakdown.filter((f) => f.contribution > 0);
-    const quiet = ours.breakdown.filter((f) => f.contribution === 0);
-    const when = ours.score_computed_at ? dhakaTime(ours.score_computed_at, locale) : null;
-    return (
-        <section className={cardClass} aria-labelledby="risk-ours">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-                <h2 id="risk-ours" className="t-admin-overline text-fg-secondary">
-                    {t('risk.ours.title')}
-                </h2>
-                <p className="t-admin-caption text-fg-tertiary">{ours.stored && when ? t('risk.ours.provenance', { when }) : t('risk.ours.preview')}</p>
-            </div>
-            <div className="flex flex-wrap items-baseline gap-2">
-                <span className="t-admin-num-lg tabular text-fg-primary">{ours.internal_score}</span>
-                <span className="t-admin-body text-fg-secondary">{t('risk.ours.of100')}</span>
-                <RiskPill level={level} score={ours.internal_score} />
-            </div>
-            <Meter percent={ours.internal_score} tone={levelLook[level].bar} size="md" />
-            {fired.length > 0 ? (
-                <div className="flex flex-col gap-3">
-                    <p className="t-admin-body-strong text-fg-primary">{t('risk.ours.raised')}</p>
-                    <ul className="flex flex-col gap-3" aria-label={t('risk.ours.raised')}>
-                        {fired.map((f) => (
-                            <li key={f.code} className="grid grid-cols-[minmax(0,1fr)_--spacing(24)_--spacing(8)] items-center gap-3">
-                                <span className="t-admin-body text-fg-primary">{factorSentence(f, t)}</span>
-                                <Meter percent={f.weight > 0 ? (f.contribution / f.weight) * 100 : 0} tone="bg-feedback-danger" />
-                                <span className="text-end t-admin-caption-strong tabular text-feedback-danger">+{f.contribution}</span>
-                            </li>
-                        ))}
-                    </ul>
-                </div>
-            ) : (
-                <p className="t-admin-body text-fg-secondary">{t('risk.ours.nothing')}</p>
-            )}
-            {quiet.length > 0 && (
-                <p className="t-admin-caption text-fg-tertiary">
-                    {t('risk.ours.quiet', { list: quiet.map((f) => t(`risk.factor.${f.code}` as MessageKey)).join(' · ') })}
-                </p>
-            )}
-        </section>
-    );
-}
-
 const statusIcon: Record<ListStatusValue, ReactNode> = {
     normal: <SealCheckIcon size={16} aria-hidden className="text-fg-secondary" />,
     watch: <EyeIcon size={16} aria-hidden className="text-status-low-stock" />,
@@ -457,6 +501,44 @@ export function ListStatusBanner({ status, phone, onChanged }: { status: ListSta
                 </Button>
             )}
             {open && phone && <StatusDialog phone={phone} current={status.value} onClose={() => setOpen(false)} onSaved={onChanged} />}
+        </section>
+    );
+}
+
+/** Phone lookup · V3: the staff decision as a card under Our score — a person's judgement, kept apart from both scores. */
+export function ListStatusCard({ status, phone }: { status: ListStatus; phone: string | null }) {
+    const { t, locale } = useI18n();
+    const { data: me } = useMe();
+    const [open, setOpen] = useState(false);
+    return (
+        <section className={cardClass} aria-labelledby="risk-status-card">
+            <div className="flex items-start gap-3">
+                <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+                    <h2 id="risk-status-card" className="t-admin-section text-fg-primary">
+                        {t('risk.status.cardTitle')}
+                    </h2>
+                    <p className="t-admin-caption text-fg-secondary">{t('risk.status.cardCaption')}</p>
+                </div>
+                <span className={`inline-flex items-center gap-1.5 rounded-xs px-2 py-0.5 t-admin-caption-strong text-fg-primary ${statusFill[status.value]}`}>
+                    {statusIcon[status.value]}
+                    {t(`risk.status.label.${status.value}` as MessageKey)}
+                </span>
+            </div>
+            <div className="flex flex-wrap items-center gap-3">
+                <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+                    <p className="t-admin-body text-fg-primary">
+                        {status.reason ? t('risk.status.quote', { reason: status.reason }) : status.value === 'normal' ? t('risk.status.cardNone') : t('risk.status.none')}
+                    </p>
+                    {status.set_at && <p className="t-admin-caption tabular text-fg-secondary">{t('risk.status.setByShort', { who: status.set_by ?? '—', when: dhakaTime(status.set_at, locale) })}</p>}
+                </div>
+                {phone && can(me, 'risk.manage_lists') && (
+                    <Button variant="outline" size="sm" onClick={() => setOpen(true)}>
+                        <ProhibitIcon size={16} aria-hidden />
+                        {t('risk.status.change')}
+                    </Button>
+                )}
+            </div>
+            {open && phone && <StatusDialog phone={phone} current={status.value} onClose={() => setOpen(false)} />}
         </section>
     );
 }
