@@ -385,3 +385,47 @@ it('guards POST /risk/providers/bdcourier/test', function (Role $role, bool $all
     Http::fake();
     RoleMatrix::assertFor($this, $role, $allowed, fn () => $this->postJson('/api/v1/admin/risk/providers/bdcourier/test', []));
 })->with(RoleMatrix::dataset(Permission::RiskManageRules));
+
+it('sends the key and phones only to BD Courier\'s own host (audit FU-R1)', function (): void {
+    bdcConnect();
+    FinanceKit::actingAs(Role::Manager);
+    Http::fake(['api.bdcourier.com/courier-check' => Http::response(bdcFixture('courier-check-live'))]);
+
+    // Another https host — a stranger's, or an internal one — is refused for save and test.
+    foreach (['https://evil.example', 'https://10.0.0.5', 'https://user:pw@api.bdcourier.com', 'https://api.bdcourier.com:8443'] as $url) {
+        $this->putJson('/api/v1/admin/risk/providers/bdcourier', ['base_url' => $url])->assertStatus(422);
+        $this->postJson('/api/v1/admin/risk/providers/bdcourier/test', ['base_url' => $url])->assertStatus(422);
+        $this->postJson('/api/v1/admin/risk/providers/bdcourier/test', ['api_key' => 'typed', 'base_url' => $url])->assertStatus(422);
+    }
+    Http::assertNothingSent();
+    expect(app(App\Domain\Risk\Services\BdCourierAccount::class)->baseUrl())->toBe('https://api.bdcourier.com');
+
+    // A URL saved before the allowlist is never called: the default is used instead.
+    $account = FraudCheckAccount::query()->firstOrFail();
+    $account->credentials = [...$account->credentials, 'base_url' => 'https://evil.example'];
+    $account->save();
+    $this->getJson('/api/v1/admin/risk/fraud-check?phone=01712345678')->assertOk()->assertJsonPath('connected', true);
+    Http::assertSent(fn (ClientRequest $r): bool => str_starts_with($r->url(), 'https://api.bdcourier.com/'));
+    Http::assertNotSent(fn (ClientRequest $r): bool => str_contains($r->url(), 'evil.example'));
+});
+
+it('needs the key typed again to move it to another allowed address, and audits the move (audit FU-R1)', function (): void {
+    config(['risk.bdcourier.allowed_hosts' => ['api.bdcourier.com', 'api2.bdcourier.com']]);
+    bdcConnect();
+    FinanceKit::actingAs(Role::SuperAdmin);
+    Http::fake(['api2.bdcourier.com/*' => Http::response(bdcFixture('check-connection'))]);
+
+    // The saved key is not sent to a new address unless it is typed.
+    $this->postJson('/api/v1/admin/risk/providers/bdcourier/test', ['base_url' => 'https://api2.bdcourier.com'])->assertStatus(422)
+        ->assertJsonPath('errors.0.field', 'api_key');
+    $this->putJson('/api/v1/admin/risk/providers/bdcourier', ['base_url' => 'https://api2.bdcourier.com'])->assertStatus(422);
+    Http::assertNothingSent();
+
+    $this->putJson('/api/v1/admin/risk/providers/bdcourier', ['api_key' => BDC_KEY, 'base_url' => 'https://api2.bdcourier.com'])->assertOk()
+        ->assertJsonPath('base_url', 'https://api2.bdcourier.com');
+    expect(AuditSensitive::query()->latest('id')->first()?->after['base_url'] ?? null)
+        ->toBe(['from' => null, 'to' => 'https://api2.bdcourier.com']);
+
+    // Testing the saved address with the saved key still works.
+    $this->postJson('/api/v1/admin/risk/providers/bdcourier/test', [])->assertOk()->assertJsonPath('ok', true);
+});

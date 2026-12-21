@@ -52,6 +52,10 @@ return [
     // answer is shown beside our score and never added to it (rule 24).
     'bdcourier' => [
         'base_url' => env('BDCOURIER_BASE_URL', 'https://api.bdcourier.com'),
+        // The only hosts a saved or tested base URL may point at (audit FU-R1): the saved key and
+        // every looked-up phone go there. The default base URL's host is always allowed. Comma-
+        // separated; add a host only when BD Courier itself publishes it.
+        'allowed_hosts' => array_values(array_filter(array_map('trim', explode(',', (string) env('BDCOURIER_ALLOWED_HOSTS', 'api.bdcourier.com'))))),
         // How long a stored answer is reused before BD Courier is asked again (each call is billed).
         'ttl_hours' => (int) env('BDCOURIER_TTL_HOURS', 24),
         'timeout' => 10,

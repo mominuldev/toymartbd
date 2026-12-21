@@ -36,9 +36,68 @@ final readonly class BdCourierAccount
         return $this->account()?->apiKey() ?? '';
     }
 
+    /**
+     * Where calls go: the saved base URL, else the default. A saved URL on a host that is not
+     * allowed (one saved before the allowlist, or a host since removed from it) is never used —
+     * the key and phones go only to BD Courier (audit FU-R1).
+     */
     public function baseUrl(): string
     {
-        return self::normaliseBaseUrl($this->account()?->baseUrl()) ?? self::defaultBaseUrl();
+        $saved = self::normaliseBaseUrl($this->account()?->baseUrl());
+
+        return $saved !== null && self::isAllowedBaseUrl($saved) ? $saved : self::defaultBaseUrl();
+    }
+
+    /**
+     * The hosts a base URL may point at: `risk.bdcourier.allowed_hosts` plus the default base
+     * URL's own host, lower-cased.
+     *
+     * @return list<string>
+     */
+    public static function allowedHosts(): array
+    {
+        $hosts = [];
+        foreach ((array) config('risk.bdcourier.allowed_hosts', []) as $host) {
+            if (is_string($host) && trim($host) !== '') {
+                $hosts[] = mb_strtolower(trim($host));
+            }
+        }
+        $default = parse_url(self::defaultBaseUrl(), PHP_URL_HOST);
+        if (is_string($default) && $default !== '') {
+            $hosts[] = mb_strtolower($default);
+        }
+
+        return array_values(array_unique($hosts));
+    }
+
+    /**
+     * An https URL on an allowed host, with no user info and no port other than 443. Anything
+     * else could send the saved key and customers' phones to someone else, or reach an internal
+     * host (audit FU-R1).
+     */
+    public static function isAllowedBaseUrl(?string $url): bool
+    {
+        $url = self::normaliseBaseUrl($url);
+        if ($url === null) {
+            return false;
+        }
+        $parts = parse_url($url);
+        if (! is_array($parts) || mb_strtolower($parts['scheme'] ?? '') !== 'https' || isset($parts['user']) || isset($parts['pass'])) {
+            return false;
+        }
+        if (isset($parts['port']) && $parts['port'] !== 443) {
+            return false;
+        }
+
+        return in_array(mb_strtolower($parts['host'] ?? ''), self::allowedHosts(), true);
+    }
+
+    /** True when `$url` (null = the default) is not where calls go today. */
+    public function changesBaseUrl(?string $url): bool
+    {
+        $next = self::normaliseBaseUrl($url) ?? self::defaultBaseUrl();
+
+        return mb_strtolower($next) !== mb_strtolower($this->baseUrl());
     }
 
     public static function defaultBaseUrl(): string
@@ -81,12 +140,19 @@ final readonly class BdCourierAccount
      */
     public function test(?string $apiKey = null, ?string $baseUrl = null): array
     {
-        $key = $apiKey !== null && trim($apiKey) !== '' ? trim($apiKey) : $this->apiKey();
-        if ($key === '') {
+        $typed = $apiKey !== null && trim($apiKey) !== '';
+        $key = $typed ? trim($apiKey) : $this->apiKey();
+        // The saved key goes only where it is used today: testing another address needs the key
+        // typed again (audit FU-R1).
+        if ($key === '' || (! $typed && self::normaliseBaseUrl($baseUrl) !== null && $this->changesBaseUrl($baseUrl))) {
             return ['ok' => false, 'reason' => 'no_key', 'plan' => null];
         }
 
         $base = self::normaliseBaseUrl($baseUrl) ?? $this->baseUrl();
+        // The request validates this too; a caller outside HTTP gets the same guard (FU-R1).
+        if (! self::isAllowedBaseUrl($base)) {
+            return ['ok' => false, 'reason' => 'provider_error', 'plan' => null];
+        }
         $client = fn (): PendingRequest => $this->http->baseUrl($base)->withToken($key)->acceptJson()->timeout((int) config('risk.bdcourier.timeout', 10));
 
         try {

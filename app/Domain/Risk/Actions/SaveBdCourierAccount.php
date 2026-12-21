@@ -14,8 +14,8 @@ use Illuminate\Support\Facades\DB;
  * Fraud & risk › Risk rules › BD Courier: save the API key and base URL (`PUT
  * /risk/providers/bdcourier`, risk.manage_rules). A blank key keeps the saved one, so the base
  * URL can change without retyping it. The key is encrypted by the model cast and never logged;
- * the audit row (`credential_changed`) says WHICH fields changed and the key's last four
- * characters, never the key (rule 20).
+ * the audit row (`credential_changed`) says WHICH fields changed, the key's last four characters
+ * (never the key, rule 20) and, when the base URL changed, the old and new URL (audit FU-R1).
  */
 final readonly class SaveBdCourierAccount
 {
@@ -33,7 +33,8 @@ final readonly class SaveBdCourierAccount
                 $changed[] = 'api_key';
             }
             $url = BdCourierAccount::normaliseBaseUrl($baseUrl);
-            if ($url !== ($credentials['base_url'] ?? null)) {
+            $previousUrl = $credentials['base_url'] ?? null;
+            if ($url !== $previousUrl) {
                 $credentials['base_url'] = $url;
                 $changed[] = 'base_url';
             }
@@ -49,6 +50,10 @@ final readonly class SaveBdCourierAccount
             $after = ['integration' => 'bdcourier', 'changed' => $changed];
             if (in_array('api_key', $changed, true)) {
                 $after['key_hint'] = '••••'.mb_substr($key, -4);
+            }
+            if (in_array('base_url', $changed, true)) {
+                // Where the key and phones went before and go now (audit FU-R1); null = the default.
+                $after['base_url'] = ['from' => $previousUrl, 'to' => $url];
             }
             AuditSensitive::query()->create([
                 'user_id' => $userId,
