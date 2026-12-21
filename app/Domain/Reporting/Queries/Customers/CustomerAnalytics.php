@@ -7,6 +7,7 @@ namespace App\Domain\Reporting\Queries\Customers;
 use App\Domain\Customer\Enums\CustomerSegment;
 use App\Domain\Customer\Support\CustomerPhoneMask;
 use App\Domain\Customer\Support\SegmentThresholds;
+use App\Domain\Customer\Support\WalkInCustomer;
 use App\Domain\Finance\Reports\ReportPeriod;
 use App\Domain\Ordering\Enums\OrderStatus;
 use App\Domain\Ordering\Queries\EloquentCustomerOrderHistory;
@@ -32,6 +33,9 @@ use Illuminate\Support\Facades\DB;
  *  - Segments: {@see SegmentThresholds} (placeholder thresholds).
  *
  * Rates and percentages are decimal strings with two places, null when nothing to divide by.
+ *
+ * The shared POS walk-in row is not a customer and is left out of every figure here
+ * ({@see WalkInCustomer}, audit FU-Q4); its sales stay in the revenue reports.
  */
 final readonly class CustomerAnalytics
 {
@@ -71,7 +75,11 @@ final readonly class CustomerAnalytics
     public function lifetimeValues(): array
     {
         $out = [];
+        $walkIn = WalkInCustomer::id();
         foreach (CustomerLedgerValues::subquery()->get() as $row) {
+            if ((int) $row->customer_id === $walkIn) {
+                continue; // many anonymous counter buyers, not one customer (audit FU-Q4)
+            }
             $out[(int) $row->customer_id] = CustomerLedgerValues::money($row->lifetime_value);
         }
 
@@ -82,7 +90,7 @@ final readonly class CustomerAnalytics
     public function segments(CarbonImmutable $now): array
     {
         [$sql, $bindings] = CustomerSegmentSql::make($now)->expression();
-        $rows = DB::table('customers')
+        $rows = WalkInCustomer::excludeFromCustomers(DB::table('customers'))
             ->leftJoinSub(CustomerLedgerValues::subquery(), 'ltv', 'ltv.customer_id', '=', 'customers.id')
             ->whereNull('customers.deleted_at')
             ->selectRaw("{$sql} as segment", $bindings)
@@ -154,7 +162,7 @@ final readonly class CustomerAnalytics
     /** @return array{customers_with_delivered: int, repeat_customers: int, rate: string|null} */
     public function repeatPurchase(): array
     {
-        $row = DB::table('customers')
+        $row = WalkInCustomer::excludeFromCustomers(DB::table('customers'))
             ->whereNull('deleted_at')
             ->selectRaw('SUM(CASE WHEN delivered_orders_count >= 1 THEN 1 ELSE 0 END) as buyers')
             ->selectRaw('SUM(CASE WHEN delivered_orders_count >= 2 THEN 1 ELSE 0 END) as repeaters')
@@ -174,7 +182,7 @@ final readonly class CustomerAnalytics
     {
         [$start, $end] = $range->utcBounds();
         $firsts = self::firstOrders();
-        $rows = DB::table('orders')
+        $rows = WalkInCustomer::excludeFromOrders(DB::table('orders'), 'orders.customer_id')
             ->joinSub($firsts, 'f', 'f.customer_id', '=', 'orders.customer_id')
             ->where('orders.status', '!=', OrderStatus::Cancelled->value)
             ->where('orders.created_at', '>=', $start->format('Y-m-d H:i:s'))
@@ -272,7 +280,7 @@ final readonly class CustomerAnalytics
     {
         $limit = config('customers.analytics.top_customers', 10);
 
-        return DB::table('customers')
+        return WalkInCustomer::excludeFromCustomers(DB::table('customers'))
             ->joinSub(CustomerLedgerValues::subquery(), 'ltv', 'ltv.customer_id', '=', 'customers.id')
             ->whereNull('customers.deleted_at')
             ->where('ltv.lifetime_value', '>', 0)
@@ -306,7 +314,7 @@ final readonly class CustomerAnalytics
     /** `customer_id`, `first_at` (UTC) of each customer's first non-cancelled order. */
     private static function firstOrders(): Builder
     {
-        return DB::table('orders')
+        return WalkInCustomer::excludeFromOrders(DB::table('orders'), 'customer_id')
             ->where('status', '!=', OrderStatus::Cancelled->value)
             ->groupBy('customer_id')
             ->select('customer_id')

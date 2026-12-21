@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domain\Reporting\Queries\Sales;
 
+use App\Domain\Customer\Support\WalkInCustomer;
 use App\Domain\Finance\Reports\Enums\ReportGranularity;
 use App\Domain\Finance\Reports\ReportMoney;
 use App\Domain\Ordering\Enums\OrderStatus;
@@ -75,6 +76,7 @@ final readonly class PlacedOrders
             'coupons' => [],
         ];
         $customers = [];
+        $walkIn = WalkInCustomer::id();
 
         $bucketOf = $granularity === null ? null : self::bucketer($range, $granularity);
 
@@ -121,7 +123,11 @@ final readonly class PlacedOrders
             $totals['net_orders']++;
             $totals['net_value'] = $totals['net_value']->plus($value);
             $totals['units'] += $units;
-            $customers[(int) $row->customer_id] = ($customers[(int) $row->customer_id] ?? 0) + 1;
+            // The POS walk-in row is many anonymous buyers, not a customer (audit FU-Q4): its
+            // orders stay in the totals above, never in the customer counts.
+            if ($row->customer_id !== null && (int) $row->customer_id !== $walkIn) {
+                $customers[(int) $row->customer_id] = ($customers[(int) $row->customer_id] ?? 0) + 1;
+            }
 
             $method = is_string($row->payment_method) && $row->payment_method !== '' ? $row->payment_method : self::NO_METHOD;
             $methods[$method] ??= ['orders' => 0, 'value' => Money::zero()];

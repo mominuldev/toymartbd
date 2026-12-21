@@ -27,7 +27,7 @@ fixed here. FU-P1 (HIGH) is the first candidate for the next batch; FU-X1 and FU
 | FU-Q1 | MEDIUM | verified — **fixed 2026-12-21**  | Marketing ROI counts RTO (never-delivered) coupon orders as delivered, at full grand total |
 | FU-Q2 | MEDIUM | verified — **fixed 2026-12-21**  | The coupon/promotion usage report calls `grand_total` "revenue" and disagrees with Marketing ROI on "delivered" |
 | FU-Q3 | MEDIUM | verified — **fixed 2026-12-21**  | For ranges over 92 days, today's finance figures freeze at their 01:00 Dhaka value |
-| FU-Q4 | MEDIUM | verified | The shared POS walk-in customer is treated as one real customer in customer analytics |
+| FU-Q4 | MEDIUM | verified — **fixed 2026-12-21**  | The shared POS walk-in customer is treated as one real customer in customer analytics |
 | FU-Q5 | MEDIUM | verified | Four different definitions of "new customer" (extends A-6) |
 | FU-Q6 | MEDIUM | suspected (scale) | Customer analytics and the customer list aggregate every order and customer per request |
 | FU-Q7 | MEDIUM | suspected (scale) | Product analytics loads every active product and stock level per request |
@@ -191,7 +191,7 @@ fixed here. FU-P1 (HIGH) is the first candidate for the next batch; FU-X1 and FU
 ### FU-Q3 MEDIUM: ranges over 92 days freeze today's finance figures at 01:00 — fixed 2026-12-21 (PROGRESS, combined branch)
 `Finance/Reports/DailyTotals.php:72-84`; `Console/Commands/Finance/RollupDailyFinanceCommand.php:64-65`; `Finance/Services/DailySummaryRollup.php:50-64`: the nightly rollup writes a row for **today**, so `lastSummarisedDate()` is today and `split()` returns `[$period, null]` — today's later ledger entries are never read. `tests/Feature/Reports/ProfitAndLossReportTest.php:259-262` encodes this. P&L, dashboard and sales analytics on long ranges show today as of 01:00 while `source: summaries` reads as complete; the class doc (`DailyTotals.php:14-16`) says today comes from the ledger. Fix: cap the rolled-up part at yesterday in `split()`, or stop rolling up today; test a ledger entry written today after the rollup.
 
-### FU-Q4 MEDIUM: the POS walk-in customer counts as one real customer
+### FU-Q4 MEDIUM: the POS walk-in customer counts as one real customer — fixed 2026-12-21 (PROGRESS, combined branch)
 `Pos/Services/PosCustomers.php:29,42` (every POS sale without a phone uses the one `+8801000000000` row); nothing in `app/Domain/Reporting` excludes it. `CustomerAnalytics::topCustomers()` (`:271-293`), `segments()` (`:82-107`), `repeatPurchase()` (`:155-166`), `Sales/PlacedOrders::repeatPurchase()` (`:200-226`) and `Dashboard/PlacedOrders::scan()` (`:74`) all include it: "Walk-in customer" tops Top customers, lands in VIP, counts as returning, and collapses every anonymous counter buyer to 1. Fix: keep its money in revenue totals, exclude it from customer metrics (a flag or shared scope).
 
 ### FU-Q5 MEDIUM: four definitions of "new customer" (extends A-6)

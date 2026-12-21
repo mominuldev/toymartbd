@@ -6,6 +6,7 @@ namespace App\Domain\Pos\Services;
 
 use App\Domain\Customer\Enums\CustomerSource;
 use App\Domain\Customer\Models\Customer;
+use App\Domain\Customer\Support\WalkInCustomer;
 use App\Support\PhoneNumber;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
@@ -26,7 +27,7 @@ use LogicException;
  */
 final class PosCustomers
 {
-    public const string WALK_IN_PHONE = '+8801000000000';
+    public const string WALK_IN_PHONE = WalkInCustomer::PHONE;
 
     public function find(PhoneNumber $phone): ?Customer
     {

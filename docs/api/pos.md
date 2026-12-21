@@ -33,6 +33,8 @@ Admin API under `/api/v1/admin`, Sanctum cookie session. Schema in `docs/api/ope
 | POST | `/pos/sessions/{session}/due-collections` | **`Idempotency-Key` required.** Same body → 201 `PosDueCollection` (`collected`, `tendered_total`, `cash_tendered`, `change_due`, `remaining_due`, `orders[]`) |
 | GET | `/pos/sales/{sale}/receipt` | printable receipt: store (CompanyDetails — Business / Invoice details, `placeholders` = required fields unset), branch, register, cashier, order number, sold at, customer (name, masked phone), lines, totals, payments with references (the sale's own money only), cash tendered, change, `due_amount` |
 
+A sale without a phone is booked to the one shared walk-in row (`Customer\Support\WalkInCustomer::PHONE`, `+8801000000000` — 010 is no valid prefix, rule 30). Its sales count in revenue and order totals, but it is **never a customer** in reports: Top customers, segments, lifetime value, cohorts, repeat purchase and new vs returning (customer analytics, sales analytics, dashboard) all leave it out (audit FU-Q4, 2026-12-21).
+
 ## Charge rules
 
 - Every figure is re-derived on the server through the checkout pricing pipeline (rule 1). `expected_total` different from the server's total → 409 `price-changed`.

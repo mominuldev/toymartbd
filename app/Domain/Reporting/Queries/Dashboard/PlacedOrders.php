@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domain\Reporting\Queries\Dashboard;
 
+use App\Domain\Customer\Support\WalkInCustomer;
 use App\Domain\Finance\Reports\Enums\ReportGranularity;
 use App\Domain\Finance\Reports\ReportMoney;
 use App\Domain\Ordering\Enums\OrderStatus;
@@ -52,6 +53,7 @@ final class PlacedOrders
         $value = Money::zero();
         $unitTotal = 0;
         $customers = [];
+        $walkIn = WalkInCustomer::id();
 
         $rows = DB::table('orders')
             ->where('placed_at', '>=', $start)
@@ -71,7 +73,9 @@ final class PlacedOrders
             $count++;
             $value = $value->plus($amount);
             $unitTotal += $orderUnits;
-            $customers[(int) $row->customer_id] = true;
+            if ($row->customer_id !== null && (int) $row->customer_id !== $walkIn) {
+                $customers[(int) $row->customer_id] = true; // never the POS walk-in row (audit FU-Q4)
+            }
 
             if (isset($buckets[$key])) {
                 $buckets[$key]['count']++;

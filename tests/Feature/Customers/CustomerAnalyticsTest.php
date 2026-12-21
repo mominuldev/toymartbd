@@ -6,11 +6,15 @@ use App\Domain\Customer\Actions\RebuildCustomerAggregates;
 use App\Domain\Customer\Enums\CustomerSegment;
 use App\Domain\Customer\Models\Customer;
 use App\Domain\Customer\Support\SegmentThresholds;
+use App\Domain\Customer\Support\WalkInCustomer;
+use App\Domain\Finance\Reports\Enums\ReportGranularity;
 use App\Domain\Finance\Reports\LedgerTotals;
 use App\Domain\Finance\Reports\ReportPeriod;
 use App\Domain\Ordering\Enums\OrderStatus;
 use App\Domain\Ordering\Models\Order;
 use App\Domain\Reporting\Queries\Customers\CustomerAnalytics;
+use App\Domain\Reporting\Queries\Dashboard\PlacedOrders as DashboardPlacedOrders;
+use App\Domain\Reporting\Queries\Sales\SalesAnalytics;
 use App\Domain\Reporting\Support\DateRange;
 use App\Models\Enums\Permission as P;
 use App\Models\Enums\Role;
@@ -168,4 +172,32 @@ it('assigns segments by the placeholder thresholds, in precedence order, the sam
     expect($segments['at_risk']['customers'])->toBe(1)
         ->and($segments->keys()->all())->toBe(['no_orders', 'lapsed', 'at_risk', 'vip', 'new', 'active'])
         ->and(DB::table('customers')->count())->toBe(1);
+});
+
+it('leaves the POS walk-in row out of every customer figure, but keeps its sales in revenue (audit FU-Q4)', function (): void {
+    FinanceKit::actingAs(Role::SuperAdmin);
+    $walkIn = Customer::factory()->create(['name' => 'Walk-in customer', 'phone' => WalkInCustomer::PHONE]);
+    $alice = Customer::factory()->create(['name' => 'Alice']);
+    // Three anonymous counter sales on the shared row, one real customer.
+    caDelivered($walkIn);
+    caDelivered($walkIn);
+    caDelivered($walkIn);
+    caDelivered($alice);
+    app(RebuildCustomerAggregates::class)->handle();
+    $range = DateRange::fromPreset('7d');
+
+    $r = app(CustomerAnalytics::class)->report($range);
+    expect(array_column($r['top_customers'], 'name'))->toBe(['Alice'])
+        ->and(array_sum(array_column($r['segments'], 'customers')))->toBe(Customer::query()->count() - 1) // all but the walk-in row
+        ->and($r['lifetime_value']['customers_with_value'])->toBe(1)
+        ->and($r['lifetime_value']['total'])->toBe('1100.00')
+        ->and($r['repeat_purchase'])->toBe(['customers_with_delivered' => 1, 'repeat_customers' => 0, 'rate' => '0.00'])
+        ->and($r['period']['customers'])->toBe(1);
+
+    $sales = app(SalesAnalytics::class)->report($range, ReportGranularity::Day, false);
+    expect($sales['summary']['customers'])->toBe(['customers' => 1, 'returning' => 0, 'new' => 1, 'repeat_rate' => '0.00']);
+
+    $placed = app(DashboardPlacedOrders::class)->scan($range, ReportGranularity::Day);
+    expect($placed['customer_ids'])->toBe([$alice->id])
+        ->and($placed['count'])->toBe(4); // the walk-in's sales still count as orders
 });
