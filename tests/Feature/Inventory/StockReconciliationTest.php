@@ -107,6 +107,46 @@ it('checks reserved against open orders when Ordering provides the quantities', 
     expect(InventoryAlert::query()->where('kind', 'reserved_drift')->sole())->expected->toBe(2)->actual->toBe(0);
 });
 
+it('re-checks a reserved drift under a shared lock before alerting, so a commit between the two reads raises nothing (audit FU-I1)', function (): void {
+    // The first read of the open orders is stale: a checkout committed between it and the
+    // read of the levels. The re-check reads both again and finds them agreeing.
+    $fake = new class implements OpenOrderReservations
+    {
+        public int $calls = 0;
+
+        public function quantities(): array
+        {
+            $this->calls++;
+
+            return $this->calls === 1 ? [StockLocation::defaultId() => [test()->puzzle->id => 2]] : [];
+        }
+    };
+    app()->instance(OpenOrderReservations::class, $fake);
+
+    expect(app(ReconcileStockLevels::class)->handle())->toMatchArray(['reserved_checked' => true, 'drift_count' => 0, 'new_or_changed' => 0])
+        ->and($fake->calls)->toBe(2)
+        ->and(InventoryAlert::query()->where('kind', 'reserved_drift')->count())->toBe(0);
+    Mail::assertNothingSent();
+});
+
+it('still alerts a reserved drift that survives the re-check (audit FU-I1)', function (): void {
+    DB::table('stock_levels')->where('variant_id', $this->doll->id)->update(['reserved' => 1]);
+    app()->instance(OpenOrderReservations::class, new class implements OpenOrderReservations
+    {
+        public function quantities(): array
+        {
+            return [StockLocation::defaultId() => [test()->puzzle->id => 2]];
+        }
+    });
+
+    expect(app(ReconcileStockLevels::class)->handle())->toMatchArray(['drift_count' => 2, 'new_or_changed' => 2]);
+    expect(InventoryAlert::query()->where('kind', 'reserved_drift')->orderBy('variant_id')->get(['variant_id', 'expected', 'actual'])->toArray())
+        ->toEqualCanonicalizing([
+            ['variant_id' => $this->puzzle->id, 'expected' => 2, 'actual' => 0],
+            ['variant_id' => $this->doll->id, 'expected' => 0, 'actual' => 1],
+        ]);
+});
+
 it('lets a manager acknowledge a drift alert, and the command reports failure while drift is open', function (): void {
     $this->withoutStockInvariant('Builds stock drift on purpose: the test proves it is reported.');
     injectDrift($this->puzzle->id, 9);

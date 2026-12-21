@@ -679,7 +679,7 @@ Composite-column order always follows equality-then-range. No index is added "ju
 5. `stock_levels.reserved` = the summed open-order quantity for that variant.
 6. No `financial_transactions` row exists for an order that has never reached `delivered` or `returned`, except `courier_charge`.
 
-**Nightly reconciliation job** recomputes 1, 2 and 5, writes any drift to an alert table, and notifies an admin rather than silently self-healing — drift means a code path bypassed a transaction, and silently correcting it would hide the bug.
+**Nightly reconciliation job** recomputes 1, 2 and 5, writes any drift to an alert table, and notifies an admin rather than silently self-healing — drift means a code path bypassed a transaction, and silently correcting it would hide the bug. Invariant 5 compares two reads (the open orders and `stock_levels.reserved`), so a checkout, shipment or cancel committing between them looks like drift; every suspect is therefore re-checked in one transaction — its level rows locked `FOR SHARE` in ascending `(variant_id, location_id)`, then both figures read again — and only drift that survives the re-check is alerted (audit FU-I1).
 
 **Concurrency rules.** Pessimistic row locks (`FOR UPDATE`) for stock, always acquired in ascending `variant_id` order. A Redis lock per order number guards state transitions against double-clicks in the admin. All external calls occur outside transactions; no lock is ever held across network I/O.
 

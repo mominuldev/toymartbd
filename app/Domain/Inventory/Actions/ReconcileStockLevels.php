@@ -136,10 +136,54 @@ final readonly class ReconcileStockLevels
             ->values()->all();
     }
 
-    /** @return list<array{kind: InventoryAlertKind, variant_id: int, location_id: int, expected: int, actual: int}> */
+    /**
+     * Invariant 5, read twice. The first pass reads the open-order quantities and the
+     * levels in two autocommit statements, so a checkout, shipment or cancel committing
+     * between them looks like drift (audit FU-I1). Every suspect is therefore re-checked
+     * in one transaction: its level rows are locked FOR SHARE first (ascending variant,
+     * then location — the rule 9 order), which waits out any writer mid-commit and holds
+     * off new ones, and only then are both figures read again. A writer moves the order
+     * and the level in the same transaction, so what survives the re-check is real.
+     *
+     * @return list<array{kind: InventoryAlertKind, variant_id: int, location_id: int, expected: int, actual: int}>
+     */
     private function reservedDrift(): array
     {
-        $expected = $this->container->make(OpenOrderReservations::class)->quantities();
+        $suspects = $this->reservedDriftFrom($this->container->make(OpenOrderReservations::class)->quantities());
+        if ($suspects === []) {
+            return [];
+        }
+
+        return DB::transaction(function () use ($suspects): array {
+            $pairs = collect($suspects)->sortBy([['variant_id', 'asc'], ['location_id', 'asc']]);
+            $levels = [];
+            foreach ($pairs as $pair) {
+                $reserved = DB::table('stock_levels')
+                    ->where('variant_id', $pair['variant_id'])->where('location_id', $pair['location_id'])
+                    ->sharedLock()->value('reserved');
+                $levels[$pair['location_id']][$pair['variant_id']] = $reserved === null ? 0 : (int) $reserved;
+            }
+            $expected = $this->container->make(OpenOrderReservations::class)->quantities();
+
+            $confirmed = [];
+            foreach ($pairs as $pair) {
+                $want = $expected[$pair['location_id']][$pair['variant_id']] ?? 0;
+                $actual = $levels[$pair['location_id']][$pair['variant_id']];
+                if ($want !== $actual) {
+                    $confirmed[] = ['kind' => InventoryAlertKind::ReservedDrift, 'variant_id' => $pair['variant_id'], 'location_id' => $pair['location_id'], 'expected' => $want, 'actual' => $actual];
+                }
+            }
+
+            return $confirmed;
+        });
+    }
+
+    /**
+     * @param  array<int, array<int, int>>  $expected
+     * @return list<array{kind: InventoryAlertKind, variant_id: int, location_id: int, expected: int, actual: int}>
+     */
+    private function reservedDriftFrom(array $expected): array
+    {
         $drift = [];
 
         foreach (DB::table('stock_levels')->orderBy('variant_id')->orderBy('location_id')->get(['variant_id', 'location_id', 'reserved']) as $level) {
