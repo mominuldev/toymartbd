@@ -2,9 +2,8 @@
 
 declare(strict_types=1);
 
-namespace App\Domain\Ordering\Queries;
+namespace App\Domain\Reporting\Queries\Marketing;
 
-use App\Domain\Ordering\Enums\OrderStatus;
 use App\Support\Money;
 use App\Support\PhoneNumber;
 use Illuminate\Database\Query\Builder;
@@ -15,8 +14,12 @@ use Illuminate\Support\Facades\DB;
  * `promotion_usages` joined to the orders they were used on. A cancelled order's usage
  * is reversed (ReverseOrderMarketingUsage), so it is not counted here.
  *
- * `delivered_revenue` counts only delivered or completed orders (revenue is recognised
- * on delivery, rule 10); `gross_sales` is every order's grand total, as placed.
+ * `delivered_orders` / `delivered_revenue` are {@see DeliveredNetRevenue}: orders that reached
+ * the customer (`delivered_at` set — a return to origin never counts, a delivered order later
+ * returned does, its refund netted out), valued at net recognised product revenue — the figures
+ * Marketing analytics shows for the same deal (audit FU-Q2). `gross_sales` is every order's grand
+ * total as placed (demand, not revenue). In Reporting, not Ordering, because it reads the Finance
+ * projection (Ordering never depends on Finance).
  */
 final class MarketingUsageReport
 {
@@ -71,12 +74,11 @@ final class MarketingUsageReport
     /** @return array{orders: int, discount_total: string, gross_sales: string, delivered_orders: int, delivered_revenue: string} */
     private function summary(Builder $usages): array
     {
-        $delivered = [OrderStatus::Delivered->value, OrderStatus::Completed->value];
-        $row = (clone $usages)
-            ->join('orders as o', 'o.id', '=', 'u.order_id')
+        $query = (clone $usages)->join('orders as o', 'o.id', '=', 'u.order_id');
+        $row = DeliveredNetRevenue::join($query, 'o')
             ->selectRaw('COUNT(DISTINCT u.order_id) as orders, COALESCE(SUM(u.discount_amount), 0) as discount_total, COALESCE(SUM(o.grand_total), 0) as gross_sales')
-            ->selectRaw('COALESCE(SUM(CASE WHEN o.status IN (?, ?) THEN 1 ELSE 0 END), 0) as delivered_orders', $delivered)
-            ->selectRaw('COALESCE(SUM(CASE WHEN o.status IN (?, ?) THEN o.grand_total ELSE 0 END), 0) as delivered_revenue', $delivered)
+            ->selectRaw('COALESCE(SUM('.DeliveredNetRevenue::deliveredFlag('o').'), 0) as delivered_orders')
+            ->selectRaw('COALESCE(SUM('.DeliveredNetRevenue::netRevenue('o').'), 0) as delivered_revenue')
             ->first();
 
         return [

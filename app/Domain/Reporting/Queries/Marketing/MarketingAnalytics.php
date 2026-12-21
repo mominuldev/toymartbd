@@ -44,7 +44,9 @@ use Illuminate\Support\Facades\DB;
  * **Coupons and promotions**: the non-cancelled orders placed in the range that used each one
  * (`coupon_usages`, `promotion_usages`). `cost` is the discount the usage recorded;
  * `order_value` the orders' grand total at checkout (demand, not revenue); `delivered_value`
- * the grand total of those orders delivered so far ("brought"). A **new customer** is one for
+ * ("brought") the net revenue of those orders delivered so far — {@see DeliveredNetRevenue}: a
+ * return to origin never counts, refunds are netted out, delivery is not revenue (audit FU-Q1;
+ * the same figure as the coupon/promotion usage report). A **new customer** is one for
  * whom that order was their first non-cancelled order ever.
  */
 final readonly class MarketingAnalytics
@@ -298,8 +300,6 @@ final readonly class MarketingAnalytics
     private function deals(DateRange $range): array
     {
         [$start, $end] = $range->utcBounds();
-        $delivered = "'".implode("','", Profitability::DELIVERED_STATUSES)."'";
-
         $earlier = static fn (Builder $q): Builder => $q->from('orders as earlier')
             ->whereColumn('earlier.customer_id', 'orders.customer_id')
             ->where('earlier.status', '!=', OrderStatus::Cancelled->value)
@@ -311,9 +311,8 @@ final readonly class MarketingAnalytics
             })
             ->selectRaw('1');
 
-        $usage = static function (string $table, string $key) use ($start, $end, $delivered, $earlier): Builder {
-            return DB::table($table)
-                ->join('orders', 'orders.id', '=', "{$table}.order_id")
+        $usage = static function (string $table, string $key) use ($start, $end, $earlier): Builder {
+            return DeliveredNetRevenue::join(DB::table($table)->join('orders', 'orders.id', '=', "{$table}.order_id"), 'orders')
                 ->where('orders.placed_at', '>=', $start)
                 ->where('orders.placed_at', '<', $end)
                 ->where('orders.status', '!=', OrderStatus::Cancelled->value)
@@ -322,8 +321,8 @@ final readonly class MarketingAnalytics
                 ->selectRaw('COUNT(DISTINCT orders.id) as order_count')
                 ->selectRaw("SUM({$table}.discount_amount) as cost")
                 ->selectRaw('SUM(orders.grand_total) as order_value')
-                ->selectRaw("SUM(CASE WHEN orders.status IN ({$delivered}) THEN 1 ELSE 0 END) as delivered_count")
-                ->selectRaw("SUM(CASE WHEN orders.status IN ({$delivered}) THEN orders.grand_total ELSE 0 END) as delivered_value")
+                ->selectRaw('SUM('.DeliveredNetRevenue::deliveredFlag('orders').') as delivered_count')
+                ->selectRaw('SUM('.DeliveredNetRevenue::netRevenue('orders').') as delivered_value')
                 ->selectRaw('SUM(CASE WHEN NOT EXISTS ('.$earlier(DB::query())->toSql().') THEN 1 ELSE 0 END) as new_customers')
                 ->addBinding($earlier(DB::query())->getBindings(), 'select');
         };

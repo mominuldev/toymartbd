@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 use App\Domain\Marketing\Models\Coupon;
 use App\Domain\Ordering\Actions\PlaceOrder;
-use App\Domain\Ordering\Enums\OrderStatus;
 use App\Models\Enums\Permission;
 use App\Models\Enums\Role;
 use App\Models\User;
@@ -76,13 +75,25 @@ it('reports a coupon and its batch: masked phones, delivered revenue only', func
     $v = CartTestKit::variant('1000.00', 10);
 
     $delivered = app(PlaceOrder::class)->handle(CheckoutKit::data(CheckoutKit::cart([$v->id => 1], 'REP100')));
-    // Fixture shortcut (statuses normally move only through OrderTransitions).
-    Illuminate\Support\Facades\DB::table('orders')->where('id', $delivered->id)->update(['status' => OrderStatus::Delivered->value]);
+    // Shipped and delivered through the state machine (as ReturnsKit::deliveredOrder), so the
+    // ledger recognises its revenue on delivery (rule 10) — what the report now reads.
+    Illuminate\Support\Facades\DB::transaction(function () use ($delivered, $v): void {
+        app(App\Domain\Inventory\Services\StockReservations::class)->release([$v->id => 1]);
+        app(App\Domain\Inventory\Services\StockLedger::class)->record([new App\Domain\Inventory\DTOs\StockMovementLine($v->id, App\Domain\Inventory\Enums\StockMovementType::SaleOut, 1, referenceType: 'order', referenceId: $delivered->id)]);
+        App\Domain\Ordering\Models\OrderItem::query()->where('order_id', $delivered->id)->update(['quantity_shipped' => Illuminate\Support\Facades\DB::raw('quantity')]);
+        $t = app(App\Domain\Ordering\Services\OrderTransitions::class);
+        $t->transition($delivered, App\Domain\Ordering\Enums\OrderStatus::Confirmed);
+        $t->transition($delivered, App\Domain\Ordering\Enums\OrderStatus::Shipped);
+        $t->transitionFulfillment($delivered, App\Domain\Ordering\Enums\FulfillmentStatus::Fulfilled);
+        $t->transition($delivered, App\Domain\Ordering\Enums\OrderStatus::Delivered);
+    });
     app(PlaceOrder::class)->handle(CheckoutKit::data(CheckoutKit::cart([$v->id => 2], 'REP100'), '01812345678'));
 
     $r = $this->getJson("/api/v1/admin/coupons/{$coupon->id}/report")->assertOk();
+    // Delivered revenue is the recognised net product revenue (audit FU-Q2): ৳1,000 − the ৳100
+    // coupon. Delivery is not revenue — it was ৳1,030, the grand total, before.
 
-    expect($r->json('summary'))->toBe(['orders' => 2, 'discount_total' => '200.00', 'gross_sales' => '3060.00', 'delivered_orders' => 1, 'delivered_revenue' => '1030.00'])
+    expect($r->json('summary'))->toBe(['orders' => 2, 'discount_total' => '200.00', 'gross_sales' => '3060.00', 'delivered_orders' => 1, 'delivered_revenue' => '900.00'])
         ->and($r->json('batch.orders'))->toBe(2)
         ->and($r->json('recent.0.phone'))->not->toContain('12345678')
         ->and(json_encode($r->json()))->not->toContain('+8801812345678');

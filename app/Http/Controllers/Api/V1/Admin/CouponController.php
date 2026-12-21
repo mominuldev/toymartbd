@@ -9,7 +9,7 @@ use App\Domain\Marketing\Actions\DeactivateCoupon;
 use App\Domain\Marketing\Actions\GenerateCouponCodes;
 use App\Domain\Marketing\Actions\UpdateCoupon;
 use App\Domain\Marketing\Models\Coupon;
-use App\Domain\Ordering\Queries\MarketingUsageReport;
+use App\Domain\Reporting\Queries\Marketing\MarketingUsageReport;
 use App\Http\Controllers\Api\V1\ApiController;
 use App\Http\Requests\Admin\Coupon\GenerateCouponsRequest;
 use App\Http\Requests\Admin\Coupon\StoreCouponRequest;

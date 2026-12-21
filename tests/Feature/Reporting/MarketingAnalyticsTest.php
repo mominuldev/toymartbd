@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Domain\Catalog\Models\Product;
 use App\Domain\Customer\Models\Customer;
+use App\Domain\Finance\Actions\RecognizeOrderRevenue;
 use App\Domain\Marketing\Models\AdSpend;
 use App\Domain\Marketing\Models\Coupon;
 use App\Domain\Marketing\Models\CouponUsage;
@@ -13,6 +14,7 @@ use App\Domain\Ordering\Enums\OrderStatus;
 use App\Domain\Ordering\Models\Order;
 use App\Domain\Ordering\Models\OrderItem;
 use App\Domain\Reporting\Queries\Marketing\MarketingAnalytics;
+use App\Domain\Reporting\Queries\Marketing\MarketingUsageReport;
 use App\Domain\Reporting\Support\DateRange;
 use App\Models\Enums\Permission;
 use App\Models\Enums\Role;
@@ -47,6 +49,11 @@ function roiOrder(Customer $customer, Product $product, string $placedUtc, Order
         'unit_price' => $lineTotal, 'quantity' => 1, 'line_total' => $lineTotal,
         'cost_price_snapshot' => '500.0000', 'quantity_shipped' => 1,
     ]);
+    // Revenue recognised on delivery (rule 10), as the OrderDelivered listener books it: the ledger
+    // and the order_financials projection the deal figures read.
+    if ($delivered !== null) {
+        app(RecognizeOrderRevenue::class)->handle($order->id);
+    }
 
     return $order;
 }
@@ -142,6 +149,23 @@ it('puts untagged orders in one "No campaign tag" row with their sources and no 
         ->and($u['delivered_orders'])->toBe(1)
         ->and($u['delivered_revenue']->toDecimal())->toBe('1500.00')
         ->and($u['sources'])->toBe(['web']);
+});
+
+it('counts a deal\'s orders as brought only once delivered, at net revenue — the same figures as its usage report (audit FU-Q1, FU-Q2)', function (): void {
+    $welcome = Coupon::query()->where('code', 'WELCOME100')->sole();
+    // G: refused at the door — `returned`, never delivered. It brought nothing.
+    $toy = Product::query()->where('name', 'Ride-on car')->sole();
+    $g = roiOrder(Customer::factory()->create(), $toy, '2026-10-22 06:00:00', OrderStatus::Returned, '5000.00', null);
+    CouponUsage::query()->create(['coupon_id' => $welcome->id, 'order_id' => $g->id, 'customer_id' => $g->customer_id, 'phone' => '+8801711000002', 'discount_amount' => '100.00', 'used_at' => $g->placed_at]);
+
+    $deal = collect(october()['deals'])->firstWhere('name', 'WELCOME100');
+    expect($deal['orders'])->toBe(3)
+        ->and($deal['delivered_orders'])->toBe(1)              // was 2: G counted by its status
+        ->and($deal['delivered_value']->toDecimal())->toBe('9400.00'); // was ৳14,400: G's grand total too
+
+    $usage = app(MarketingUsageReport::class)->forCoupon($welcome->id)['summary'];
+    expect($usage['delivered_orders'])->toBe($deal['delivered_orders'])
+        ->and($usage['delivered_revenue'])->toBe($deal['delivered_value']->toDecimal());
 });
 
 it('prorates a month of spend by the days of it inside the range', function (): void {

@@ -8,7 +8,7 @@ use App\Domain\Marketing\Actions\DeactivatePromotion;
 use App\Domain\Marketing\Actions\SavePromotion;
 use App\Domain\Marketing\Enums\PromotionType;
 use App\Domain\Marketing\Models\Promotion;
-use App\Domain\Ordering\Queries\MarketingUsageReport;
+use App\Domain\Reporting\Queries\Marketing\MarketingUsageReport;
 use App\Http\Controllers\Api\V1\ApiController;
 use App\Http\Requests\Admin\Promotion\StorePromotionRequest;
 use App\Http\Requests\Admin\Promotion\UpdatePromotionRequest;

@@ -24,8 +24,8 @@ fixed here. FU-P1 (HIGH) is the first candidate for the next batch; FU-X1 and FU
 | FU-P2 | MEDIUM | verified — **fixed 2026-12-21**  | The expiry sweeper treats "provider unreachable" as "unpaid"; a captured bKash payment it closes is never re-checked |
 | FU-P3 | MEDIUM | verified — **fixed 2026-12-21**  | Refunds of POS counter tenders (bKash, Nagad, Card) can never be paid |
 | FU-X1 | MEDIUM | verified (not exercised) — **fixed 2026-12-21**  | Live chat links a customer by a typed phone; auto-answers then disclose that customer's order (rule 22 reduced to "phone only") |
-| FU-Q1 | MEDIUM | verified | Marketing ROI counts RTO (never-delivered) coupon orders as delivered, at full grand total |
-| FU-Q2 | MEDIUM | verified | The coupon/promotion usage report calls `grand_total` "revenue" and disagrees with Marketing ROI on "delivered" |
+| FU-Q1 | MEDIUM | verified — **fixed 2026-12-21**  | Marketing ROI counts RTO (never-delivered) coupon orders as delivered, at full grand total |
+| FU-Q2 | MEDIUM | verified — **fixed 2026-12-21**  | The coupon/promotion usage report calls `grand_total` "revenue" and disagrees with Marketing ROI on "delivered" |
 | FU-Q3 | MEDIUM | verified | For ranges over 92 days, today's finance figures freeze at their 01:00 Dhaka value |
 | FU-Q4 | MEDIUM | verified | The shared POS walk-in customer is treated as one real customer in customer analytics |
 | FU-Q5 | MEDIUM | verified | Four different definitions of "new customer" (extends A-6) |
@@ -182,10 +182,10 @@ fixed here. FU-P1 (HIGH) is the first candidate for the next batch; FU-X1 and FU
 
 ## Reporting (FU-Q)
 
-### FU-Q1 MEDIUM: Marketing ROI counts RTO coupon orders as delivered
+### FU-Q1 MEDIUM: Marketing ROI counts RTO coupon orders as delivered — fixed 2026-12-21 (PROGRESS, combined branch)
 `app/Domain/Reporting/Queries/Marketing/MarketingAnalytics.php:301,325-326`: `SUM(CASE WHEN orders.status IN ({$delivered}) THEN orders.grand_total …)` with `Profitability::DELIVERED_STATUSES`, which includes `returned`, and **no `delivered_at` check**; a courier return goes Shipped → Returned with `delivered_at` null. A coupon order refused at the door counts in `delivered_count` and `delivered_value` at full grand total (a fully returned delivered order too), and the list is sorted by that value (`:354`). Fix: add `orders.delivered_at IS NOT NULL`; report net revenue via `Profitability::lineFigures` or `order_financials.revenue − refund_amount`.
 
-### FU-Q2 MEDIUM: usage report "revenue" is `grand_total`, and "delivered" differs from FU-Q1
+### FU-Q2 MEDIUM: usage report "revenue" is `grand_total`, and "delivered" differs from FU-Q1 — fixed 2026-12-21 (PROGRESS, combined branch)
 `app/Domain/Ordering/Queries/MarketingUsageReport.php:74-79`: `delivered_revenue = SUM(CASE WHEN o.status IN ('delivered','completed') THEN o.grand_total …)` — includes delivery, not net of refunds or returns (rule 10: revenue comes from the ledger), and leaves out `partially_returned`, while FU-Q1 counts returned and RTO. One coupon shows two "delivered" figures on two screens. Fix: read `order_financials` (`revenue − refund_amount`), or rename to "delivered order value"; one cohort (`delivered_at` not null) for both.
 
 ### FU-Q3 MEDIUM: ranges over 92 days freeze today's finance figures at 01:00
