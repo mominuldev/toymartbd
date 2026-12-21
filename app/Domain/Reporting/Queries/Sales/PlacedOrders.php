@@ -9,6 +9,7 @@ use App\Domain\Finance\Reports\Enums\ReportGranularity;
 use App\Domain\Finance\Reports\ReportMoney;
 use App\Domain\Ordering\Enums\OrderStatus;
 use App\Domain\Reporting\Support\DateRange;
+use App\Domain\Reporting\Support\FirstOrders;
 use App\Domain\Reporting\Support\Rates;
 use App\Support\DhakaDate;
 use App\Support\Money;
@@ -214,11 +215,8 @@ final readonly class PlacedOrders
         }
 
         foreach (array_chunk(array_keys($customers), 1000) as $chunk) {
-            DB::table('orders')
-                ->whereIn('customer_id', $chunk)
-                ->where('placed_at', '<', $start)
-                ->where('status', '!=', OrderStatus::Cancelled->value)
-                ->distinct()
+            FirstOrders::query($chunk)
+                ->havingRaw('first_at < ?', [$start->format('Y-m-d H:i:s')])
                 ->pluck('customer_id')
                 ->each(static function (mixed $id) use (&$returning): void {
                     $returning[(int) $id] = true;

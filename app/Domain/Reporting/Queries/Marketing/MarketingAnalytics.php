@@ -8,6 +8,7 @@ use App\Domain\Finance\Reports\Profitability;
 use App\Domain\Finance\Reports\ReportMoney;
 use App\Domain\Ordering\Enums\OrderStatus;
 use App\Domain\Reporting\Support\DateRange;
+use App\Domain\Reporting\Support\FirstOrders;
 use App\Domain\Reporting\Support\Rates;
 use App\Support\DhakaDate;
 use App\Support\Money;
@@ -303,10 +304,11 @@ final readonly class MarketingAnalytics
         $earlier = static fn (Builder $q): Builder => $q->from('orders as earlier')
             ->whereColumn('earlier.customer_id', 'orders.customer_id')
             ->where('earlier.status', '!=', OrderStatus::Cancelled->value)
+            // The customer's first order, as FirstOrders defines it (audit FU-Q5), with id breaking a tie.
             ->where(static function (Builder $w): void {
-                $w->whereColumn('earlier.placed_at', '<', 'orders.placed_at')
+                $w->whereRaw(FirstOrders::placedAt('earlier').' < '.FirstOrders::placedAt('orders'))
                     ->orWhere(static function (Builder $tie): void {
-                        $tie->whereColumn('earlier.placed_at', '=', 'orders.placed_at')->whereColumn('earlier.id', '<', 'orders.id');
+                        $tie->whereRaw(FirstOrders::placedAt('earlier').' = '.FirstOrders::placedAt('orders'))->whereColumn('earlier.id', '<', 'orders.id');
                     });
             })
             ->selectRaw('1');

@@ -9,6 +9,7 @@ use App\Domain\Finance\Reports\Enums\ReportGranularity;
 use App\Domain\Finance\Reports\ReportMoney;
 use App\Domain\Ordering\Enums\OrderStatus;
 use App\Domain\Reporting\Support\DateRange;
+use App\Domain\Reporting\Support\FirstOrders;
 use App\Support\DhakaDate;
 use App\Support\Money;
 use Carbon\CarbonImmutable;
@@ -58,7 +59,7 @@ final class PlacedOrders
         $rows = DB::table('orders')
             ->where('placed_at', '>=', $start)
             ->where('placed_at', '<', $end)
-            ->select(['id', 'customer_id', 'placed_at', 'grand_total'])
+            ->select(['id', 'customer_id', 'status', 'placed_at', 'grand_total'])
             ->selectSub($units, 'units')
             // One streamed query, not lazyById (Phase 9 P-03: per-chunk re-runs of the range scan).
             ->orderBy('id')
@@ -73,7 +74,8 @@ final class PlacedOrders
             $count++;
             $value = $value->plus($amount);
             $unitTotal += $orderUnits;
-            if ($row->customer_id !== null && (int) $row->customer_id !== $walkIn) {
+            // A customer who only cancelled bought nothing: not in the customers card (FU-Q5).
+            if ($row->customer_id !== null && (int) $row->customer_id !== $walkIn && $row->status !== OrderStatus::Cancelled->value) {
                 $customers[(int) $row->customer_id] = true; // never the POS walk-in row (audit FU-Q4)
             }
 
@@ -99,8 +101,8 @@ final class PlacedOrders
     }
 
     /**
-     * New vs returning among the customers who placed an order in the range: **new** = their
-     * first-ever order falls inside the range; **returning** = they had ordered before it. Also
+     * New vs returning among the customers who placed a non-cancelled order in the range: **new**
+     * = their first order ({@see FirstOrders}) falls inside it; **returning** = before it. Also
      * the new customers per bucket (the customers card sparkline).
      *
      * @param  list<int>  $customerIds  the customers who placed an order in the range ({@see self::scan()})
@@ -117,15 +119,8 @@ final class PlacedOrders
 
         $new = 0;
         foreach (array_chunk($customerIds, 1000) as $chunk) {
-            $firsts = DB::table('orders')
-                ->whereIn('customer_id', $chunk)
-                ->whereNotNull('placed_at')
-                ->groupBy('customer_id')
-                ->select('customer_id')
-                ->selectRaw('MIN(placed_at) as first_placed_at')
-                ->get();
-            foreach ($firsts as $row) {
-                $first = CarbonImmutable::parse((string) $row->first_placed_at, 'UTC');
+            foreach (FirstOrders::query($chunk)->get() as $row) {
+                $first = CarbonImmutable::parse((string) $row->first_at, 'UTC');
                 if ($first->lessThan($start)) {
                     continue;
                 }

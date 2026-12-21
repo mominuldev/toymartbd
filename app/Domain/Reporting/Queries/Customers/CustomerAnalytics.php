@@ -12,6 +12,7 @@ use App\Domain\Finance\Reports\ReportPeriod;
 use App\Domain\Ordering\Enums\OrderStatus;
 use App\Domain\Ordering\Queries\EloquentCustomerOrderHistory;
 use App\Domain\Reporting\Support\DateRange;
+use App\Domain\Reporting\Support\FirstOrders;
 use App\Support\DhakaDate;
 use App\Support\Money;
 use Carbon\CarbonImmutable;
@@ -182,11 +183,11 @@ final readonly class CustomerAnalytics
     {
         [$start, $end] = $range->utcBounds();
         $firsts = self::firstOrders();
-        $rows = WalkInCustomer::excludeFromOrders(DB::table('orders'), 'orders.customer_id')
+        $rows = DB::table('orders')
             ->joinSub($firsts, 'f', 'f.customer_id', '=', 'orders.customer_id')
             ->where('orders.status', '!=', OrderStatus::Cancelled->value)
-            ->where('orders.created_at', '>=', $start->format('Y-m-d H:i:s'))
-            ->where('orders.created_at', '<', $end->format('Y-m-d H:i:s'))
+            ->whereRaw(FirstOrders::placedAt().' >= ?', [$start->format('Y-m-d H:i:s')])
+            ->whereRaw(FirstOrders::placedAt().' < ?', [$end->format('Y-m-d H:i:s')])
             ->groupBy('orders.customer_id', 'f.first_at')
             ->select('orders.customer_id', 'f.first_at')
             ->get();
@@ -219,8 +220,8 @@ final readonly class CustomerAnalytics
         /** @var array<int, string> $cohortOf */
         $cohortOf = [];
         foreach (self::firstOrders()
-            ->havingRaw('MIN(orders.created_at) >= ?', [$start->format('Y-m-d H:i:s')])
-            ->havingRaw('MIN(orders.created_at) < ?', [$end->format('Y-m-d H:i:s')])
+            ->havingRaw('first_at >= ?', [$start->format('Y-m-d H:i:s')])
+            ->havingRaw('first_at < ?', [$end->format('Y-m-d H:i:s')])
             ->get() as $row) {
             $month = self::dhakaMonth((string) $row->first_at);
             $members[$month][(int) $row->customer_id] = true;
@@ -234,13 +235,14 @@ final readonly class CustomerAnalytics
                 DB::table('orders')
                     ->whereIn('customer_id', $ids)
                     ->where('status', '!=', OrderStatus::Cancelled->value)
-                    ->select('customer_id', 'created_at')
+                    ->select('customer_id')
+                    ->selectRaw(FirstOrders::placedAt().' as placed')
                     ->orderBy('id')
                     ->get()
                     ->each(static function (object $order) use ($cohortOf, &$active): void {
                         $customer = (int) $order->customer_id;
                         $cohort = $cohortOf[$customer];
-                        $offset = self::monthsBetween($cohort, self::dhakaMonth((string) $order->created_at));
+                        $offset = self::monthsBetween($cohort, self::dhakaMonth((string) $order->placed));
                         if ($offset >= 0) {
                             $active[$cohort][$offset][$customer] = true;
                         }
@@ -311,14 +313,10 @@ final readonly class CustomerAnalytics
         return array_map(static fn (OrderStatus $s): string => $s->value, EloquentCustomerOrderHistory::DELIVERED);
     }
 
-    /** `customer_id`, `first_at` (UTC) of each customer's first non-cancelled order. */
+    /** `customer_id`, `first_at` (UTC) of each customer's first non-cancelled order ({@see FirstOrders}). */
     private static function firstOrders(): Builder
     {
-        return WalkInCustomer::excludeFromOrders(DB::table('orders'), 'customer_id')
-            ->where('status', '!=', OrderStatus::Cancelled->value)
-            ->groupBy('customer_id')
-            ->select('customer_id')
-            ->selectRaw('MIN(orders.created_at) as first_at');
+        return FirstOrders::query();
     }
 
     /** The whole Dhaka months the range touches, ending no later than today. */

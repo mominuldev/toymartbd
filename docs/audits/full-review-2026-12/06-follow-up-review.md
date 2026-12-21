@@ -28,7 +28,7 @@ fixed here. FU-P1 (HIGH) is the first candidate for the next batch; FU-X1 and FU
 | FU-Q2 | MEDIUM | verified — **fixed 2026-12-21**  | The coupon/promotion usage report calls `grand_total` "revenue" and disagrees with Marketing ROI on "delivered" |
 | FU-Q3 | MEDIUM | verified — **fixed 2026-12-21**  | For ranges over 92 days, today's finance figures freeze at their 01:00 Dhaka value |
 | FU-Q4 | MEDIUM | verified — **fixed 2026-12-21**  | The shared POS walk-in customer is treated as one real customer in customer analytics |
-| FU-Q5 | MEDIUM | verified | Four different definitions of "new customer" (extends A-6) |
+| FU-Q5 | MEDIUM | verified — **fixed 2026-12-21**  | Four different definitions of "new customer" (extends A-6) |
 | FU-Q6 | MEDIUM | suspected (scale) | Customer analytics and the customer list aggregate every order and customer per request |
 | FU-Q7 | MEDIUM | suspected (scale) | Product analytics loads every active product and stock level per request |
 | FU-S1 | LOW (MEDIUM if refunds are paid from the till) | suspected | Drawer expected cash ignores cash paid out (refunds) — needs an owner answer |
@@ -194,7 +194,7 @@ fixed here. FU-P1 (HIGH) is the first candidate for the next batch; FU-X1 and FU
 ### FU-Q4 MEDIUM: the POS walk-in customer counts as one real customer — fixed 2026-12-21 (PROGRESS, combined branch)
 `Pos/Services/PosCustomers.php:29,42` (every POS sale without a phone uses the one `+8801000000000` row); nothing in `app/Domain/Reporting` excludes it. `CustomerAnalytics::topCustomers()` (`:271-293`), `segments()` (`:82-107`), `repeatPurchase()` (`:155-166`), `Sales/PlacedOrders::repeatPurchase()` (`:200-226`) and `Dashboard/PlacedOrders::scan()` (`:74`) all include it: "Walk-in customer" tops Top customers, lands in VIP, counts as returning, and collapses every anonymous counter buyer to 1. Fix: keep its money in revenue totals, exclude it from customer metrics (a flag or shared scope).
 
-### FU-Q5 MEDIUM: four definitions of "new customer" (extends A-6)
+### FU-Q5 MEDIUM: four definitions of "new customer" (extends A-6) — fixed 2026-12-21 (PROGRESS, combined branch)
 `Dashboard/PlacedOrders.php:116-122` (first `placed_at`, cancelled included); `Sales/PlacedOrders.php:210-219` (non-cancelled `placed_at` before the range); `Customers/CustomerAnalytics.php:176-190,307-314` (`MIN(created_at)` of non-cancelled, range on `created_at`); `Marketing/MarketingAnalytics.php:303-312` (non-cancelled `placed_at` with id tie-break). A customer whose first order was cancelled is "returning" on the dashboard and "new" elsewhere. Fix: one `customers.first_order_at` projection (first non-cancelled `placed_at`) used by every report.
 
 ### FU-Q6 MEDIUM (suspected, scale): customer analytics aggregate everything per request

@@ -201,3 +201,21 @@ it('leaves the POS walk-in row out of every customer figure, but keeps its sales
     expect($placed['customer_ids'])->toBe([$alice->id])
         ->and($placed['count'])->toBe(4); // the walk-in's sales still count as orders
 });
+
+it('calls a customer whose first order was cancelled new, on every screen and in the projection (audit FU-Q5)', function (): void {
+    FinanceKit::actingAs(Role::SuperAdmin);
+    $c = Customer::factory()->create();
+    Order::factory()->for($c)->create(['status' => OrderStatus::Cancelled, 'placed_at' => now()->subDays(20), 'created_at' => now()->subDays(20)]);
+    // Placed 2 days ago, its row written later (created_at differs from placed_at).
+    Order::factory()->for($c)->create(['placed_at' => now()->subDays(2), 'created_at' => now()->subDays(2)]);
+    app(RebuildCustomerAggregates::class)->handle();
+    $range = DateRange::fromPreset('7d');
+
+    expect(app(CustomerAnalytics::class)->period($range))->toMatchArray(['customers' => 1, 'new_customers' => 1, 'returning_customers' => 0])
+        ->and(app(SalesAnalytics::class)->report($range, ReportGranularity::Day, false)['summary']['customers'])->toMatchArray(['customers' => 1, 'new' => 1, 'returning' => 0]);
+
+    $placed = app(DashboardPlacedOrders::class);
+    expect($placed->customers($range, ReportGranularity::Day, $placed->scan($range, ReportGranularity::Day)['customer_ids']))
+        ->toMatchArray(['new' => 1, 'returning' => 0])
+        ->and($c->refresh()->first_order_at?->toDateString())->toBe(now()->subDays(2)->toDateString());
+});

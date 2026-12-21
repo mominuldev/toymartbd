@@ -44,7 +44,10 @@ final class EloquentCustomerOrderHistory implements CustomerOrderHistory
                     $row['delivered']++;
                     $row['spent'] = $row['spent']->plus($order->grand_total->minus($order->refunded_total));
                 }
-                $row['first'] = $row['first'] === null || $at->lessThan($row['first']) ? $at : $row['first'];
+                // First order = first non-cancelled one, as Reporting\Support\FirstOrders (audit FU-Q5); last = any.
+                if ($order->status !== OrderStatus::Cancelled) {
+                    $row['first'] = $row['first'] === null || $at->lessThan($row['first']) ? $at : $row['first'];
+                }
                 $row['last'] = $row['last'] === null || $at->greaterThan($row['last']) ? $at : $row['last'];
 
                 $acc[$order->customer_id] = $row;

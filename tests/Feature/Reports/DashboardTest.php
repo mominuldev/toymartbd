@@ -209,7 +209,8 @@ it('computes previous-period deltas and AOV on the server', function (): void {
         'value' => '2500.50', 'previous_value' => '1000.00', 'value_delta_percent' => '150.05',
     ])
         ->and($kpis['average_order_value'])->toMatchArray(['value' => '625.13', 'previous' => '500.00', 'delta_percent' => '25.03'])
-        ->and($kpis['customers'])->toMatchArray(['customers' => 4, 'new' => 3, 'returning' => 1, 'previous_new' => 2, 'previous_returning' => 0, 'new_delta_percent' => '50.00']);
+        // The customer whose only order was cancelled bought nothing: not a customer (audit FU-Q5).
+        ->and($kpis['customers'])->toMatchArray(['customers' => 3, 'new' => 2, 'returning' => 1, 'previous_new' => 2, 'previous_returning' => 0, 'new_delta_percent' => '0.00']);
 });
 
 it('compares this_month with the same days of the month before', function (): void {
