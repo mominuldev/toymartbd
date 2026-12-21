@@ -8,6 +8,7 @@ use App\Domain\Finance\Reports\Enums\ReportGranularity;
 use App\Domain\Finance\Reports\Profitability;
 use App\Domain\Finance\Reports\ProfitAndLoss;
 use App\Domain\Finance\Reports\ReportMoney;
+use App\Domain\Reporting\Queries\Marketing\DeliveredNetRevenue;
 use App\Domain\Reporting\Support\DateRange;
 use App\Domain\Reporting\Support\Rates;
 use App\Support\Money;
@@ -114,8 +115,10 @@ final readonly class SalesAnalytics
     }
 
     /**
-     * Orders delivered in the range (Dhaka date of delivered_at) — count and order value,
-     * per bucket when a granularity is given.
+     * Orders delivered in the range (Dhaka date of delivered_at) — count and their delivered net
+     * revenue ({@see DeliveredNetRevenue}: recognised product revenue after discounts, without
+     * delivery, less refunds — the Marketing and LTV definition), per bucket when a granularity is
+     * given. Not `grand_total`: that carried the delivery charge and ignored returns (audit FU-Q9).
      *
      * @return array{orders: int, value: Money, buckets: array<string, int>}
      */
@@ -124,17 +127,18 @@ final readonly class SalesAnalytics
         [$start, $end] = $range->utcBounds();
         $result = ['orders' => 0, 'value' => Money::zero(), 'buckets' => []];
         $bucketOf = $granularity === null ? null : PlacedOrders::bucketer($range, $granularity);
-        $rows = DB::table('orders')
-            ->whereNotNull('delivered_at')
-            ->where('delivered_at', '>=', $start)
-            ->where('delivered_at', '<', $end)
-            ->whereIn('status', Profitability::DELIVERED_STATUSES)
-            ->orderBy('id')
-            ->select(['id', 'delivered_at', 'grand_total'])
+        $rows = DeliveredNetRevenue::join(DB::table('orders'), 'orders')
+            ->whereNotNull('orders.delivered_at')
+            ->where('orders.delivered_at', '>=', $start)
+            ->where('orders.delivered_at', '<', $end)
+            ->whereIn('orders.status', Profitability::DELIVERED_STATUSES)
+            ->orderBy('orders.id')
+            ->select(['orders.id', 'orders.delivered_at'])
+            ->selectRaw(DeliveredNetRevenue::netRevenue('orders').' as net_revenue')
             ->cursor();
         foreach ($rows as $row) {
             $result['orders']++;
-            $result['value'] = $result['value']->plus(ReportMoney::of($row->grand_total));
+            $result['value'] = $result['value']->plus(ReportMoney::of($row->net_revenue));
             if ($bucketOf !== null && is_scalar($row->delivered_at)) {
                 $key = $bucketOf((string) $row->delivered_at);
                 $result['buckets'][$key] = ($result['buckets'][$key] ?? 0) + 1;

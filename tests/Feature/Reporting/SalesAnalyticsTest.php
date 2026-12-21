@@ -140,6 +140,16 @@ it('matches the ledger to the poisha for a seeded month', function (): void {
         ->and($report['reconciliation']['lines_net_revenue']->toDecimal())->toBe('4500.00');
 });
 
+it('reports delivered orders at their net revenue, never their grand total (audit FU-Q9)', function (): void {
+    $d = novemberReport()['summary']['delivered'];
+
+    // Delivered in Nov (Dhaka): A, B, F. Net revenue without delivery: A 2,400 + B 900 + F 1,200 = 4,500
+    // (the grand totals, 4,710, carried 210 of delivery charges). It matches the delivered lines.
+    expect($d['orders'])->toBe(3)
+        ->and($d['value']->toDecimal())->toBe('4500.00')
+        ->and($d['aov']->toDecimal())->toBe('1500.00');
+});
+
 it('keeps placed demand apart from recognised revenue and reports cancellations separately', function (): void {
     $p = novemberReport()['summary']['placed'];
 
