@@ -37,6 +37,12 @@ final class UpdateStoreBrandingRequest extends ApiFormRequest
             'description_en' => ['nullable', 'string', 'max:160'],
             'description_bn' => ['nullable', 'string', 'max:160'],
             /**
+             * The footer's copyright line, e.g. `© {year} Smart Junior Ltd. All rights reserved.` —
+             * the storefront puts the current year in place of `{year}`. Blank keeps its default.
+             */
+            'copyright_en' => ['nullable', 'string', 'max:120'],
+            'copyright_bn' => ['nullable', 'string', 'max:120'],
+            /**
              * The logo for light backgrounds (storefront header, invoices, emails). The same value
              * as `logo_media_id` on `/settings/invoice`.
              */

@@ -21563,6 +21563,8 @@ export interface components {
                 tagline_bn: string | null;
                 description_en: string | null;
                 description_bn: string | null;
+                copyright_en: string | null;
+                copyright_bn: string | null;
                 logo_media_id: number | null;
                 logo_dark_media_id: number | null;
                 icon_media_id: number | null;
@@ -21614,7 +21616,13 @@ export interface components {
                 site_name: number;
                 tagline: number;
                 description: number;
+                copyright: number;
             };
+            /**
+             * @description What the footer's "We accept" shows: `cod` first (always on, rule 33), then each online
+             *     method whose gateway is enabled now (Integrations › Payments). Read-only here.
+             */
+            payment_methods: string[];
         };
         /**
          * StoreCartFollowUpRequest
@@ -21759,6 +21767,12 @@ export interface components {
             /** @description The search and social description (meta description, Open Graph). */
             description_en: string | null;
             description_bn: string | null;
+            /**
+             * @description The footer's copyright line (Site & branding); `{year}` stands for the current year.
+             *     Null keeps the storefront's own line.
+             */
+            copyright_en: string | null;
+            copyright_bn: string | null;
             /** @description Logo for light backgrounds: a ~480 px rendition with its pixel size. */
             logo: {
                 url: string;
@@ -21784,6 +21798,11 @@ export interface components {
                 png192: string;
                 png512: string;
             } | null;
+            /**
+             * @description The footer's "We accept": `cod` first (always), then each online method whose gateway is
+             *     enabled now — e.g. `["cod", "sslcommerz"]`. The storefront maps each to the brands it carries.
+             */
+            payment_methods: string[];
         };
         /** StoreLocation */
         StoreLocation: {
@@ -25062,6 +25081,12 @@ export interface components {
             /** @description The search and social description; Google shows about 155 characters. */
             description_en?: string | null;
             description_bn?: string | null;
+            /**
+             * @description The footer's copyright line, e.g. `© {year} Smart Junior Ltd. All rights reserved.` —
+             *     the storefront puts the current year in place of `{year}`. Blank keeps its default.
+             */
+            copyright_en?: string | null;
+            copyright_bn?: string | null;
             /**
              * @description The logo for light backgrounds (storefront header, invoices, emails). The same value
              *     as `logo_media_id` on `/settings/invoice`.

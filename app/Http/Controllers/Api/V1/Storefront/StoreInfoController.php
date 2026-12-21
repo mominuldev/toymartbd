@@ -8,6 +8,8 @@ use App\Domain\Catalog\Media\Models\Media;
 use App\Domain\Invoicing\Services\CompanyDetails;
 use App\Domain\Invoicing\Services\StoreBranding;
 use App\Domain\Notification\Support\StoreHotline;
+use App\Domain\Payment\Enums\PaymentMethod;
+use App\Domain\Payment\Services\OnlineGateways;
 use App\Http\Controllers\Api\V1\ApiController;
 use App\Http\Resources\Storefront\StoreInfoResource;
 
@@ -16,9 +18,11 @@ use App\Http\Resources\Storefront\StoreInfoResource;
  * footer legal bar, WhatsApp and Messenger chat links, social tiles and schema.org `sameAs`, error pages). One
  * source: Admin → Settings → Store → Business (`invoice.company.*` + `store.whatsapp` + `store.messenger` +
  * `store.social.*`), plus Site & branding
- * (`store.branding.*`: site name, tagline, description, logos, share image, favicons). The storefront
- * caches it under the `store-info` tag; the admin purges that tag on every Business, Invoice-details or
- * Site & branding save, and again once the favicons are rendered.
+ * (`store.branding.*`: site name, tagline, description, footer copyright, logos, share image, favicons),
+ * plus the payment methods the footer lists (COD and each enabled online gateway). The storefront
+ * caches it under the `store-info` tag; the admin purges that tag on every Business, Invoice-details,
+ * Site & branding or payment-gateway save (and `toymart:payments:gateway`), and again once the
+ * favicons are rendered.
  */
 final class StoreInfoController extends ApiController
 {
@@ -31,7 +35,7 @@ final class StoreInfoController extends ApiController
     public const int SHARE_WIDTH = 1200;
 
     /** `GET /storefront/store-info`. */
-    public function show(CompanyDetails $company, StoreBranding $branding): StoreInfoResource
+    public function show(CompanyDetails $company, StoreBranding $branding, OnlineGateways $gateways): StoreInfoResource
     {
         $saved = $company->saved();
         $brand = $branding->saved();
@@ -61,10 +65,25 @@ final class StoreInfoController extends ApiController
             'tagline_bn' => $brandText('tagline_bn'),
             'description_en' => $brandText('description_en'),
             'description_bn' => $brandText('description_bn'),
+            'copyright_en' => $brandText('copyright_en'),
+            'copyright_bn' => $brandText('copyright_bn'),
             'logo' => StoreBranding::rendition($image('logo_media_id'), self::LOGO_WIDTH),
             'logo_dark' => StoreBranding::rendition($image('logo_dark_media_id'), self::LOGO_WIDTH),
             'share_image' => StoreBranding::rendition($image('share_image_media_id'), self::SHARE_WIDTH),
             'icons' => $branding->iconUrls(),
+            'payment_methods' => self::paymentMethods($gateways),
         ]);
+    }
+
+    /**
+     * What the footer lists under "We accept": `cod` first — always on (rule 33) — then each online
+     * method whose gateway is enabled now (OnlineGateways: active, configured and, in production,
+     * verified and live). The same list checkout offers (`GET /payment-methods`).
+     *
+     * @return list<string>
+     */
+    public static function paymentMethods(OnlineGateways $gateways): array
+    {
+        return [PaymentMethod::Cod->value, ...array_map(static fn (PaymentMethod $m): string => $m->value, $gateways->enabled())];
     }
 }

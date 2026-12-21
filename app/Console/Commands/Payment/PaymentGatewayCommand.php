@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 namespace App\Console\Commands\Payment;
 
+use App\Domain\Content\Jobs\RevalidateStorefrontTags;
 use App\Domain\Payment\Enums\PaymentMethod;
 use App\Domain\Payment\Models\PaymentProvider;
 use App\Domain\Payment\Services\OnlineGateways;
 use App\Domain\Payment\Support\GatewayCredentials;
+use App\Http\Controllers\Api\V1\Storefront\StoreInfoController;
 use Illuminate\Console\Command;
 
 /**
@@ -66,7 +68,11 @@ final class PaymentGatewayCommand extends Command
         if ($this->option('sandbox')) {
             $row->sandbox = true;
         }
-        $row->save();
+        if ($row->isDirty()) {
+            $row->save();
+            // The storefront footer lists the enabled methods (store-info): purge it.
+            RevalidateStorefrontTags::dispatch([StoreInfoController::CACHE_TAG]);
+        }
 
         $status = $gateways->status($method);
         $this->table(['method', 'mode', 'active', 'verified', 'configured', 'enabled', 'reason'], [[

@@ -1,11 +1,13 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
-import { ImageSquareIcon, InfoIcon, PaletteIcon, StorefrontIcon } from '@phosphor-icons/react';
+import { ArrowRightIcon, CopyrightIcon, ImageSquareIcon, InfoIcon, PaletteIcon, StorefrontIcon } from '@phosphor-icons/react';
+import { Link } from 'react-router';
 import { updateStoreBrandingRequestSchema } from '@toymart/api-types/zod';
 import { ApiError } from '@/lib/api';
 import { useI18n } from '@/i18n/I18nProvider';
 import type { MessageKey } from '@/i18n/messages';
 import { QueryError } from '@/components/ui/QueryError';
 import { StatusChip } from '@/components/ui/StatusChip';
+import { buttonClass } from '@/components/ui/Button';
 import { useToast } from '@/components/ui/Toast';
 import { useSaveStoreBranding, useStoreBranding, type StoreBranding, type StoreBrandingInput } from './brandingApi';
 import { BrandColours, BrandingCard, CardNote, CountedField } from './brandingParts';
@@ -14,7 +16,7 @@ import { BrandingUploadTile, type BrandingImage } from './BrandingUploadTile';
 import { StickySaveBar, UnsavedChangesGuard, useChangeSummary, useSavedFlash, useSettingsAccess } from './parts';
 import { issueFieldErrors, problemFieldErrors } from '@/lib/forms';
 
-const textFields = ['site_name_en', 'site_name_bn', 'tagline_en', 'tagline_bn', 'description_en', 'description_bn'] as const;
+const textFields = ['site_name_en', 'site_name_bn', 'tagline_en', 'tagline_bn', 'description_en', 'description_bn', 'copyright_en', 'copyright_bn'] as const;
 type TextField = (typeof textFields)[number];
 const imageFields = ['logo', 'logo_dark', 'icon', 'share_image'] as const;
 type ImageField = (typeof imageFields)[number];
@@ -32,7 +34,25 @@ const groups: { key: MessageKey; fields: readonly (keyof FormValues)[] }[] = [
     { key: 'storeBranding.changed.logoDark', fields: ['logo_dark'] },
     { key: 'storeBranding.changed.icon', fields: ['icon'] },
     { key: 'storeBranding.changed.shareImage', fields: ['share_image'] },
+    { key: 'storeBranding.changed.copyright', fields: ['copyright_en', 'copyright_bn'] },
 ];
+
+/** The storefront's own line per language while the owner's is blank (its `footer.copyright` + `footer.madeIn`). */
+const DEFAULT_COPYRIGHT = { en: '© {year} Smart Junior. Made with care in Dhaka.', bn: '© {year} Smart Junior. যত্ন নিয়ে তৈরি, ঢাকায়।' } as const;
+
+/** The footer line as the storefront renders it: `{year}` becomes the current year. */
+function copyrightLine(text: string, lang: 'en' | 'bn', year: number): string {
+    return (text.trim() || DEFAULT_COPYRIGHT[lang]).replaceAll('{year}', String(year));
+}
+
+const methodKeys: Record<string, MessageKey> = {
+    cod: 'storeBranding.footer.method.cod',
+    sslcommerz: 'storeBranding.footer.method.sslcommerz',
+    paystation: 'storeBranding.footer.method.paystation',
+    bkash: 'storeBranding.footer.method.bkash',
+    nagad: 'storeBranding.footer.method.nagad',
+    card: 'storeBranding.footer.method.card',
+};
 
 const FORM_ID = 'store-branding-form';
 
@@ -45,6 +65,8 @@ function toForm(b: StoreBranding): FormValues {
         tagline_bn: v.tagline_bn ?? '',
         description_en: v.description_en ?? '',
         description_bn: v.description_bn ?? '',
+        copyright_en: v.copyright_en ?? '',
+        copyright_bn: v.copyright_bn ?? '',
         logo: b.media.logo ?? null,
         logo_dark: b.media.logo_dark ?? null,
         icon: b.media.icon ?? null,
@@ -142,6 +164,7 @@ function BrandingForm({ branding, editable }: { branding: StoreBranding; editabl
     };
 
     const limits = branding.limits;
+    const year = new Date().getFullYear();
     const fallback = branding.fallbacks;
     const disabled = !editable || save.isPending;
     const preview: PreviewContent = {
@@ -285,7 +308,35 @@ function BrandingForm({ branding, editable }: { branding: StoreBranding; editabl
                         <CardNote icon={InfoIcon}>{t('storeBranding.images.note')}</CardNote>
                     </BrandingCard>
 
-                    <BrandingPreview content={preview} className="@3xl:sticky @3xl:top-6 @3xl:col-start-2 @3xl:row-span-3 @3xl:row-start-1 @3xl:self-start" />
+                    <BrandingCard icon={CopyrightIcon} tone="teal" title={t('storeBranding.footer.title')} description={t('storeBranding.footer.description')} className="@container @3xl:col-start-1">
+                        <div className={pair}>
+                            {(['copyright_en', 'copyright_bn'] as const).map((field) => (
+                                <div key={field} className="flex min-w-0 flex-col gap-1.5">
+                                    {text(field, `storeBranding.field.${field}`, 'storeBranding.hint.copyright', limits.copyright)}
+                                    <p className="t-admin-caption text-fg-tertiary" lang={field.endsWith('_bn') ? 'bn' : 'en'}>
+                                        <span className="text-fg-secondary">{t('storeBranding.footer.showsAs')}:</span> {copyrightLine(values[field], field.endsWith('_bn') ? 'bn' : 'en', year)}
+                                    </p>
+                                </div>
+                            ))}
+                        </div>
+                        <div className="flex flex-col gap-2 border-t border-line-default pt-4">
+                            <h3 className="t-admin-body-strong text-fg-primary">{t('storeBranding.footer.payments.title')}</h3>
+                            <ul className="flex flex-wrap gap-2" aria-label={t('storeBranding.footer.payments.title')}>
+                                {branding.payment_methods.map((method) => (
+                                    <li key={method} className="t-admin-caption rounded-sm border border-line-default px-2.5 py-1 font-semibold text-fg-primary">
+                                        {methodKeys[method] ? t(methodKeys[method]) : method}
+                                    </li>
+                                ))}
+                            </ul>
+                            <p className="t-admin-caption text-fg-secondary">{t('storeBranding.footer.payments.hint')}</p>
+                            <Link to="/integrations/payments" className={`${buttonClass('outline', 'sm')} self-start max-lg:h-11`}>
+                                {t('storeBranding.footer.payments.manage')}
+                                <ArrowRightIcon aria-hidden="true" className="size-4" />
+                            </Link>
+                        </div>
+                    </BrandingCard>
+
+                    <BrandingPreview content={preview} className="@3xl:sticky @3xl:top-6 @3xl:col-start-2 @3xl:row-span-4 @3xl:row-start-1 @3xl:self-start" />
 
                     <BrandColours icon={PaletteIcon} className="@3xl:col-start-1" />
                 </div>

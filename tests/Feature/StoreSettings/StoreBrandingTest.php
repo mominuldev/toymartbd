@@ -62,6 +62,8 @@ function brandingBody(array $overrides = []): array
         'tagline_bn' => 'খেলনায় শেখা',
         'description_en' => 'Educational toys delivered across Bangladesh, cash on delivery.',
         'description_bn' => 'সারা বাংলাদেশে শিক্ষামূলক খেলনা, ক্যাশ অন ডেলিভারি।',
+        'copyright_en' => '© {year} Smart Junior Ltd. All rights reserved.',
+        'copyright_bn' => '© {year} স্মার্ট জুনিয়র লিমিটেড। সর্বস্বত্ব সংরক্ষিত।',
         'logo_media_id' => null,
         'logo_dark_media_id' => null,
         'icon_media_id' => null,
@@ -80,7 +82,9 @@ it('starts empty, with the business name as the site-name fallback', function ()
         ->assertJsonPath('media.share_image', null)
         ->assertJsonPath('fallbacks', ['site_name_en' => 'Smart Junior', 'site_name_bn' => 'Smart Junior'])
         ->assertJsonPath('storefront_host', 'smartjunior.com.bd')
-        ->assertJsonPath('limits', ['site_name' => 60, 'tagline' => 80, 'description' => 160]);
+        ->assertJsonPath('limits', ['site_name' => 60, 'tagline' => 80, 'description' => 160, 'copyright' => 120])
+        // The footer's "We accept", read-only here: COD always (rule 33), then the enabled gateways.
+        ->assertJsonPath('payment_methods.0', 'cod');
 
     Setting::put(CompanyDetails::PREFIX.'name_en', 'Smart Junior Bangladesh', SettingGroup::Store);
     $this->getJson(BRANDING_URL)->assertOk()->assertJsonPath('fallbacks.site_name_en', 'Smart Junior Bangladesh');
@@ -97,6 +101,7 @@ it('round-trips the section, Bangla included, with each image described', functi
     $this->putJson(BRANDING_URL, $body)->assertOk()
         ->assertJsonPath('values.site_name_bn', 'Smart Junior')
         ->assertJsonPath('values.description_bn', 'সারা বাংলাদেশে শিক্ষামূলক খেলনা, ক্যাশ অন ডেলিভারি।')
+        ->assertJsonPath('values.copyright_bn', '© {year} স্মার্ট জুনিয়র লিমিটেড। সর্বস্বত্ব সংরক্ষিত।')
         ->assertJsonPath('values.icon_media_id', $icon->id)
         ->assertJsonPath('media.logo.id', $logo->id)
         ->assertJsonPath('media.logo.filename', 'logo.png')
@@ -158,6 +163,8 @@ it('counts characters, not bytes, against the limits', function (): void {
     $this->putJson(BRANDING_URL, brandingBody(['site_name_bn' => str_repeat('খ', 61)]))->assertUnprocessable()->assertJsonPath('errors.0.field', 'site_name_bn');
     $this->putJson(BRANDING_URL, brandingBody(['tagline_en' => str_repeat('a', 81)]))->assertUnprocessable()->assertJsonPath('errors.0.field', 'tagline_en');
     $this->putJson(BRANDING_URL, brandingBody(['description_en' => str_repeat('a', 161)]))->assertUnprocessable()->assertJsonPath('errors.0.field', 'description_en');
+    $this->putJson(BRANDING_URL, brandingBody(['copyright_bn' => str_repeat('স', 120)]))->assertOk();
+    $this->putJson(BRANDING_URL, brandingBody(['copyright_en' => str_repeat('a', 121)]))->assertUnprocessable()->assertJsonPath('errors.0.field', 'copyright_en');
 });
 
 it('refuses an image that cannot fill the slot, with a message for that field', function (string $field, Closure $media, string $key): void {

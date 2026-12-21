@@ -11,6 +11,7 @@ use App\Domain\Invoicing\Jobs\RenderStoreFavicons;
 use App\Domain\Invoicing\Seo\HomeSeoSubjects;
 use App\Domain\Invoicing\Services\CompanyDetails;
 use App\Domain\Invoicing\Services\StoreBranding;
+use App\Domain\Payment\Services\OnlineGateways;
 use App\Domain\Seo\Services\SiteUrl;
 use App\Http\Controllers\Api\V1\ApiController;
 use App\Http\Controllers\Api\V1\Storefront\StoreInfoController;
@@ -27,15 +28,15 @@ use Illuminate\Support\Facades\Bus;
 final class StoreBrandingController extends ApiController
 {
     /** `GET /settings/branding` */
-    public function show(StoreBranding $branding, CompanyDetails $company): StoreBrandingResource
+    public function show(StoreBranding $branding, CompanyDetails $company, OnlineGateways $gateways): StoreBrandingResource
     {
         $this->authorize(Permission::SettingsView->value);
 
-        return self::view($branding, $company);
+        return self::view($branding, $company, $gateways);
     }
 
     /** `PUT /settings/branding` — the whole section; null or blank clears a field. */
-    public function update(UpdateStoreBrandingRequest $request, UpdateStoreBranding $update, StoreBranding $branding, CompanyDetails $company): StoreBrandingResource
+    public function update(UpdateStoreBrandingRequest $request, UpdateStoreBranding $update, StoreBranding $branding, CompanyDetails $company, OnlineGateways $gateways): StoreBrandingResource
     {
         $userId = $request->user()?->getAuthIdentifier();
         $data = $request->toData();
@@ -50,10 +51,10 @@ final class StoreBrandingController extends ApiController
             Bus::chain([new RenderStoreFavicons($icon), new RevalidateStorefrontTags([StoreInfoController::CACHE_TAG])])->dispatch();
         }
 
-        return self::view($branding, $company);
+        return self::view($branding, $company, $gateways);
     }
 
-    private static function view(StoreBranding $branding, CompanyDetails $company): StoreBrandingResource
+    private static function view(StoreBranding $branding, CompanyDetails $company, OnlineGateways $gateways): StoreBrandingResource
     {
         $values = $branding->saved();
         $names = $company->saved();
@@ -73,6 +74,7 @@ final class StoreBrandingController extends ApiController
             ],
             'storefront_host' => is_string($host) && $host !== '' ? $host : null,
             'limits' => StoreBranding::LIMITS,
+            'payment_methods' => StoreInfoController::paymentMethods($gateways),
         ]);
     }
 

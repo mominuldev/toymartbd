@@ -2934,6 +2934,8 @@ export const updateStoreBrandingRequestSchema = z.object({
     "tagline_bn": z.string().max(80).nullable().optional(),
     "description_en": z.string().max(160).nullable().optional(),
     "description_bn": z.string().max(160).nullable().optional(),
+    "copyright_en": z.string().max(120).nullable().optional(),
+    "copyright_bn": z.string().max(120).nullable().optional(),
     "logo_media_id": z.number().int().nullable().optional(),
     "logo_dark_media_id": z.number().int().nullable().optional(),
     "icon_media_id": z.number().int().nullable().optional(),

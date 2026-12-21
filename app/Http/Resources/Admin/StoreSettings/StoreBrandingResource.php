@@ -14,7 +14,7 @@ use Illuminate\Http\Request;
  * `media` describes each chosen image for the upload tiles and the live preview; `url` is a
  * ~320 px rendition, null until the renditions are ready.
  *
- * @property array{values: array<string, string|int|null>, media: array<string, array{id: int, filename: string, width: int|null, height: int|null, url: string|null}|null>, fallbacks: array{site_name_en: string, site_name_bn: string}, storefront_host: string|null, limits: array{site_name: int, tagline: int, description: int}} $resource
+ * @property array{values: array<string, string|int|null>, media: array<string, array{id: int, filename: string, width: int|null, height: int|null, url: string|null}|null>, fallbacks: array{site_name_en: string, site_name_bn: string}, storefront_host: string|null, limits: array{site_name: int, tagline: int, description: int, copyright: int}, payment_methods: list<string>} $resource
  */
 #[SchemaName('StoreBranding')]
 final class StoreBrandingResource extends ApiResource
@@ -29,7 +29,7 @@ final class StoreBrandingResource extends ApiResource
             /**
              * Saved values, null when unset.
              *
-             * @var array{site_name_en: string|null, site_name_bn: string|null, tagline_en: string|null, tagline_bn: string|null, description_en: string|null, description_bn: string|null, logo_media_id: int|null, logo_dark_media_id: int|null, icon_media_id: int|null, share_image_media_id: int|null}
+             * @var array{site_name_en: string|null, site_name_bn: string|null, tagline_en: string|null, tagline_bn: string|null, description_en: string|null, description_bn: string|null, copyright_en: string|null, copyright_bn: string|null, logo_media_id: int|null, logo_dark_media_id: int|null, icon_media_id: int|null, share_image_media_id: int|null}
              */
             'values' => [
                 'site_name_en' => $v['site_name_en'] ?? null,
@@ -38,6 +38,8 @@ final class StoreBrandingResource extends ApiResource
                 'tagline_bn' => $v['tagline_bn'] ?? null,
                 'description_en' => $v['description_en'] ?? null,
                 'description_bn' => $v['description_bn'] ?? null,
+                'copyright_en' => $v['copyright_en'] ?? null,
+                'copyright_bn' => $v['copyright_bn'] ?? null,
                 'logo_media_id' => $v['logo_media_id'] ?? null,
                 'logo_dark_media_id' => $v['logo_dark_media_id'] ?? null,
                 'icon_media_id' => $v['icon_media_id'] ?? null,
@@ -70,9 +72,16 @@ final class StoreBrandingResource extends ApiResource
             /**
              * Character limits for the counters.
              *
-             * @var array{site_name: int, tagline: int, description: int}
+             * @var array{site_name: int, tagline: int, description: int, copyright: int}
              */
             'limits' => $this->resource['limits'],
+            /**
+             * What the footer's "We accept" shows: `cod` first (always on, rule 33), then each online
+             * method whose gateway is enabled now (Integrations › Payments). Read-only here.
+             *
+             * @var list<string>
+             */
+            'payment_methods' => $this->resource['payment_methods'],
         ];
     }
 }

@@ -29,6 +29,8 @@ const branding: StoreBranding = {
         tagline_bn: 'সব বয়সের খেলনা ও শেখা',
         description_en: null,
         description_bn: null,
+        copyright_en: null,
+        copyright_bn: '© {year} স্মার্ট জুনিয়র',
         logo_media_id: 7,
         logo_dark_media_id: null,
         icon_media_id: 8,
@@ -37,7 +39,8 @@ const branding: StoreBranding = {
     media: { logo, logo_dark: null, icon, share_image: null },
     fallbacks: { site_name_en: 'Smart Junior', site_name_bn: 'Smart Junior' },
     storefront_host: 'smartjunior.com.bd',
-    limits: { site_name: 60, tagline: 80, description: 160 },
+    limits: { site_name: 60, tagline: 80, description: 160, copyright: 120 },
+    payment_methods: ['cod', 'sslcommerz'],
 };
 
 type Reply = { status: number; body?: unknown };
@@ -157,12 +160,42 @@ describe('site & branding', () => {
             tagline_bn: 'সব বয়সের খেলনা ও শেখা',
             description_en: 'Educational toys, delivered across Bangladesh.',
             description_bn: 'শিক্ষামূলক খেলনা',
+            copyright_en: null,
+            copyright_bn: '© {year} স্মার্ট জুনিয়র',
             logo_media_id: 7,
             logo_dark_media_id: null,
             icon_media_id: null,
             share_image_media_id: null,
         });
         expect(screen.queryByRole('button', { name: 'Save changes' })).toBeNull();
+    });
+
+    it('edits the footer copyright with {year} shown as this year, and lists the enabled payment methods read-only', async () => {
+        const calls = brandingApi(owner);
+        renderApp('/settings/branding');
+        const year = String(new Date().getFullYear());
+
+        const footer = await screen.findByRole('region', { name: 'Footer' });
+        // Blank English: the storefront's own line, with this year.
+        expect(within(footer).getByText(`© ${year} Smart Junior. Made with care in Dhaka.`)).toBeTruthy();
+        expect(within(footer).getByText(`© ${year} স্মার্ট জুনিয়র`)).toBeTruthy();
+
+        fireEvent.change(within(footer).getByLabelText('Copyright · English'), { target: { value: '© {year} Smart Junior Ltd. All rights reserved.' } });
+        expect(within(footer).getByText(`© ${year} Smart Junior Ltd. All rights reserved.`)).toBeTruthy();
+        expect(bar()!.textContent).toContain('Copyright line changed');
+
+        // COD always, then the enabled gateway; managed on Integrations › Payments, not here.
+        const accepted = within(footer).getByRole('list', { name: 'We accept' });
+        expect(within(accepted).getAllByRole('listitem').map((li) => li.textContent)).toEqual(['Cash on delivery', 'SSLCommerz']);
+        expect(within(footer).getByRole('link', { name: 'Manage payment gateways' }).getAttribute('href')).toBe('/integrations/payments');
+
+        fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
+        await waitFor(() => expect(screen.getByText('Saved')).toBeTruthy());
+        const body = putBody(calls);
+        expect(updateStoreBrandingRequestSchema.safeParse(body).success).toBe(true);
+        expect(body.copyright_en).toBe('© {year} Smart Junior Ltd. All rights reserved.');
+        expect(body.copyright_bn).toBe('© {year} স্মার্ট জুনিয়র');
+        expect(body).not.toHaveProperty('payment_methods');
     });
 
     it('picks a library image for an empty tile and saves its id', async () => {

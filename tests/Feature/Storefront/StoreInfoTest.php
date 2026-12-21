@@ -7,6 +7,7 @@ use App\Domain\Catalog\Media\Models\Media;
 use App\Domain\Content\Jobs\RevalidateStorefrontTags;
 use App\Domain\Invoicing\Services\CompanyDetails;
 use App\Domain\Invoicing\Services\StoreBranding;
+use App\Domain\Payment\Models\PaymentProvider;
 use App\Models\Enums\Role;
 use App\Models\Enums\SettingGroup;
 use App\Models\Setting;
@@ -59,11 +60,56 @@ it('answers nulls (the storefront shows its marked samples) until the owner sets
             'tagline_bn' => null,
             'description_en' => null,
             'description_bn' => null,
+            'copyright_en' => null,
+            'copyright_bn' => null,
             'logo' => null,
             'logo_dark' => null,
             'share_image' => null,
             'icons' => null,
+            'payment_methods' => ['cod'],
         ]);
+});
+
+it('serves the footer copyright saved in Site & branding, per locale, with {year} left for the storefront', function (): void {
+    Setting::put(StoreBranding::PREFIX.'copyright_en', '© {year} Smart Junior Ltd. All rights reserved.', SettingGroup::Store, false, null);
+    Setting::put(StoreBranding::PREFIX.'copyright_bn', '© {year} স্মার্ট জুনিয়র লিমিটেড', SettingGroup::Store, false, null);
+
+    $this->withToken($this->token)->getJson(STORE_INFO_URL)->assertOk()
+        ->assertJsonPath('copyright_en', '© {year} Smart Junior Ltd. All rights reserved.')
+        ->assertJsonPath('copyright_bn', '© {year} স্মার্ট জুনিয়র লিমিটেড');
+});
+
+it('lists COD first, then only the online methods whose gateway is enabled now', function (): void {
+    config(['payments.sslcommerz.store_id' => 'sbx-store', 'payments.sslcommerz.store_password' => 'sbx-pass', 'payments.paystation.merchant_id' => null, 'payments.paystation.password' => null]);
+    PaymentProvider::query()->whereIn('code', ['sslcommerz', 'paystation', 'bkash'])->update(['is_active' => false]);
+    $this->withToken($this->token)->getJson(STORE_INFO_URL)->assertJsonPath('payment_methods', ['cod']);
+
+    // Switched on and configured: listed. PayStation is on but has no keys, so it stays out.
+    PaymentProvider::query()->whereIn('code', ['sslcommerz', 'paystation'])->update(['is_active' => true]);
+    $this->withToken($this->token)->getJson(STORE_INFO_URL)->assertJsonPath('payment_methods', ['cod', 'sslcommerz']);
+
+    // In production an unverified gateway takes no money, so the footer does not offer it either.
+    app()->detectEnvironment(fn (): string => 'production');
+    $this->withToken($this->token)->getJson(STORE_INFO_URL)->assertJsonPath('payment_methods', ['cod']);
+});
+
+it('purges the storefront store-info cache when a payment gateway is saved', function (): void {
+    (new RolesAndPermissionsSeeder)->run();
+    $this->actingAs(User::factory()->withRole(Role::SuperAdmin)->create()->refresh(), 'web');
+    Queue::fake();
+
+    $this->putJson('/api/v1/admin/settings/payment-gateways/sslcommerz', ['active' => false])->assertOk();
+    Queue::assertPushed(RevalidateStorefrontTags::class, fn (RevalidateStorefrontTags $job): bool => $job->tags === ['store-info'] && $job->afterCommit === true);
+});
+
+it('purges the storefront store-info cache when the gateway command changes a gateway, not when it only shows one', function (): void {
+    PaymentProvider::query()->where('code', 'sslcommerz')->update(['is_active' => true]);
+    Queue::fake();
+    $this->artisan('toymart:payments:gateway', ['code' => 'sslcommerz'])->assertSuccessful();
+    Queue::assertNotPushed(RevalidateStorefrontTags::class);
+
+    $this->artisan('toymart:payments:gateway', ['code' => 'sslcommerz', '--deactivate' => true])->assertSuccessful();
+    Queue::assertPushed(RevalidateStorefrontTags::class, fn (RevalidateStorefrontTags $job): bool => $job->tags === ['store-info']);
 });
 
 it('serves what the owner saved in Business and invoice details', function (): void {

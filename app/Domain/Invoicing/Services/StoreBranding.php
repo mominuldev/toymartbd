@@ -11,7 +11,8 @@ use App\Models\Setting;
 
 /**
  * Store settings › Site & branding (Figma B · 38 Premium `390:69035`): the storefront's site
- * name, tagline and search/social description (EN/BN), and its logo, dark-background logo,
+ * name, tagline and search/social description (EN/BN), the footer's copyright line (EN/BN,
+ * `{year}` becomes the current year; blank keeps the storefront's own), and its logo, dark-background logo,
  * store icon and social share image. Stored in `settings` (group `store`, keys
  * `store.branding.*`) — except the logo, which IS `invoice.company.logo_media_id`: one logo for
  * the storefront header, invoices and emails, never two copies of it.
@@ -32,10 +33,15 @@ final class StoreBranding
         'tagline_bn' => 80,
         'description_en' => 160,
         'description_bn' => 160,
+        'copyright_en' => 120,
+        'copyright_bn' => 120,
     ];
 
     /** The limits the screen shows next to each counter. */
-    public const array LIMITS = ['site_name' => 60, 'tagline' => 80, 'description' => 160];
+    public const array LIMITS = ['site_name' => 60, 'tagline' => 80, 'description' => 160, 'copyright' => 120];
+
+    /** In a copyright line, the storefront replaces this with the current year. */
+    public const string YEAR_TOKEN = '{year}';
 
     /** Media field → its `settings` key. The logo is the invoice logo's row. */
     public const array MEDIA_KEYS = [

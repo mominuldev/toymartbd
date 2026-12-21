@@ -57,6 +57,7 @@ Body (whole section; `null` or blank removes the saved value) — request schema
 | `site_name_en`, `site_name_bn` | string ≤ 60 characters. Blank: the storefront uses the business name. |
 | `tagline_en`, `tagline_bn` | string ≤ 80 |
 | `description_en`, `description_bn` | string ≤ 160 (search & social description; Google shows ~155) |
+| `copyright_en`, `copyright_bn` | string ≤ 120 (added 2026-12-21). The footer's copyright line; `{year}` is replaced by the current year on the storefront. Blank: the storefront's own line, `© {year} Smart Junior. Made with care in Dhaka.` |
 | `logo_media_id` | media id. **The same row as `invoice.company.logo_media_id`** — one logo for the storefront header, invoices and emails. A save here shows on `/settings/invoice` and back. |
 | `logo_dark_media_id` | media id (optional dark-background logo) |
 | `icon_media_id` | media id; square (width and height within 1% of the longer side) and ≥ 512 × 512 |
@@ -77,10 +78,13 @@ media:           { logo, logo_dark, icon, share_image } — each null or
 fallbacks:       { site_name_en, site_name_bn } — the business name (Store settings › Business,
                  else the brand name) the storefront uses while a site name is blank
 storefront_host: host of STOREFRONT_URL (production domain when unset), for the preview's address bar
-limits:          { site_name: 60, tagline: 80, description: 160 }
+limits:          { site_name: 60, tagline: 80, description: 160, copyright: 120 }
+payment_methods: what the footer's "We accept" lists, read-only here: "cod" first (always on,
+                 rule 33), then each online method OnlineGateways enables now (active, configured
+                 and, in production, verified and live). Managed at Integrations › Payments.
 ```
 
-**Storage.** `settings` group `store`: `store.branding.{site_name,tagline,description}_{en,bn}`,
+**Storage.** `settings` group `store`: `store.branding.{site_name,tagline,description,copyright}_{en,bn}`,
 `store.branding.logo_dark_media_id`, `store.branding.icon_media_id`,
 `store.branding.share_image_media_id`; the logo stays `invoice.company.logo_media_id`. Saved by
 `App\Domain\Invoicing\Actions\UpdateStoreBranding` (one transaction, DB writes only; `updated_by`
@@ -107,6 +111,7 @@ From Site & branding, all nullable:
 
 ```
 site_name_en, site_name_bn, tagline_en, tagline_bn, description_en, description_bn
+copyright_en, copyright_bn   — the footer line with `{year}` left in (2026-12-21)
 logo:        { url, width, height } | null   — ~480 px rendition (smaller if the source is)
 logo_dark:   { url, width, height } | null   — same
 share_image: { url, width, height } | null   — the 1200 px rendition
@@ -115,6 +120,12 @@ icons:       { png32, png180, png192, png512 } | null — absolute URLs; null un
 
 `width`/`height` are the rendition's pixel size. An image whose media row is gone or not ready
 is null. `site_name_*` is the saved value only — the storefront falls back to `name_en`/`name_bn`.
+
+Also (2026-12-21) `payment_methods: list<string>` — `["cod", …]`, the same list `GET /payment-methods`
+offers at checkout: COD first, then each enabled online gateway. The storefront footer shows COD and
+the card and mobile-banking brands of each gateway it can take customers to (SSLCommerz, PayStation).
+Because the footer is ISR-cached, `PaymentGatewaysController::update` and `toymart:payments:gateway`
+(when it changes a row) purge `store-info` too.
 
 ## Branches & warehouses (stock locations)
 

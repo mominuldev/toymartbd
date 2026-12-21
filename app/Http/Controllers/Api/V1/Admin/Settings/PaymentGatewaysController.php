@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\V1\Admin\Settings;
 
+use App\Domain\Content\Jobs\RevalidateStorefrontTags;
 use App\Domain\Payment\Actions\CheckPaymentGatewayConnection;
 use App\Domain\Payment\Actions\UpdatePaymentGatewaySettings;
 use App\Domain\Payment\Enums\PaymentMethod;
@@ -11,6 +12,7 @@ use App\Domain\Payment\Models\PaymentProvider;
 use App\Domain\Payment\Services\OnlineGateways;
 use App\Domain\Payment\Support\GatewayCredentials;
 use App\Http\Controllers\Api\V1\ApiController;
+use App\Http\Controllers\Api\V1\Storefront\StoreInfoController;
 use App\Http\Problems\ProblemDetails;
 use App\Http\Problems\ProblemType;
 use App\Http\Requests\Admin\Settings\UpdatePaymentGatewayRequest;
@@ -60,6 +62,8 @@ final class PaymentGatewaysController extends ApiController
             $request->clearKeys(),
             is_int($userId) ? $userId : null,
         );
+        // The storefront footer lists the enabled methods (store-info): purge it. Queued, after commit.
+        RevalidateStorefrontTags::dispatch([StoreInfoController::CACHE_TAG]);
 
         return new PaymentGatewayResource(self::view($row, $gateways));
     }

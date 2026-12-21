@@ -89488,6 +89488,18 @@
                                     "null"
                                 ]
                             },
+                            "copyright_en": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ]
+                            },
+                            "copyright_bn": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ]
+                            },
                             "logo_media_id": {
                                 "type": [
                                     "integer",
@@ -89520,6 +89532,8 @@
                             "tagline_bn",
                             "description_en",
                             "description_bn",
+                            "copyright_en",
+                            "copyright_bn",
                             "logo_media_id",
                             "logo_dark_media_id",
                             "icon_media_id",
@@ -89729,13 +89743,24 @@
                             },
                             "description": {
                                 "type": "integer"
+                            },
+                            "copyright": {
+                                "type": "integer"
                             }
                         },
                         "required": [
                             "site_name",
                             "tagline",
-                            "description"
+                            "description",
+                            "copyright"
                         ]
+                    },
+                    "payment_methods": {
+                        "type": "array",
+                        "description": "What the footer's \"We accept\" shows: `cod` first (always on, rule 33), then each online\nmethod whose gateway is enabled now (Integrations \u203a Payments). Read-only here.",
+                        "items": {
+                            "type": "string"
+                        }
                     }
                 },
                 "required": [
@@ -89743,7 +89768,8 @@
                     "media",
                     "fallbacks",
                     "storefront_host",
-                    "limits"
+                    "limits",
+                    "payment_methods"
                 ],
                 "title": "StoreBranding"
             },
@@ -90205,6 +90231,19 @@
                             "null"
                         ]
                     },
+                    "copyright_en": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "The footer's copyright line (Site & branding); `{year}` stands for the current year.\nNull keeps the storefront's own line."
+                    },
+                    "copyright_bn": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
                     "logo": {
                         "type": [
                             "object",
@@ -90300,6 +90339,13 @@
                             "png192",
                             "png512"
                         ]
+                    },
+                    "payment_methods": {
+                        "type": "array",
+                        "description": "The footer's \"We accept\": `cod` first (always), then each online method whose gateway is\nenabled now \u2014 e.g. `[\"cod\", \"sslcommerz\"]`. The storefront maps each to the brands it carries.",
+                        "items": {
+                            "type": "string"
+                        }
                     }
                 },
                 "required": [
@@ -90325,10 +90371,13 @@
                     "tagline_bn",
                     "description_en",
                     "description_bn",
+                    "copyright_en",
+                    "copyright_bn",
                     "logo",
                     "logo_dark",
                     "share_image",
-                    "icons"
+                    "icons",
+                    "payment_methods"
                 ],
                 "title": "StoreInfoResource"
             },
@@ -102201,6 +102250,21 @@
                             "null"
                         ],
                         "maxLength": 160
+                    },
+                    "copyright_en": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "The footer's copyright line, e.g. `\u00a9 {year} Smart Junior Ltd. All rights reserved.` \u2014\nthe storefront puts the current year in place of `{year}`. Blank keeps its default.",
+                        "maxLength": 120
+                    },
+                    "copyright_bn": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 120
                     },
                     "logo_media_id": {
                         "type": [

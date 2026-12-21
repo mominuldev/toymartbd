@@ -13,14 +13,15 @@ use Illuminate\Http\Request;
  * not set is null, and the storefront then shows its marked sample instead (launch item F4).
  * Site & branding (Store settings) adds the site name, tagline, description, logos, share image and
  * favicons — all nullable. The social profile URLs (Business, additive 2026-12-06) feed schema.org `sameAs`
- * and the footer's social tiles. Public data only: nothing here is a secret or personal.
+ * and the footer's social tiles. The footer copyright line and its payment methods (additive 2026-12-21)
+ * come from Site & branding and Integrations › Payments. Public data only: nothing here is a secret or personal.
  *
- * @property array{name_en: string, name_bn: string, hotline: string|null, whatsapp: string|null, messenger: string|null, facebook_url: string|null, instagram_url: string|null, youtube_url: string|null, tiktok_url: string|null, email: string|null, address_en: string|null, address_bn: string|null, trade_licence: string|null, bin: string|null, site_name_en: string|null, site_name_bn: string|null, tagline_en: string|null, tagline_bn: string|null, description_en: string|null, description_bn: string|null, logo: array{url: string, width: int, height: int}|null, logo_dark: array{url: string, width: int, height: int}|null, share_image: array{url: string, width: int, height: int}|null, icons: array{png32: string, png180: string, png192: string, png512: string}|null} $resource
+ * @property array{name_en: string, name_bn: string, hotline: string|null, whatsapp: string|null, messenger: string|null, facebook_url: string|null, instagram_url: string|null, youtube_url: string|null, tiktok_url: string|null, email: string|null, address_en: string|null, address_bn: string|null, trade_licence: string|null, bin: string|null, site_name_en: string|null, site_name_bn: string|null, tagline_en: string|null, tagline_bn: string|null, description_en: string|null, description_bn: string|null, copyright_en: string|null, copyright_bn: string|null, logo: array{url: string, width: int, height: int}|null, logo_dark: array{url: string, width: int, height: int}|null, share_image: array{url: string, width: int, height: int}|null, icons: array{png32: string, png180: string, png192: string, png512: string}|null, payment_methods: list<string>} $resource
  */
 final class StoreInfoResource extends ApiResource
 {
     /**
-     * @return array{name_en: string, name_bn: string, hotline: string|null, hotline_tel: string|null, whatsapp: string|null, whatsapp_display: string|null, messenger: string|null, facebook_url: string|null, instagram_url: string|null, youtube_url: string|null, tiktok_url: string|null, email: string|null, address_en: string|null, address_bn: string|null, trade_licence: string|null, bin: string|null, site_name_en: string|null, site_name_bn: string|null, tagline_en: string|null, tagline_bn: string|null, description_en: string|null, description_bn: string|null, logo: array{url: string, width: int, height: int}|null, logo_dark: array{url: string, width: int, height: int}|null, share_image: array{url: string, width: int, height: int}|null, icons: array{png32: string, png180: string, png192: string, png512: string}|null}
+     * @return array{name_en: string, name_bn: string, hotline: string|null, hotline_tel: string|null, whatsapp: string|null, whatsapp_display: string|null, messenger: string|null, facebook_url: string|null, instagram_url: string|null, youtube_url: string|null, tiktok_url: string|null, email: string|null, address_en: string|null, address_bn: string|null, trade_licence: string|null, bin: string|null, site_name_en: string|null, site_name_bn: string|null, tagline_en: string|null, tagline_bn: string|null, description_en: string|null, description_bn: string|null, copyright_en: string|null, copyright_bn: string|null, logo: array{url: string, width: int, height: int}|null, logo_dark: array{url: string, width: int, height: int}|null, share_image: array{url: string, width: int, height: int}|null, icons: array{png32: string, png180: string, png192: string, png512: string}|null, payment_methods: list<string>}
      */
     public function toArray(Request $request): array
     {
@@ -91,6 +92,15 @@ final class StoreInfoResource extends ApiResource
             /** @var string|null */
             'description_bn' => $info['description_bn'],
             /**
+             * The footer's copyright line (Site & branding); `{year}` stands for the current year.
+             * Null keeps the storefront's own line.
+             *
+             * @var string|null
+             */
+            'copyright_en' => $info['copyright_en'],
+            /** @var string|null */
+            'copyright_bn' => $info['copyright_bn'],
+            /**
              * Logo for light backgrounds: a ~480 px rendition with its pixel size.
              *
              * @var array{url: string, width: int, height: int}|null
@@ -114,6 +124,13 @@ final class StoreInfoResource extends ApiResource
              * @var array{png32: string, png180: string, png192: string, png512: string}|null
              */
             'icons' => $info['icons'],
+            /**
+             * The footer's "We accept": `cod` first (always), then each online method whose gateway is
+             * enabled now — e.g. `["cod", "sslcommerz"]`. The storefront maps each to the brands it carries.
+             *
+             * @var list<string>
+             */
+            'payment_methods' => $info['payment_methods'],
         ];
     }
 
