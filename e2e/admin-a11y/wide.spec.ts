@@ -220,7 +220,10 @@ test.describe('admin wide screens', () => {
 
     test('every registered screen fills the content width at 1920', async ({ page }, testInfo) => {
         const routes = registeredRoutes();
-        test.setTimeout(routes.length * 20_000);
+        // ~1.5 min for the whole sweep locally, ~1 min on CI. Capped well under the CI job's 30 min
+        // so a stalled screen fails this test (named by its step below) instead of the runner
+        // killing the job with no clue which screen it was (CI, 2026-12-21).
+        test.setTimeout(Math.min(routes.length * 20_000, 15 * 60_000));
         // routes.tsx registers ~100 screens; a tiny list means the parser broke, not that the admin shrank.
         expect(routes.length, 'routes parsed from routes.tsx').toBeGreaterThan(60);
 
@@ -234,8 +237,10 @@ test.describe('admin wide screens', () => {
                 report.push(`skip  ${route.url} — ${ALLOWLIST[route.pattern]}`);
                 continue;
             }
-            await visit(page, route.url);
-            const result = await measure(page);
+            const result = await test.step(route.url, async () => {
+                await visit(page, route.url);
+                return measure(page);
+            });
             if (!result.ok) {
                 offenders.push(`${route.url} (${route.pattern}): ${result.reason}`);
                 report.push(`FAIL  ${route.url} — ${result.reason}`);
