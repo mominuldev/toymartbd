@@ -192,6 +192,35 @@ it('shows the stored rate on the order board without calling BD Courier', functi
     Http::assertNothingSent();
 });
 
+it('shows the stored rate on the verification queue without calling BD Courier, and null when never checked', function (): void {
+    bdcConnect();
+    Http::fake();
+    $checked = RiskKit::heldOrder();
+    FraudCheckLookup::query()->create([
+        'source' => 'bdcourier', 'phone' => RiskKit::PHONE, 'total_parcels' => 31, 'total_delivered' => 19, 'total_returned' => 12,
+        'couriers' => [], 'reports' => [], 'fetched_at' => now(),
+    ]);
+    FinanceKit::actingAs(Role::OrderOperator);
+
+    $rows = collect($this->getJson('/api/v1/admin/risk/queue')->assertOk()->json('data'));
+    $row = $rows->firstWhere('id', $checked->id);
+    expect($row['courier_delivery'])->toMatchArray(['rate' => 61, 'parcels' => 31, 'band' => 'watch'])
+        ->and($row['courier_delivery']['fetched_at'])->toBeString()
+        // Our score stays ours — the courier figure sits beside it, never in it (rule 24).
+        ->and($row['order_risk']['score'])->toBe($checked->risk_score)
+        ->and($row['ours'])->not->toHaveKey('courier_delivery');
+
+    // The order's own pane carries the same stored line, still without asking BD Courier.
+    $this->getJson('/api/v1/admin/risk/orders/'.$checked->id)->assertOk()
+        ->assertJsonPath('order.courier_delivery.parcels', 31);
+
+    // A phone BD Courier was never asked about: null — "not checked yet", never a zero (rule 33b).
+    FraudCheckLookup::query()->delete();
+    $row = collect($this->getJson('/api/v1/admin/risk/queue')->assertOk()->json('data'))->firstWhere('id', $checked->id);
+    expect($row['courier_delivery'])->toBeNull();
+    Http::assertNothingSent();
+});
+
 it('warms the cache once after an order is placed, only when connected', function (): void {
     Http::fake(['api.bdcourier.com/courier-check' => Http::response(bdcFixture('courier-check-live'))]);
     $order = RiskKit::heldOrder();

@@ -12,7 +12,8 @@ import { StatusChip, type StatusTone } from '@/components/ui/StatusChip';
 import { useToast } from '@/components/ui/Toast';
 import { ApiError } from '@/lib/api';
 import { usePhoneRisk, useRescore, type PhoneRisk } from './api';
-import { CourierPanel, ListStatusBanner, OurRecord, OurScoreCard, RiskTabs, asLevel, crumbs, dhakaTime, taka, useWide } from './parts';
+import { PhoneFraudCheckCard } from './CourierFraudCheck';
+import { ChecksNote, ListStatusCard, OurScoreCheck, RiskTabs, asLevel, crumbs, dhakaTime, taka, useWide } from './parts';
 
 /** Rule 30, mirrored for instant feedback only — the server validates again. */
 const BD_MOBILE = /^(?:\+?880|0)1[3-9]\d{8}$/;
@@ -33,9 +34,9 @@ const statusTone: Record<string, StatusTone> = {
 };
 
 /**
- * Phone lookup (Figma B · 06 premium 504:80850, 390: 504:82029): a one-line verdict from OUR
- * level, then our score and our record beside the couriers' record — separate blocks, never one
- * number (rule 24) — the staff list status, and the orders on this phone.
+ * Phone lookup (Figma B · 06 Phone lookup · V3 853:85175): a one-line verdict from OUR level, then
+ * Our score (with our record) and the staff list status beside BD Courier's card (853:85910) —
+ * separate blocks, never one number (rules 24, 24e) — and the orders on this phone.
  */
 export function PhoneLookupPage() {
     const { t } = useI18n();
@@ -176,14 +177,22 @@ function LookupResult({ data, phone }: { data: PhoneRisk; phone: string }) {
                     </div>
                 </div>
             </section>
+            <ChecksNote lookup />
             <div className="grid items-start gap-5 lg:grid-cols-2">
                 <div className="flex flex-col gap-5">
-                    <OurScoreCard ours={data.ours} />
-                    <OurRecord ours={data.ours} />
+                    <OurScoreCheck
+                        score={data.ours.internal_score}
+                        level={level}
+                        factors={data.ours.breakdown}
+                        computedAt={data.ours.score_computed_at}
+                        preview={!data.ours.stored}
+                        counts={c}
+                    />
+                    <ListStatusCard status={data.status} phone={data.pii_masked ? null : phone} />
                 </div>
-                <CourierPanel checkedAt={data.courier.checked_at} providers={data.courier.providers} />
+                {/* BD Courier is asked for the phone that was typed — third-party, beside our score (rule 24e). */}
+                <PhoneFraudCheckCard phone={phone} />
             </div>
-            <ListStatusBanner status={data.status} phone={data.pii_masked ? null : phone} />
             <section className={dataTable.card} aria-labelledby="risk-history">
                 <h2 id="risk-history" className="px-5 py-4 t-admin-body-strong text-fg-primary">
                     {t('risk.lookup.history', { count: c.total_orders })}

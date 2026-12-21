@@ -99,4 +99,12 @@ export const fraudBn: Record<keyof typeof fraudEn, string> = {
     'fraud.account.close': 'বন্ধ করুন',
     'fraud.account.fallbackOn': 'চালু',
     'fraud.account.fallbackOff': 'বন্ধ',
+    // The BD Courier card beside Our score on Orders to check · V3 and Phone lookup · V3 (Figma 850:84726, 853:85910).
+    'fraud.column.title': 'BD Courier',
+    'fraud.column.caption': 'তৃতীয় পক্ষ · সব কুরিয়ার · যাচাই {when}',
+    'fraud.column.captionNone': 'BD Courier থেকে, সব কুরিয়ারে ডেলিভারির ইতিহাস',
+    'fraud.column.noRate': 'এখনো কোনো ডেলিভারি হার নেই',
+    'fraud.column.noParcels': '{couriers}টি কুরিয়ারের কোনোটিতে {parcels}টি পার্সেল',
+    'fraud.ownCheck': '{name}-এর নিজস্ব চেক — BD Courier নয়',
+    'fraud.source.column': 'উৎস: BD Courier courier-check API · 24 ঘণ্টা ক্যাশ · আমাদের স্কোরের পাশে দেখানো হয়, কখনো যোগ হয় না, আর নিজে থেকে আটকানো বা বাতিলের কারণ নয়',
 };

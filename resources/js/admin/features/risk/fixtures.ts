@@ -105,6 +105,8 @@ export const row: QueueRow = {
         computed_at: '2026-11-08T08:00:00Z',
     },
     ours,
+    // BD Courier's stored line for the queue row (rule 24e) — read with the queue, never asked per row.
+    courier_delivery: { rate: 61, parcels: 31, band: 'watch', fetched_at: '2026-11-08T08:30:00Z' },
     status: { value: 'normal', reason: null, set_by: null, set_at: null },
     calls: { count: 0, last_outcome: null },
 };
@@ -197,6 +199,7 @@ export function riskApi(me: Me, handler?: (url: string, init?: RequestInit) => {
                 },
             };
         if (/\/risk\/orders\/126$/.test(url)) return { status: 200, body: detail };
+        if (/\/orders\/126\/fraud-check/.test(url) || url.includes('/risk/fraud-check?')) return { status: 200, body: fraudCheck };
         if (url.includes('/risk/lookup')) return { status: 200, body: phoneRisk };
         if (url.endsWith('/risk/rules')) return { status: 200, body: rules };
         if (url.endsWith('/risk/providers/bdcourier')) return { status: 200, body: bdCourierAccount };

@@ -14059,6 +14059,18 @@ export interface components {
                     };
                     last_order_at: null;
                 };
+                /**
+                 * @description BD Courier's stored record of this phone across couriers (rule 24e) — third-party
+                 *     evidence shown beside our score, never added to it (rule 24). Null when the phone
+                 *     was never checked; the queue never asks BD Courier. Rate and band are the server's.
+                 */
+                courier_delivery: {
+                    rate: number | null;
+                    parcels: number;
+                    /** @enum {string} */
+                    band: "trusted" | "good" | "watch" | "risky" | "no_record";
+                    fetched_at: string;
+                } | null;
                 status: {
                     /** @enum {string} */
                     value: "normal" | "watch" | "blacklist" | "whitelist";
@@ -20137,6 +20149,18 @@ export interface components {
                 };
                 last_order_at: null;
             };
+            /**
+             * @description BD Courier's stored record of this phone across couriers (rule 24e) — third-party
+             *     evidence shown beside our score, never added to it (rule 24). Null when the phone
+             *     was never checked; the queue never asks BD Courier. Rate and band are the server's.
+             */
+            courier_delivery: {
+                rate: number | null;
+                parcels: number;
+                /** @enum {string} */
+                band: "trusted" | "good" | "watch" | "risky" | "no_record";
+                fetched_at: string;
+            } | null;
             status: {
                 /** @enum {string} */
                 value: "normal" | "watch" | "blacklist" | "whitelist";

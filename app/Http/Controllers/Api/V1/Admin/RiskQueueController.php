@@ -14,6 +14,7 @@ use App\Domain\Ordering\Models\Order;
 use App\Domain\Risk\Actions\LogVerificationCall;
 use App\Domain\Risk\Models\CustomerRiskProfile;
 use App\Domain\Risk\Models\RiskVerificationCall;
+use App\Domain\Risk\Services\CourierFraudCheck;
 use App\Domain\Risk\Services\PhoneHistoryReader;
 use App\Domain\Risk\Services\RiskScorer;
 use App\Http\Controllers\Api\V1\ApiController;
@@ -146,8 +147,12 @@ final class RiskQueueController extends ApiController
             ->selectRaw('order_id, COUNT(*) AS n, MAX(id) AS last_id')->groupBy('order_id')->get()->keyBy('order_id');
         $lastIds = $counts->pluck('last_id')->filter()->all();
         $outcomes = RiskVerificationCall::query()->whereIn('id', $lastIds)->get()->keyBy('order_id');
+        // The row's BD Courier line (rule 24e): STORED answers only, as on the Orders board — the
+        // queue never calls BD Courier per row. Beside our score, never added to it (rule 24).
+        $courier = CourierFraudCheck::storedSummaries($phones);
 
-        return array_map(static function (Order $o) use ($profiles, $counts, $outcomes): HeldOrder {
+        return array_map(static function (Order $o) use ($profiles, $counts, $outcomes, $courier): HeldOrder {
+            $o->setAttribute('courier_delivery', $courier[$o->shipping_phone] ?? null);
             $count = $counts->get($o->id);
             $last = $outcomes->get($o->id);
             $profile = $profiles->get($o->shipping_phone);

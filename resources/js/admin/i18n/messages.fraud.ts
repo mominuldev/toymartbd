@@ -100,4 +100,12 @@ export const fraudEn = {
     'fraud.account.close': 'Close',
     'fraud.account.fallbackOn': 'On',
     'fraud.account.fallbackOff': 'Off',
+    // The BD Courier card beside Our score on Orders to check · V3 and Phone lookup · V3 (Figma 850:84726, 853:85910).
+    'fraud.column.title': 'BD Courier',
+    'fraud.column.caption': 'Third-party · every courier · checked {when}',
+    'fraud.column.captionNone': 'Delivery history at every courier, from BD Courier',
+    'fraud.column.noRate': 'no delivery rate yet',
+    'fraud.column.noParcels': '{parcels} parcels at any of the {couriers} couriers',
+    'fraud.ownCheck': '{name}’s own check — not BD Courier',
+    'fraud.source.column': 'Source: BD Courier courier-check API · cached 24 h · shown beside our score, never added to it, and never a reason to hold or cancel by itself',
 } as const;
