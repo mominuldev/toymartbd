@@ -4,7 +4,7 @@ import { api, withIdempotency } from '@/lib/api';
 import { orderKeys, type BulkResult, type Order } from './api';
 
 /*
- * Manual fulfilment (P5, until Phase 6 courier booking): mark shipped consumes stock, mark
+ * Manual fulfilment (P5, kept beside courier booking): mark shipped consumes stock, mark
  * delivered recognises revenue and collects COD — all on the server (rule 1). Every call
  * carries an Idempotency-Key (rule 17); a dialog mints one per opening, so a retry after a
  * timeout replays the first answer instead of shipping twice.

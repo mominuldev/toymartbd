@@ -296,7 +296,7 @@ final class OrderResource extends ApiResource
             'release' => $status === OrderStatus::OnHold && $user->can('progress', $order),
             'processing' => $status->canTransitionTo(OrderStatus::Processing) && $user->can('progress', $order),
             'ready_to_ship' => $status->canTransitionTo(OrderStatus::ReadyToShip) && $user->can('progress', $order),
-            // Manual fulfilment (P5) until Phase 6 courier booking.
+            // Manual fulfilment (P5), kept beside Phase 6 courier booking.
             'ship' => $status->canTransitionTo(OrderStatus::Shipped) && $user->can('fulfil', $order),
             'deliver' => $status->canTransitionTo(OrderStatus::Delivered) && $user->can('fulfil', $order),
             // Manual failed delivery / return to origin: only a shipped order (a delivered one is a customer return).

@@ -27,7 +27,8 @@ use Kalnoy\Nestedset\QueryBuilder;
  * MoveCategory. `position` is kept in step with it for readers that only see one
  * level.
  *
- * TODO(P4-SEO): write `slug_history` on a slug change, as for brands.
+ * A slug change is recorded in `slug_history` by Seo's RecordSlugChanges listener
+ * (from CategoryChanged's previous slug), so the old URL 301s.
  *
  * @property int $id
  * @property int|null $parent_id

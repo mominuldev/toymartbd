@@ -5,7 +5,7 @@ import { renderApp } from '@/test/renderApp';
 import { detail, operator, ordersApi, postedTo } from './fixtures';
 
 /*
- * Manual fulfilment (P5, until Phase 6 courier booking): the buttons follow the server's
+ * Manual fulfilment (P5, kept beside courier booking): the buttons follow the server's
  * `available_actions`; every call carries an Idempotency-Key. Courier booking (P6) sits beside them.
  */
 

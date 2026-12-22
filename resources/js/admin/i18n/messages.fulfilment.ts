@@ -1,5 +1,5 @@
 /**
- * Manual fulfilment strings (P5, until Phase 6 courier booking): "Mark shipped" with an
+ * Manual fulfilment strings (P5, kept beside courier booking): "Mark shipped" with an
  * optional courier name / tracking reference, "Mark delivered", and their bulk variants
  * on the order board. Spread into `en` / `bn` in messages.ts.
  *

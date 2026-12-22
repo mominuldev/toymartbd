@@ -16,9 +16,8 @@ use Illuminate\Support\Carbon;
  * A toy brand (DATABASE-DESIGN §3.1). Archived, never deleted: products hold a
  * `brand_id`. The slug is ASCII and shared by both locales (rules 26/37).
  *
- * TODO(P4-SEO): write `slug_history` on a slug change once the Seo domain's
- * slug_history table and 301 middleware exist. BrandChanged already carries the
- * previous slug.
+ * A slug change is recorded in `slug_history` by Seo's RecordSlugChanges listener
+ * (from BrandChanged's previous slug), so the old URL 301s.
  *
  * @property int $id
  * @property string $name

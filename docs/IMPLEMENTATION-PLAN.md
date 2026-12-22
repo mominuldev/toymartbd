@@ -130,7 +130,7 @@ One repository, because the API and both frontends share a contract and must cha
 **Follow-ups:**
 - Storefront 404 pages render their localized message only with JavaScript (Next 16.4 limitation; status 404 + `noindex` are correct without it).
 - Sentry SDKs for the storefront and admin; the storefront should forward `X-Request-Id`; `request_id` in the OpenAPI problem schema; `last_backup_at` on `/health`; backup heartbeat; binlog shipping for the 1-hour RPO.
-- Slug history / 301s for renamed brands (`TODO(P4-SEO)`; `BrandChanged` carries the old slug).
+- ~~Slug history / 301s for renamed brands (`TODO(P4-SEO)`; `BrandChanged` carries the old slug).~~ (done — Seo's `RecordSlugChanges` listener writes `slug_history` from `BrandChanged`/`CategoryChanged` `previousSlug`, so the old URL 301s; the stale `TODO(P4-SEO)` comments on `Brand` and `Category` removed 2026-12-22)
 - Earlier: ESLint (TS 7 support), trusted proxies, translated problem titles, native-speaker review of all Bangla strings, `users.locale`.
 
 **Phase 3 exit:** clone → one command → working stack with Bangla seed data · login with roles · OpenAPI published and types generated · CI green · staging deploying · a restore performed successfully. Then **Gate 3** — the storefront stack decision.
@@ -172,7 +172,7 @@ One repository, because the API and both frontends share a contract and must cha
 - **P4-CAT-14** — Meilisearch via Scout with a database fallback engine, queued sync on save, zero-gap rebuild command, Bangla/Banglish synonyms, spelling suggestions, index-lag check; storefront search + suggestions API.
 - **P4-STO-05** — product detail page: gallery, variant selector with disabled out-of-stock options, price block, stock state, info tabs, trust strip, sticky add-to-cart bar, related products.
 
-**Open:** best sellers rank by recency until orders exist.
+**Open:** ~~best sellers rank by recency until orders exist.~~ (done 2026-12-22 — `Catalog\Services\SalesRanking` ranks by units sold over the last 30 days (`quantity − quantity_returned`, cancelled and returned orders excluded), then featured → rating count → views → id; search's "Popular right now" row (`Search\Services\BestSellers`, in-stock only) and the homepage `best_sellers` product rail both use it)
 
 ### Progress — Phase 4 batch 4 (PR #8, 2026-11-12)
 

@@ -99,7 +99,7 @@ export function OrdersPage() {
     const pack = useBulkPack();
     const [printing, setPrinting] = useState(false);
     const canPack = can(me, 'orders.update');
-    // Manual fulfilment (P5, until Phase 6 courier booking): orders.update + shipments.book.
+    // Manual fulfilment (P5, kept beside courier booking): orders.update + shipments.book.
     const shipBulk = useBulkFulfil('ship');
     const deliverBulk = useBulkFulfil('deliver');
     const canFulfil = canPack && can(me, 'shipments.book');

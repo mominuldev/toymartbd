@@ -42,7 +42,8 @@ Route::get('/m/{media}/{filename}', PublicMediaController::class)
 | after a browser refresh. Auth is a Sanctum cookie session; the SPA reads data
 | from /api/v1/admin/*.
 |
-| The 'auth' middleware is attached in Phase 3 (P3-API-05) once login exists.
+| The shell itself carries no 'auth' middleware: the SPA shows its sign-in screen,
+| and every /api/v1/admin/* data route is behind auth:sanctum (see api_v1_admin.php).
 */
 Route::view('/admin/{any?}', 'admin')
     ->where('any', '.*')

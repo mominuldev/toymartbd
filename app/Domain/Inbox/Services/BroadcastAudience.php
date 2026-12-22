@@ -63,7 +63,7 @@ final readonly class BroadcastAudience
 
     /**
      * The channels a broadcast may use: every sending channel with Meta's 24-hour window (WhatsApp,
-     * Messenger — and Instagram once its channel exists with a window), less the channels in `inbox_broadcasts.blocked_channels` — where Meta's policy would not allow a
+     * Messenger, Instagram — InboxChannel::hasServiceWindow()), less the channels in `inbox_broadcasts.blocked_channels` — where Meta's policy would not allow a
      * promotional message inside the window. None today: docs/_research/meta-messaging-policy-2026.md (F0) found
      * promotional content allowed inside the window on Messenger and Instagram (as `UPDATE`) and not prohibited
      * on WhatsApp.

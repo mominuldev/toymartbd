@@ -9,7 +9,8 @@ use App\Domain\Catalog\Models\ProductImage;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
- * Image rows with no file (`path` null) until the media pipeline (P4-CAT-07).
+ * Image rows with no file (`path` null), enough for tests that do not touch the media
+ * pipeline. A test that needs a real image uploads one through it.
  *
  * @extends Factory<ProductImage>
  */

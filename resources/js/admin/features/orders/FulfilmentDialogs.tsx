@@ -18,7 +18,7 @@ function problemText(error: unknown, fallback: string): string {
 }
 
 /**
- * The detail header's manual fulfilment buttons (P5, until Phase 6 courier booking), each
+ * The detail header's manual fulfilment buttons (P5, kept beside courier booking), each
  * shown only when `available_actions` offers it: "Mark shipped" opens a dialog with an
  * optional courier name and tracking reference; "Mark delivered" asks once before revenue
  * is recognised; "Returned to shop" records a failed delivery (the parcel came back) with a

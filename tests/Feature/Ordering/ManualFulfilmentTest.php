@@ -35,7 +35,7 @@ use Tests\Feature\Orders\Support;
 use Tests\Support\RoleMatrix;
 
 /*
- * Manual fulfilment (P5, until Phase 6 courier booking): mark shipped consumes the
+ * Manual fulfilment (P5, kept beside courier booking): mark shipped consumes the
  * reservation exactly once (§4.2 minus the shipment row), mark delivered recognises revenue
  * through Finance's listener and collects COD as a payment — never as ledger cash (§4.3,
  * rule 10). Both invariants hold after each step.

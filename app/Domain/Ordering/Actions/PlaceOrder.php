@@ -49,8 +49,8 @@ use Illuminate\Support\Str;
  *   coupon usage → risk (hold, never cancel) → `placed` event. COMMIT. Then the cart
  *   is marked converted.
  *
- * Nothing in here makes an external call (rule 4). An online payment's InitiatePayment
- * (driver HTTP) belongs after commit, in the caller, once a gateway exists (P4-PAY-02).
+ * Nothing in here makes an external call (rule 4). An online payment's driver call happens
+ * after commit, in StartOnlinePayment → InitiatePayment.
  *
  * @throws CartNotFound no open cart for the token, or it already became an order
  * @throws CheckoutNotReady empty cart, unsellable item, coupon no longer valid, address not serviced

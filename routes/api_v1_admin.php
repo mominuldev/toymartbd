@@ -319,7 +319,7 @@ Route::middleware(['auth:sanctum', EnsureActiveStaffSession::class, EnsureTwoFac
     // Re-query the gateway for an online payment (P4-PAY-03); needs orders.update.
     Route::post('/orders/{order}/payments/{payment}/verify', [App\Http\Controllers\Api\V1\Admin\OrderPaymentController::class, 'verify'])->middleware('idempotent')->whereNumber('payment')->name('orders.payments.verify');
 
-    // Manual fulfilment (P5, until Phase 6 courier booking): ship consumes stock, deliver
+    // Manual fulfilment (P5, kept beside courier booking): ship consumes stock, deliver
     // recognises revenue (Finance listens) and collects COD. A double submit must replay.
     Route::post('/orders/bulk/ship', [OrderFulfilmentController::class, 'bulkShip'])->middleware('idempotent')->name('orders.bulk.ship');
     Route::post('/orders/bulk/deliver', [OrderFulfilmentController::class, 'bulkDeliver'])->middleware('idempotent')->name('orders.bulk.deliver');

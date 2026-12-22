@@ -11,7 +11,7 @@ use App\Domain\Ordering\Services\OrderDispatcher;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Manual dispatch (P5, until courier booking lands in Phase 6): staff hand the parcel to
+ * Manual dispatch (P5, the alternative to Phase 6 courier booking): staff hand the parcel to
  * a courier booked outside the system, or deliver it themselves. DATABASE-DESIGN §4.2's
  * "on success" block minus the shipment row and the courier call, in ONE transaction:
  *

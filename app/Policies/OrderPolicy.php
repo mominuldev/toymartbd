@@ -63,7 +63,7 @@ final class OrderPolicy extends Policy
     }
 
     /**
-     * Manual fulfilment (P5, until Phase 6 courier booking): mark shipped (consumes stock)
+     * Manual fulfilment (P5, kept beside Phase 6 courier booking): mark shipped (consumes stock)
      * and mark delivered (recognises revenue, collects COD). Moves stock and money, so it
      * needs shipments.book on top of orders.update.
      */
