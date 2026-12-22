@@ -1,105 +1,32 @@
 import { keepPreviousData, useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, apiLocale, ApiError, csrfToken, isProblem, type ProblemDetails } from '@/lib/api';
 import { productKeys } from '@/features/catalog/products/api';
+import type { operations, Schema } from '@toymart/api-types';
 
 /*
- * Media library client — docs/api/media-library.md is the contract. Every shape below
- * mirrors a schema there; test fixtures (fixtures.ts) mirror the same examples.
- * TODO(contract): switch these to `Schema<'Media'>` etc. from @toymart/api-types once the
- * backend's `composer openapi:export` + `npm run api-types:generate` carries them.
+ * Media library client — docs/api/media-library.md is the contract. Response shapes come from
+ * the generated OpenAPI types (@toymart/api-types, rule 27); fixtures.ts mirrors the same examples.
  */
 
-export type MediaKind = 'image' | 'document';
-export type AltStatus = 'complete' | 'missing_bn' | 'missing_en' | 'missing' | 'not_applicable';
-export type ProcessingStatus = 'processing' | 'ready' | 'failed';
-export type MediaSort = 'newest' | 'oldest' | 'name' | 'size';
-export type MissingAlt = 'bn' | 'en';
-export type SystemFolderKey = 'products' | 'category_banners' | 'blog' | 'pages';
+type Ok<Op extends keyof operations> = operations[Op] extends { responses: { 200: { content: { 'application/json': infer Body } } } } ? Body : never;
 
-export type Media = {
-    id: number;
-    kind: MediaKind;
-    filename: string;
-    caption: string | null;
-    alt_text: string | null;
-    alt_text_bn: string | null;
-    alt_status: AltStatus;
-    folder_id: number | null;
-    mime: string;
-    original_mime: string;
-    width: number | null;
-    height: number | null;
-    size_bytes: number;
-    original_size_bytes: number;
-    processing_status: ProcessingStatus;
-    urls: { thumb: string | null; medium: string | null; large: string | null };
-    srcset: { webp: string; avif: string } | null;
-    public_url: string | null;
-    used_in_count: number;
-    origin: 'library' | 'product';
-    uploaded_by: { id: number; name: string } | null;
-    created_at: string;
-    updated_at: string;
-};
+export type Media = Schema<'Media'>;
+export type MediaDetail = Schema<'MediaDetail'>;
+export type MediaFolder = Schema<'MediaFolder'>;
+export type MediaUsage = MediaDetail['used_in'][number];
+export type Rendition = MediaDetail['renditions'][number];
+export type MediaCounts = Ok<'v1.admin.media.counts'>['data'];
+export type MediaStorage = Ok<'v1.admin.media.storage'>['data'];
+export type MediaPage = Ok<'v1.admin.media.index'>;
+export type BulkDeleteResult = Ok<'v1.admin.media.bulk.delete'>['data'];
 
-export type MediaUsage = {
-    /** "product_image" | "seo_og_image"; unknown future types are rendered generically. */
-    type: string;
-    subject_type: string;
-    subject_id: number;
-    title: string;
-    title_bn: string | null;
-    position: number | null;
-    is_primary: boolean | null;
-    admin_path: string;
-};
-
-export type Rendition = { format: 'webp' | 'avif'; width: number; bytes: number; url: string };
-
-export type MediaDetail = Media & {
-    used_in: MediaUsage[];
-    renditions: Rendition[];
-    master_bytes: number;
-    renditions_bytes: number;
-    download_path: string;
-};
-
-export type MediaFolder = {
-    id: number;
-    name: string;
-    system_key: SystemFolderKey | null;
-    is_system: boolean;
-    position: number;
-    created_at: string;
-};
-
-export type MediaCounts = {
-    all: number;
-    unused: number;
-    unfiled: number;
-    folders: { id: number; count: number }[];
-    kinds: { image: number; document: number };
-    missing_alt: { bn: number; en: number };
-};
-
-export type MediaStorage = {
-    used_bytes: number;
-    originals_bytes: number;
-    renditions_bytes: number;
-    quota_bytes: number | null;
-    file_count: number;
-};
-
-export type MediaPage = {
-    data: Media[];
-    meta: { per_page: number; next_cursor: string | null; prev_cursor: string | null; total: number };
-};
-
-export type BulkDeleteResult = {
-    deleted: number;
-    skipped: number;
-    results: { id: number; status: 'deleted' | 'in_use' | 'not_found'; used_in_count: number }[];
-};
+export type MediaKind = Media['kind'];
+export type AltStatus = Media['alt_status'];
+export type ProcessingStatus = Media['processing_status'];
+export type SystemFolderKey = NonNullable<MediaFolder['system_key']>;
+type ListQuery = NonNullable<operations['v1.admin.media.index']['parameters']['query']>;
+export type MediaSort = NonNullable<ListQuery['sort']>;
+export type MissingAlt = NonNullable<ListQuery['filter[missing_alt]']>;
 
 /** The 409 `media-in-use` problem carries the usages as an extension member. */
 export type MediaInUseProblem = ProblemDetails & { usages?: MediaUsage[] };

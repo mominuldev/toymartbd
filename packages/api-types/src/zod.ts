@@ -536,7 +536,7 @@ export const cropProductImageRequestSchema = z.object({
 });
 export type CropProductImageRequestInput = z.input<typeof cropProductImageRequestSchema>;
 
-/** `POST /orders/{order}/deliver` — manual delivery confirmation (P5, until Phase 6 */
+/** `POST /orders/{order}/deliver` — manual delivery confirmation (P5), for parcels */
 export const deliverOrderRequestSchema = z.object({
     "note": z.string().max(500).nullable().optional(),
 });
@@ -1477,7 +1477,7 @@ export const setPhoneStatusRequestSchema = z.object({
 });
 export type SetPhoneStatusRequestInput = z.input<typeof setPhoneStatusRequestSchema>;
 
-/** `POST /orders/{order}/ship` — manual dispatch (P5, until Phase 6 courier booking). */
+/** `POST /orders/{order}/ship` — manual dispatch (P5), the alternative to courier booking. */
 export const shipOrderRequestSchema = z.object({
     "courier_name": z.string().max(120).nullable().optional(),
     "tracking_reference": z.string().max(120).nullable().optional(),

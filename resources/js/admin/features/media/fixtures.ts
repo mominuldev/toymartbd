@@ -88,7 +88,7 @@ export const certificate: Media = {
     size_bytes: 1887436,
     original_size_bytes: 1887436,
     urls: { thumb: null, medium: null, large: null },
-    srcset: null,
+    srcset: { webp: null, avif: null },
     public_url: null,
     used_in_count: 1,
 };
@@ -150,7 +150,7 @@ export const storage: MediaStorage = {
 export const pageOf = (data: Media[], { total = data.length, next = null as string | null } = {}): MediaPage & { links: object } => ({
     data,
     links: { first: null, last: null, prev: null, next: next ? `/api/v1/admin/media?cursor=${next}` : null },
-    meta: { per_page: 30, next_cursor: next, prev_cursor: null, total },
+    meta: { path: '/api/v1/admin/media', per_page: 30, next_cursor: next, prev_cursor: null, total },
 });
 
 export const bulkDeleteResult: BulkDeleteResult = {

@@ -71,6 +71,7 @@ class MediaResource extends ApiResource
             'used_in_count' => $media->usedInCount ?? 0,
             /** @var 'library'|'product' */
             'origin' => $media->origin->value,
+            /** @var array{id: int, name: string}|null */
             'uploaded_by' => $uploader !== null ? ['id' => $uploader->id, 'name' => $uploader->name] : null,
             'created_at' => $media->created_at?->toIso8601String(),
             'updated_at' => $media->updated_at?->toIso8601String(),

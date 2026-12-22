@@ -59000,7 +59000,7 @@
             },
             "DeliverOrderRequest": {
                 "type": "object",
-                "description": "`POST /orders/{order}/deliver` \u2014 manual delivery confirmation (P5, until Phase 6\ncourier status updates). Needs orders.update + shipments.book.",
+                "description": "`POST /orders/{order}/deliver` \u2014 manual delivery confirmation (P5), for parcels\nno courier status update covers. Needs orders.update + shipments.book.",
                 "properties": {
                     "note": {
                         "type": [
@@ -70308,7 +70308,7 @@
                         ],
                         "properties": {
                             "id": {
-                                "type": "string"
+                                "type": "integer"
                             },
                             "name": {
                                 "type": "string"
@@ -70513,7 +70513,7 @@
                         ],
                         "properties": {
                             "id": {
-                                "type": "string"
+                                "type": "integer"
                             },
                             "name": {
                                 "type": "string"
@@ -70538,7 +70538,54 @@
                     },
                     "used_in": {
                         "type": "array",
-                        "items": {}
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "type": {
+                                    "type": "string"
+                                },
+                                "subject_type": {
+                                    "type": "string"
+                                },
+                                "subject_id": {
+                                    "type": "integer"
+                                },
+                                "title": {
+                                    "type": "string"
+                                },
+                                "title_bn": {
+                                    "type": [
+                                        "string",
+                                        "null"
+                                    ]
+                                },
+                                "position": {
+                                    "type": [
+                                        "integer",
+                                        "null"
+                                    ]
+                                },
+                                "is_primary": {
+                                    "type": [
+                                        "boolean",
+                                        "null"
+                                    ]
+                                },
+                                "admin_path": {
+                                    "type": "string"
+                                }
+                            },
+                            "required": [
+                                "type",
+                                "subject_type",
+                                "subject_id",
+                                "title",
+                                "title_bn",
+                                "position",
+                                "is_primary",
+                                "admin_path"
+                            ]
+                        }
                     },
                     "renditions": {
                         "type": "array",
@@ -70546,7 +70593,11 @@
                             "type": "object",
                             "properties": {
                                 "format": {
-                                    "type": "string"
+                                    "type": "string",
+                                    "enum": [
+                                        "webp",
+                                        "avif"
+                                    ]
                                 },
                                 "width": {
                                     "type": "integer"
@@ -87139,7 +87190,7 @@
             },
             "ShipOrderRequest": {
                 "type": "object",
-                "description": "`POST /orders/{order}/ship` \u2014 manual dispatch (P5, until Phase 6 courier booking).\nNeeds orders.update + shipments.book. Both courier fields are free text and optional:\na self-delivery has neither.",
+                "description": "`POST /orders/{order}/ship` \u2014 manual dispatch (P5), the alternative to courier booking.\nNeeds orders.update + shipments.book. Both courier fields are free text and optional:\na self-delivery has neither.",
                 "properties": {
                     "courier_name": {
                         "type": [

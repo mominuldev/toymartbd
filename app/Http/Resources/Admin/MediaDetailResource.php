@@ -50,7 +50,9 @@ final class MediaDetailResource extends MediaResource
 
         return [
             ...self::base($media),
+            /** @var list<array{type: string, subject_type: string, subject_id: int, title: string, title_bn: string|null, position: int|null, is_primary: bool|null, admin_path: string}> */
             'used_in' => array_map(MediaUsageResource::shape(...), $this->usages),
+            /** @var list<array{format: 'webp'|'avif', width: int, bytes: int, url: string}> */
             'renditions' => $renditions,
             'master_bytes' => $media->master_bytes,
             'renditions_bytes' => $media->renditions_bytes,

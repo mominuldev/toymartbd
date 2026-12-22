@@ -132,7 +132,7 @@ function DetailBody({ media, folders, canManage, canDelete, onDeleted }: { media
             <div className={`relative aspect-square w-full overflow-hidden rounded-sm ${isImage ? 'bg-image' : 'grid place-items-center bg-subtle'}`}>
                 {isImage ? (
                     media.urls.large || media.urls.medium ? (
-                        <img src={media.urls.large ?? media.urls.medium ?? ''} srcSet={media.srcset?.webp} sizes="344px" alt={media.alt_text ?? ''} className="size-full object-cover" />
+                        <img src={media.urls.large ?? media.urls.medium ?? ''} srcSet={media.srcset.webp ?? undefined} sizes="344px" alt={media.alt_text ?? ''} className="size-full object-cover" />
                     ) : (
                         <span className="grid size-full place-items-center t-admin-caption text-fg-tertiary">{t('media.detail.processing')}</span>
                     )
@@ -211,8 +211,8 @@ function DetailBody({ media, folders, canManage, canDelete, onDeleted }: { media
                 </Fact>
                 <Fact label={t('media.detail.uploaded')}>
                     {media.uploaded_by
-                        ? t('media.detail.uploadedValue', { name: media.uploaded_by.name, date: formatDhakaDateTime(media.created_at, locale) })
-                        : formatDhakaDateTime(media.created_at, locale)}
+                        ? t('media.detail.uploadedValue', { name: media.uploaded_by.name, date: (media.created_at ? formatDhakaDateTime(media.created_at, locale) : '—') })
+                        : (media.created_at ? formatDhakaDateTime(media.created_at, locale) : '—')}
                 </Fact>
                 <Fact label={t('media.detail.folder')}>{folder ? folderLabel(folder, t) : t('media.folder.none')}</Fact>
             </dl>

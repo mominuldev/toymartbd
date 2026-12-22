@@ -8,8 +8,8 @@ use App\Domain\Ordering\Models\Order;
 use App\Http\Requests\ApiFormRequest;
 
 /**
- * `POST /orders/{order}/deliver` — manual delivery confirmation (P5, until Phase 6
- * courier status updates). Needs orders.update + shipments.book.
+ * `POST /orders/{order}/deliver` — manual delivery confirmation (P5), for parcels
+ * no courier status update covers. Needs orders.update + shipments.book.
  */
 final class DeliverOrderRequest extends ApiFormRequest
 {

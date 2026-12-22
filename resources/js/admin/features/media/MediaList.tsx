@@ -113,7 +113,7 @@ export function MediaList({ rows, folders, selected, selectable, total, hasMore,
                                     </td>
                                     <td className={dataTable.td}>
                                         <span className="flex flex-col">
-                                            <span className="t-admin-body text-fg-primary tabular whitespace-nowrap">{formatDhakaShort(row.created_at, locale)}</span>
+                                            <span className="t-admin-body text-fg-primary tabular whitespace-nowrap">{row.created_at ? formatDhakaShort(row.created_at, locale) : '—'}</span>
                                             {row.uploaded_by && <span className="t-admin-caption text-fg-secondary">{row.uploaded_by.name}</span>}
                                         </span>
                                     </td>

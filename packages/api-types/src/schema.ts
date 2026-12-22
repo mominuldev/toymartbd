@@ -13507,8 +13507,8 @@ export interface components {
         };
         /**
          * DeliverOrderRequest
-         * @description `POST /orders/{order}/deliver` — manual delivery confirmation (P5, until Phase 6
-         *     courier status updates). Needs orders.update + shipments.book.
+         * @description `POST /orders/{order}/deliver` — manual delivery confirmation (P5), for parcels
+         *     no courier status update covers. Needs orders.update + shipments.book.
          */
         DeliverOrderRequest: {
             /** @description Shown on the order's activity timeline next to the change. */
@@ -16482,7 +16482,7 @@ export interface components {
             /** @enum {string} */
             origin: "library" | "product";
             uploaded_by: {
-                id: string;
+                id: number;
                 name: string;
             } | null;
             created_at: string | null;
@@ -16522,14 +16522,24 @@ export interface components {
             /** @enum {string} */
             origin: "library" | "product";
             uploaded_by: {
-                id: string;
+                id: number;
                 name: string;
             } | null;
             created_at: string | null;
             updated_at: string | null;
-            used_in: unknown[];
+            used_in: {
+                type: string;
+                subject_type: string;
+                subject_id: number;
+                title: string;
+                title_bn: string | null;
+                position: number | null;
+                is_primary: boolean | null;
+                admin_path: string;
+            }[];
             renditions: {
-                format: string;
+                /** @enum {string} */
+                format: "webp" | "avif";
                 width: number;
                 bytes: number;
                 url: string;
@@ -20996,7 +21006,7 @@ export interface components {
         };
         /**
          * ShipOrderRequest
-         * @description `POST /orders/{order}/ship` — manual dispatch (P5, until Phase 6 courier booking).
+         * @description `POST /orders/{order}/ship` — manual dispatch (P5), the alternative to courier booking.
          *     Needs orders.update + shipments.book. Both courier fields are free text and optional:
          *     a self-delivery has neither.
          */

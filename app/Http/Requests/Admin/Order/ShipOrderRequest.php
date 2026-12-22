@@ -9,7 +9,7 @@ use App\Domain\Ordering\Models\Order;
 use App\Http\Requests\ApiFormRequest;
 
 /**
- * `POST /orders/{order}/ship` — manual dispatch (P5, until Phase 6 courier booking).
+ * `POST /orders/{order}/ship` — manual dispatch (P5), the alternative to courier booking.
  * Needs orders.update + shipments.book. Both courier fields are free text and optional:
  * a self-delivery has neither.
  */
