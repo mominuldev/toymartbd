@@ -8,10 +8,12 @@ use App\Domain\Catalog\Exceptions\CatalogConflict;
 use App\Domain\Catalog\Models\Product;
 use App\Domain\Catalog\Models\ProductVariant;
 use App\Domain\Catalog\Services\Ean13;
+use App\Domain\Seo\Jobs\GenerateSitemaps;
 use App\Models\Enums\Role;
 use App\Models\User;
 use Database\Seeders\RolesAndPermissionsSeeder;
 use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Http;
@@ -232,6 +234,11 @@ describe('on MySQL', function (): void {
 
     it('never hands out the same code to two concurrent generators', function (): void {
         expect(function_exists('pcntl_fork'))->toBeTrue('pcntl is required for the race test');
+        // Each generator's ProductChanged queues a sitemap rebuild, which the sync queue runs inline.
+        // WithoutOverlapping's lock lives in each fork's own array cache, so 8 builds swapped files in
+        // one folder at once and one failed to stat a file another had just moved (CI, 2026-12-22).
+        // Production builds run on the queue under a shared lock; this test is about barcodes.
+        Bus::fake([GenerateSitemaps::class]);
         $products = array_map(static fn (): int => barcodeProduct(3)->id, range(1, 8));
 
         $results = ForkRace::run(array_map(static fn (int $id): Closure => static fn (): string => app(GenerateVariantBarcodes::class)->handle([$id])->pluck('barcode')->implode(','), $products));

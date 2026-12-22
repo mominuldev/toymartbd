@@ -149,6 +149,10 @@ async function settle(page: Page) {
  * ~100-screen sweep take minutes). Screens outside the Shell and the first visit load normally.
  */
 async function visit(page: Page, url: string) {
+    // A request the last screen left open (one from a frame that unmounted never reports finished or
+    // failed) must not count against this one: it stalled every later screen at the 15s cap and ran
+    // the sweep into its 8 min timeout (CI, 2026-12-22, from /admin/store/home on).
+    inFlight.get(page)!.clear();
     const inApp = await page.evaluate(() => Boolean(document.querySelector('main#content')));
     if (inApp) {
         await page.evaluate((to) => {
