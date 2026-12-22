@@ -10,6 +10,7 @@ use Illuminate\Foundation\Testing\TestCase as BaseTestCase;
 use Illuminate\Foundation\Vite as FoundationVite;
 use Illuminate\Support\Facades\Http;
 use Tests\Support\CorrectnessInvariants;
+use Tests\Support\ThrowawayDatabase;
 
 abstract class TestCase extends BaseTestCase
 {
@@ -23,6 +24,24 @@ abstract class TestCase extends BaseTestCase
      * @var list<string>
      */
     private const LAZY_LOADING_ALLOWLIST = [];
+
+    /**
+     * Checked here, before setUp() runs RefreshDatabase: a test must never reach a real
+     * database (ThrowawayDatabase).
+     */
+    public function createApplication()
+    {
+        $app = parent::createApplication();
+
+        $connection = (string) $app['config']->get('database.default');
+        ThrowawayDatabase::assert(
+            (string) $app['config']->get("database.connections.{$connection}.driver"),
+            (string) $app['config']->get("database.connections.{$connection}.database"),
+            $app->configurationIsCached(),
+        );
+
+        return $app;
+    }
 
     protected function setUp(): void
     {
