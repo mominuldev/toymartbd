@@ -12,6 +12,7 @@ use App\Domain\Catalog\Models\Category;
 use App\Domain\Catalog\Models\Product;
 use App\Domain\Catalog\Services\ProductDescription;
 use App\Domain\Catalog\Services\ProductListing;
+use App\Domain\Catalog\Services\SalesRanking;
 use App\Domain\Content\Blocks\DTOs\ResolvedBlock;
 use App\Domain\Content\Blocks\Enums\BlockType;
 use App\Domain\Content\Blocks\Enums\ProductRailRule;
@@ -20,7 +21,6 @@ use App\Domain\Content\Models\Testimonial;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
-use Illuminate\Support\Facades\DB;
 
 /**
  * Turns a block snapshot (live version or draft) into what the storefront renders for one
@@ -39,7 +39,7 @@ use Illuminate\Support\Facades\DB;
  */
 final class LayoutResolver
 {
-    public function __construct(private readonly ProductListing $listing) {}
+    public function __construct(private readonly ProductListing $listing, private readonly SalesRanking $ranking) {}
 
     /**
      * @param  list<array<string, mixed>>  $blocks  snapshots in page order
@@ -355,17 +355,7 @@ final class LayoutResolver
                 break;
 
             case ProductRailRule::BestSellers:
-                $since = CarbonImmutable::now('UTC')->subDays(max(1, (int) ($raw['window_days'] ?? 30)));
-                $sales = DB::table('order_items')
-                    ->join('orders', 'orders.id', '=', 'order_items.order_id')
-                    ->whereNotNull('order_items.product_id')
-                    ->whereNotIn('orders.status', ['cancelled', 'returned'])
-                    ->where('orders.created_at', '>=', $since)
-                    ->groupBy('order_items.product_id')
-                    ->selectRaw('order_items.product_id as sold_product_id, SUM(order_items.quantity - order_items.quantity_returned) as units_sold');
-                $query->leftJoinSub($sales, 'sales', 'sales.sold_product_id', '=', 'products.id')
-                    ->orderByRaw('COALESCE(sales.units_sold, 0) DESC')
-                    ->orderByDesc('products.is_featured')->orderByDesc('products.rating_count')->orderByDesc('products.id');
+                $this->ranking->rankBySales($query, (int) ($raw['window_days'] ?? SalesRanking::WINDOW_DAYS));
                 break;
 
             default:
