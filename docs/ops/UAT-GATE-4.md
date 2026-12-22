@@ -176,4 +176,4 @@ Known things you may notice that are not regressions:
 
 - An existing product's stock field says adjustments are "coming soon". The text is stale; adjustments exist under **Inventory → New adjustment**.
 - No "Out for delivery" message is ever sent. The template exists, but nothing triggers it before Phase 6.
-- Courier charges are not in the P&L until Phase 6 courier booking.
+- ~~Courier charges are not in the P&L until Phase 6 courier booking.~~ Closed: courier bookings book their charges, and the profit breakdown reads them (2026-12-22).

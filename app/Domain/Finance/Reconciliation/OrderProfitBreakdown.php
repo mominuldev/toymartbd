@@ -285,8 +285,11 @@ final readonly class OrderProfitBreakdown
             }
         }
 
-        // Courier charges: no source exists until Phase 6 courier booking (manual fulfilment
-        // records no charge, DATABASE-DESIGN §4.3 "as built") — 0 on this side by definition.
+        // Courier charges: a cost of the order whether or not it was ever delivered (the outbound
+        // charge is a sunk loss on a return, §4.4), so not gated on recognition.
+        foreach ($this->courierCharges($orderIds) as $id => $amount) {
+            $out[$id]['components']['courier_charges'] = $amount;
+        }
 
         // Expenses tied to the order (packaging…): approved and still standing, in a P&L category.
         $expenses = DB::table('expenses as e')
@@ -301,6 +304,75 @@ final readonly class OrderProfitBreakdown
         }
 
         return $out;
+    }
+
+    /**
+     * Courier costs per order, from the fulfilment tables alone:
+     *
+     *  - per shipment, its booking charge, COD fee and return charge as the shipment row holds
+     *    them (written when booked, delivered and returned); a charge or COD fee the shipment
+     *    row lacks is taken from the courier's settlement line for it, the first one booked
+     *    (DATABASE-DESIGN §4.5: settlement books only what the courier listeners did not);
+     *  - per order shipped outside the system, the return charge staff typed when the parcel
+     *    came back (`entered_return_charge` on the `returned` status event with no shipment).
+     *
+     * @param  list<int>  $orderIds
+     * @return array<int, Money>
+     */
+    private function courierCharges(array $orderIds): array
+    {
+        $settled = [];
+        $settlementLines = DB::table('courier_settlement_items')
+            ->whereIn('order_id', $orderIds)->whereNotNull('booked_at')->whereNotNull('shipment_id')
+            ->orderBy('booked_at')->orderBy('id')
+            ->get(['shipment_id', 'charges', 'cod_fee']);
+        foreach ($settlementLines as $line) {
+            $settled[(int) $line->shipment_id] ??= ['charge' => self::money($line->charges), 'cod_fee' => self::money($line->cod_fee)];
+        }
+
+        $out = [];
+        $shipments = DB::table('shipments')->whereIn('order_id', $orderIds)->orderBy('id')
+            ->get(['id', 'order_id', 'charge', 'cod_fee', 'return_charge']);
+        foreach ($shipments as $s) {
+            $charge = self::money($s->charge);
+            $codFee = self::money($s->cod_fee);
+            $fromSettlement = $settled[(int) $s->id] ?? null;
+            if ($fromSettlement !== null) {
+                $charge = self::positive($charge) ? $charge : $fromSettlement['charge'];
+                $codFee = self::positive($codFee) ? $codFee : $fromSettlement['cod_fee'];
+            }
+
+            $id = (int) $s->order_id;
+            $out[$id] = ($out[$id] ?? Money::zero())
+                ->plus(self::positive($charge) ? $charge : Money::zero())
+                ->plus(self::positive($codFee) ? $codFee : Money::zero())
+                ->plus(self::positive($returnCharge = self::money($s->return_charge)) ? $returnCharge : Money::zero());
+        }
+
+        $manualReturns = DB::table('order_events')->whereIn('order_id', $orderIds)
+            ->where('field', 'status')->where('to_status', 'returned')->whereNotNull('meta')
+            ->orderBy('id')->get(['order_id', 'meta']);
+        $seen = [];
+        foreach ($manualReturns as $event) {
+            $meta = json_decode((string) $event->meta, true);
+            $id = (int) $event->order_id;
+            // One charge per order (the ledger key), and a shipment's typed charge is on its row above.
+            if (! is_array($meta) || isset($meta['shipment_id']) || isset($seen[$id]) || ! is_string($meta['entered_return_charge'] ?? null)) {
+                continue;
+            }
+            $seen[$id] = true;
+            $typed = self::money($meta['entered_return_charge']);
+            if (self::positive($typed)) {
+                $out[$id] = ($out[$id] ?? Money::zero())->plus($typed);
+            }
+        }
+
+        return $out;
+    }
+
+    private static function positive(Money $m): bool
+    {
+        return ! $m->isZero() && ! $m->isNegative();
     }
 
     /**

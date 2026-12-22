@@ -222,7 +222,6 @@ final class OrderProfitBreakdownCommand extends Command
         $differing = array_values(array_filter($rows, static fn (OrderBreakdownRow $r): bool => ! $r->agrees()));
 
         $this->line('Wrote '.count($rows).' order(s) to '.$path);
-        $this->line('Courier charges are 0 on the order side until Phase 6 courier booking records them.');
         if ($missingReferences) {
             $this->warn('Some --orders references matched no order.');
         }
