@@ -12,12 +12,12 @@ export type SearchFieldProps = Omit<InputHTMLAttributes<HTMLInputElement>, 'type
 
 /**
  * Figma SearchField 185:28 — 36 high on bg/subtle with a border/default hairline,
- * 16px magnifying glass, optional Kbd. Focus lifts it to bg/surface with the 2px focus border.
+ * 16px magnifying glass, optional Kbd. Focus lifts it to bg/surface with a border/focus border.
  */
 export const SearchField = forwardRef<HTMLInputElement, SearchFieldProps>(function SearchField({ label, shortcut, className = '', ...props }, ref) {
     return (
         <label
-            className={`flex h-9 min-w-0 items-center gap-2 rounded-sm border border-line-default bg-subtle ps-3 pe-2 text-fg-tertiary focus-within:border-line-focus focus-within:bg-surface focus-within:ring-1 focus-within:ring-inset focus-within:ring-line-focus ${className}`}
+            className={`flex h-9 min-w-0 items-center gap-2 rounded-sm border border-line-default bg-subtle ps-3 pe-2 text-fg-tertiary focus-within:border-line-focus focus-within:bg-surface ${className}`}
         >
             <MagnifyingGlassIcon size={16} aria-hidden className="shrink-0 text-fg-secondary" />
             <span className="sr-only">{label}</span>

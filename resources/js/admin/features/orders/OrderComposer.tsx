@@ -804,7 +804,7 @@ function ProductsSection({
                                 <span className="t-admin-num text-fg-primary">
                                     <Taka amount={q?.unit_price ?? meta?.price ?? '0'} />
                                 </span>
-                                <div className="flex h-8 items-center rounded-sm border border-line-default">
+                                <div className="flex h-8 items-center rounded-sm border border-line-default has-[input:focus]:border-line-focus">
                                     <button type="button" aria-label={t('orders.compose.decrease', { name })} disabled={line.quantity <= 1} onClick={() => onQuantity(line.variant_id, line.quantity - 1)} className="grid size-8 place-items-center text-fg-secondary hover:text-fg-primary disabled:text-fg-disabled">
                                         <MinusIcon size={14} aria-hidden />
                                     </button>
@@ -816,7 +816,7 @@ function ProductsSection({
                                             const n = Number(e.target.value.replace(/\D/g, ''));
                                             if (n > 0) onQuantity(line.variant_id, n);
                                         }}
-                                        className="h-full w-10 border-x border-line-default bg-transparent text-center t-admin-num text-fg-primary outline-none"
+                                        className="h-full w-10 border-x border-line-default bg-transparent text-center t-admin-num text-fg-primary outline-none focus-visible:shadow-none"
                                     />
                                     <button type="button" aria-label={t('orders.compose.increase', { name })} disabled={line.quantity >= 99} onClick={() => onQuantity(line.variant_id, line.quantity + 1)} className="grid size-8 place-items-center text-fg-secondary hover:text-fg-primary disabled:text-fg-disabled">
                                         <PlusIcon size={14} aria-hidden />

@@ -357,7 +357,7 @@ function CountStepper({ label, hint, value, max, onChange }: { label: string; hi
                     value={value}
                     aria-label={label}
                     onChange={(e) => onChange(clamp(Number(e.target.value) || 0))}
-                    className="h-full min-w-0 flex-1 bg-transparent text-center t-admin-num-md tabular text-fg-primary outline-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+                    className="h-full min-w-0 flex-1 bg-transparent text-center t-admin-num-md tabular text-fg-primary outline-none focus-visible:shadow-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
                 />
                 <IconButton size="sm" aria-label={t('returns.inspection.more', { label })} disabled={value >= max} onClick={() => onChange(clamp(value + 1))}>
                     <PlusIcon size={16} aria-hidden />

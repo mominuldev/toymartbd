@@ -92,7 +92,7 @@ function extensions() {
 
 /** The editable area: Admin/body, 14 padding, 8 between blocks (Figma "editor" 241:37924). */
 const contentClass = [
-    'min-h-28 flex flex-col gap-2 p-3.5 t-admin-body text-fg-primary outline-none',
+    'min-h-28 flex flex-col gap-2 p-3.5 t-admin-body text-fg-primary outline-none focus-visible:shadow-none',
     '[&_h2]:t-admin-section [&_h3]:t-admin-body-strong',
     '[&_ul]:list-disc [&_ul]:ps-5 [&_ol]:list-decimal [&_ol]:ps-5 [&_li]:ps-0.5',
     '[&_blockquote]:border-s-2 [&_blockquote]:border-line-strong [&_blockquote]:ps-3 [&_blockquote]:text-fg-secondary',
@@ -148,7 +148,7 @@ export function DescriptionEditor({ value, onChange, error, invalid = {}, disabl
                 {label ?? t('products.field.description')}
             </span>
             <RichTextToolbar editor={editor} language={language} onLanguage={setLanguage} onImage={() => setPicking(true)} onAiWrite={onAiWrite} disabled={disabled} />
-            <div className="overflow-hidden rounded-sm border border-line-default bg-surface focus-within:border-line-focus focus-within:ring-1 focus-within:ring-inset focus-within:ring-line-focus has-aria-invalid:border-line-danger">
+            <div className="overflow-hidden rounded-sm border border-line-default bg-surface focus-within:border-line-focus not-focus-within:has-aria-invalid:border-line-danger">
                 <EditorContent editor={en} hidden={language !== 'en'} />
                 <EditorContent editor={bn} hidden={language !== 'bn'} />
             </div>

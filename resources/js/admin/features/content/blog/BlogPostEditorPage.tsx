@@ -210,7 +210,7 @@ function PostEditor({ id, post }: { id: number | null; post?: BlogPost }) {
                                 aria-invalid={errorOf('title') ? true : undefined}
                                 aria-describedby={errorOf('title') ? 'blog-title-error' : undefined}
                                 placeholder={t('blog.editor.titlePlaceholder')}
-                                className="-my-1 w-full resize-none rounded-sm border border-transparent bg-transparent t-h2 text-fg-primary placeholder:text-fg-tertiary hover:border-line-default focus:border-line-focus focus:ring-1 focus:ring-inset focus:ring-line-focus aria-invalid:border-line-danger"
+                                className="-my-1 w-full resize-none rounded-sm border border-transparent bg-transparent t-h2 text-fg-primary placeholder:text-fg-tertiary hover:border-line-default focus:border-line-focus focus:shadow-none not-focus:aria-invalid:border-line-danger"
                                 value={form.title}
                                 onChange={(e) => set('title', e.target.value)}
                             />

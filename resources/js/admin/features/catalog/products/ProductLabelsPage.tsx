@@ -531,7 +531,7 @@ function ProductGroup({ product, rows, copies, setCopy, copiesOf, previewId, onP
                                 <span aria-hidden className="t-admin-caption text-fg-secondary lg:hidden">
                                     {t('labelsPage.col.copies')}
                                 </span>
-                                <div className="inline-flex items-center rounded-sm border border-line-default bg-surface">
+                                <div className="inline-flex items-center rounded-sm border border-line-default bg-surface has-[input:focus]:border-line-focus">
                                     <IconButton size="sm" aria-label={t('labelsPage.less', { name: label })} onClick={() => setCopy(row.id, String(Math.max(0, count - 1)))} disabled={busy || count === 0}>
                                         <MinusIcon size={14} aria-hidden />
                                     </IconButton>
@@ -544,7 +544,7 @@ function ProductGroup({ product, rows, copies, setCopy, copiesOf, previewId, onP
                                         value={copies[row.id] ?? '1'}
                                         onChange={(e) => setCopy(row.id, e.target.value)}
                                         disabled={busy}
-                                        className={`${controlHeight.sm} w-12 border-0 bg-transparent text-center t-admin-body tabular text-fg-primary outline-none [appearance:textfield] focus-visible:ring-2 focus-visible:ring-line-focus [&::-webkit-inner-spin-button]:appearance-none`}
+                                        className={`${controlHeight.sm} w-12 border-0 bg-transparent text-center t-admin-body tabular text-fg-primary outline-none [appearance:textfield] focus-visible:shadow-none [&::-webkit-inner-spin-button]:appearance-none`}
                                     />
                                     <IconButton size="sm" aria-label={t('labelsPage.more', { name: label })} onClick={() => setCopy(row.id, String(Math.min(MAX_COPIES, count + 1)))} disabled={busy || count >= MAX_COPIES}>
                                         <PlusIcon size={14} aria-hidden />

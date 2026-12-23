@@ -82,7 +82,7 @@ export function PhoneLookupPage() {
                 </label>
                 <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
                     {/* One focus ring, on the box (as AdminInput does) — the bare input inside draws none. */}
-                    <span className="flex h-11 min-w-0 flex-1 items-center gap-2 rounded-sm border border-line-default bg-surface px-3 focus-within:border-line-focus focus-within:ring-1 focus-within:ring-line-focus focus-within:ring-inset has-aria-invalid:border-line-danger">
+                    <span className="flex h-11 min-w-0 flex-1 items-center gap-2 rounded-sm border border-line-default bg-surface px-3 focus-within:border-line-focus not-focus-within:has-aria-invalid:border-line-danger">
                         <PhoneIcon size={18} aria-hidden className="text-fg-secondary" />
                         <input
                             id="risk-phone"

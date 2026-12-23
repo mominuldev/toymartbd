@@ -114,10 +114,16 @@ test('looks up a phone: a verdict from our level, our record and the couriers’
     const field = page.getByRole('textbox', { name: 'Phone number' });
     await field.focus();
     await page.keyboard.type(held.phone);
-    // One focus ring, on the box: the input inside draws none of its own (regression 2026-11-17).
+    // Focus is the box's border colour alone, no ring (owner request 2026-12-23); the input
+    // inside draws none of its own (regression 2026-11-17).
     // (Tailwind's shadow-none computes to transparent layers; any visible colour would be a ring.)
     expect(await field.evaluate((el) => getComputedStyle(el).boxShadow)).not.toMatch(/rgb\(|rgba\((?!0, 0, 0, 0\))/);
+    const box = field.locator('xpath=..');
+    expect(await box.evaluate((el) => getComputedStyle(el).boxShadow)).not.toMatch(/rgb\(|rgba\((?!0, 0, 0, 0\))/);
+    const focused = await box.evaluate((el) => getComputedStyle(el).borderTopColor);
     if (shots) await page.locator('form').first().screenshot({ path: `${shots}/risk-lookup-focus.png` });
+    await field.blur();
+    await expect(box).not.toHaveCSS('border-top-color', focused);
     await page.getByRole('button', { name: 'Look up' }).click();
     const ours = page.getByRole('region', { name: 'Our score' });
     await expect(ours).toContainText('Our record with this phone');

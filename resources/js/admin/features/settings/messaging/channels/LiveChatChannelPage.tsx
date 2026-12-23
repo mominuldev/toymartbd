@@ -251,7 +251,7 @@ function TextPair({ label, value, onChange, error, max, lang, hint }: { label: s
                     maxLength={max}
                     value={value}
                     onChange={(e) => onChange(e.target.value)}
-                    className={`${lang === 'bn' ? 'lang-bn ' : ''}min-h-20 w-full resize-y rounded-md border border-line-default bg-surface px-3 py-2 t-admin-body text-fg-primary outline-none focus:border-line-focus disabled:bg-disabled`}
+                    className={`${lang === 'bn' ? 'lang-bn ' : ''}min-h-20 w-full resize-y rounded-md border border-line-default bg-surface px-3 py-2 t-admin-body text-fg-primary outline-none focus:border-line-focus focus:shadow-none disabled:bg-disabled`}
                 />
             )}
         </Field>

@@ -164,7 +164,7 @@ function Editor({ draft: initial, onClose }: { draft: Draft; onClose: () => void
                         maxLength={MAX_BODY}
                         value={d.body}
                         onChange={(e) => setD({ ...d, body: e.target.value })}
-                        className="lang-bn w-full resize-y rounded-sm border border-line-default bg-surface px-3 py-2 t-admin-body text-fg-primary outline-none focus:border-line-focus"
+                        className="lang-bn w-full resize-y rounded-sm border border-line-default bg-surface px-3 py-2 t-admin-body text-fg-primary outline-none focus:border-line-focus focus:shadow-none"
                     />
                 )}
             </Field>

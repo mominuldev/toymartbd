@@ -367,7 +367,7 @@ function TextMessage({ n, body, error, removable, onChange, onRemove }: { n: num
                     onChange={(e) => onChange(e.target.value)}
                     aria-invalid={error ? true : undefined}
                     {...langProps(body)}
-                    className={`w-full resize-y rounded-sm border border-line-default bg-surface px-3 py-2 t-admin-body text-fg-primary outline-none focus:border-line-focus aria-invalid:border-line-danger ${langProps(body).className}`}
+                    className={`w-full resize-y rounded-sm border border-line-default bg-surface px-3 py-2 t-admin-body text-fg-primary outline-none focus:border-line-focus focus:shadow-none not-focus:aria-invalid:border-line-danger ${langProps(body).className}`}
                 />
                 {error && <p className="t-admin-caption text-feedback-danger">{error}</p>}
                 <div className="flex items-center justify-between gap-2">
@@ -576,7 +576,7 @@ function TriggerField({ label, hint, value, error, rows, onChange }: { label: st
                 onChange={(e) => onChange(e.target.value)}
                 aria-invalid={error ? true : undefined}
                 aria-describedby={`${id}-hint`}
-                className="w-full resize-y rounded-sm border border-line-default bg-surface px-3 py-2 t-admin-mono-input text-fg-primary outline-none focus:border-line-focus aria-invalid:border-line-danger"
+                className="w-full resize-y rounded-sm border border-line-default bg-surface px-3 py-2 t-admin-mono-input text-fg-primary outline-none focus:border-line-focus focus:shadow-none not-focus:aria-invalid:border-line-danger"
             />
             {error && <p className="t-admin-caption text-feedback-danger">{error}</p>}
             <p id={`${id}-hint`} className="t-admin-caption text-fg-tertiary">
@@ -622,7 +622,7 @@ function CommentCard({ draft, errors, onChange }: { draft: Draft; errors: Record
                     aria-invalid={errors.comment_public_text ? true : undefined}
                     aria-describedby={`${id}-public-hint`}
                     {...langProps(draft.commentText)}
-                    className={`w-full resize-y rounded-sm border border-line-default bg-surface px-3 py-2 t-admin-body text-fg-primary outline-none focus:border-line-focus aria-invalid:border-line-danger ${langProps(draft.commentText).className}`}
+                    className={`w-full resize-y rounded-sm border border-line-default bg-surface px-3 py-2 t-admin-body text-fg-primary outline-none focus:border-line-focus focus:shadow-none not-focus:aria-invalid:border-line-danger ${langProps(draft.commentText).className}`}
                 />
                 {errors.comment_public_text && <p className="t-admin-caption text-feedback-danger">{errors.comment_public_text}</p>}
                 <p id={`${id}-public-hint`} className="t-admin-caption text-fg-tertiary">

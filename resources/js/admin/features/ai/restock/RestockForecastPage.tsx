@@ -319,7 +319,7 @@ function Rows({ data }: { data: RestockForecast }) {
                                             aria-label={t('aiRestock.orderQty', { name: label })}
                                             value={qtyOf(r)}
                                             onChange={(e) => setEdits((q) => ({ ...q, [r.variant_id]: e.target.value }))}
-                                            className="h-9 w-20 rounded-sm border border-line-default bg-surface px-3 t-admin-num tabular text-fg-primary outline-none focus-visible:border-line-focus focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-line-focus"
+                                            className="h-9 w-20 rounded-sm border border-line-default bg-surface px-3 t-admin-num tabular text-fg-primary outline-none focus-visible:border-line-focus focus-visible:shadow-none"
                                         />
                                     </td>
                                     <td className={`${cell} t-admin-caption text-fg-secondary`}>

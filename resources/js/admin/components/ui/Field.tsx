@@ -57,11 +57,12 @@ export const controlHeight = { sm: 'h-8', md: 'h-10', lg: 'h-11' } as const;
 
 /**
  * Figma AdminInput 184:338 box, without a height (textareas grow). Default border/default;
- * focus is a 2px border/focus (1px border + 1px inset ring, so text does not shift);
+ * focus changes the border colour to border/focus and nothing else (no ring; owner request
+ * 2026-12-23), over the error colour too, so a focused invalid field still shows focus;
  * error border/danger; disabled bg/disabled.
  */
 export const inputClass =
-    '[:where(&)]:w-full rounded-sm border border-line-default bg-surface px-3 t-admin-body text-fg-primary placeholder:text-fg-tertiary focus:border-line-focus focus:ring-1 focus:ring-inset focus:ring-line-focus aria-invalid:border-line-danger disabled:cursor-not-allowed disabled:bg-disabled disabled:text-fg-disabled';
+    '[:where(&)]:w-full rounded-sm border border-line-default bg-surface px-3 t-admin-body text-fg-primary placeholder:text-fg-tertiary focus:border-line-focus focus:shadow-none not-focus:aria-invalid:border-line-danger disabled:cursor-not-allowed disabled:bg-disabled disabled:text-fg-disabled';
 
 /** `inputClass` set in JetBrains Mono (slugs, SKUs, hex). Swaps the type class rather than
  *  stacking one: under :lang(bn) the Bangla twin of t-admin-body would beat t-admin-mono. */

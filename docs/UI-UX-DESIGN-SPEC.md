@@ -192,7 +192,7 @@ Minimum body size on mobile is 15px. Product titles on cards clamp to two lines;
 - `Elevation/Light` — a neutral ink layer plus a coral-tinted layer, because neutral-grey shadows look cheap against a saturated palette.
 - `Elevation/Dark` and `Elevation/Admin Dark` — a 1px inset ring plus a black drop shadow, since shadows alone are invisible on dark surfaces.
 - `Elevation/Neutral` — slate-tinted, used by Admin Light (Theme B).
-- `Focus/ring` — 2px surface gap + 2px `color/border/focus` (`shadow-focus`, applied on `:focus-visible`).
+- `Focus/ring` — 2px surface gap + 2px `color/border/focus` (`shadow-focus`, applied on `:focus-visible`). **Admin form fields are the exception** (owner request 2026-12-23): inputs, selects, textareas and search fields show focus by changing their border colour to `color/border/focus`, with no ring. A field whose resting border is already `color/border/brand` (the same indigo) keeps the ring, or focus would not show.
 
 **Size tokens** — controls `sm 36 · md 44 · lg 52`, touch minimum 44, icons 16/20/24 and 48 for category tiles; border widths hairline 1, control 1.5, strong 2, rim 3 (CategoryTile).
 
@@ -317,7 +317,7 @@ Bangla UI moved into MVP on the owner's instruction (2026-11-08). Design consequ
 | Admin sidebar | Off-canvas drawer | Icon rail | Expanded, collapsible |
 
 **Accessibility — WCAG 2.2 AA, enforced not aspirational.**
-Semantic landmarks on every page · one `h1`, no skipped heading levels · visible 2px `border.focus` focus ring on every interactive element (never `outline: none` without a replacement) · full keyboard operability including the mega menu, filter sheet and modals · focus trapped in modals and returned on close · `aria-live` for cart updates, filter result counts and form errors · all images have meaningful `alt` (product alt is auto-composed as "{product} — {variant} — image {n}" and admin-overridable) · icon-only buttons have `aria-label` · form errors are programmatically associated and never conveyed by colour alone · 44×44px minimum targets · `prefers-reduced-motion` honoured · 200% zoom and 320px width both work without horizontal scroll · both Bangla and English pass the same checks.
+Semantic landmarks on every page · one `h1`, no skipped heading levels · visible 2px `border.focus` focus ring on every interactive element, except admin form fields, which change border colour (§ Elevation, `Focus/ring`) (never `outline: none` without a replacement) · full keyboard operability including the mega menu, filter sheet and modals · focus trapped in modals and returned on close · `aria-live` for cart updates, filter result counts and form errors · all images have meaningful `alt` (product alt is auto-composed as "{product} — {variant} — image {n}" and admin-overridable) · icon-only buttons have `aria-label` · form errors are programmatically associated and never conveyed by colour alone · 44×44px minimum targets · `prefers-reduced-motion` honoured · 200% zoom and 320px width both work without horizontal scroll · both Bangla and English pass the same checks.
 CI gate: `axe-core` via Playwright on home, category, PDP, cart, checkout, and the admin order board. A new violation fails the build.
 
 ---
