@@ -324,7 +324,7 @@ function CommentRow({ row }: { row: InboxComment }) {
                         value={text}
                         onChange={(e) => setText(e.target.value)}
                         {...langProps(text)}
-                        className={`w-full resize-y rounded-sm border border-line-default bg-surface px-3 py-2 t-admin-body text-fg-primary outline-none focus:border-line-focus ${langProps(text).className}`}
+                        className={`w-full resize-y rounded-sm border border-line-default bg-surface px-3 py-2 t-admin-body text-fg-primary outline-none focus:border-line-focus focus:shadow-none ${langProps(text).className}`}
                     />
                     <div className="flex justify-end gap-2">
                         <Button type="button" size="sm" variant="ghost" onClick={() => setReplying(false)}>

@@ -874,8 +874,8 @@ function ProductForm({ id, product }: { id: number | null; product?: Product }) 
                             <div className="flex flex-col gap-2">
                                 <Field label={t('products.field.slugShort')} hint={slugChanged ? undefined : t('products.field.slugHint')} error={errorOf('slug')}>
                                     {(ids) => (
-                                        <span className="flex h-10 items-stretch overflow-hidden rounded-sm border border-line-default bg-surface focus-within:border-line-focus focus-within:ring-1 focus-within:ring-inset focus-within:ring-line-focus has-aria-invalid:border-line-danger">
-                                            <input {...inputProps(ids)} spellCheck={false} autoCapitalize="none" className="min-w-0 flex-1 bg-transparent px-3 t-admin-mono text-fg-primary outline-none" {...register('slug')} />
+                                        <span className="flex h-10 items-stretch overflow-hidden rounded-sm border border-line-default bg-surface focus-within:border-line-focus not-focus-within:has-aria-invalid:border-line-danger">
+                                            <input {...inputProps(ids)} spellCheck={false} autoCapitalize="none" className="min-w-0 flex-1 bg-transparent px-3 t-admin-mono text-fg-primary outline-none focus-visible:shadow-none" {...register('slug')} />
                                             {slugOk && (
                                                 <span className="flex items-center pe-3">
                                                     <CheckIcon size={16} aria-label={t('products.slug.ok')} className="text-feedback-success" />

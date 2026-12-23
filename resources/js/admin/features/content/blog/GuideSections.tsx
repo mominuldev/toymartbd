@@ -19,7 +19,7 @@ type Props = {
 };
 
 const moneyInput = (props: { id: string; describedBy?: string; invalid: boolean; value: string; onChange: (v: string) => void; disabled: boolean }) => (
-    <span className="flex h-10 items-stretch overflow-hidden rounded-sm border border-line-default bg-surface focus-within:border-line-focus focus-within:ring-1 focus-within:ring-inset focus-within:ring-line-focus has-aria-invalid:border-line-danger">
+    <span className="flex h-10 items-stretch overflow-hidden rounded-sm border border-line-default bg-surface focus-within:border-line-focus not-focus-within:has-aria-invalid:border-line-danger">
         <span aria-hidden className="flex items-center border-e border-line-default bg-subtle px-3 t-admin-currency-num text-fg-tertiary">
             {TAKA}
         </span>
@@ -29,7 +29,7 @@ const moneyInput = (props: { id: string; describedBy?: string; invalid: boolean;
             aria-describedby={props.describedBy}
             aria-invalid={props.invalid || undefined}
             disabled={props.disabled}
-            className="min-w-0 flex-1 bg-transparent px-3 t-admin-body tabular-nums text-fg-primary outline-none"
+            className="min-w-0 flex-1 bg-transparent px-3 t-admin-body tabular-nums text-fg-primary outline-none focus-visible:shadow-none"
             value={props.value}
             onChange={(e) => props.onChange(e.target.value)}
         />

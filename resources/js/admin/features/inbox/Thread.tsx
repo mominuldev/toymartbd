@@ -108,7 +108,7 @@ export function Thread({ detail }: { detail: ConversationDetail }) {
                         {picking ? (
                             <select
                                 aria-label={t('inbox.assignTo')}
-                                className="h-8 rounded-sm border border-line-default bg-surface px-2 t-admin-caption text-fg-primary"
+                                className="h-8 rounded-sm border border-line-default bg-surface px-2 t-admin-caption text-fg-primary focus:border-line-focus focus:shadow-none"
                                 value={detail.assignee?.id ?? ''}
                                 onChange={(e) => {
                                     setPicking(false);

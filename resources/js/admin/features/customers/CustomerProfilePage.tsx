@@ -212,7 +212,7 @@ function Notes({ id, canAdd, focus }: { id: number; canAdd: boolean; focus: numb
                         maxLength={2000}
                         rows={3}
                         placeholder={t('customers.notes.placeholder')}
-                        className="rounded-sm border border-line-default bg-surface p-3 t-admin-body text-fg-primary placeholder:text-fg-tertiary focus:border-line-focus focus:ring-1 focus:ring-line-focus focus:ring-inset"
+                        className="rounded-sm border border-line-default bg-surface p-3 t-admin-body text-fg-primary placeholder:text-fg-tertiary focus:border-line-focus focus:shadow-none"
                     />
                     <div className="flex flex-wrap items-center justify-between gap-2">
                         <label className="inline-flex items-center gap-2 t-admin-body text-fg-primary">

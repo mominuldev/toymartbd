@@ -190,7 +190,7 @@ function PageEditor({ id, page }: { id: number | null; page?: CmsPage }) {
                         <div className="flex flex-col gap-2">
                             <Field label={t('content.pages.field.slug')} hint={slugChanged ? undefined : t('content.pages.field.slugHint')} error={err('slug')} optional={id === null}>
                                 {({ id: fid, describedBy, invalid }) => (
-                                    <span className="flex h-10 items-stretch overflow-hidden rounded-sm border border-line-default bg-surface focus-within:border-line-focus focus-within:ring-1 focus-within:ring-inset focus-within:ring-line-focus has-aria-invalid:border-line-danger">
+                                    <span className="flex h-10 items-stretch overflow-hidden rounded-sm border border-line-default bg-surface focus-within:border-line-focus not-focus-within:has-aria-invalid:border-line-danger">
                                         <span aria-hidden className="flex items-center border-e border-line-default bg-subtle px-3 t-admin-mono-sm text-fg-tertiary">
                                             {'/'}
                                         </span>
@@ -200,7 +200,7 @@ function PageEditor({ id, page }: { id: number | null; page?: CmsPage }) {
                                             aria-invalid={invalid || undefined}
                                             spellCheck={false}
                                             autoCapitalize="none"
-                                            className="min-w-0 flex-1 bg-transparent px-3 t-admin-mono text-fg-primary outline-none"
+                                            className="min-w-0 flex-1 bg-transparent px-3 t-admin-mono text-fg-primary outline-none focus-visible:shadow-none"
                                             value={form.slug}
                                             onChange={(e) => set('slug', e.target.value)}
                                         />

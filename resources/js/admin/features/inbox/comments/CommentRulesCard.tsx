@@ -88,7 +88,7 @@ function RulesForm({ rules, bare }: { rules: CommentRules; bare: boolean }) {
                     aria-invalid={error ? true : undefined}
                     aria-describedby={`${id}-words-hint`}
                     onChange={(e) => set({ words: e.target.value })}
-                    className="w-full resize-y rounded-sm border border-line-default bg-surface px-3 py-2 t-admin-body text-fg-primary outline-none focus:border-line-focus aria-invalid:border-line-danger"
+                    className="w-full resize-y rounded-sm border border-line-default bg-surface px-3 py-2 t-admin-body text-fg-primary outline-none focus:border-line-focus focus:shadow-none not-focus:aria-invalid:border-line-danger"
                 />
                 {error && <p className="t-admin-caption text-feedback-danger">{error}</p>}
                 <p id={`${id}-words-hint`} className="t-admin-caption text-fg-tertiary">

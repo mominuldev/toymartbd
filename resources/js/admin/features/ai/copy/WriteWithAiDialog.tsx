@@ -341,7 +341,7 @@ function DraftFields({ lang, copy, textOf, onEdit }: DraftFieldsProps) {
                         suppressContentEditableWarning
                         onInput={(e) => onEdit('description_html', e.currentTarget.innerHTML)}
                         dangerouslySetInnerHTML={{ __html: initialHtml }}
-                        className={`flex min-h-28 flex-col gap-2 rounded-sm border border-line-default bg-surface p-3.5 t-admin-body text-fg-primary outline-none focus:border-line-focus focus:ring-1 focus:ring-inset focus:ring-line-focus [&_li]:ps-0.5 [&_ul]:list-disc [&_ul]:ps-5 ${textClass}`}
+                        className={`flex min-h-28 flex-col gap-2 rounded-sm border border-line-default bg-surface p-3.5 t-admin-body text-fg-primary outline-none focus:border-line-focus focus:shadow-none [&_li]:ps-0.5 [&_ul]:list-disc [&_ul]:ps-5 ${textClass}`}
                     />
                 </div>
             )}

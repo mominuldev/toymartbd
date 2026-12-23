@@ -18,7 +18,7 @@ export const printInvoiceBn: Record<keyof typeof printInvoiceEn, string> = {
     'printInvoice.colour.mono': 'সাদা-কালো',
     'printInvoice.header': 'হেডার',
     'printInvoice.headerHint': 'দোকানের নাম, হটলাইন, ট্রেড লাইসেন্স ও BIN আসে সেটিংস › স্টোর › ব্যবসা থেকে।',
-    'printInvoice.logoHint': 'PNG বা SVG, বর্গাকার, অন্তত 200 px',
+    'printInvoice.logoHint': 'PNG, JPG, WebP বা AVIF, বর্গাকার, অন্তত 200 px',
     'printInvoice.logoChange': 'বদলান',
     'printInvoice.logoChoose': 'বাছাই করুন',
     'printInvoice.store': 'ইনভয়েসে দোকানের তথ্য',
