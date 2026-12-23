@@ -8,6 +8,7 @@ export type SelectProps = Omit<SelectHTMLAttributes<HTMLSelectElement>, 'size'> 
  * Figma AdminSelect 184:369 — a native <select> (the design's own choice at 768, and the
  * accessible default everywhere) with the Figma trigger look: border/default, 16px
  * caret, focus = border/focus colour only, disabled = bg/disabled.
+ * The open list is styled in resources/css/admin.css ("Select menus"); options stay plain text.
  */
 export const Select = forwardRef<HTMLSelectElement, SelectProps>(function Select({ size = 'md', className = '', ...props }, ref) {
     return (
