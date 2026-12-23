@@ -140,6 +140,7 @@ Route::middleware(['auth:sanctum', EnsureActiveStaffSession::class, EnsureTwoFac
     Route::get('/products/{product}', [ProductController::class, 'show'])->name('products.show');
     Route::put('/products/{product}', [ProductController::class, 'update'])->name('products.update');
     Route::delete('/products/{product}', [ProductController::class, 'destroy'])->name('products.destroy');
+    Route::delete('/products/{product}/permanently', [ProductController::class, 'destroyPermanently'])->whereNumber('product')->name('products.destroy-permanently');
     Route::post('/products/{product}/duplicate', [ProductController::class, 'duplicate'])->name('products.duplicate');
 
     // Product form helpers (P4 batch 5): server-computed margin and SERP width for unsaved

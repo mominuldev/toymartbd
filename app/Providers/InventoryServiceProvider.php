@@ -4,11 +4,13 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
+use App\Domain\Catalog\Events\ProductDeleting;
 use App\Domain\Finance\Listeners\Inventory\BookInventoryWriteOff;
 use App\Domain\Inventory\Events\InventoryDigestCompiled;
 use App\Domain\Inventory\Events\StockDriftDetected;
 use App\Domain\Inventory\Events\StockLevelChanged;
 use App\Domain\Inventory\Events\StockWrittenOff;
+use App\Domain\Inventory\Listeners\DropEmptyStockLevels;
 use App\Domain\Inventory\Listeners\RaiseStockAlerts;
 use App\Domain\Inventory\Models\InventoryAlert;
 use App\Domain\Inventory\Models\StockTransfer;
@@ -35,6 +37,7 @@ final class InventoryServiceProvider extends ServiceProvider
         Gate::policy(InventoryAlert::class, StockPolicy::class);
 
         Event::listen(StockLevelChanged::class, RaiseStockAlerts::class);
+        Event::listen(ProductDeleting::class, DropEmptyStockLevels::class);
         Event::listen(StockWrittenOff::class, BookInventoryWriteOff::class);
         Event::listen(StockDriftDetected::class, [MailInventoryAlerts::class, 'onDrift']);
         Event::listen(InventoryDigestCompiled::class, [MailInventoryAlerts::class, 'onDigest']);

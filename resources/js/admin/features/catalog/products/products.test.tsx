@@ -93,6 +93,42 @@ describe('products list', () => {
         expect(await screen.findByText('Product archived.')).toBeTruthy();
     });
 
+    it('deletes for good only after the name is typed', async () => {
+        let deleted = false;
+        productApi(owner, (url, init) => {
+            if (url.endsWith('/products/42/permanently') && init?.method === 'DELETE') {
+                deleted = true;
+                return { status: 204 };
+            }
+            return undefined;
+        });
+        renderApp('/products');
+
+        fireEvent.click(await screen.findByRole('button', { name: 'More actions for Brick Box 500' }));
+        fireEvent.click(within(await screen.findByRole('menu')).getByRole('menuitem', { name: 'Delete permanently' }));
+        const confirm = await screen.findByRole('button', { name: 'Delete permanently' });
+        expect(confirm.hasAttribute('disabled')).toBe(true);
+        fireEvent.change(screen.getByLabelText('Type Brick Box 500 to confirm'), { target: { value: 'Brick Box 500' } });
+        fireEvent.click(confirm);
+        await waitFor(() => expect(deleted).toBe(true));
+        expect(await screen.findByText('Product deleted.')).toBeTruthy();
+    });
+
+    it('says why a product with history was not deleted', async () => {
+        const detail = 'This product is in past orders, so it cannot be deleted. Archive it instead.';
+        productApi(owner, (url, init) =>
+            url.endsWith('/products/42/permanently') && init?.method === 'DELETE' ? { status: 409, body: { type: 'https://smartjunior.com.bd/problems/conflict', title: 'Conflict', status: 409, detail } } : undefined,
+        );
+        renderApp('/products');
+
+        fireEvent.click(await screen.findByRole('button', { name: 'More actions for Brick Box 500' }));
+        fireEvent.click(within(await screen.findByRole('menu')).getByRole('menuitem', { name: 'Delete permanently' }));
+        fireEvent.change(await screen.findByLabelText('Type Brick Box 500 to confirm'), { target: { value: 'Brick Box 500' } });
+        fireEvent.click(screen.getByRole('button', { name: 'Delete permanently' }));
+        expect(await screen.findByText(detail)).toBeTruthy();
+        expect(screen.queryByLabelText('Type Brick Box 500 to confirm')).toBeNull();
+    });
+
     it('shows a read-only role only the row actions it may take', async () => {
         productApi(viewer);
         renderApp('/products');
@@ -102,6 +138,7 @@ describe('products list', () => {
         expect(within(menu).getByRole('menuitem', { name: 'Edit product' })).toBeTruthy();
         expect(within(menu).queryByRole('menuitem', { name: 'Duplicate' })).toBeNull();
         expect(within(menu).queryByRole('menuitem', { name: 'Archive product' })).toBeNull();
+        expect(within(menu).queryByRole('menuitem', { name: 'Delete permanently' })).toBeNull();
     });
 
     it('formats money strings without turning them into numbers', () => {

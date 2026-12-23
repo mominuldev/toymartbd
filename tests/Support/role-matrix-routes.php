@@ -376,6 +376,7 @@ return [
     'api.v1.admin.products.compliance.certificate.show',
     'api.v1.admin.products.compliance.certificate.store',
     'api.v1.admin.products.destroy',
+    'api.v1.admin.products.destroy-permanently',
     'api.v1.admin.products.duplicate',
     'api.v1.admin.products.export',
     'api.v1.admin.products.images.crop',

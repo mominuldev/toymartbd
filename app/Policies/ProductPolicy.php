@@ -9,8 +9,8 @@ use App\Models\Enums\Permission;
 use App\Models\User;
 
 /**
- * Products (catalog). Archived, never deleted — `delete` is the archive ability and
- * needs catalog.archive.
+ * Products (catalog). `delete` is the archive ability; `forceDelete` removes a product that
+ * was never used (DeleteUnusedProduct refuses any other). Both need catalog.archive.
  *
  * Two field-level abilities sit on top of create/update:
  * - `updatePrice` (catalog.update_price): change a selling price (price,
@@ -52,6 +52,11 @@ final class ProductPolicy extends Policy
     }
 
     public function delete(User $user, Product $product): bool
+    {
+        return $this->allows($user, Permission::CatalogArchive);
+    }
+
+    public function forceDelete(User $user, Product $product): bool
     {
         return $this->allows($user, Permission::CatalogArchive);
     }

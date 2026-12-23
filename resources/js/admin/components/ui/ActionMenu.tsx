@@ -5,9 +5,10 @@ import { IconButton, type IconButtonVariant } from './IconButton';
 
 /**
  * A `disabled` item stays in the menu (so related rows show the same menu) but does nothing;
- * `hint` says why, as its accessible description and tooltip.
+ * `hint` says why, as its accessible description and tooltip. `danger` is for an action that
+ * cannot be undone: red, below a divider.
  */
-export type ActionMenuItem = { key: string; label: string; icon?: ReactNode } & (
+export type ActionMenuItem = { key: string; label: string; icon?: ReactNode; danger?: boolean } & (
     | { to: string; onSelect?: never; disabled?: never; hint?: never }
     | { onSelect: () => void; to?: never; disabled?: never; hint?: never }
     | { disabled: true; hint: string; to?: never; onSelect?: never }
@@ -16,6 +17,7 @@ export type ActionMenuItem = { key: string; label: string; icon?: ReactNode } & 
 const itemBase =
     'flex h-9 w-full items-center gap-2 rounded-xs px-3 text-start t-admin-body whitespace-nowrap outline-none focus-visible:bg-subtle focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-line-focus';
 const itemClass = `${itemBase} text-fg-primary hover:bg-subtle`;
+const dangerItemClass = `${itemBase} text-feedback-danger hover:bg-danger-subtle focus-visible:bg-danger-subtle`;
 const disabledItemClass = `${itemBase} cursor-not-allowed text-fg-disabled`;
 
 /**
@@ -127,43 +129,43 @@ export function ActionMenu({ label, items, variant = 'ghost', size = 'sm' }: { l
                     onKeyDown={onMenuKey}
                     className="z-50 min-w-48 rounded-sm border border-line-default bg-surface-raised p-1 shadow-e3"
                 >
-                    {items.map((item) =>
-                        item.disabled ? (
-                            <button
-                                key={item.key}
-                                type="button"
-                                role="menuitem"
-                                tabIndex={-1}
-                                aria-disabled="true"
-                                aria-description={item.hint}
-                                title={item.hint}
-                                className={disabledItemClass}
-                            >
-                                {item.icon}
-                                {item.label}
-                            </button>
-                        ) : item.to !== undefined ? (
-                            <Link key={item.key} to={item.to} role="menuitem" tabIndex={-1} className={itemClass} onClick={() => setOpen(false)}>
-                                {item.icon}
-                                {item.label}
-                            </Link>
-                        ) : (
-                            <button
-                                key={item.key}
-                                type="button"
-                                role="menuitem"
-                                tabIndex={-1}
-                                className={itemClass}
-                                onClick={() => {
-                                    setOpen(false);
-                                    item.onSelect();
-                                }}
-                            >
-                                {item.icon}
-                                {item.label}
-                            </button>
-                        ),
-                    )}
+                    {items.map((item) => (
+                        <div key={item.key} role="none" className={item.danger ? 'not-first:mt-1 not-first:border-t not-first:border-line-default not-first:pt-1' : 'contents'}>
+                            {item.disabled ? (
+                                <button
+                                    type="button"
+                                    role="menuitem"
+                                    tabIndex={-1}
+                                    aria-disabled="true"
+                                    aria-description={item.hint}
+                                    title={item.hint}
+                                    className={disabledItemClass}
+                                >
+                                    {item.icon}
+                                    {item.label}
+                                </button>
+                            ) : item.to !== undefined ? (
+                                <Link to={item.to} role="menuitem" tabIndex={-1} className={item.danger ? dangerItemClass : itemClass} onClick={() => setOpen(false)}>
+                                    {item.icon}
+                                    {item.label}
+                                </Link>
+                            ) : (
+                                <button
+                                    type="button"
+                                    role="menuitem"
+                                    tabIndex={-1}
+                                    className={item.danger ? dangerItemClass : itemClass}
+                                    onClick={() => {
+                                        setOpen(false);
+                                        item.onSelect();
+                                    }}
+                                >
+                                    {item.icon}
+                                    {item.label}
+                                </button>
+                            )}
+                        </div>
+                    ))}
                 </div>
             )}
         </>

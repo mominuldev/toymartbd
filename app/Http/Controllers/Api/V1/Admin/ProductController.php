@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Api\V1\Admin;
 
 use App\Domain\Catalog\Actions\ArchiveProduct;
+use App\Domain\Catalog\Actions\DeleteUnusedProduct;
 use App\Domain\Catalog\Actions\DuplicateProduct;
 use App\Domain\Catalog\Actions\UpdateProduct;
 use App\Domain\Catalog\Models\Product;
@@ -27,8 +28,9 @@ use Illuminate\Http\Response;
 
 /**
  * Products (P4-CAT-01..03). One document per product: `PUT` replaces fields,
- * categories, the variant matrix and curated relations in one call. Archive, never
- * delete: `DELETE` sets the product archived; its variants and SKUs stay.
+ * categories, the variant matrix and curated relations in one call. `DELETE` sets the
+ * product archived; its variants and SKUs stay. Only a product that was never used can be
+ * deleted for good (`DELETE …/permanently`).
  */
 final class ProductController extends ApiController
 {
@@ -132,6 +134,21 @@ final class ProductController extends ApiController
         $this->authorize('delete', $product);
 
         $archiveProduct->handle($product);
+
+        return response()->noContent();
+    }
+
+    /**
+     * `DELETE /products/{product}/permanently` — deletes an unused product, its variants and
+     * images for good; needs catalog.archive. Refused while the product has any order, stock,
+     * purchase, review, flash-sale or cart history: archive it instead.
+     */
+    #[OpenApiResponse(409, 'The product has history and can only be archived (`conflict`; `detail` says which)')]
+    public function destroyPermanently(Request $request, Product $product, DeleteUnusedProduct $deleteProduct): Response
+    {
+        $this->authorize('forceDelete', $product);
+
+        $deleteProduct->handle($product, $request->user()?->id);
 
         return response()->noContent();
     }
