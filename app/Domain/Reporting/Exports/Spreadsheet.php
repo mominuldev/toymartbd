@@ -106,13 +106,10 @@ final class Spreadsheet
         if ($xlsx) {
             $writer = new XlsxWriter;
         } else {
-            $options = new CsvOptions;
-            $options->SHOULD_ADD_BOM = true;
-            $writer = new CsvWriter($options);
+            $writer = new CsvWriter(new CsvOptions(SHOULD_ADD_BOM: true));
         }
         $writer->openToFile($target);
-        // One style object per file: openspout stamps a registered style with that writer's id.
-        $money = (new Style)->setFormat('#,##0.00');
+        $money = new Style(format: '#,##0.00');
 
         foreach ($sheets as $index => $sheet) {
             if ($xlsx) {

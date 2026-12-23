@@ -135,9 +135,7 @@ final class OrderProfitBreakdownCommand extends Command
     /** @param  list<OrderBreakdownRow>  $rows */
     private function writeCsv(string $path, array $rows): void
     {
-        $options = new CsvOptions;
-        $options->SHOULD_ADD_BOM = true;
-        $writer = new CsvWriter($options);
+        $writer = new CsvWriter(new CsvOptions(SHOULD_ADD_BOM: true));
         $writer->openToFile($path);
         $writer->addRow(self::row(self::header(), false));
         foreach ($rows as $row) {

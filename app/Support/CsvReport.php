@@ -28,9 +28,7 @@ final class CsvReport
     {
         $path = tempnam(sys_get_temp_dir(), 'report-').'.csv';
 
-        $options = new Options;
-        $options->SHOULD_ADD_BOM = true;
-        $writer = new Writer($options);
+        $writer = new Writer(new Options(SHOULD_ADD_BOM: true));
         $writer->openToFile($path);
         $writer->addRow(self::row($header));
         foreach ($rows as $row) {

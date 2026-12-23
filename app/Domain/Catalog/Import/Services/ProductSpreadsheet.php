@@ -186,7 +186,7 @@ final class ProductSpreadsheet
     /** @return list<string|null> */
     private function values(Row $row, SpreadsheetFormat $format): array
     {
-        return array_values(array_map(fn (Cell $cell): ?string => $this->text($cell->getValue(), $format), $row->getCells()));
+        return array_values(array_map(fn (Cell $cell): ?string => $this->text($cell->getValue(), $format), $row->cells));
     }
 
     private function text(mixed $value, SpreadsheetFormat $format): ?string
@@ -216,16 +216,10 @@ final class ProductSpreadsheet
     private function reader(SpreadsheetFormat $format): CsvReader|XlsxReader
     {
         if ($format === SpreadsheetFormat::Csv) {
-            $options = new CsvReaderOptions;
-            $options->SHOULD_PRESERVE_EMPTY_ROWS = true;
-
-            return new CsvReader($options);
+            return new CsvReader(new CsvReaderOptions(SHOULD_PRESERVE_EMPTY_ROWS: true));
         }
 
-        $options = new XlsxReaderOptions;
-        $options->SHOULD_PRESERVE_EMPTY_ROWS = true;
-
-        return new XlsxReader($options);
+        return new XlsxReader(new XlsxReaderOptions(SHOULD_PRESERVE_EMPTY_ROWS: true));
     }
 
     /**
@@ -263,10 +257,7 @@ final class ProductSpreadsheet
     private function writer(SpreadsheetFormat $format): WriterInterface
     {
         if ($format === SpreadsheetFormat::Csv) {
-            $options = new CsvWriterOptions;
-            $options->SHOULD_ADD_BOM = true;
-
-            return new CsvWriter($options);
+            return new CsvWriter(new CsvWriterOptions(SHOULD_ADD_BOM: true));
         }
 
         return new XlsxWriter;
