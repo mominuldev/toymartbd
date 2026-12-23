@@ -283,6 +283,8 @@ Debounced 250ms, minimum 2 characters. Suggestions grouped as Products (with thu
 ### 6.4 Admin order board
 Status tabs with live counts; default view is `Pending` because that is the queue that costs money to leave alone. Each row: order number, time, customer name + masked phone, items count, total, payment method, risk pill, courier status. Bulk select → confirm / print invoices / book courier / mark packed. Risk badge is colour + text, never colour alone. Keyboard shortcuts for the top five actions, because operations staff work this screen all day.
 
+**Select menus in the admin** (owner request 2026-12-23). Every admin `<select>` stays native; its open list is styled in `resources/css/admin.css` with `appearance: base-select`: `surface-raised`, `border/default`, `radius/sm`, `e3`, 36px rows, hover `bg/subtle`, chosen row `brand-subtle` with a brand tick, at most 320px tall then scrolls. Browsers without `base-select`, and touch devices, keep the system list.
+
 **No coloured left edges in the admin** (owner decision, 2026-11-16 — supersedes the 2px/3px left-edge status marks in the Figma frames and `docs/_design/04-admin-spec.md`; see its contract rule 4a). Cards and stat cards keep the 1px `border/default` hairline all round and carry status on a tinted icon tile; notices, alerts and acknowledgements use `radius/sm` + a tinted fill (`warning-subtle` / `danger-subtle` / `info-subtle` / `success-subtle`) + a tinted leading icon; chips and pills use the `StatusChip` look or a tinted fill + tinted icon; a selected row is `brand-subtle` only; an invalid row is `danger-subtle` with its error text and `aria-invalid`. The text that states a status always stays — colour is never the only signal.
 
 ### 6.5 Dark mode
