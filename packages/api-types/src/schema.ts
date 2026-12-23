@@ -11960,6 +11960,17 @@ export interface components {
             /** @description Every line sellable and in stock, the coupon (if any) applied and a serviced destination given. */
             checkout_ready: boolean;
         };
+        /**
+         * CartButtonPosition
+         * @description Where the storefront's sticky cart button sits on desktop (Store settings › Site & branding; owner request 2026-12-23). Phones keep the cart in the tab bar, so this has no effect there.
+         *     | |
+         *     |---|
+         *     | `right_center` <br/> A tab on the right edge, half-way down the window. |
+         *     | `top_right` <br/> A pill at the top right, under the category bar. |
+         *     | `bottom_right` <br/> A pill at the bottom right. |
+         * @enum {string}
+         */
+        CartButtonPosition: "right_center" | "top_right" | "bottom_right";
         /** CartFollowUp */
         CartFollowUp: {
             id: number;
@@ -21646,6 +21657,15 @@ export interface components {
              *     method whose gateway is enabled now (Integrations › Payments). Read-only here.
              */
             payment_methods: string[];
+            /**
+             * @description Where the storefront's sticky cart button sits on desktop (`right_center` until one is saved).
+             *     | |
+             *     |---|
+             *     | `right_center` <br/> A tab on the right edge, half-way down the window. |
+             *     | `top_right` <br/> A pill at the top right, under the category bar. |
+             *     | `bottom_right` <br/> A pill at the bottom right. |
+             */
+            cart_button_position: components["schemas"]["CartButtonPosition"];
         };
         /**
          * StoreCartFollowUpRequest
@@ -21826,6 +21846,15 @@ export interface components {
              *     enabled now — e.g. `["cod", "sslcommerz"]`. The storefront maps each to the brands it carries.
              */
             payment_methods: string[];
+            /**
+             * @description Where the sticky cart button sits on desktop (Site & branding, additive 2026-12-23).
+             *     | |
+             *     |---|
+             *     | `right_center` <br/> A tab on the right edge, half-way down the window. |
+             *     | `top_right` <br/> A pill at the top right, under the category bar. |
+             *     | `bottom_right` <br/> A pill at the bottom right. |
+             */
+            cart_button_position: components["schemas"]["CartButtonPosition"];
         };
         /** StoreLocation */
         StoreLocation: {
@@ -25121,6 +25150,16 @@ export interface components {
             icon_media_id?: number | null;
             /** @description Social share image: at least 1200 wide, 1.91:1 (± 3%). */
             share_image_media_id?: number | null;
+            /**
+             * @description Where the storefront's sticky cart button sits on desktop. Left out, the saved position stays.
+             *
+             *     | |
+             *     |---|
+             *     | `right_center` <br/> A tab on the right edge, half-way down the window. |
+             *     | `top_right` <br/> A pill at the top right, under the category bar. |
+             *     | `bottom_right` <br/> A pill at the bottom right. |
+             */
+            cart_button_position?: components["schemas"]["CartButtonPosition"];
         };
         /**
          * UpdateSupplierRequest

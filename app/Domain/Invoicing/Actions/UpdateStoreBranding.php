@@ -35,6 +35,10 @@ final readonly class UpdateStoreBranding
                 self::write($key, $data->media[$field] ?? null, $userId);
             }
 
+            if ($data->cartButton !== null) {
+                self::write(StoreBranding::CART_BUTTON_KEY, $data->cartButton->value, $userId);
+            }
+
             $after = $data->media['icon_media_id'] ?? null;
             if ($before === $after) {
                 return false;

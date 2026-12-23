@@ -41,6 +41,7 @@ const branding: StoreBranding = {
     storefront_host: 'smartjunior.com.bd',
     limits: { site_name: 60, tagline: 80, description: 160, copyright: 120 },
     payment_methods: ['cod', 'sslcommerz'],
+    cart_button_position: 'right_center',
 };
 
 type Reply = { status: number; body?: unknown };
@@ -166,8 +167,23 @@ describe('site & branding', () => {
             logo_dark_media_id: null,
             icon_media_id: null,
             share_image_media_id: null,
+            cart_button_position: 'right_center',
         });
         expect(screen.queryByRole('button', { name: 'Save changes' })).toBeNull();
+    });
+
+    it('chooses where the sticky cart button sits and saves it', async () => {
+        const calls = brandingApi(owner);
+        renderApp('/settings/branding');
+
+        const card = await screen.findByRole('region', { name: 'Sticky cart button' });
+        expect((within(card).getByRole('radio', { name: /Right centre/ }) as HTMLInputElement).checked).toBe(true);
+        fireEvent.click(within(card).getByRole('radio', { name: /Top right/ }));
+        expect(bar()!.textContent).toContain('Sticky cart button changed');
+
+        fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
+        await waitFor(() => expect(putBody(calls).cart_button_position).toBe('top_right'));
+        expect(updateStoreBrandingRequestSchema.safeParse(putBody(calls)).success).toBe(true);
     });
 
     it('edits the footer copyright with {year} shown as this year, and lists the enabled payment methods read-only', async () => {

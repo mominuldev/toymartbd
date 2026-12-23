@@ -299,3 +299,24 @@ describe('role matrix', function (): void {
         $this->putJson(BRANDING_URL, brandingBody())->assertUnauthorized();
     });
 });
+
+it('saves where the sticky cart button sits, serves it to the storefront, and keeps it when left out', function (): void {
+    Support::actingAs(Role::Manager);
+
+    $this->getJson(BRANDING_URL)->assertOk()->assertJsonPath('cart_button_position', 'right_center');
+
+    foreach (['top_right', 'bottom_right', 'right_center', 'top_right'] as $position) {
+        $this->putJson(BRANDING_URL, brandingBody(['cart_button_position' => $position]))->assertOk()->assertJsonPath('cart_button_position', $position);
+    }
+    // An admin tab opened before this setting existed does not send it.
+    $this->putJson(BRANDING_URL, brandingBody())->assertOk()->assertJsonPath('cart_button_position', 'top_right');
+    expect(app(StoreBranding::class)->cartButtonPosition()->value)->toBe('top_right');
+
+    $this->putJson(BRANDING_URL, brandingBody(['cart_button_position' => 'middle']))->assertUnprocessable()->assertJsonPath('errors.0.field', 'cart_button_position');
+});
+
+it('falls back to the default position when the saved value is not one we know', function (): void {
+    Setting::put(StoreBranding::CART_BUTTON_KEY, 'left', SettingGroup::Store, false, null);
+
+    expect(app(StoreBranding::class)->cartButtonPosition()->value)->toBe('right_center');
+});

@@ -62,6 +62,7 @@ Body (whole section; `null` or blank removes the saved value) — request schema
 | `logo_dark_media_id` | media id (optional dark-background logo) |
 | `icon_media_id` | media id; square (width and height within 1% of the longer side) and ≥ 512 × 512 |
 | `share_image_media_id` | media id; ≥ 1200 px wide at 1.91:1 (± 3%), e.g. 1200 × 630 |
+| `cart_button_position` | `right_center` (default) \| `top_right` \| `bottom_right` (added 2026-12-23). Where the storefront's desktop sticky cart button sits. Left out, the saved position stays. |
 
 Every media id must be an existing image in the media library whose renditions are `ready`.
 Otherwise 422 `validation-error` on that field with a translated message
@@ -82,6 +83,7 @@ limits:          { site_name: 60, tagline: 80, description: 160, copyright: 120 
 payment_methods: what the footer's "We accept" lists, read-only here: "cod" first (always on,
                  rule 33), then each online method OnlineGateways enables now (active, configured
                  and, in production, verified and live). Managed at Integrations › Payments.
+cart_button_position: the saved position, `right_center` until one is saved
 ```
 
 **Storage.** `settings` group `store`: `store.branding.{site_name,tagline,description,copyright}_{en,bn}`,
@@ -126,6 +128,9 @@ offers at checkout: COD first, then each enabled online gateway. The storefront 
 the card and mobile-banking brands of each gateway it can take customers to (SSLCommerz, PayStation).
 Because the footer is ISR-cached, `PaymentGatewaysController::update` and `toymart:payments:gateway`
 (when it changes a row) purge `store-info` too.
+
+Also (2026-12-23) `cart_button_position` — `right_center` | `top_right` | `bottom_right`, never null.
+Desktop only: on phones the tab bar carries the cart.
 
 ## Branches & warehouses (stock locations)
 

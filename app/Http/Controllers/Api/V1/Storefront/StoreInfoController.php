@@ -72,6 +72,7 @@ final class StoreInfoController extends ApiController
             'share_image' => StoreBranding::rendition($image('share_image_media_id'), self::SHARE_WIDTH),
             'icons' => $branding->iconUrls(),
             'payment_methods' => self::paymentMethods($gateways),
+            'cart_button_position' => $branding->cartButtonPosition(),
         ]);
     }
 

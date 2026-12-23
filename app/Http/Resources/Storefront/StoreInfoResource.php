@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\Storefront;
 
+use App\Domain\Invoicing\Enums\CartButtonPosition;
 use App\Http\Resources\ApiResource;
 use Illuminate\Http\Request;
 
@@ -16,12 +17,12 @@ use Illuminate\Http\Request;
  * and the footer's social tiles. The footer copyright line and its payment methods (additive 2026-12-21)
  * come from Site & branding and Integrations › Payments. Public data only: nothing here is a secret or personal.
  *
- * @property array{name_en: string, name_bn: string, hotline: string|null, whatsapp: string|null, messenger: string|null, facebook_url: string|null, instagram_url: string|null, youtube_url: string|null, tiktok_url: string|null, email: string|null, address_en: string|null, address_bn: string|null, trade_licence: string|null, bin: string|null, site_name_en: string|null, site_name_bn: string|null, tagline_en: string|null, tagline_bn: string|null, description_en: string|null, description_bn: string|null, copyright_en: string|null, copyright_bn: string|null, logo: array{url: string, width: int, height: int}|null, logo_dark: array{url: string, width: int, height: int}|null, share_image: array{url: string, width: int, height: int}|null, icons: array{png32: string, png180: string, png192: string, png512: string}|null, payment_methods: list<string>} $resource
+ * @property array{name_en: string, name_bn: string, hotline: string|null, whatsapp: string|null, messenger: string|null, facebook_url: string|null, instagram_url: string|null, youtube_url: string|null, tiktok_url: string|null, email: string|null, address_en: string|null, address_bn: string|null, trade_licence: string|null, bin: string|null, site_name_en: string|null, site_name_bn: string|null, tagline_en: string|null, tagline_bn: string|null, description_en: string|null, description_bn: string|null, copyright_en: string|null, copyright_bn: string|null, logo: array{url: string, width: int, height: int}|null, logo_dark: array{url: string, width: int, height: int}|null, share_image: array{url: string, width: int, height: int}|null, icons: array{png32: string, png180: string, png192: string, png512: string}|null, payment_methods: list<string>, cart_button_position: CartButtonPosition} $resource
  */
 final class StoreInfoResource extends ApiResource
 {
     /**
-     * @return array{name_en: string, name_bn: string, hotline: string|null, hotline_tel: string|null, whatsapp: string|null, whatsapp_display: string|null, messenger: string|null, facebook_url: string|null, instagram_url: string|null, youtube_url: string|null, tiktok_url: string|null, email: string|null, address_en: string|null, address_bn: string|null, trade_licence: string|null, bin: string|null, site_name_en: string|null, site_name_bn: string|null, tagline_en: string|null, tagline_bn: string|null, description_en: string|null, description_bn: string|null, copyright_en: string|null, copyright_bn: string|null, logo: array{url: string, width: int, height: int}|null, logo_dark: array{url: string, width: int, height: int}|null, share_image: array{url: string, width: int, height: int}|null, icons: array{png32: string, png180: string, png192: string, png512: string}|null, payment_methods: list<string>}
+     * @return array{name_en: string, name_bn: string, hotline: string|null, hotline_tel: string|null, whatsapp: string|null, whatsapp_display: string|null, messenger: string|null, facebook_url: string|null, instagram_url: string|null, youtube_url: string|null, tiktok_url: string|null, email: string|null, address_en: string|null, address_bn: string|null, trade_licence: string|null, bin: string|null, site_name_en: string|null, site_name_bn: string|null, tagline_en: string|null, tagline_bn: string|null, description_en: string|null, description_bn: string|null, copyright_en: string|null, copyright_bn: string|null, logo: array{url: string, width: int, height: int}|null, logo_dark: array{url: string, width: int, height: int}|null, share_image: array{url: string, width: int, height: int}|null, icons: array{png32: string, png180: string, png192: string, png512: string}|null, payment_methods: list<string>, cart_button_position: CartButtonPosition}
      */
     public function toArray(Request $request): array
     {
@@ -131,6 +132,12 @@ final class StoreInfoResource extends ApiResource
              * @var list<string>
              */
             'payment_methods' => $info['payment_methods'],
+            /**
+             * Where the sticky cart button sits on desktop (Site & branding, additive 2026-12-23).
+             *
+             * @var CartButtonPosition
+             */
+            'cart_button_position' => $info['cart_button_position'],
         ];
     }
 

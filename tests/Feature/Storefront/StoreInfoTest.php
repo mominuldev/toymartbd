@@ -67,6 +67,7 @@ it('answers nulls (the storefront shows its marked samples) until the owner sets
             'share_image' => null,
             'icons' => null,
             'payment_methods' => ['cod'],
+            'cart_button_position' => 'right_center',
         ]);
 });
 

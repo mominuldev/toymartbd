@@ -31,6 +31,9 @@ export type CapitalEntryKind = z.infer<typeof capitalEntryKindSchema>;
 export const capitalHolderRoleSchema = z.enum(["owner","partner"]);
 export type CapitalHolderRole = z.infer<typeof capitalHolderRoleSchema>;
 
+export const cartButtonPositionSchema = z.enum(["right_center","top_right","bottom_right"]);
+export type CartButtonPosition = z.infer<typeof cartButtonPositionSchema>;
+
 export const contactTopicSchema = z.enum(["choosing_toy","order","delivery","returns","gifts_bulk","other"]);
 export type ContactTopic = z.infer<typeof contactTopicSchema>;
 
@@ -2940,6 +2943,7 @@ export const updateStoreBrandingRequestSchema = z.object({
     "logo_dark_media_id": z.number().int().nullable().optional(),
     "icon_media_id": z.number().int().nullable().optional(),
     "share_image_media_id": z.number().int().nullable().optional(),
+    "cart_button_position": cartButtonPositionSchema.optional(),
 });
 export type UpdateStoreBrandingRequestInput = z.input<typeof updateStoreBrandingRequestSchema>;
 

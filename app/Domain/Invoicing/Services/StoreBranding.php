@@ -7,6 +7,7 @@ namespace App\Domain\Invoicing\Services;
 use App\Domain\Catalog\Enums\ImageProcessingStatus;
 use App\Domain\Catalog\Media\Models\Media;
 use App\Domain\Catalog\Services\MediaUrls;
+use App\Domain\Invoicing\Enums\CartButtonPosition;
 use App\Models\Setting;
 
 /**
@@ -14,7 +15,7 @@ use App\Models\Setting;
  * name, tagline and search/social description (EN/BN), the footer's copyright line (EN/BN,
  * `{year}` becomes the current year; blank keeps the storefront's own), and its logo, dark-background logo,
  * store icon and social share image. Stored in `settings` (group `store`, keys
- * `store.branding.*`) — except the logo, which IS `invoice.company.logo_media_id`: one logo for
+ * `store.branding.*`), with where its sticky cart button sits — except the logo, which IS `invoice.company.logo_media_id`: one logo for
  * the storefront header, invoices and emails, never two copies of it.
  *
  * The store icon's PNG favicons (32/180/192/512) are rendered by the queued
@@ -50,6 +51,9 @@ final class StoreBranding
         'icon_media_id' => self::PREFIX.'icon_media_id',
         'share_image_media_id' => self::PREFIX.'share_image_media_id',
     ];
+
+    /** Where the storefront's sticky cart button sits; unset = CartButtonPosition::DEFAULT. */
+    public const string CART_BUTTON_KEY = self::PREFIX.'cart_button_position';
 
     /** Where the rendered favicons are recorded: `{media_id, paths: {"32": path, …}}`. */
     public const string ICON_PNGS_KEY = self::PREFIX.'icon_pngs';
@@ -88,6 +92,14 @@ final class StoreBranding
         }
 
         return $values;
+    }
+
+    /** The saved position, or the default while unset (or unreadable). */
+    public function cartButtonPosition(): CartButtonPosition
+    {
+        $raw = Setting::query()->whereKey(self::CART_BUTTON_KEY)->first()?->value;
+
+        return (is_string($raw) ? CartButtonPosition::tryFrom($raw) : null) ?? CartButtonPosition::DEFAULT;
     }
 
     /**

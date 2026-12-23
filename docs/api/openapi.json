@@ -52661,6 +52661,16 @@
                 ],
                 "title": "Cart"
             },
+            "CartButtonPosition": {
+                "type": "string",
+                "description": "Where the storefront's sticky cart button sits on desktop (Store settings \u203a Site & branding; owner request 2026-12-23). Phones keep the cart in the tab bar, so this has no effect there.\n| |\n|---|\n| `right_center` <br/> A tab on the right edge, half-way down the window. |\n| `top_right` <br/> A pill at the top right, under the category bar. |\n| `bottom_right` <br/> A pill at the bottom right. |",
+                "enum": [
+                    "right_center",
+                    "top_right",
+                    "bottom_right"
+                ],
+                "title": "CartButtonPosition"
+            },
             "CartFollowUp": {
                 "type": "object",
                 "properties": {
@@ -89842,6 +89852,10 @@
                         "items": {
                             "type": "string"
                         }
+                    },
+                    "cart_button_position": {
+                        "description": "Where the storefront's sticky cart button sits on desktop (`right_center` until one is saved).\n| |\n|---|\n| `right_center` <br/> A tab on the right edge, half-way down the window. |\n| `top_right` <br/> A pill at the top right, under the category bar. |\n| `bottom_right` <br/> A pill at the bottom right. |",
+                        "$ref": "#/components/schemas/CartButtonPosition"
                     }
                 },
                 "required": [
@@ -89850,7 +89864,8 @@
                     "fallbacks",
                     "storefront_host",
                     "limits",
-                    "payment_methods"
+                    "payment_methods",
+                    "cart_button_position"
                 ],
                 "title": "StoreBranding"
             },
@@ -90427,6 +90442,10 @@
                         "items": {
                             "type": "string"
                         }
+                    },
+                    "cart_button_position": {
+                        "description": "Where the sticky cart button sits on desktop (Site & branding, additive 2026-12-23).\n| |\n|---|\n| `right_center` <br/> A tab on the right edge, half-way down the window. |\n| `top_right` <br/> A pill at the top right, under the category bar. |\n| `bottom_right` <br/> A pill at the bottom right. |",
+                        "$ref": "#/components/schemas/CartButtonPosition"
                     }
                 },
                 "required": [
@@ -90458,7 +90477,8 @@
                     "logo_dark",
                     "share_image",
                     "icons",
-                    "payment_methods"
+                    "payment_methods",
+                    "cart_button_position"
                 ],
                 "title": "StoreInfoResource"
             },
@@ -102374,6 +102394,10 @@
                             "null"
                         ],
                         "description": "Social share image: at least 1200 wide, 1.91:1 (\u00b1 3%)."
+                    },
+                    "cart_button_position": {
+                        "description": "Where the storefront's sticky cart button sits on desktop. Left out, the saved position stays.\n\n| |\n|---|\n| `right_center` <br/> A tab on the right edge, half-way down the window. |\n| `top_right` <br/> A pill at the top right, under the category bar. |\n| `bottom_right` <br/> A pill at the bottom right. |",
+                        "$ref": "#/components/schemas/CartButtonPosition"
                     }
                 },
                 "title": "UpdateStoreBrandingRequest"

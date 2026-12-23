@@ -1710,3 +1710,17 @@ The placed home designs are now code (storefront repo, `phase-10/deep-surfaces`)
   - The chip reads "Ask a play expert" rather than "online": the store keeps no opening hours to check availability against.
   - The thumbnails are pastel icon tiles, not product photos.
 - **Phone rail dots** (`SwiperCarousel scrollDots`): Flash deals and product rails (New arrivals, Gifts). There is one dot per screenful of the native scroll row, the active one a 24 × 8 brand pill that follows the scroll. A dot scrolls the row to its screenful.
+
+### 20.12 Sticky cart position and the footer's bottom bar (owner request, 2026-12-23)
+
+**Sticky cart (desktop, from 1024).** The owner picks its place at Settings › Store › Site & branding (`cart_button_position`, `docs/api/store-settings.md`). Phones keep the cart in the tab bar. Built in code only; the Figma file does not have these placements yet.
+
+| Position | Look | What makes room |
+|---|---|---|
+| `right_center` (default) | An 80 px tab joined to the right edge, centred: the cart disc over the total | Hidden while the live chat panel is open |
+| `top_right` | The pill, 16 below the header, then 16 below the sticky category bar | The "added to cart" toast moves to the bottom right, above the chat launcher |
+| `bottom_right` | The pill, 24 from both edges (the only place before this) | The chat launcher stands above it |
+
+**Footer bottom bar.** It has no menu links now, only the copyright and, on phones, the language switch. "Our story" is already in the link columns. "Cookie settings" closes the last link column, because it is how a shopper changes or withdraws consent.
+
+**Trade licence and BIN.** The line shows only the numbers saved in Settings › Store › Business, and disappears when neither is saved. It never says "to be confirmed".
