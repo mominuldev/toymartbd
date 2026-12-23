@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 namespace App\Domain\Content\Jobs;
 
+use App\Domain\Content\Services\StorefrontCache;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Http\Client\Response;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
@@ -158,22 +160,34 @@ final class RevalidateStorefrontTags implements ShouldQueue
     }
 
     /**
+     * The signed request itself (docs/api/revalidation.md), shared with the admin's
+     * "Clear cache" ({@see StorefrontCache}), which needs the answer at once.
+     *
+     * @param  list<string>  $tags
+     *
+     * @throws ConnectionException
+     */
+    public static function post(string $endpoint, string $secret, array $tags): Response
+    {
+        $body = json_encode(['tags' => $tags], JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES);
+        $timestamp = (string) time();
+
+        return Http::timeout(10)
+            ->withHeaders([
+                'X-Revalidate-Timestamp' => $timestamp,
+                'X-Revalidate-Signature' => 'sha256='.hash_hmac('sha256', $timestamp.'.'.$body, $secret),
+            ])
+            ->withBody($body, 'application/json')
+            ->post($endpoint);
+    }
+
+    /**
      * @param  list<string>  $tags
      */
     private function send(string $endpoint, string $secret, array $tags): void
     {
-        $body = json_encode(['tags' => $tags], JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES);
-        $timestamp = (string) time();
-        $signature = 'sha256='.hash_hmac('sha256', $timestamp.'.'.$body, $secret);
-
         try {
-            $response = Http::timeout(10)
-                ->withHeaders([
-                    'X-Revalidate-Timestamp' => $timestamp,
-                    'X-Revalidate-Signature' => $signature,
-                ])
-                ->withBody($body, 'application/json')
-                ->post($endpoint);
+            $response = self::post($endpoint, $secret, $tags);
         } catch (ConnectionException $e) {
             throw new RuntimeException('Storefront revalidation could not connect; will retry.', previous: $e);
         }

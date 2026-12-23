@@ -13,6 +13,7 @@ import { useSaveStoreBranding, useStoreBranding, type StoreBranding, type StoreB
 import { BrandColours, BrandingCard, CardNote, CountedField } from './brandingParts';
 import { BrandingPreview, type PreviewContent } from './BrandingPreview';
 import { BrandingUploadTile, type BrandingImage } from './BrandingUploadTile';
+import { ClearShopCacheCard } from './ClearShopCacheCard';
 import { CartButtonPositionField, type CartButtonPosition } from './CartButtonPositionField';
 import { StickySaveBar, UnsavedChangesGuard, useChangeSummary, useSavedFlash, useSettingsAccess } from './parts';
 import { issueFieldErrors, problemFieldErrors } from '@/lib/forms';
@@ -344,9 +345,11 @@ function BrandingForm({ branding, editable }: { branding: StoreBranding; editabl
                         </div>
                     </BrandingCard>
 
-                    <BrandingPreview content={preview} className="@3xl:sticky @3xl:top-6 @3xl:col-start-2 @3xl:row-span-5 @3xl:row-start-1 @3xl:self-start" />
+                    <BrandingPreview content={preview} className="@3xl:sticky @3xl:top-6 @3xl:col-start-2 @3xl:row-span-6 @3xl:row-start-1 @3xl:self-start" />
 
                     <BrandColours icon={PaletteIcon} className="@3xl:col-start-1" />
+
+                    {editable && <ClearShopCacheCard className="@3xl:col-start-1" />}
                 </div>
             </div>
 

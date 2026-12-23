@@ -24,6 +24,25 @@ describe('app shell', () => {
         expect(links).toEqual(['Overview', 'Orders', 'Products', 'Invoices']);
     });
 
+    it('clears the cache from the topbar, for staff who may change settings only', async () => {
+        const editor = { ...viewer, permissions: [...viewer.permissions, 'settings.update'] } as Me;
+        const calls = mockApi((url) => {
+            if (url.endsWith('/auth/me')) return { status: 200, body: editor };
+            return url.endsWith('/settings/storefront-cache/clear') ? { status: 204 } : { status: 404 };
+        });
+        renderApp('/');
+
+        fireEvent.click(await screen.findByRole('button', { name: 'Clear cache' }));
+        expect(await screen.findByText('All cache cleared. Reload the shop to see the latest pages.')).toBeTruthy();
+        expect(calls.mock.calls.filter(([url, init]) => String(url).endsWith('/settings/storefront-cache/clear') && init?.method === 'POST')).toHaveLength(1);
+
+        cleanup();
+        signedInAs(viewer);
+        renderApp('/');
+        await screen.findByRole('button', { name: new RegExp(`Account menu for ${viewer.name}`) });
+        expect(screen.queryByRole('button', { name: 'Clear cache' })).toBeNull();
+    });
+
     it('switches the whole UI to Bangla and sets <html lang>', async () => {
         signedInAs(viewer);
         renderApp('/');

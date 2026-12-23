@@ -46,7 +46,7 @@ const branding: StoreBranding = {
 
 type Reply = { status: number; body?: unknown };
 
-function brandingApi(me: Me, put?: (body: Record<string, unknown>) => Reply) {
+function brandingApi(me: Me, put?: (body: Record<string, unknown>) => Reply, clear?: () => Reply) {
     return mediaApi(me, (url, init) => {
         const path = new URL(url, 'http://x').pathname.replace('/api/v1/admin', '');
         if (path === '/settings/branding' && init?.method === 'PUT') {
@@ -55,6 +55,7 @@ function brandingApi(me: Me, put?: (body: Record<string, unknown>) => Reply) {
             const values = { ...branding.values, ...body } as StoreBranding['values'];
             return { status: 200, body: { ...branding, values, media: { ...branding.media, logo: values.logo_media_id === null ? null : branding.media.logo, logo_dark: values.logo_dark_media_id === 42 ? { id: 42, filename: brickBox.filename, width: 1600, height: 1600, url: brickBox.urls.medium } : null } } };
         }
+        if (path === '/settings/storefront-cache/clear' && clear) return clear();
         if (path === '/settings/branding') return { status: 200, body: branding };
         if (path === '/settings/business') return { status: 200, body: { name_en: 'Smart Junior', name_bn: null, trade_licence: null, bin: null, hotline: null, whatsapp: null, messenger: null, facebook_url: null, instagram_url: null, youtube_url: null, tiktok_url: null, default_names: { name_en: 'Smart Junior', name_bn: 'Smart Junior' }, hotline_default: null, placeholders: [] } };
         return undefined;
@@ -170,6 +171,24 @@ describe('site & branding', () => {
             cart_button_position: 'right_center',
         });
         expect(screen.queryByRole('button', { name: 'Save changes' })).toBeNull();
+    });
+
+    it('clears the cache at once, and shows why when the shop does not confirm', async () => {
+        const answers: Reply[] = [
+            { status: 204, body: undefined },
+            { status: 409, body: { type: 'https://smartjunior.com.bd/problems/conflict', title: 'Conflict', status: 409, detail: 'The shop refused the request.' } },
+        ];
+        const calls = brandingApi(owner, undefined, () => answers.shift()!);
+        renderApp('/settings/branding');
+
+        const card = await screen.findByRole('region', { name: 'Cache' });
+        fireEvent.click(within(card).getByRole('button', { name: 'Clear cache' }));
+        expect(await screen.findByText('All cache cleared. Reload the shop to see the latest pages.')).toBeTruthy();
+        expect(bar()).toBeNull(); // nothing to save
+
+        fireEvent.click(await within(card).findByRole('button', { name: 'Clear cache' }));
+        expect(await screen.findByText('The shop refused the request.')).toBeTruthy();
+        expect(calls.mock.calls.filter(([url]) => String(url).endsWith('/settings/storefront-cache/clear'))).toHaveLength(2);
     });
 
     it('chooses where the sticky cart button sits and saves it', async () => {

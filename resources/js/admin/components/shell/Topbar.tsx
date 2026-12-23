@@ -1,6 +1,7 @@
 import { forwardRef, useEffect, useId, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type Ref } from 'react';
 import { Link } from 'react-router';
 import {
+    ArrowsClockwiseIcon,
     ArrowSquareOutIcon,
     BellIcon,
     CaretDownIcon,
@@ -23,7 +24,8 @@ import { IconButton } from '@/components/ui/IconButton';
 import { SearchField } from '@/components/ui/SearchField';
 import { Avatar } from './Avatar';
 import { useWorkingBranch } from './workingBranch';
-import type { Me } from '@/lib/auth';
+import { can, type Me } from '@/lib/auth';
+import { useClearCache } from '@/features/storeSettings/useClearCache';
 
 type TopbarProps = {
     me: Me;
@@ -237,11 +239,24 @@ function UserMenu({ me, roleLabel, onSignOut, signingOut }: Pick<TopbarProps, 'm
     );
 }
 
+/** One click clears every cache (owner request 2026-12-23). Icon only below 1280 and beside the Ask panel. */
+function ClearCacheButton({ compact }: { compact: boolean }) {
+    const { t } = useI18n();
+    const { clear, pending } = useClearCache();
+
+    return (
+        <button type="button" onClick={clear} disabled={pending} aria-busy={pending} title={t('clearCache.button')} className={`${buttonClass('outline', 'sm')} gap-1.5`}>
+            <ArrowsClockwiseIcon size={16} aria-hidden className={pending ? 'motion-safe:animate-spin' : ''} />
+            <span className={`max-xl:sr-only ${compact ? 'dock:sr-only' : ''}`}>{t('clearCache.button')}</span>
+        </button>
+    );
+}
+
 /**
  * Figma Topbar 187:474 (≥1024) and Topbar / Tablet 228:1857 (<1024): 60 high, bg/surface,
- * border/default bottom edge, no shadow. Search 420 wide with ⌘K, Ask, Dhaka clock chip,
- * notifications, user menu (which carries the language and the Light / Dark / System theme since
- * 2026-12-21, Figma 856:85884). Below 1024 the menu button opens the drawer; from
+ * border/default bottom edge, no shadow. Search 420 wide with ⌘K, Dhaka clock chip,
+ * Clear cache, View site, Ask (moved here by the owner, 2026-12-23), notifications, user menu
+ * (which carries the language and the Light / Dark / System theme since 2026-12-21, Figma 856:85884). Below 1024 the menu button opens the drawer; from
  * 1280 (where the sidebar can expand) a collapse / expand button sits before the search.
  * While the Ask AI panel pushes the page (from `dock`, 1720) the bar compacts (Figma 605:50940):
  * search 200, the clock and View store hidden. Narrower, the panel docks below the bar, which
@@ -268,26 +283,13 @@ export const Topbar = forwardRef<HTMLButtonElement, TopbarProps>(function Topbar
             {/* Search is a placeholder until the global search endpoint lands. */}
             <SearchField label={t('shell.search')} placeholder={t('shell.search')} shortcut="⌘K" className={`hidden w-105 shrink lg:flex ${compact ? 'dock:w-50' : ''}`} />
 
-            {ask && (
-                <button
-                    ref={ask.ref}
-                    type="button"
-                    onClick={ask.onToggle}
-                    aria-pressed={ask.open}
-                    title={t('askAi.openHint')}
-                    className={`${buttonClass('outline', 'md')} aria-pressed:border-line-brand aria-pressed:bg-brand-subtle aria-pressed:text-fg-brand max-sm:w-9 max-sm:px-0`}
-                >
-                    <SparkleIcon size={16} aria-hidden className="text-fg-brand" />
-                    <span className="max-sm:sr-only">{t('askAi.open')}</span>
-                </button>
-            )}
-
             <div className="flex-1" />
 
             <span className={`hidden h-6.5 items-center gap-1.5 rounded-xs bg-subtle px-2.5 t-admin-caption whitespace-nowrap text-fg-secondary tabular md:inline-flex ${compact ? 'dock:hidden' : ''}`}>
                 <ClockIcon size={14} aria-hidden />
                 {t('shell.timezone', { time })}
             </span>
+            {can(me, 'settings.update') && <ClearCacheButton compact={compact} />}
             {storefrontUrl && (
                 <a
                     href={storefrontHref(storefrontUrl, locale)}
@@ -300,6 +302,19 @@ export const Topbar = forwardRef<HTMLButtonElement, TopbarProps>(function Topbar
                     <ArrowSquareOutIcon size={16} aria-hidden />
                     <span className="hidden md:inline">{t('shell.viewSite')}</span>
                 </a>
+            )}
+            {ask && (
+                <button
+                    ref={ask.ref}
+                    type="button"
+                    onClick={ask.onToggle}
+                    aria-pressed={ask.open}
+                    title={t('askAi.openHint')}
+                    className={`${buttonClass('outline', 'sm')} gap-1.5 aria-pressed:border-line-brand aria-pressed:bg-brand-subtle aria-pressed:text-fg-brand`}
+                >
+                    <SparkleIcon size={16} aria-hidden className="text-fg-brand" />
+                    <span className="max-sm:sr-only">{t('askAi.open')}</span>
+                </button>
             )}
             <IconButton aria-label={t('shell.notifications')}>
                 <BellIcon size={20} aria-hidden />

@@ -39,6 +39,14 @@ final class HomeLayoutCache
         Cache::forget(self::key($placement));
     }
 
+    /** Every layout ever published: the homepage and each page. */
+    public function forgetAll(): void
+    {
+        foreach (CmsLayoutVersion::query()->toBase()->distinct()->pluck('placement')->push(LayoutKey::home()->value)->unique() as $placement) {
+            $this->forget(LayoutKey::fromString((string) $placement));
+        }
+    }
+
     private static function key(LayoutKey $placement): string
     {
         return 'cms:layout:'.$placement->value;

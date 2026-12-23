@@ -230,3 +230,45 @@ test('owner moves the storefront’s sticky cart button and it stays saved', asy
     await page.reload();
     await expect(page.getByRole('region', { name: 'Sticky cart button' }).getByRole('radio', { name: /Top right/ })).toBeChecked();
 });
+
+test('Clear cache, on the topbar and in settings, tells the owner when the shop is not connected', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 1000 });
+    await signIn(page);
+    await page.getByRole('navigation', { name: 'Store settings sections' }).getByRole('link', { name: /Site & branding/ }).click();
+    const card = page.getByRole('region', { name: 'Cache', exact: true });
+    if (process.env.SHOTS_DIR) await card.screenshot({ path: `${process.env.SHOTS_DIR}/admin-clear-cache.png` });
+    // The e2e app runs without a storefront, so the honest answer is a failure, never "cleared".
+    await page.getByRole('banner').getByRole('button', { name: 'Clear cache' }).click();
+    await expect(page.getByText(/The shop is not connected to this admin/)).toBeVisible();
+    await expect(card.getByRole('button', { name: 'Clear cache' })).toBeEnabled();
+    if (process.env.SHOTS_DIR) await page.screenshot({ path: `${process.env.SHOTS_DIR}/admin-clear-cache-page.png` });
+});
+
+test('the topbar fits with Clear cache and View store, down to a small phone', async ({ page }) => {
+    // The e2e app has no storefront address; give the page one so View store takes its place too.
+    await page.addInitScript(() => {
+        new MutationObserver((_, observer) => {
+            if (!document.head) return;
+            document.querySelector('meta[name="tm-storefront-url"]')?.remove();
+            const meta = document.createElement('meta');
+            meta.name = 'tm-storefront-url';
+            meta.content = 'https://smartjunior.com.bd';
+            document.head.prepend(meta);
+            observer.disconnect();
+        }).observe(document, { childList: true, subtree: true });
+    });
+    await signIn(page);
+    const bar = page.getByRole('banner');
+    await expect(bar.getByRole('button', { name: 'Clear cache' })).toBeVisible();
+    for (const width of [1440, 1280, 1024, 768, 390, 320]) {
+        await page.setViewportSize({ width, height: 800 });
+        await expect(bar.locator('a[target="_blank"]')).toBeInViewport({ ratio: 1 });
+        // Clear cache, View site, Ask: left to right.
+        const lefts = await Promise.all([bar.getByRole('button', { name: 'Clear cache' }), bar.locator('a[target="_blank"]'), bar.getByRole('button', { name: 'Ask', exact: true })].map(async (el) => (await el.boundingBox())!.x));
+        expect(lefts).toEqual([...lefts].sort((a, b) => a - b));
+        await expect(bar.getByRole('button', { name: 'Clear cache' })).toBeInViewport({ ratio: 1 });
+        await expect(bar.locator('button[aria-haspopup="menu"]')).toBeInViewport({ ratio: 1 });
+        expect(await bar.evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0);
+        if (shots) await bar.screenshot({ path: `${shots}/topbar-${width}.png` });
+    }
+});

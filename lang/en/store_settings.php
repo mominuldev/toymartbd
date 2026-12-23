@@ -27,4 +27,7 @@ return [
     'branding_icon_too_small' => 'The store icon must be at least 512 × 512 px.',
     'branding_share_too_small' => 'The social share image must be at least 1200 px wide.',
     'branding_share_wrong_ratio' => 'The social share image must be 1.91:1, e.g. 1200 × 630 px.',
+    'cache_not_connected' => 'The shop is not connected to this admin, so its cache was not cleared. Set STOREFRONT_URL and STOREFRONT_REVALIDATE_SECRET on the server.',
+    'cache_refused' => 'The shop refused the request, so its cache was not cleared. Check that STOREFRONT_REVALIDATE_SECRET is the same on both servers and that their clocks are right.',
+    'cache_unreachable' => 'The shop did not answer, so its cache may not be cleared. Try again in a moment.',
 ];
