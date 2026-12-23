@@ -10,13 +10,17 @@ use App\Domain\Fulfilment\Contracts\ChecksConnection;
 use App\Domain\Fulfilment\Contracts\CourierGateway;
 use App\Domain\Fulfilment\Contracts\FraudLookup;
 use App\Domain\Fulfilment\Contracts\LooksUpByMerchantRef;
+use App\Domain\Fulfilment\Contracts\ReportsPayments;
 use App\Domain\Fulfilment\DTOs\BookingResult;
 use App\Domain\Fulfilment\DTOs\BulkBookingResult;
 use App\Domain\Fulfilment\DTOs\ConnectionCheck;
+use App\Domain\Fulfilment\DTOs\CourierPayment;
+use App\Domain\Fulfilment\DTOs\CourierPaymentLine;
 use App\Domain\Fulfilment\DTOs\CourierQuote;
 use App\Domain\Fulfilment\DTOs\CourierStatusResult;
 use App\Domain\Fulfilment\DTOs\CourierWebhookEvent;
 use App\Domain\Fulfilment\DTOs\FraudLookupResult;
+use App\Domain\Fulfilment\DTOs\KnownCourierPayments;
 use App\Domain\Fulfilment\DTOs\ShipmentRequest;
 use App\Domain\Fulfilment\Enums\ShipmentStatus;
 use App\Domain\Fulfilment\Models\CourierProvider;
@@ -66,7 +70,7 @@ use JsonException;
  * definite refusals (4xx, 401) are RETURNED. A 401 is never retried: Steadfast locks a
  * key out for an hour after ten auth failures in five minutes (research §6.10).
  */
-final class SteadfastGateway implements ChecksConnection, CourierGateway, FraudLookup, LooksUpByMerchantRef
+final class SteadfastGateway implements ChecksConnection, CourierGateway, FraudLookup, LooksUpByMerchantRef, ReportsPayments
 {
     public const string CODE = 'steadfast';
 
@@ -82,6 +86,9 @@ final class SteadfastGateway implements ChecksConnection, CourierGateway, FraudL
     private const int MAX_NOTE = 480;
 
     private const int MAX_ITEM_DESCRIPTION = 255;
+
+    /** A stop for the undocumented paging of `GET /payments`. */
+    private const int MAX_PAYMENT_PAGES = 50;
 
     private ?CourierProvider $provider = null;
 
@@ -367,6 +374,108 @@ final class SteadfastGateway implements ChecksConnection, CourierGateway, FraudL
         }
 
         return new ConnectionCheck(true, 'connected', CarbonImmutable::now(), Money::of(is_int($value) ? $value : number_format((float) $value, 2, '.', '')));
+    }
+
+    public function canReportPayments(): bool
+    {
+        return $this->credentials() !== null;
+    }
+
+    /**
+     * `GET /payments?page=N`, then `GET /payments/{id}` for each new one marked `paid` (`ready` =
+     * prepared, not yet in our hands). Both are in the official collection (research §6.9); the
+     * page size and order are not documented, so pages are read until one brings nothing new.
+     *
+     * The detail lists each parcel's `cod_amount` — what was TO BE collected: a cancelled parcel
+     * still carries it, so only delivered parcels count as collected. No per-parcel charges are
+     * reported; the statement's own total goes with the payment so a difference shows.
+     */
+    public function paymentsSince(CarbonImmutable $since, KnownCourierPayments $known): iterable
+    {
+        $seen = [];
+        for ($page = 1; $page <= self::MAX_PAYMENT_PAGES; $page++) {
+            $payments = $this->paymentsBody('payments', '/payments?page='.$page)['payments'] ?? null;
+            if (! is_array($payments)) {
+                throw SteadfastUnavailable::malformed('payments', 200);
+            }
+
+            $new = 0;
+            foreach ($payments as $payment) {
+                $reference = is_array($payment) ? $this->idString($payment['payment_id'] ?? null) : null;
+                if ($reference === null || isset($seen[$reference])) {
+                    continue;
+                }
+                $seen[$reference] = true;
+                $new++;
+
+                $paidAt = $this->dhakaTime($payment['paid_at'] ?? null);
+                if (($payment['status_label'] ?? null) !== 'paid' || $paidAt === null || $paidAt->lessThan($since) || $known->hasReference($reference)) {
+                    continue;
+                }
+
+                yield $this->payment($reference, $paidAt);
+            }
+            if ($new === 0) {
+                return;
+            }
+        }
+
+        Log::warning('courier.steadfast.payments_page_limit', ['pages' => self::MAX_PAYMENT_PAGES]);
+    }
+
+    private function payment(string $reference, CarbonImmutable $paidAt): CourierPayment
+    {
+        // The `SFC-` prefix is not part of the id in the path (research §6.9).
+        $payment = $this->paymentsBody('payment', '/payments/'.rawurlencode((string) preg_replace('/^\D+/', '', $reference)))['payment'] ?? null;
+        $total = is_array($payment) ? $this->amount($payment['total'] ?? null) : null;
+        if (! is_array($payment) || ! is_array($payment['consignments'] ?? null) || $total === null) {
+            throw SteadfastUnavailable::malformed('payment', 200);
+        }
+
+        $lines = [];
+        foreach ($payment['consignments'] as $consignment) {
+            $id = is_array($consignment) ? $this->idString($consignment['consignment_id'] ?? null) : null;
+            $cod = is_array($consignment) ? $this->amount($consignment['cod_amount'] ?? null) : null;
+            $status = is_array($consignment) ? ($consignment['status'] ?? null) : null;
+            if ($id === null || $cod === null || ! is_string($status)) {
+                throw SteadfastUnavailable::malformed('payment', 200);
+            }
+            $collected = in_array(SteadfastStatusMap::toShipmentStatus($status), [ShipmentStatus::Delivered, ShipmentStatus::PartiallyDelivered], true);
+            $lines[] = new CourierPaymentLine($id, $collected ? $cod : Money::zero());
+        }
+
+        $parts = [];
+        foreach (['amount', 'due_bills', 'paid_bills', 'charges', 'total'] as $key) {
+            $parts[] = str_replace('_', ' ', $key).' '.($this->amount($payment[$key] ?? null)?->toDecimal() ?? '-');
+        }
+
+        return new CourierPayment($reference, $paidAt, $lines, $total, 'Steadfast: '.implode(', ', $parts));
+    }
+
+    /** @return array<string, mixed> */
+    private function paymentsBody(string $operation, string $path): array
+    {
+        $response = $this->send($operation, fn (PendingRequest $http): Response => $http->get($this->url($path)));
+        if (! $response->successful()) {
+            throw SteadfastUnavailable::http($operation, $response->status());
+        }
+
+        return $this->decode($operation, $response);
+    }
+
+    private function amount(mixed $value): ?Money
+    {
+        return is_int($value) || is_float($value) || (is_string($value) && is_numeric($value))
+            ? Money::of(number_format((float) $value, 2, '.', ''))
+            : null;
+    }
+
+    /** Payment times are Dhaka wall-clock without a zone: `2025-03-02 18:27:54`. */
+    private function dhakaTime(mixed $value): ?CarbonImmutable
+    {
+        return is_string($value) && preg_match('/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/', $value) === 1
+            ? CarbonImmutable::createFromFormat('Y-m-d H:i:s', $value, 'Asia/Dhaka')
+            : null;
     }
 
     /** Current merchant balance — can be negative (delivered COD less charges and the 1% fee). */

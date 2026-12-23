@@ -51,10 +51,13 @@ final class CourierSettlementResource extends ApiResource
                 'delivery_charges' => $s->delivery_charges->toDecimal(),
                 'cod_fees' => $s->cod_fees->toDecimal(),
                 'return_charges' => $s->return_charges->toDecimal(),
+                /** The courier's own total minus the lines' net; "0.00" when they agree or it gave no total. */
+                'adjustments' => $s->adjustments->toDecimal(),
                 'net_received' => $s->net_received->toDecimal(),
             ],
             /** `received` | `disputed` (unresolved variance lines) | `reconciled` */
             'status' => $s->status === SettlementStatus::Reconciled ? 'reconciled' : ($unresolved > 0 ? 'disputed' : 'received'),
+            /** `csv` | `xlsx` | `manual` | `api` (fetched from the courier) */
             'source' => $s->source,
             'variance_count' => $s->variance_count,
             'unresolved_count' => $unresolved,

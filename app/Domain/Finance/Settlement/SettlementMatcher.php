@@ -47,6 +47,10 @@ final readonly class SettlementMatcher
         $rows = [];
         $seen = [];
         foreach ($lines as $line) {
+            $shipment = $shipments->get($line->consignmentId);
+            if (! $line->chargesReported && $shipment !== null) {
+                $line = $line->withCharges(...self::ownCharges($shipment));
+            }
             $row = [
                 'line_no' => $line->lineNo,
                 'consignment_id' => $line->consignmentId,
@@ -64,7 +68,6 @@ final readonly class SettlementMatcher
             ];
             $duplicate = isset($seen[$line->consignmentId]);
             $seen[$line->consignmentId] = true;
-            $shipment = $shipments->get($line->consignmentId);
 
             if ($duplicate) {
                 $rows[] = $row + ['variance_type' => SettlementVariance::DuplicateLine];
@@ -125,6 +128,18 @@ final readonly class SettlementMatcher
         }
 
         return SettlementVariance::None;
+    }
+
+    /** @return array{0: Money, 1: Money, 2: Money} our shipment's charge, COD fee (delivered) and return charge (returned) */
+    private static function ownCharges(object $shipment): array
+    {
+        $status = (string) ($shipment->status ?? '');
+
+        return [
+            self::money($shipment->charge ?? null) ?? Money::zero(),
+            $status === 'returned' ? Money::zero() : (self::money($shipment->cod_fee ?? null) ?? Money::zero()),
+            $status === 'returned' ? (self::money($shipment->return_charge ?? null) ?? Money::zero()) : Money::zero(),
+        ];
     }
 
     /** @return array{0: Money|null, 1: Money|null} expected COD, expected net */
@@ -200,7 +215,7 @@ final readonly class SettlementMatcher
      * @param  list<mixed>  $shipmentIds
      * @return list<int>
      */
-    private static function settledShipmentIds(array $shipmentIds): array
+    public static function settledShipmentIds(array $shipmentIds): array
     {
         if ($shipmentIds === []) {
             return [];

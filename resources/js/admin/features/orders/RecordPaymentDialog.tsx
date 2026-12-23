@@ -18,7 +18,7 @@ type Errors = Partial<Record<'amount' | 'received_on' | 'reference' | 'note' | '
 /**
  * Figma RecordPaymentDialog 827:3133 (Order detail V3, 2026-12-20) — money that reached us
  * outside the courier settlement. 560 wide, e4: a success-subtle money tile with the order,
- * customer and method; order total / paid so far / still due (the server's figures); amount
+ * customer and method; to collect / received / still with the courier (the server's ledger figures, `cod_receivable`); amount
  * (up to what is still due), received on (Dhaka date), reference, note; an info notice that
  * it is booked as cash received, not a new sale (rule 10). The server checks the amount
  * against what is outstanding; a refusal comes back as one sentence.
@@ -29,7 +29,8 @@ export function RecordPaymentDialog({ open, order, onClose }: { open: boolean; o
     const record = useRecordPayment(order.id);
     const ref = useRef<HTMLDialogElement>(null);
     const titleId = useId();
-    const due = order.totals.due_total;
+    const cod = order.cod_receivable;
+    const due = cod?.outstanding ?? '0.00';
     const [amount, setAmount] = useState(due);
     const [receivedOn, setReceivedOn] = useState(() => dhakaDate(0));
     const [reference, setReference] = useState('');
@@ -41,7 +42,7 @@ export function RecordPaymentDialog({ open, order, onClose }: { open: boolean; o
         const dialog = ref.current;
         if (!dialog) return;
         if (open && !dialog.open) {
-            setAmount(order.totals.due_total);
+            setAmount(due);
             setReceivedOn(dhakaDate(0));
             setReference('');
             setNote('');
@@ -115,8 +116,8 @@ export function RecordPaymentDialog({ open, order, onClose }: { open: boolean; o
                 <dl className="grid grid-cols-3 gap-3 px-6">
                     {(
                         [
-                            ['recordPayment.total', order.totals.grand_total, 'text-fg-primary'],
-                            ['recordPayment.paid', order.totals.paid_total, 'text-fg-primary'],
+                            ['recordPayment.total', cod?.collectable ?? '0.00', 'text-fg-primary'],
+                            ['recordPayment.paid', cod?.received ?? '0.00', 'text-fg-primary'],
                             ['recordPayment.due', due, 'text-feedback-warning'],
                         ] as const
                     ).map(([label, value, tint]) => (

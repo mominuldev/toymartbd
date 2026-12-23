@@ -62,11 +62,11 @@ export const orderDetailBn: Record<keyof typeof orderDetailEn, string> = {
 
     'recordPayment.title': 'পেমেন্ট লিখুন',
     'recordPayment.sub': '{number} · {customer} · {method}',
-    'recordPayment.total': 'অর্ডারের মোট',
+    'recordPayment.total': 'মোট COD পাওনা',
     'recordPayment.paid': 'এ পর্যন্ত পাওয়া',
-    'recordPayment.due': 'এখনও বাকি',
+    'recordPayment.due': 'এখনও কুরিয়ারের কাছে',
     'recordPayment.amount': 'পাওয়া টাকা',
-    'recordPayment.amountHint': 'আবশ্যক। সর্বোচ্চ {due}, যা এখনও বাকি।',
+    'recordPayment.amountHint': 'আবশ্যক। সর্বোচ্চ {due}, যা এখনও পাওয়া যায়নি।',
     'recordPayment.receivedOn': 'পাওয়ার তারিখ',
     'recordPayment.receivedOnHint': 'আবশ্যক। যেদিন টাকা আমাদের কাছে এসেছে (ঢাকার তারিখ)।',
     'recordPayment.reference': 'রেফারেন্স',
@@ -76,7 +76,7 @@ export const orderDetailBn: Record<keyof typeof orderDetailEn, string> = {
     'recordPayment.booked': 'নতুন বিক্রি নয়, নগদ প্রাপ্তি হিসেবে লেখা হবে। ডেলিভারির সময়েই বিক্রি গণনা হয়েছে।',
     'recordPayment.submit': '{amount} লিখুন',
     'recordPayment.submitEmpty': 'পেমেন্ট লিখুন',
-    'recordPayment.done': 'পেমেন্ট লেখা হয়েছে। এখনও বাকি {outstanding}।',
+    'recordPayment.done': 'পেমেন্ট লেখা হয়েছে। {outstanding} এখনও কুরিয়ারের কাছে।',
     'recordPayment.close': 'বন্ধ করুন',
 
     'issueRefund.title': 'রিফান্ড দিন',

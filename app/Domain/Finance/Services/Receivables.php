@@ -26,9 +26,16 @@ final readonly class Receivables
     /** Outstanding COD receivable for one order (never below zero is NOT enforced: an overpayment shows negative). */
     public function forOrder(int $orderId): Money
     {
-        $collectable = $this->collectableByOrder(null, [$orderId])[$orderId] ?? Money::zero();
+        return $this->breakdown($orderId)['outstanding'];
+    }
 
-        return $collectable->minus($this->receivedByOrder(null, [$orderId])[$orderId] ?? Money::zero());
+    /** @return array{collectable: Money, received: Money, outstanding: Money} zero before delivery */
+    public function breakdown(int $orderId): array
+    {
+        $collectable = $this->collectableByOrder(null, [$orderId])[$orderId] ?? Money::zero();
+        $received = $this->receivedByOrder(null, [$orderId])[$orderId] ?? Money::zero();
+
+        return ['collectable' => $collectable, 'received' => $received, 'outstanding' => $collectable->minus($received)];
     }
 
     /** Total recognised − total received, as at the end of a Dhaka date (default today). */

@@ -16,10 +16,12 @@ use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Imports one courier remittance (§4.5) — from a portal export or typed in — and matches
+ * Imports one courier remittance (§4.5) — from a portal export, typed in, or reported by the
+ * courier's API — and matches
  * every line to our shipments. Writes the settlement and its lines (status `received`) and
  * NOTHING to the ledger: money is booked only when a person confirms
- * ({@see ConfirmCourierSettlement}). The same (provider, reference) twice is a 409.
+ * ({@see ConfirmCourierSettlement}). `netReceived` is the total the courier says it paid; where it
+ * differs from the lines, the difference is kept in `adjustments` and shown, never booked. The same (provider, reference) twice is a 409.
  */
 final readonly class ImportCourierSettlement
 {
@@ -41,6 +43,7 @@ final readonly class ImportCourierSettlement
         ?string $note = null,
         ?string $statementPath = null,
         ?int $userId = null,
+        ?Money $netReceived = null,
     ): CourierSettlement {
         $providerId = DB::table('courier_providers')->where('code', $providerCode)->value('id');
         if (! is_numeric($providerId)) {
@@ -48,7 +51,7 @@ final readonly class ImportCourierSettlement
         }
         $providerId = (int) $providerId;
 
-        return DB::transaction(function () use ($providerId, $reference, $receivedAt, $lines, $source, $periodStart, $periodEnd, $note, $statementPath, $userId): CourierSettlement {
+        return DB::transaction(function () use ($providerId, $reference, $receivedAt, $lines, $source, $periodStart, $periodEnd, $note, $statementPath, $userId, $netReceived): CourierSettlement {
             if (CourierSettlement::query()->where('provider_id', $providerId)->where('reference', $reference)->lockForUpdate()->exists()) {
                 throw SettlementRefused::duplicate($reference);
             }
@@ -60,6 +63,7 @@ final readonly class ImportCourierSettlement
                 Money::zero(),
             );
 
+            $linesNet = $sum('net');
             $settlement = CourierSettlement::query()->create([
                 'provider_id' => $providerId,
                 'reference' => $reference,
@@ -69,8 +73,8 @@ final readonly class ImportCourierSettlement
                 'delivery_charges' => $sum('charges'),
                 'cod_fees' => $sum('cod_fee'),
                 'return_charges' => $sum('return_charge'),
-                'adjustments' => Money::zero(),
-                'net_received' => $sum('net'),
+                'adjustments' => ($netReceived ?? $linesNet)->minus($linesNet),
+                'net_received' => $netReceived ?? $linesNet,
                 'received_at' => $receivedAt->toDateString(),
                 'status' => SettlementStatus::Received,
                 'source' => $source,

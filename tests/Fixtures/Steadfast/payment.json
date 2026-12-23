@@ -1,0 +1,21 @@
+{
+    "_fixture": {
+        "source": "Steadfast's published Postman collection 'SteadFast API Documentation' (https://documenter.getpostman.com/view/26211192/2sAYJ1mhpk, JSON fetched 2026-12-23) — request 'Get Payments Single', 200 example",
+        "provenance": "hand-authored from the published shape, unverified — never observed from a real call (rule 33a)",
+        "notes": "A cancelled parcel still carries its cod_amount although nothing was collected. No per-parcel charges."
+    },
+    "http_status": 200,
+    "body": {
+        "status": 1,
+        "alertClass": "success",
+        "message": "Fetched successfully!",
+        "payment": {
+            "payment_id": "SFC-23644645", "amount": 1028.3, "method": "Rocket", "due_bills": 10, "paid_bills": 0, "charges": 0, "total": 1018.3,
+            "status_label": "paid", "created_at": "{{day}} 00:10:00", "ready_at": "{{day}} 00:20:00", "paid_at": "{{day}} 00:30:00",
+            "consignments": [
+                { "consignment_id": 88677860, "invoice": "SHP-26-000001", "tracking_code": "5491DE4A4", "recipient_name": "রহিম উদ্দিন", "recipient_phone": "01700000000", "recipient_address": "Savar, Dhaka", "total_lot": 1, "cod_amount": 1170, "status": "delivered", "note": "" },
+                { "consignment_id": 95132308, "invoice": "SHP-26-000002", "tracking_code": "5AB9A9496", "recipient_name": "Test", "recipient_phone": "01700000000", "recipient_address": "Rangpur", "total_lot": 1, "cod_amount": 1310, "status": "cancelled", "note": "" }
+            ]
+        }
+    }
+}

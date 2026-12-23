@@ -1,0 +1,18 @@
+{
+    "_fixture": {
+        "source": "Steadfast's published Postman collection 'SteadFast API Documentation' (https://documenter.getpostman.com/view/26211192/2sAYJ1mhpk, JSON fetched 2026-12-23) — request 'Get Payments', 200 example",
+        "provenance": "hand-authored from the published shape, unverified — never observed from a real call (rule 33a)",
+        "notes": "status is 1, not 200. `ready` is not paid yet. Times are Dhaka wall-clock without a zone."
+    },
+    "http_status": 200,
+    "body": {
+        "status": 1,
+        "alertClass": "success",
+        "message": "Fetched successfully!",
+        "payments": [
+            { "payment_id": "SFC-23618228", "amount": 1, "method": "Cash", "due_bills": 0, "paid_bills": 0, "charges": 0, "total": 1, "status_label": "ready", "created_at": "{{day}} 16:08:24", "ready_at": "{{day}} 16:27:20", "paid_at": null },
+            { "payment_id": "SFC-23644645", "amount": 1028.3, "method": "Rocket", "due_bills": 10, "paid_bills": 0, "charges": 0, "total": 1018.3, "status_label": "paid", "created_at": "{{day}} 00:10:00", "ready_at": "{{day}} 00:20:00", "paid_at": "{{day}} 00:30:00" },
+            { "payment_id": "SFC-11111111", "amount": 5, "method": "Cash", "due_bills": 0, "paid_bills": 0, "charges": 0, "total": 5, "status_label": "paid", "created_at": "2025-03-02 12:45:18", "ready_at": "2025-03-02 14:29:51", "paid_at": "2025-03-02 18:27:54" }
+        ]
+    }
+}

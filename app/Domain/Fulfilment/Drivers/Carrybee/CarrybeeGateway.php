@@ -9,24 +9,30 @@ use App\Domain\Customer\Models\Upazila;
 use App\Domain\Fulfilment\Contracts\ChecksConnection;
 use App\Domain\Fulfilment\Contracts\CourierGateway;
 use App\Domain\Fulfilment\Contracts\LooksUpByMerchantRef;
+use App\Domain\Fulfilment\Contracts\ReportsPayments;
 use App\Domain\Fulfilment\Contracts\ShapesWebhookResponse;
 use App\Domain\Fulfilment\DTOs\BookingResult;
 use App\Domain\Fulfilment\DTOs\BulkBookingResult;
 use App\Domain\Fulfilment\DTOs\ConnectionCheck;
 use App\Domain\Fulfilment\DTOs\CourierLocationRef;
+use App\Domain\Fulfilment\DTOs\CourierPayment;
+use App\Domain\Fulfilment\DTOs\CourierPaymentLine;
 use App\Domain\Fulfilment\DTOs\CourierQuote;
 use App\Domain\Fulfilment\DTOs\CourierStatusResult;
 use App\Domain\Fulfilment\DTOs\CourierWebhookEvent;
+use App\Domain\Fulfilment\DTOs\KnownCourierPayments;
 use App\Domain\Fulfilment\DTOs\ShipmentRequest;
 use App\Domain\Fulfilment\Enums\ShipmentStatus;
 use App\Domain\Fulfilment\Locations\ProvidesCourierLocations;
 use App\Domain\Fulfilment\Models\CourierProvider;
+use App\Domain\Fulfilment\Models\CourierWebhookReceipt;
 use App\Domain\Fulfilment\Services\DeliveryChargeResolver;
 use App\Domain\Fulfilment\Services\DeliverySettings;
 use App\Support\Money;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Client\Factory as HttpFactory;
 use Illuminate\Http\Client\Response;
+use Illuminate\Support\Facades\Log;
 use InvalidArgumentException;
 use Throwable;
 
@@ -69,9 +75,12 @@ use Throwable;
  * handshake's event name (anything that is not an `order.*` event with a consignment is
  * acknowledged and dropped).
  */
-final class CarrybeeGateway implements ChecksConnection, CourierGateway, LooksUpByMerchantRef, ProvidesCourierLocations, ShapesWebhookResponse
+final class CarrybeeGateway implements ChecksConnection, CourierGateway, LooksUpByMerchantRef, ProvidesCourierLocations, ReportsPayments, ShapesWebhookResponse
 {
     public const string CODE = 'carrybee';
+
+    /** The documented webhook event for a parcel whose money was paid out. */
+    private const string PAID_EVENT = 'order.paid';
 
     public const string WEBHOOK_HEADER = 'X-CB-Webhook-Integration-Header';
 
@@ -416,6 +425,85 @@ final class CarrybeeGateway implements ChecksConnection, CourierGateway, LooksUp
     public static function normalise(string $raw): ShipmentStatus
     {
         return self::statusMap()[self::key($raw)] ?? throw CarrybeeException::unknownStatus($raw);
+    }
+
+    public function canReportPayments(): bool
+    {
+        return CarrybeeCredentials::resolve($this->provider()) !== null;
+    }
+
+    /**
+     * Carrybee documents no payments or invoice endpoint. It does send `order.paid` per parcel, and
+     * order details carry `invoice_id`, `collected_amount`, `delivery_fee` and `cod_fee`. So the
+     * verified webhooks we stored say WHICH parcels were paid and when, and every invoice id and
+     * amount is re-queried (rule 24c). `payment_status` has no documented values: not relied on.
+     *
+     * An invoice is reported only after `payment_import.quiet_minutes` without a new parcel, as its
+     * webhooks arrive one by one. A parcel announced later comes as `{invoice}-2`, `-3`, …
+     */
+    public function paymentsSince(CarbonImmutable $since, KnownCourierPayments $known): iterable
+    {
+        $receipts = CourierWebhookReceipt::query()
+            ->where('provider', CourierWebhookReceipt::providerKey(self::CODE))
+            ->where('created_at', '>=', $since->utc())
+            ->where('payload->raw_status', self::PAID_EVENT)
+            ->orderBy('id')->get(['id', 'payload', 'created_at']);
+
+        $paidAt = [];
+        $receivedAt = [];
+        foreach ($receipts as $receipt) {
+            $id = self::idString($receipt->payload['consignment_id'] ?? null);
+            if ($id === null || $known->hasConsignment($id)) {
+                continue;
+            }
+            $body = $receipt->payload['body'] ?? null;
+            $paidAt[$id] = self::isoTime(is_array($body) ? ($body['timestamptz'] ?? null) : null) ?? CarbonImmutable::instance($receipt->created_at ?? now());
+            $receivedAt[$id] = CarbonImmutable::instance($receipt->created_at ?? now());
+        }
+
+        $invoices = [];
+        foreach (array_keys($paidAt) as $id) {
+            [$invoice, $line] = $this->paidParcel((string) $id);
+            if ($invoice === null) {
+                Log::warning('courier.carrybee.paid_without_invoice', ['consignment_id' => (string) $id]);
+
+                continue;
+            }
+            $invoices[$invoice][] = $line;
+        }
+
+        $quietSince = CarbonImmutable::now()->subMinutes(max(0, (int) config('couriers.payment_import.quiet_minutes', 120)));
+        foreach ($invoices as $invoice => $lines) {
+            $times = array_map(static fn (CourierPaymentLine $l): CarbonImmutable => $paidAt[$l->consignmentId], $lines);
+            $latest = max(array_map(static fn (CourierPaymentLine $l): CarbonImmutable => $receivedAt[$l->consignmentId], $lines));
+            if ($latest->greaterThan($quietSince)) {
+                continue;
+            }
+            $reference = (string) $invoice;
+            for ($n = 2; $known->hasReference($reference); $n++) {
+                $reference = $invoice.'-'.$n;
+            }
+
+            yield new CourierPayment($reference, max($times)->setTimezone('Asia/Dhaka'), $lines);
+        }
+    }
+
+    /** @return array{0: string|null, 1: CourierPaymentLine} the invoice the parcel was paid on, and its amounts */
+    private function paidParcel(string $consignmentId): array
+    {
+        $response = $this->client()->get('/orders/'.rawurlencode($consignmentId).'/details', 'order details');
+        $raw = $response->json('data.transfer_status');
+        if (! $response->successful() || ! is_string($raw)) {
+            throw CarrybeeException::malformed('order details');
+        }
+        // A returned parcel has nothing collected; for any other a missing amount is not a zero.
+        $collected = self::money($response->json('data.collected_amount'))
+            ?? ((self::statusMap()[self::key($raw)] ?? null) === ShipmentStatus::Returned ? Money::zero() : throw CarrybeeException::malformed('order details'));
+
+        return [
+            self::idString($response->json('data.invoice_id')),
+            new CourierPaymentLine($consignmentId, $collected, self::money($response->json('data.delivery_fee')), self::money($response->json('data.cod_fee'))),
+        ];
     }
 
     /** `GET /orders/{id}/details` by consignment id or merchant ref; null on 404. */

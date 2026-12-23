@@ -8,7 +8,8 @@ use App\Support\Money;
 
 /**
  * One line of a courier remittance, as the COURIER reported it. `net` null = not on the
- * statement: computed as cod − charges − cod fee − return charge.
+ * statement: computed as cod − charges − cod fee − return charge. `chargesReported` false = the
+ * courier's API gave no charges for this parcel: the matcher takes our shipment's own.
  */
 final readonly class SettlementLine
 {
@@ -20,7 +21,14 @@ final readonly class SettlementLine
         public Money $codFee,
         public Money $returnCharge,
         public ?Money $net = null,
+        public bool $chargesReported = true,
     ) {}
+
+    /** The same line with our shipment's charges, when the courier reported none. */
+    public function withCharges(Money $charges, Money $codFee, Money $returnCharge): self
+    {
+        return new self($this->lineNo, $this->consignmentId, $this->codAmount, $charges, $codFee, $returnCharge, $this->net);
+    }
 
     public function netAmount(): Money
     {

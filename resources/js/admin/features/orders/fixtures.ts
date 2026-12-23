@@ -110,6 +110,7 @@ export const detail: Order = {
         due_total: '6260.00',
         refunded_total: '0.00',
     },
+    cod_receivable: { collectable: '0.00', received: '0.00', outstanding: '0.00' },
     items: [
         {
             id: 1,
