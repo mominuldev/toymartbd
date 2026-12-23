@@ -124,6 +124,16 @@ export function useArchiveProduct(id?: number) {
     });
 }
 
+/** Deletes a never-used product for good; one with any history is a 409 whose `detail` says why. */
+export function useDeleteProduct() {
+    const client = useQueryClient();
+
+    return useMutation({
+        mutationFn: (id: number) => api<void>(`/products/${id}/permanently`, { method: 'DELETE' }),
+        onSuccess: () => void client.invalidateQueries({ queryKey: productKeys.all }),
+    });
+}
+
 /** Product search for the relation picker (server-side `filter[search]`). */
 export function useProductSearch(term: string) {
     return useQuery({

@@ -2667,6 +2667,50 @@
                 }
             }
         },
+        "/admin/products/{product}/permanently": {
+            "delete": {
+                "operationId": "v1.admin.products.destroy-permanently",
+                "summary": "`DELETE /products/{product}/permanently` \u2014 deletes an unused product, its variants and\nimages for good; needs catalog.archive. Refused while the product has any order, stock,\npurchase, review, flash-sale or cart history: archive it instead",
+                "tags": [
+                    "Admin"
+                ],
+                "parameters": [
+                    {
+                        "name": "product",
+                        "in": "path",
+                        "required": true,
+                        "description": "The product ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No content"
+                    },
+                    "409": {
+                        "description": "The product has history and can only be archived (`conflict`; `detail` says which)",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
         "/admin/products/{product}/duplicate": {
             "post": {
                 "operationId": "v1.admin.products.duplicate",
@@ -49575,6 +49619,7 @@
                         "enum": [
                             "price_changed",
                             "cost_changed",
+                            "product_deleted",
                             "refund_created",
                             "refund_approved",
                             "staff_added",

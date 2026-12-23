@@ -217,6 +217,10 @@ export const productsEn = {
     'products.archiveBody': 'It leaves the store and is kept for order history. Its variants and SKUs stay. You can publish it again later.',
     'products.archivePrompt': 'Type {name} to confirm',
     'products.archived': 'Product archived.',
+    'products.delete': 'Delete permanently',
+    'products.deleteTitle': 'Delete “{name}” permanently?',
+    'products.deleteBody': 'The product, its variants and its images are removed and cannot be brought back. A product with orders, stock or other history is never deleted; archive it instead.',
+    'products.deleted': 'Product deleted.',
     // P4 batch 5 — channels, VAT and margin, BSTI, stock by branch, search & social, slug redirect.
     'products.tab.inventory': 'Inventory',
     'products.tab.seo': 'SEO',

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
-import { ArchiveIcon, ArrowSquareOutIcon, CopyIcon, ExportIcon, ImageIcon, PencilSimpleIcon, PlusIcon, PrinterIcon } from '@phosphor-icons/react';
+import { ArchiveIcon, ArrowSquareOutIcon, CopyIcon, ExportIcon, ImageIcon, PencilSimpleIcon, PlusIcon, PrinterIcon, TrashIcon } from '@phosphor-icons/react';
 import { useI18n } from '@/i18n/I18nProvider';
 import type { MessageKey } from '@/i18n/messages';
 import { can, useMe } from '@/lib/auth';
@@ -19,7 +19,7 @@ import { useToast } from '@/components/ui/Toast';
 import { ApiError } from '@/lib/api';
 import { formatDhakaDate } from '@/lib/format';
 import { flatten, useCategoryTree } from '../categories/api';
-import { productSorts, productTypes, useArchiveProduct, useBrandOptions, useDuplicateProduct, useProducts, type ProductFilters, type ProductListItem, type ProductSort, type ProductStatus, type ProductType } from './api';
+import { productSorts, productTypes, useArchiveProduct, useBrandOptions, useDeleteProduct, useDuplicateProduct, useProducts, type ProductFilters, type ProductListItem, type ProductSort, type ProductStatus, type ProductType } from './api';
 import { formatMoney } from './document';
 import { ProductStatusChip, Taka } from './parts';
 import { ImportExportDialog } from './importExport/ImportExportDialog';
@@ -138,6 +138,8 @@ export function ProductsPage() {
     const { notify } = useToast();
     const duplicate = useDuplicateProduct();
     const archive = useArchiveProduct();
+    const [deleting, setDeleting] = useState<ProductListItem | null>(null);
+    const remove = useDeleteProduct();
     const [archiving, setArchiving] = useState<ProductListItem | null>(null);
     const failed = (error: unknown) => notify(error instanceof ApiError ? error.problem.title : t('error.title'), 'danger');
 
@@ -172,6 +174,9 @@ export function ProductsPage() {
         },
         ...(can(me, 'catalog.archive') && item.status !== 'archived'
             ? [{ key: 'archive', label: t('products.archive'), icon: <ArchiveIcon size={16} aria-hidden />, onSelect: () => setArchiving(item) }]
+            : []),
+        ...(can(me, 'catalog.archive')
+            ? [{ key: 'delete', label: t('products.delete'), icon: <TrashIcon size={16} aria-hidden />, danger: true, onSelect: () => setDeleting(item) }]
             : []),
     ];
     const toggleAll = () => setSelected(allOnPage ? new Set() : new Set(products.map((item) => item.id)));
@@ -213,6 +218,33 @@ export function ProductsPage() {
                                 notify(t('products.archived'));
                             },
                             onError: failed,
+                        })
+                    }
+                />
+            )}
+
+            {deleting && (
+                <ConfirmDialog
+                    open
+                    title={t('products.deleteTitle', { name: deleting.name })}
+                    body={t('products.deleteBody')}
+                    confirmLabel={t('products.delete')}
+                    confirmText={deleting.name}
+                    typePrompt={t('products.archivePrompt', { name: deleting.name })}
+                    pending={remove.isPending}
+                    onClose={() => setDeleting(null)}
+                    onConfirm={() =>
+                        remove.mutate(deleting.id, {
+                            onSuccess: () => {
+                                setSelected((current) => new Set([...current].filter((id) => id !== deleting.id)));
+                                setDeleting(null);
+                                notify(t('products.deleted'));
+                            },
+                            // A refusal is final for this product: close, and say what it is used in.
+                            onError: (error) => {
+                                setDeleting(null);
+                                notify(error instanceof ApiError ? (error.problem.detail ?? error.problem.title) : t('error.title'), 'danger');
+                            },
                         })
                     }
                 />

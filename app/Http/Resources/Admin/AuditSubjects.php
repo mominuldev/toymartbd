@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\Admin;
 
+use App\Domain\Catalog\Models\Product;
 use App\Domain\Catalog\Models\ProductVariant;
 use App\Domain\Customer\Models\Customer;
 use App\Domain\Finance\Models\CapitalEntry;
@@ -15,6 +16,7 @@ use App\Domain\Payment\Models\Refund;
 use App\Domain\Purchasing\Models\SupplierPayment;
 use App\Domain\Reporting\Models\ReportScheduleRun;
 use App\Models\AuditSensitive;
+use App\Models\Enums\AuditAction;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Spatie\Permission\Models\Role;
@@ -31,6 +33,7 @@ final class AuditSubjects
 {
     /** model_type → the short `type` the API shows. */
     private const array TYPES = [
+        Product::class => 'product',
         ProductVariant::class => 'variant',
         User::class => 'user',
         Role::class => 'role',
@@ -80,6 +83,11 @@ final class AuditSubjects
         }
         $type = self::typeOf($row->model_type) ?? 'other';
         $id = $row->model_id;
+
+        // The product is gone by definition: the row itself keeps its name.
+        if ($row->action === AuditAction::ProductDeleted) {
+            return ['type' => $type, 'id' => $id, 'label' => is_string($row->before['name'] ?? null) ? $row->before['name'] : null];
+        }
 
         return ['type' => $type, 'id' => $id, 'label' => $id === null ? null : ($this->labels[$type][$id] ?? null)];
     }

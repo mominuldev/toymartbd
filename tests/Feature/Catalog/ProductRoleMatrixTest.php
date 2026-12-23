@@ -102,6 +102,14 @@ it('guards DELETE /products/{product} with catalog.archive', function (): void {
     expect($product->refresh()->isActive())->toBeFalse();
 });
 
+it('guards DELETE /products/{product}/permanently with catalog.archive', function (): void {
+    RoleMatrix::assert($this, Permission::CatalogArchive, function () {
+        $product = Product::factory()->create();
+
+        return $this->deleteJson("/api/v1/admin/products/{$product->id}/permanently");
+    }, 204);
+});
+
 it('leaves a product active for a role without catalog.archive', function (): void {
     $product = Product::factory()->create();
 
@@ -122,6 +130,7 @@ it('refuses a guest with 401 on every admin products endpoint', function (string
     ['GET', '/api/v1/admin/products/{id}'],
     ['PUT', '/api/v1/admin/products/{id}'],
     ['DELETE', '/api/v1/admin/products/{id}'],
+    ['DELETE', '/api/v1/admin/products/{id}/permanently'],
 ]);
 
 it('guards POST /products/{product}/duplicate with catalog.create', function (): void {
