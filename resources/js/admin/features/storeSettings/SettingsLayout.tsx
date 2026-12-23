@@ -11,12 +11,12 @@ import { Note, useSettingsAccess, type SettingsOutletContext } from './parts';
  * Sections in Figma order. The frame also lists Languages, Domains & email, Notifications
  * and Danger zone; none of them has a backend yet, so they are not offered.
  */
-type Section = { to: string; label: MessageKey; icon: Icon; isNew?: boolean };
+type Section = { to: string; label: MessageKey; icon: Icon };
 
-/** Figma Premium nav card 390:69048: one "Store" group, a Phosphor icon per item, "New" on Site & branding. */
+/** Figma Premium nav card 390:69048: one "Store" group, a Phosphor icon per item. Its "New" badge on Site & branding was removed (owner request 2026-12-23). */
 const sections: readonly Section[] = [
     { to: 'business', label: 'storeSettings.nav.business', icon: BuildingsIcon },
-    { to: 'branding', label: 'storeSettings.nav.branding', icon: StorefrontIcon, isNew: true },
+    { to: 'branding', label: 'storeSettings.nav.branding', icon: StorefrontIcon },
     { to: 'branches', label: 'storeSettings.nav.branches', icon: WarehouseIcon },
     { to: 'checkout', label: 'storeSettings.nav.checkout', icon: ListChecksIcon },
     { to: 'delivery', label: 'deliverySettings.nav', icon: TruckIcon },
@@ -82,9 +82,6 @@ export function SettingsLayout() {
                                 <>
                                     <s.icon size={18} aria-hidden className={`hidden shrink-0 lg:block ${isActive ? 'text-fg-brand' : 'text-fg-secondary'}`} />
                                     <span className="lg:min-w-0 lg:flex-1 lg:truncate">{t(labelOf(s))}</span>
-                                    {s.isNew && (
-                                        <span className="hidden shrink-0 rounded-full bg-surface px-1.5 py-px t-admin-badge text-fg-brand lg:inline">{t('storeSettings.nav.new')}</span>
-                                    )}
                                 </>
                             )}
                         </NavLink>

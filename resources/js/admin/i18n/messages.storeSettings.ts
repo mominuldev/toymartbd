@@ -15,7 +15,6 @@ export const storeSettingsEn = {
     'storeSettings.nav.business': 'Business',
     'storeSettings.nav.branding': 'Site & branding',
     'storeSettings.nav.group': 'Store',
-    'storeSettings.nav.new': 'New',
     'storeSettings.nav.branches': 'Branches & warehouses',
     'storeSettings.nav.checkout': 'Checkout & delivery',
     'storeSettings.nav.invoice': 'Invoices, receipts & labels',

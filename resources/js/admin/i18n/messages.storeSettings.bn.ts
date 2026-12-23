@@ -13,7 +13,6 @@ export const storeSettingsBn: Record<keyof typeof storeSettingsEn, string> = {
     'storeSettings.nav.business': 'ব্যবসা',
     'storeSettings.nav.branding': 'সাইট ও ব্র্যান্ডিং',
     'storeSettings.nav.group': 'স্টোর',
-    'storeSettings.nav.new': 'নতুন',
     'storeSettings.nav.branches': 'শাখা ও গুদাম',
     'storeSettings.nav.checkout': 'চেকআউট ও ডেলিভারি',
     'storeSettings.nav.invoice': 'ইনভয়েস, রসিদ ও লেবেল',

@@ -68,7 +68,7 @@ function putBody(calls: ReturnType<typeof brandingApi>): Record<string, unknown>
 const bar = () => screen.queryByRole('region', { name: 'Save changes to Site & branding' });
 
 describe('site & branding', () => {
-    it('is the second section, marked New, and shows the saved identity with counters and the fallback name', async () => {
+    it('is the second section, with no New badge, and shows the saved identity with counters and the fallback name', async () => {
         brandingApi(owner);
         renderApp('/settings/branding');
 
@@ -76,7 +76,7 @@ describe('site & branding', () => {
         const branding = within(nav).getAllByRole('link')[1]!;
         expect(branding.getAttribute('href')).toBe('/settings/branding');
         expect(branding.getAttribute('aria-current')).toBe('page');
-        expect(within(branding).getByText('New')).toBeTruthy();
+        expect(branding.textContent).toBe('Site & branding');
 
         expect(await screen.findByRole('heading', { level: 2, name: 'Site & branding' })).toBeTruthy();
         expect(screen.getByText('Live on the storefront')).toBeTruthy();
