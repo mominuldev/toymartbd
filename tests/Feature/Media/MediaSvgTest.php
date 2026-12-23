@@ -106,6 +106,28 @@ it('refuses an SVG declaring a DOCTYPE or entities (XXE, entity expansion), in E
     expect(Media::query()->count())->toBe(0)->and(Storage::disk('local')->allFiles())->toBe([]);
 });
 
+it('accepts the bare standard DOCTYPE that design tools write, and does not store it', function (string $doctype): void {
+    $svg = '<?xml version="1.0" encoding="utf-8"?>'."\n<!-- Generator: Adobe Illustrator -->\n".$doctype."\n".SVG_PLAIN;
+
+    $media = Media::query()->findOrFail(uploadSvg($svg)->assertCreated()->assertJsonPath('mime', 'image/svg+xml')->json('id'));
+
+    expect((string) Storage::disk('local')->get("{$media->base_path}/image.svg"))
+        ->toContain('<circle')->not->toContain('DOCTYPE');
+})->with([
+    'Illustrator, Inkscape' => ['<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN" "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">'],
+    'no identifier' => ['<!DOCTYPE svg>'],
+]);
+
+it('refuses a DOCTYPE with an internal subset, or a second DOCTYPE', function (string $prolog): void {
+    uploadSvg($prolog.SVG_PLAIN)->assertStatus(422);
+
+    expect(Media::query()->count())->toBe(0);
+})->with([
+    'public id plus entities' => ['<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN" "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd" [<!ENTITY a "b">]>'],
+    'bare one hiding another' => ['<!DOCTYPE svg><!DOCTYPE svg [<!ENTITY a "b">]>'],
+    'split around a bare one' => ['<!DOC<!DOCTYPE svg>TYPE svg [<!ENTITY a "b">]>'],
+]);
+
 it('still refuses an SVG hidden inside a raster file', function (): void {
     MediaKit::upload(ImageFixtures::upload(ImageFixtures::bytes('png', 40, 40).'<svg onload="alert(1)"/>', 'poly.png', 'image/png'))
         ->assertStatus(422)->assertJsonPath('errors.0.message', 'The file contains embedded script or markup and was refused.');

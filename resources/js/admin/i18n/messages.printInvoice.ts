@@ -22,7 +22,7 @@ export const printInvoiceEn = {
     'printInvoice.colour.mono': 'Black & white',
     'printInvoice.header': 'Header',
     'printInvoice.headerHint': 'Store name, hotline, trade licence and BIN come from Settings › Store › Business.',
-    'printInvoice.logoHint': 'PNG or SVG, square, at least 200 px',
+    'printInvoice.logoHint': 'PNG, JPG, WebP or AVIF, square, at least 200 px',
     'printInvoice.logoChange': 'Change',
     'printInvoice.logoChoose': 'Choose',
     'printInvoice.store': 'Store details on the invoice',

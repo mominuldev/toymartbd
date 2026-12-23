@@ -14,7 +14,8 @@ use enshrined\svgSanitize\Sanitizer;
  *
  * 1. `looksLikeSvg()` — the bytes, not the extension, say SVG: the root element after an
  *    optional BOM, XML declaration and comments is `<svg`.
- * 2. `sanitize()` — refuse a DOCTYPE or ENTITY outright (XXE, entity expansion), then run
+ * 2. `sanitize()` — drop the bare standard DOCTYPE that Illustrator and Inkscape write,
+ *    refuse any other DOCTYPE or an ENTITY outright (XXE, entity expansion), then run
  *    the allowlist sanitiser (enshrined/svg-sanitize) with remote references removed:
  *    scripts, event handlers, `foreignObject`, `javascript:` and external `href`/`url()`
  *    are dropped. The result is scanned again and refused if anything active survived.
@@ -30,6 +31,12 @@ use enshrined\svgSanitize\Sanitizer;
 final class VectorImage
 {
     public const string MIME = 'image/svg+xml';
+
+    /**
+     * `<!DOCTYPE svg [PUBLIC "…" "…" | SYSTEM "…"]>` with no internal subset (`[ … ]`): it can
+     * declare nothing itself, and it is removed before parsing, so its DTD is never fetched.
+     */
+    private const string BARE_DOCTYPE = '/<!DOCTYPE\s+svg(?:\s+(?:PUBLIC\s+(?:"[^"<>]*"|\'[^\'<>]*\')|SYSTEM)(?:\s+(?:"[^"<>]*"|\'[^\'<>]*\'))?)?\s*>/i';
 
     /** Anything here after sanitising means the sanitiser missed active content: refuse. */
     private const array ACTIVE_PATTERNS = [
@@ -76,10 +83,10 @@ final class VectorImage
             );
         }
 
-        $raw = (string) file_get_contents($path);
+        $raw = (string) preg_replace(self::BARE_DOCTYPE, '', (string) file_get_contents($path), 1);
 
         if (preg_match('/<!DOCTYPE|<!ENTITY/i', $raw) === 1) {
-            throw new InvalidImage('The SVG declares a DOCTYPE or entities and was refused.', 'payload');
+            throw new InvalidImage('The SVG declares entities or an unusual DOCTYPE and was refused.', 'payload');
         }
 
         $sanitizer = new Sanitizer;
