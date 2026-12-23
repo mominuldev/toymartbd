@@ -36,6 +36,11 @@ final readonly class SpellingSuggester
 
     public function __construct(private ProductSearchEngine $engine) {}
 
+    public static function forgetVocabulary(): void
+    {
+        Cache::forget(self::CACHE_KEY);
+    }
+
     /** @return list<array{query: string, count: int}> */
     public function suggest(SearchRequest $request): array
     {

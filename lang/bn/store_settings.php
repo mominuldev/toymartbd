@@ -27,4 +27,7 @@ return [
     'branding_icon_too_small' => 'স্টোর আইকন কমপক্ষে 512 × 512 px হতে হবে।',
     'branding_share_too_small' => 'সোশ্যাল শেয়ার ছবি কমপক্ষে 1200 px চওড়া হতে হবে।',
     'branding_share_wrong_ratio' => 'সোশ্যাল শেয়ার ছবির অনুপাত 1.91:1 হতে হবে, যেমন 1200 × 630 px।',
+    'cache_not_connected' => 'শপটি এই অ্যাডমিনের সাথে যুক্ত নয়, তাই ক্যাশ ক্লিয়ার হয়নি। সার্ভারে STOREFRONT_URL ও STOREFRONT_REVALIDATE_SECRET সেট করুন।',
+    'cache_refused' => 'শপ অনুরোধটি গ্রহণ করেনি, তাই ক্যাশ ক্লিয়ার হয়নি। দুই সার্ভারে STOREFRONT_REVALIDATE_SECRET একই আছে কি না এবং ঘড়ির সময় ঠিক আছে কি না দেখুন।',
+    'cache_unreachable' => 'শপ থেকে সাড়া পাওয়া যায়নি, তাই ক্যাশ ক্লিয়ার নাও হতে পারে। একটু পরে আবার চেষ্টা করুন।',
 ];

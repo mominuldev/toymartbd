@@ -132,6 +132,22 @@ Because the footer is ISR-cached, `PaymentGatewaysController::update` and `toyma
 Also (2026-12-23) `cart_button_position` — `right_center` | `top_right` | `bottom_right`, never null.
 Desktop only: on phones the tab bar carries the cart.
 
+### Clear cache (added 2026-12-23)
+
+`POST /settings/storefront-cache/clear` (settings.update, 6 a minute, no body), behind the topbar's
+**Clear cache** and the same button on Site & branding. One call clears every copy:
+
+1. The API's own: published layouts (`HomeLayoutCache`), the redirect map, the search-suggestion
+   vocabulary and the low-stock counts.
+2. The storefront: one signed `POST /api/revalidate` with every tag of the vocabulary that has no
+   placeholder (`StorefrontCache::tags()`, docs/api/revalidation.md), including the two the API
+   never sends otherwise. It is not queued, so it also works while the queue is down.
+
+**204** only once the storefront confirmed; **409** `conflict` when its address or secret is missing
+or refused; **503** `service-unavailable` when it does not answer. Never replaced by a cache flush:
+the store also holds payment tokens, idempotency keys, locks and scheduler cursors. The storefront's
+redirect list sits in its proxy's memory, which no tag reaches; it refreshes within 60 seconds.
+
 ## Branches & warehouses (stock locations)
 
 | Method | Path | Permission |

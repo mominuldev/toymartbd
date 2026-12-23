@@ -540,6 +540,7 @@ return [
     'api.v1.admin.settings.print.invoice-preview',
     'api.v1.admin.settings.print.show',
     'api.v1.admin.settings.print.update',
+    'api.v1.admin.settings.storefront-cache.clear',
     'api.v1.admin.settings.tracking.show',
     'api.v1.admin.settings.tracking.test',
     'api.v1.admin.settings.tracking.update',
