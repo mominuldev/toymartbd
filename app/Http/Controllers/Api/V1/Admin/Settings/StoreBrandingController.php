@@ -75,6 +75,7 @@ final class StoreBrandingController extends ApiController
             'storefront_host' => is_string($host) && $host !== '' ? $host : null,
             'limits' => StoreBranding::LIMITS,
             'payment_methods' => StoreInfoController::paymentMethods($gateways),
+            'cart_button_position' => $branding->cartButtonPosition(),
         ]);
     }
 

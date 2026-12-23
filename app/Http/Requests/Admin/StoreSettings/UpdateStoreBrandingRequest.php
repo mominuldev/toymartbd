@@ -6,10 +6,12 @@ namespace App\Http\Requests\Admin\StoreSettings;
 
 use App\Domain\Catalog\Media\Models\Media;
 use App\Domain\Invoicing\DTOs\StoreBrandingData;
+use App\Domain\Invoicing\Enums\CartButtonPosition;
 use App\Domain\Invoicing\Services\StoreBranding;
 use App\Http\Requests\ApiFormRequest;
 use App\Models\Enums\Permission;
 use Closure;
+use Illuminate\Validation\Rule;
 
 /**
  * `PUT /settings/branding` — Store settings › Site & branding; needs settings.update. The whole
@@ -53,6 +55,8 @@ final class UpdateStoreBrandingRequest extends ApiFormRequest
             'icon_media_id' => ['nullable', 'integer', self::mediaRule()],
             /** Social share image: at least 1200 wide, 1.91:1 (± 3%). */
             'share_image_media_id' => ['nullable', 'integer', self::mediaRule()],
+            /** Where the storefront's sticky cart button sits on desktop. Left out, the saved position stays. */
+            'cart_button_position' => ['sometimes', 'string', Rule::enum(CartButtonPosition::class)],
         ];
     }
 
@@ -69,7 +73,7 @@ final class UpdateStoreBrandingRequest extends ApiFormRequest
             $media[$field] = is_numeric($value) ? (int) $value : null;
         }
 
-        return new StoreBrandingData($texts, $media);
+        return new StoreBrandingData($texts, $media, $this->enum('cart_button_position', CartButtonPosition::class));
     }
 
     private static function mediaRule(): Closure

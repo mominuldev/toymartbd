@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
-import { ArrowRightIcon, CopyrightIcon, ImageSquareIcon, InfoIcon, PaletteIcon, StorefrontIcon } from '@phosphor-icons/react';
+import { ArrowRightIcon, CopyrightIcon, ImageSquareIcon, InfoIcon, PaletteIcon, ShoppingCartSimpleIcon, StorefrontIcon } from '@phosphor-icons/react';
 import { Link } from 'react-router';
 import { updateStoreBrandingRequestSchema } from '@toymart/api-types/zod';
 import { ApiError } from '@/lib/api';
@@ -13,6 +13,7 @@ import { useSaveStoreBranding, useStoreBranding, type StoreBranding, type StoreB
 import { BrandColours, BrandingCard, CardNote, CountedField } from './brandingParts';
 import { BrandingPreview, type PreviewContent } from './BrandingPreview';
 import { BrandingUploadTile, type BrandingImage } from './BrandingUploadTile';
+import { CartButtonPositionField, type CartButtonPosition } from './CartButtonPositionField';
 import { StickySaveBar, UnsavedChangesGuard, useChangeSummary, useSavedFlash, useSettingsAccess } from './parts';
 import { issueFieldErrors, problemFieldErrors } from '@/lib/forms';
 
@@ -20,7 +21,7 @@ const textFields = ['site_name_en', 'site_name_bn', 'tagline_en', 'tagline_bn', 
 type TextField = (typeof textFields)[number];
 const imageFields = ['logo', 'logo_dark', 'icon', 'share_image'] as const;
 type ImageField = (typeof imageFields)[number];
-type FormValues = { [K in TextField]: string } & { [K in ImageField]: BrandingImage | null };
+type FormValues = { [K in TextField]: string } & { [K in ImageField]: BrandingImage | null } & { cart_button_position: CartButtonPosition };
 
 /** The request field each image saves to. */
 const idField: Record<ImageField, `${ImageField}_media_id`> = { logo: 'logo_media_id', logo_dark: 'logo_dark_media_id', icon: 'icon_media_id', share_image: 'share_image_media_id' };
@@ -34,6 +35,7 @@ const groups: { key: MessageKey; fields: readonly (keyof FormValues)[] }[] = [
     { key: 'storeBranding.changed.logoDark', fields: ['logo_dark'] },
     { key: 'storeBranding.changed.icon', fields: ['icon'] },
     { key: 'storeBranding.changed.shareImage', fields: ['share_image'] },
+    { key: 'storeBranding.changed.cart', fields: ['cart_button_position'] },
     { key: 'storeBranding.changed.copyright', fields: ['copyright_en', 'copyright_bn'] },
 ];
 
@@ -71,6 +73,7 @@ function toForm(b: StoreBranding): FormValues {
         logo_dark: b.media.logo_dark ?? null,
         icon: b.media.icon ?? null,
         share_image: b.media.share_image ?? null,
+        cart_button_position: b.cart_button_position,
     };
 }
 
@@ -78,7 +81,7 @@ function toForm(b: StoreBranding): FormValues {
 function toInput(v: FormValues): StoreBrandingInput {
     const text = Object.fromEntries(textFields.map((f) => [f, v[f].trim() === '' ? null : v[f].trim()]));
     const ids = Object.fromEntries(imageFields.map((f) => [idField[f], v[f]?.id ?? null]));
-    return { ...text, ...ids } as StoreBrandingInput;
+    return { ...text, ...ids, cart_button_position: v.cart_button_position } as StoreBrandingInput;
 }
 
 function same(a: FormValues, b: FormValues, field: keyof FormValues): boolean {
@@ -308,6 +311,11 @@ function BrandingForm({ branding, editable }: { branding: StoreBranding; editabl
                         <CardNote icon={InfoIcon}>{t('storeBranding.images.note')}</CardNote>
                     </BrandingCard>
 
+                    <BrandingCard icon={ShoppingCartSimpleIcon} tone="brand" title={t('storeBranding.cart.title')} description={t('storeBranding.cart.description')} className="@container @3xl:col-start-1">
+                        <CartButtonPositionField value={values.cart_button_position} onChange={(v) => set('cart_button_position', v)} disabled={disabled} error={errors.cart_button_position} />
+                        <CardNote icon={InfoIcon}>{t('storeBranding.cart.note')}</CardNote>
+                    </BrandingCard>
+
                     <BrandingCard icon={CopyrightIcon} tone="teal" title={t('storeBranding.footer.title')} description={t('storeBranding.footer.description')} className="@container @3xl:col-start-1">
                         <div className={pair}>
                             {(['copyright_en', 'copyright_bn'] as const).map((field) => (
@@ -336,7 +344,7 @@ function BrandingForm({ branding, editable }: { branding: StoreBranding; editabl
                         </div>
                     </BrandingCard>
 
-                    <BrandingPreview content={preview} className="@3xl:sticky @3xl:top-6 @3xl:col-start-2 @3xl:row-span-4 @3xl:row-start-1 @3xl:self-start" />
+                    <BrandingPreview content={preview} className="@3xl:sticky @3xl:top-6 @3xl:col-start-2 @3xl:row-span-5 @3xl:row-start-1 @3xl:self-start" />
 
                     <BrandColours icon={PaletteIcon} className="@3xl:col-start-1" />
                 </div>

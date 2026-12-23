@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\Admin\StoreSettings;
 
+use App\Domain\Invoicing\Enums\CartButtonPosition;
 use App\Http\Resources\ApiResource;
 use Dedoc\Scramble\Attributes\SchemaName;
 use Illuminate\Http\Request;
@@ -14,7 +15,7 @@ use Illuminate\Http\Request;
  * `media` describes each chosen image for the upload tiles and the live preview; `url` is a
  * ~320 px rendition, null until the renditions are ready.
  *
- * @property array{values: array<string, string|int|null>, media: array<string, array{id: int, filename: string, width: int|null, height: int|null, url: string|null}|null>, fallbacks: array{site_name_en: string, site_name_bn: string}, storefront_host: string|null, limits: array{site_name: int, tagline: int, description: int, copyright: int}, payment_methods: list<string>} $resource
+ * @property array{values: array<string, string|int|null>, media: array<string, array{id: int, filename: string, width: int|null, height: int|null, url: string|null}|null>, fallbacks: array{site_name_en: string, site_name_bn: string}, storefront_host: string|null, limits: array{site_name: int, tagline: int, description: int, copyright: int}, payment_methods: list<string>, cart_button_position: CartButtonPosition} $resource
  */
 #[SchemaName('StoreBranding')]
 final class StoreBrandingResource extends ApiResource
@@ -82,6 +83,12 @@ final class StoreBrandingResource extends ApiResource
              * @var list<string>
              */
             'payment_methods' => $this->resource['payment_methods'],
+            /**
+             * Where the storefront's sticky cart button sits on desktop (`right_center` until one is saved).
+             *
+             * @var CartButtonPosition
+             */
+            'cart_button_position' => $this->resource['cart_button_position'],
         ];
     }
 }

@@ -214,3 +214,19 @@ test('sidebar branch switcher: the working branch is chosen from the menu and ke
         await page.screenshot({ path: `${shots}/branch-setup-single.png`, fullPage: true });
     }
 });
+
+test('owner moves the storefront’s sticky cart button and it stays saved', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 1000 });
+    await signIn(page);
+    await page.getByRole('navigation', { name: 'Store settings sections' }).getByRole('link', { name: /Site & branding/ }).click();
+    const card = page.getByRole('region', { name: 'Sticky cart button' });
+    await expect(card.getByRole('radio', { name: /Right centre/ })).toBeChecked();
+    if (process.env.SHOTS_DIR) await card.screenshot({ path: `${process.env.SHOTS_DIR}/admin-cart-position.png` });
+
+    await card.getByText('Top right').click();
+    await expect(card.getByRole('radio', { name: /Top right/ })).toBeChecked();
+    await page.getByRole('button', { name: 'Save changes' }).click();
+    await expect(page.getByText('Saved', { exact: true })).toBeVisible();
+    await page.reload();
+    await expect(page.getByRole('region', { name: 'Sticky cart button' }).getByRole('radio', { name: /Top right/ })).toBeChecked();
+});
