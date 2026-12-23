@@ -141,6 +141,15 @@ Schedule::command('toymart:couriers:poll')
     ->withoutOverlapping(15)
     ->onOneServer();
 
+// Courier COD payments (P10): paid statements from the couriers whose API reports them
+// (Steadfast, Carrybee) become settlements to review. Books nothing: a person reconciles.
+Schedule::command('toymart:couriers:import-payments')
+    ->everySixHours(20)
+    ->timezone('Asia/Dhaka')
+    ->withoutOverlapping(60)
+    ->onOneServer()
+    ->runInBackground();
+
 // Scheduled content (P7) — ONE sweep: a homepage CMS block's start/end (content:home), a
 // banner's start/end (content:banners) or a page's publish time (content:page:{slug} +
 // page:{slug}) that just passed purges the storefront cache tags. Every minute.

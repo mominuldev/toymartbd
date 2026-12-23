@@ -12805,6 +12805,8 @@ export interface components {
                 delivery_charges: string;
                 cod_fees: string;
                 return_charges: string;
+                /** @description The courier's own total minus the lines' net; "0.00" when they agree or it gave no total. */
+                adjustments: string;
                 net_received: string;
             };
             /**
@@ -12812,6 +12814,7 @@ export interface components {
              * @enum {string}
              */
             status: "reconciled" | "disputed" | "received";
+            /** @description `csv` | `xlsx` | `manual` | `api` (fetched from the courier) */
             source: string;
             variance_count: number;
             unresolved_count: number;
@@ -16967,6 +16970,16 @@ export interface components {
                 due_total: string;
                 refunded_total: string;
             };
+            /**
+             * @description COD cash from the courier, from the ledger (rule 10); null unless the order is COD. Not
+             *     `due_total`: that is what the CUSTOMER owes, and it is zero once the parcel is delivered,
+             *     while the courier still holds the money. All zero before delivery.
+             */
+            cod_receivable: {
+                collectable: string;
+                received: string;
+                outstanding: string;
+            } | null;
             items: {
                 /**
                  * @description The line's photo at order time (`image_path` snapshot), else the product's primary

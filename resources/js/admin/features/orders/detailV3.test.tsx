@@ -18,6 +18,7 @@ const delivered: Order = {
     payment_status: 'partially_paid',
     fulfillment_status: 'fulfilled',
     totals: { ...detail.totals, paid_total: '1330.00', due_total: '4930.00' },
+    cod_receivable: { collectable: '6260.00', received: '1330.00', outstanding: '4930.00' },
     timeline: [
         { ...detail.timeline[0]!, id: 90, type: 'status_changed', field: 'status', from: 'shipped', to: 'delivered', created_at: '2026-11-07T05:48:00Z' },
     ],
@@ -104,7 +105,27 @@ describe('Payments card dialogs', () => {
         const call = calls.mock.calls.find(([url]) => String(url).endsWith('/cod-receipts'))!;
         expect(JSON.parse(String(call[1]?.body))).toMatchObject({ amount: '1750', reference: 'BK1', note: null });
         expect((call[1]?.headers as Record<string, string>)['Idempotency-Key']).toMatch(/^[0-9a-f-]{36}$/);
-        expect(await screen.findByText('Payment recorded. ৳3,180 still due.')).toBeTruthy();
+        expect(await screen.findByText('Payment recorded. ৳3,180 still with the courier.')).toBeTruthy();
+    });
+
+    it('offers Record payment while the courier holds the money, although the customer owes nothing', async () => {
+        const paid: Order = { ...delivered, payment_status: 'paid', totals: { ...delivered.totals, paid_total: '6260.00', due_total: '0.00' }, cod_receivable: { collectable: '6260.00', received: '0.00', outstanding: '6260.00' } };
+        ordersApi(clerk, (url) => (url.endsWith('/orders/126') ? { status: 200, body: paid } : undefined));
+        renderApp('/orders/126');
+        const payments = await screen.findByRole('region', { name: 'Payments' });
+        fireEvent.click(await within(payments).findByRole('button', { name: 'Record payment' }));
+        const dialog = await screen.findByRole('dialog', { name: 'Record payment' });
+        expect((within(dialog).getByLabelText(/Amount received/) as HTMLInputElement).value).toBe('6260.00');
+        expect(within(dialog).getByText('Still with courier')).toBeTruthy();
+    });
+
+    it('hides Record payment once the courier has paid everything', async () => {
+        const settled: Order = { ...delivered, cod_receivable: { collectable: '6260.00', received: '6260.00', outstanding: '0.00' } };
+        ordersApi(clerk, (url) => (url.endsWith('/orders/126') ? { status: 200, body: settled } : undefined));
+        renderApp('/orders/126');
+        const payments = await screen.findByRole('region', { name: 'Payments' });
+        await within(payments).findByRole('button', { name: 'Issue refund' });
+        expect(within(payments).queryByRole('button', { name: 'Record payment' })).toBeNull();
     });
 
     it('prices a refund on the server and opens the return', async () => {

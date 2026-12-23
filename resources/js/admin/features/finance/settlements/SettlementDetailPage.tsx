@@ -13,6 +13,7 @@ import { QueryError } from '@/components/ui/QueryError';
 import { StatusChip, type StatusTone } from '@/components/ui/StatusChip';
 import { TabButton, TabList } from '@/components/ui/Tabs';
 import { useToast } from '@/components/ui/Toast';
+import { isZeroAmount } from '@/lib/money';
 import { FinanceTabs, KpiMoney, Notice, TAKA, TakaFixed, formatCount, formatFixed, shortDate } from '../parts';
 import { useConfirmSettlement, useReviewLine, useSettlement, type Settlement, type SettlementLine } from './api';
 import { SettlementStatus, periodText, problemText, providerName } from './SettlementsPage';
@@ -64,7 +65,7 @@ export function SettlementDetailPage() {
 
     const period = periodText(s, locale);
     const source = t(`settlements.source.${s.source}` as MessageKey);
-    const who = s.imported_by ?? '—';
+    const who = s.imported_by ?? (s.source === 'api' ? t('settlements.bySystem') : '—');
     const open = s.status !== 'reconciled';
     const blocked = open && s.unresolved_count > 0;
     const total = s.line_count ?? lines.length;
@@ -112,6 +113,12 @@ export function SettlementDetailPage() {
             ) : (
                 <Notice tone="success" title={t('finUi.setd.doneTitle', { who: s.confirmed_by ?? '—' })}>
                     {t('finUi.setd.doneBody')}
+                </Notice>
+            )}
+
+            {!isZeroAmount(s.totals.adjustments) && (
+                <Notice tone="warning" title={t('settlements.difference.title', { amount: `${TAKA}${formatFixed(s.totals.adjustments.replace(/^-/, ''))}` })}>
+                    {t('settlements.difference.body')}
                 </Notice>
             )}
 

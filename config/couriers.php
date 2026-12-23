@@ -121,6 +121,14 @@ return [
         'chunk' => (int) env('COURIER_POLL_CHUNK', 25),
     ],
 
+    // COD payments reported by a courier's API (`toymart:couriers:import-payments`): how many days
+    // back each run looks, and how long a Carrybee invoice must have had no new `order.paid`
+    // before it is taken as complete. PLACEHOLDER values — tune against real statements.
+    'payment_import' => [
+        'days' => (int) env('COURIER_PAYMENT_IMPORT_DAYS', 30),
+        'quiet_minutes' => (int) env('COURIER_PAYMENT_IMPORT_QUIET_MINUTES', 120),
+    ],
+
     // Shipment numbers: SHP-YY-NNNNNN, sequenced per Dhaka year.
     'shipment_number_prefix' => 'SHP',
 ];

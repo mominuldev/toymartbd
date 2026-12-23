@@ -195,6 +195,7 @@ Use one cron entry, as the deploy user, on **one** server: `* * * * * cd /path/t
 |---|---|---|
 | `toymart:payments:expire` | every 5 minutes | Unpaid online orders past their window: re-query, then expire (stock released, order cancelled) |
 | `toymart:couriers:poll` | every 15 minutes | Courier status reconciliation: re-query every in-flight shipment with no update for `couriers.status_poll.stale_minutes` (default 60) on the `courier` queue; resolves bulk-`submitted` parcels by merchant ref where the driver can. Terminal shipments are never polled. |
+| `toymart:couriers:import-payments` | every 6 hours | Fetch paid COD statements from Steadfast and Carrybee into Finance › COD settlements for review; books nothing |
 | `toymart:finance:recurring-expenses` | 1st of each month, 00:30 | Generate recurring expenses |
 | `toymart:finance:rollup` | daily 01:00 | `daily_financial_summaries` for yesterday and today |
 | `toymart:finance:verify` | daily 01:30 | Invariant: order financials = ledger. Exits non-zero on drift; never corrects. |

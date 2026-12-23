@@ -6,6 +6,7 @@ namespace App\Http\Resources\Admin;
 
 use App\Domain\Catalog\Models\Product;
 use App\Domain\Catalog\Models\ProductImage;
+use App\Domain\Finance\Services\Receivables;
 use App\Domain\Ordering\Actions\EditOrder;
 use App\Domain\Ordering\Actions\RecordReturnToOrigin;
 use App\Domain\Ordering\Enums\OrderStatus;
@@ -19,6 +20,7 @@ use App\Http\Controllers\Api\V1\Admin\OrderLabelController;
 use App\Http\Resources\ApiResource;
 use App\Models\Enums\Permission;
 use App\Models\User;
+use App\Support\Money;
 use App\Support\PhoneNumber;
 use Dedoc\Scramble\Attributes\SchemaName;
 use Illuminate\Http\Request;
@@ -127,6 +129,16 @@ final class OrderResource extends ApiResource
                 'due_total' => $order->due_total->toDecimal(),
                 'refunded_total' => $order->refunded_total->toDecimal(),
             ],
+            /**
+             * COD cash from the courier, from the ledger (rule 10); null unless the order is COD. Not
+             * `due_total`: that is what the CUSTOMER owes, and it is zero once the parcel is delivered,
+             * while the courier still holds the money. All zero before delivery.
+             *
+             * @var array{collectable: string, received: string, outstanding: string}|null
+             */
+            'cod_receivable' => $order->payment_method === 'cod'
+                ? array_map(static fn (Money $m): string => $m->toDecimal(), app(Receivables::class)->breakdown($order->id))
+                : null,
             'items' => $order->items->map(static fn (OrderItem $item): array => [
                 /**
                  * The line's photo at order time (`image_path` snapshot), else the product's primary

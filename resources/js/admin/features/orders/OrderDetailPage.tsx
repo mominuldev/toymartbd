@@ -251,19 +251,18 @@ function GatewayLine({ payment }: { payment: Order['payments'][number] }) {
 /**
  * Figma V3 Payments card: Record payment (outline) and Issue refund (ghost) in the header.
  * Record payment is cash that reached us outside a courier settlement, so it is offered on a
- * delivered COD order with money still due, to staff who reconcile COD; Issue refund opens
+ * COD order while the courier still holds money (`cod_receivable.outstanding`, not `due_total`,
+ * which is what the customer owes and is zero after delivery), to staff who reconcile COD; Issue refund opens
  * a return, offered on a delivered order to staff who manage returns. The server re-checks
  * both — these only decide which buttons to draw.
  */
-const receivable: Order['status'][] = ['delivered', 'partially_returned', 'completed'];
-
 function PaymentsCard({ order }: { order: Order }) {
     const { t, locale } = useI18n();
     const verify = useVerifyPayment(order.id);
     const toast = useToast();
     const { data: me } = useMe();
     const [dialog, setDialog] = useState<'record' | 'refund' | null>(null);
-    const canRecord = can(me, 'finance.reconcile_cod') && order.payment_method === 'cod' && receivable.includes(order.status) && !isZeroAmount(order.totals.due_total);
+    const canRecord = can(me, 'finance.reconcile_cod') && order.cod_receivable !== null && !isZeroAmount(order.cod_receivable.outstanding) && !order.cod_receivable.outstanding.startsWith('-');
     const canRefund = can(me, 'returns.manage') && (order.status === 'delivered' || order.status === 'partially_returned');
     return (
         <section className={card} aria-labelledby="order-payments">

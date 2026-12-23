@@ -18,7 +18,7 @@ const base: Settlement = {
     period_start: '2026-11-07',
     period_end: '2026-11-08',
     received_at: '2026-11-10',
-    totals: { cod_collected: '2330.00', delivery_charges: '260.00', cod_fees: '23.40', return_charges: '0.00', net_received: '2046.60' },
+    totals: { cod_collected: '2330.00', delivery_charges: '260.00', cod_fees: '23.40', return_charges: '0.00', adjustments: '0.00', net_received: '2046.60' },
     status: 'disputed',
     source: 'csv',
     variance_count: 1,
@@ -109,6 +109,13 @@ describe('COD settlement detail', () => {
         fireEvent.click(screen.getByRole('button', { name: 'Accept the difference on DT261103YV4B8X' }));
         await waitFor(() => expect(posts(calls).some((p) => p.url.endsWith('/finance/settlements/46/items/2/review'))).toBe(true));
         expect(JSON.parse(String(posts(calls)[0]!.body))).toEqual({ decision: 'accepted', note: null });
+    });
+
+    it('says when a fetched statement’s total differs from its lines', async () => {
+        api({ ...base, source: 'api', imported_by: null, totals: { ...base.totals, adjustments: '-10.00' } });
+        renderApp('/finance/settlements/46');
+        expect(await screen.findByText('The courier’s total differs from these lines by ৳10.00')).toBeTruthy();
+        expect(screen.getByText(/Fetched from the courier by the system/)).toBeTruthy();
     });
 
     it('reconciles with an Idempotency-Key once every variance has a decision', async () => {
