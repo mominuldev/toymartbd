@@ -97,6 +97,7 @@ final class LaunchChecks
             'security.shopper_ip_secret' => $this->shopperIpSecret(...),
             'app.optimized' => $this->optimized(...),
             'app.no_dev_packages' => $this->noDevPackages(...),
+            'media.image_formats' => $this->imageFormats(...),
             'database.connection' => $this->database(...),
             'queue.connection' => $this->queueConnection(...),
             'queue.horizon' => $this->horizon(...),
@@ -345,6 +346,17 @@ final class LaunchChecks
         return $installed === []
             ? CheckResult::pass('app.no_dev_packages', 'No development packages installed', 'A11', 'Installed with `composer install --no-dev`.')
             : CheckResult::fail('app.no_dev_packages', 'No development packages installed', 'A11', 'Development packages are installed: '.implode(', ', array_slice($installed, 0, 5)).(count($installed) > 5 ? ', …' : '').'.', 'Deploy with `composer install --no-dev --optimize-autoloader` (docs/ops/DEPLOYMENT.md).');
+    }
+
+    /** The command line's PHP only: the web PHP is a separate build on some hosts, hence the pointer to hPanel. */
+    private function imageFormats(): CheckResult
+    {
+        $formats = $this->app->make(ImageFormats::class);
+        $missing = array_values(array_filter(['webp', 'avif'], static fn (string $format): bool => ! $formats->supported($format)));
+
+        return $missing === []
+            ? CheckResult::pass('media.image_formats', 'PHP can read and write WebP and AVIF', 'A12', 'GD supports WebP and AVIF on the command line. Check the web PHP too: PHP info → gd.')
+            : CheckResult::fail('media.image_formats', 'PHP can read and write WebP and AVIF', 'A12', 'GD has no support for: '.implode(', ', $missing).'. Product photo uploads need both.', 'Enable a PHP 8.4 build whose GD lists WebP Support and AVIF Support (hPanel → PHP Configuration).');
     }
 
     private function database(): CheckResult

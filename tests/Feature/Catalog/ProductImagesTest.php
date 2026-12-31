@@ -129,6 +129,56 @@ it('accepts PNG, WebP and AVIF by content whatever the name says', function (str
         ->assertJsonPath('processing_status', 'ready');
 })->with(['png', 'webp', 'avif']);
 
+it('accepts photos whose metadata holds an SVG icon, as AI tools and design apps write', function (): void {
+    $product = Product::factory()->create();
+    $webp = ImageFixtures::bytes('webp', 300, 300);
+    $xmp = '<x:xmpmeta><!DOCTYPE svg><svg xmlns="http://www.w3.org/2000/svg"/></x:xmpmeta>';
+    $xmp .= strlen($xmp) % 2 === 1 ? ' ' : '';
+    $body = substr($webp, 8).'XMP '.pack('V', strlen($xmp)).$xmp;
+
+    uploadImage($product, 'RIFF'.pack('V', strlen($body)).$body, [], 'toy.webp', 'image/webp')
+        ->assertCreated()
+        ->assertJsonPath('processing_status', 'ready');
+
+    // Nothing of the metadata survives the re-encode.
+    foreach (['local', 'public'] as $disk) {
+        foreach (Storage::disk($disk)->allFiles() as $file) {
+            expect((string) Storage::disk($disk)->get($file))->not->toContain('<svg');
+        }
+    }
+});
+
+it('still refuses a WebP or AVIF carrying script', function (string $format, string $payload): void {
+    $product = Product::factory()->create();
+
+    uploadImage($product, ImageFixtures::bytes($format, 50, 50).$payload, [], "toy.{$format}", "image/{$format}")
+        ->assertStatus(422)
+        ->assertJsonPath('errors.0.field', 'file');
+
+    expect(Storage::disk('local')->allFiles())->toBe([]);
+})->with(['webp', 'avif'])->with(["<?php system('id'); ?>", '<SCRIPT>alert(1)</SCRIPT>', '<svg onload="alert(1)"/>', '<html><body></body></html>']);
+
+it('refuses markup appended after a JPEG or PNG', function (string $format): void {
+    uploadImage(Product::factory()->create(), ImageFixtures::bytes($format, 50, 50).'<svg onload="alert(1)"/>', [], "toy.{$format}", "image/{$format}")
+        ->assertStatus(422);
+})->with(['jpeg', 'png']);
+
+it('accepts an AVIF whose major brand is the generic mif1', function (): void {
+    $product = Product::factory()->create();
+    $avif = ImageFixtures::bytes('avif', 300, 300);
+
+    uploadImage($product, substr_replace($avif, 'mif1', 8, 4), [], 'toy.avif', 'image/avif')
+        ->assertCreated()
+        ->assertJsonPath('processing_status', 'ready');
+});
+
+it('does not take a HEIC photo for an AVIF', function (): void {
+    expect(ImagePipeline::magicType("\x00\x00\x00\x18ftypmif1\x00\x00\x00\x00mif1heic"))->toBeNull()
+        // "avif" after the end of the ftyp box is not a brand.
+        ->and(ImagePipeline::magicType("\x00\x00\x00\x18ftypheic\x00\x00\x00\x00mif1heicavif"))->toBeNull()
+        ->and(ImagePipeline::magicType("\x00\x00\x00\x18ftypmif1\x00\x00\x00\x00mif1avif"))->toBe('image/avif');
+});
+
 it('rejects an image over the size or dimension limits', function (): void {
     $product = Product::factory()->create();
 

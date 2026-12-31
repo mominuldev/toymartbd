@@ -11,7 +11,7 @@ use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Http\UploadedFile;
 
 /**
- * The upload is a JPEG, PNG, WebP or AVIF by its content (magic bytes + finfo),
+ * The upload is a JPEG, PNG, WebP or AVIF by its content (magic bytes + GD header read),
  * within the size and dimension limits, and carries no script payload. The
  * extension and the client-sent MIME type are ignored (P4-CAT-07).
  */

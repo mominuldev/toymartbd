@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Domain\Catalog\Services;
 
 use App\Domain\Catalog\Exceptions\InvalidImage;
-use finfo;
 use Intervention\Image\Drivers\Gd\Driver as GdDriver;
 use Intervention\Image\Encoders\AvifEncoder;
 use Intervention\Image\Encoders\PngEncoder;
@@ -35,7 +34,16 @@ final class ImagePipeline
     public const int MASTER_MAX = 2400;
 
     /** Byte sequences that make an "image" a polyglot. Re-encoding would drop them anyway; refusing is louder. */
-    private const array PAYLOAD_MARKERS = ['<?php', '<script', '<html', '<svg', '<!doctype', '<iframe'];
+    private const array PAYLOAD_MARKERS = ['<?php', '<script'];
+
+    /**
+     * Markup refused only after the end of the image. Inside it, AI tools and design apps put an SVG
+     * icon in the metadata (C2PA, XMP), and four letters turn up by chance in megabytes of pixels.
+     */
+    private const array TRAILER_MARKERS = ['<html', '<svg', '<!doctype', '<iframe'];
+
+    /** Top-level ISO-BMFF boxes an AVIF holds; anything else starts the trailer. */
+    private const array AVIF_BOXES = ['ftyp', 'meta', 'mdat', 'idat', 'moov', 'moof', 'mfra', 'sidx', 'styp', 'free', 'skip', 'wide', 'uuid', 'jumb'];
 
     /**
      * @return array{mime: string, width: int, height: int}
@@ -58,14 +66,16 @@ final class ImagePipeline
             );
         }
 
-        $mime = (new finfo(FILEINFO_MIME_TYPE))->file($path);
-        $head = (string) @file_get_contents($path, false, null, 0, 32);
+        $bytes = (string) file_get_contents($path);
 
-        if (! is_string($mime) || ! in_array($mime, $this->acceptedTypes(), true) || self::magicType($head) !== $mime) {
+        // Never finfo: it calls a WebP with markup in its metadata an SVG and a `mif1` AVIF a HEIF, and it
+        // varies by server. The second opinion on the magic bytes is getimagesize(), below.
+        $mime = self::magicType(substr($bytes, 0, 256));
+
+        if ($mime === null || ! in_array($mime, $this->acceptedTypes(), true)) {
             throw new InvalidImage('Only JPEG, PNG, WebP or AVIF images are accepted.', 'wrong_type');
         }
 
-        $bytes = (string) file_get_contents($path);
         $lower = strtolower($bytes);
 
         foreach (self::PAYLOAD_MARKERS as $marker) {
@@ -74,10 +84,22 @@ final class ImagePipeline
             }
         }
 
+        $trailer = strtolower(self::trailer($bytes, $mime));
+
+        foreach (self::TRAILER_MARKERS as $marker) {
+            if (str_contains($trailer, $marker)) {
+                throw new InvalidImage('The file contains embedded script or markup and was refused.', 'payload');
+            }
+        }
+
         $info = @getimagesizefromstring($bytes);
 
         if ($info === false || $info[0] < 1 || $info[1] < 1) {
             throw new InvalidImage('The image could not be read.', 'unreadable');
+        }
+
+        if ($info['mime'] !== $mime) {
+            throw new InvalidImage('Only JPEG, PNG, WebP or AVIF images are accepted.', 'wrong_type');
         }
 
         $max = $this->maxDimension();
@@ -100,10 +122,10 @@ final class ImagePipeline
      */
     public function master(string $path, ?array $crop = null): array
     {
-        $this->inspect($path);
+        $info = $this->inspect($path);
 
         try {
-            $image = $this->manager()->decodePath($path);
+            $image = $this->decode($path, $info['mime']);
 
             if ($crop !== null) {
                 $image = $this->crop($image, $crop);
@@ -198,9 +220,96 @@ final class ImagePipeline
             str_starts_with($head, "\xFF\xD8\xFF") => 'image/jpeg',
             str_starts_with($head, "\x89PNG\r\n\x1A\n") => 'image/png',
             str_starts_with($head, 'RIFF') && substr($head, 8, 4) === 'WEBP' => 'image/webp',
-            substr($head, 4, 4) === 'ftyp' && in_array(substr($head, 8, 4), ['avif', 'avis'], true) => 'image/avif',
+            self::isAvif($head) => 'image/avif',
             default => null,
         };
+    }
+
+    /**
+     * An ISO-BMFF `ftyp` box naming AVIF as its major brand or among its compatible brands. Several
+     * encoders write the generic `mif1` as the major brand; HEIC does too, but never lists `avif`.
+     */
+    private static function isAvif(string $head): bool
+    {
+        if (substr($head, 4, 4) !== 'ftyp') {
+            return false;
+        }
+
+        // Major brand at 8, minor version at 12, compatible brands from 16 to the end of the box.
+        $brands = [substr($head, 8, 4), ...str_split(substr($head, 16, max(0, self::uint32($head, 0) - 16)), 4)];
+
+        return array_intersect($brands, ['avif', 'avis']) !== [];
+    }
+
+    /**
+     * Intervention picks its codec from finfo, which misnames some files (see inspect()), so GD opens
+     * the inspected type directly. A JPEG stays with Intervention, which reads its EXIF orientation.
+     */
+    private function decode(string $path, string $mime): ImageInterface
+    {
+        $manager = $this->manager(); // first: it raises the memory limit
+
+        if ($mime === 'image/jpeg') {
+            return $manager->decodePath($path);
+        }
+
+        $gd = match ($mime) {
+            'image/png' => @imagecreatefrompng($path),
+            'image/webp' => @imagecreatefromwebp($path),
+            default => @imagecreatefromavif($path),
+        };
+
+        if ($gd === false) {
+            throw new InvalidImage('The image could not be decoded.', 'undecodable');
+        }
+
+        return $manager->decode($gd);
+    }
+
+    /** The bytes after the end of the image itself: empty for a normal file. */
+    private static function trailer(string $bytes, string $mime): string
+    {
+        $end = match ($mime) {
+            'image/png' => ($iend = strrpos($bytes, 'IEND')) === false ? 0 : $iend + 8,
+            'image/jpeg' => ($eoi = strrpos($bytes, "\xFF\xD9")) === false ? 0 : $eoi + 2,
+            'image/webp' => 8 + self::uint32($bytes, 4, littleEndian: true),
+            default => self::avifEnd($bytes),
+        };
+
+        return substr($bytes, $end);
+    }
+
+    private static function avifEnd(string $bytes): int
+    {
+        $length = strlen($bytes);
+        $at = 0;
+
+        while ($at + 8 <= $length && in_array(substr($bytes, $at + 4, 4), self::AVIF_BOXES, true)) {
+            $size = self::uint32($bytes, $at);
+
+            // 1 means a 64-bit size follows; no accepted file reaches 4 GB, so its low half is the size. 0 means "to the end".
+            $size = match (true) {
+                $size === 1 && $at + 16 <= $length => self::uint32($bytes, $at + 12),
+                $size === 0 => $length - $at,
+                default => $size,
+            };
+
+            if ($size < 8) {
+                break;
+            }
+
+            $at += $size;
+        }
+
+        return $at;
+    }
+
+    private static function uint32(string $bytes, int $offset, bool $littleEndian = false): int
+    {
+        /** @var array{1: int} $value */
+        $value = unpack($littleEndian ? 'V' : 'N', $bytes, $offset);
+
+        return $value[1];
     }
 
     /** @param array{x: int, y: int, width: int, height: int} $crop */
