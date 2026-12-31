@@ -46,8 +46,9 @@ use RuntimeException;
  * in their bestseller order under the default `featured` sort; the "New" eight are
  * published within the last 21 days, newest first in C1.1 order.
  *
- * One product comes from the owner's own photos instead (2026-12-31): the Animal Shaped
- * Tower. Its box shows no brand, so it has none, and it carries no invented rating.
+ * Three products come from the owner's own photos instead (2026-12-31, OWNER_PRODUCTS): the
+ * Animal Shaped Tower, the Education Board and the Geometric Four-Column Set. Their photos
+ * show no brand name, so they have none, and they carry no invented rating.
  *
  * Images: each product's Figma photo (database/seeders/assets/products/NN-{SKU}.png) is
  * attached as its primary image through UploadProductImage — the same validation,
@@ -70,6 +71,11 @@ use RuntimeException;
  */
 class DemoCatalogSeeder extends Seeder
 {
+    /** The owner's own products: no brand, rating or made-up reviews. */
+    public const array OWNER_PRODUCTS = [
+        'animal-shaped-tower-wooden-stacking-toy', 'education-board-whiteboard-blackboard', 'geometric-four-column-set-wooden-shape-sorter',
+    ];
+
     /** Where the Figma product exports live: `NN-{SKU}.png`. */
     public const string IMAGE_DIR = 'database/seeders/assets/products';
 
@@ -95,6 +101,8 @@ class DemoCatalogSeeder extends Seeder
         'TMB-WIN-PUSHW' => 'baby-walker-push-car-01.webp',
         'TMB-MEL-DOCK' => 'wooden-doctor-kit-01.webp',
         'TMB-ANI-TOWER' => 'wooden-animal-stacking-tower-01.webp',
+        'TMB-EDU-BOARD' => 'wooden-education-board-01.webp',
+        'TMB-GEO-4COL' => 'wooden-geometric-shape-sorter-01.webp',
     ];
 
     /**
@@ -102,9 +110,9 @@ class DemoCatalogSeeder extends Seeder
      * more categories (always the L1 parent). Variable products list every
      * combination in `variants`; the one marked `default` carries the spec SKU,
      * price and compare-at (the PDP's preselected variant). `description` replaces the
-     * generic long description with the product's own (HTML the admin editor allows).
+     * generic long description with the product's own (HTML the admin editor allows); `safety` replaces the generic safety note.
      *
-     * @var array<string, array{name: string, name_bn: string, brand?: string, category: string, also: list<string>, age: array{int, int}, price: string, compare_at?: string, rating?: array{string, int}, sku: string, weight: int, short: string, short_bn: string, description?: string, description_bn?: string, educational?: bool, variants?: list<array{values: array<string, string>, price: string, compare_at?: string, default?: true}>}>
+     * @var array<string, array{name: string, name_bn: string, brand?: string, category: string, also: list<string>, age: array{int, int}, price: string, compare_at?: string, rating?: array{string, int}, sku: string, weight: int, short: string, short_bn: string, description?: string, description_bn?: string, safety?: string, safety_bn?: string, educational?: bool, variants?: list<array{values: array<string, string>, price: string, compare_at?: string, default?: true}>}>
      */
     public const array PRODUCTS = [
         'lego-classic-creative-bricks-484' => [
@@ -251,6 +259,56 @@ class DemoCatalogSeeder extends Seeder
                 .'<h3>বক্সে যা আছে</h3>'
                 .'<ul><li>1টি কাঠের বেস</li><li>15টি স্ট্যাকিং ব্লক</li><li>3টি প্রাণীর মুখ: ভালুক, ব্যাঙ ও সিংহ</li></ul>',
         ],
+        // Price, age, weight, the magnetic tiles and the Bangla consonants: confirmed by the owner (2026-12-31).
+        'education-board-whiteboard-blackboard' => [
+            'name' => 'Education Board 2-in-1 Whiteboard & Blackboard', 'name_bn' => 'এডুকেশন বোর্ড 2-ইন-1 হোয়াইটবোর্ড ও ব্ল্যাকবোর্ড',
+            'category' => 'science-learning', 'also' => ['art-craft'], 'age' => [36, 96], 'educational' => true,
+            'price' => '1850.00', 'sku' => 'TMB-EDU-BOARD', 'weight' => 2000,
+            'short' => 'A wooden board with a whiteboard on one side and a blackboard on the other, plus magnetic English and Bangla letter tiles, a clock and an abacus.', 'short_bn' => 'এক পাশে হোয়াইটবোর্ড, অন্য পাশে ব্ল্যাকবোর্ড, সঙ্গে ইংরেজি ও বাংলা অক্ষরের ম্যাগনেটিক টাইল, ঘড়ি ও অ্যাবাকাস দেওয়া কাঠের বোর্ড।',
+            'description' => '<p>Write, draw, spell and count on one wooden board. The Education Board has a whiteboard on one side and a blackboard on the other, and it stands on its own wooden legs, so a child can sit on the floor and start playing.</p>'
+                .'<h3>Two boards in one</h3>'
+                .'<ul><li><strong>Whiteboard:</strong> draw with the marker, or stick on the wooden tiles to make words and sums. All the tiles are magnetic</li><li><strong>Blackboard:</strong> draw and write with chalk, then wipe it clean</li></ul>'
+                .'<h3>Learning tools along the top</h3>'
+                .'<ul><li><strong>Clock:</strong> a bright puppy clock with hands to turn, for learning to tell the time</li><li><strong>Abacus:</strong> three rows of red, blue and yellow beads for counting</li><li><strong>Sum blocks:</strong> three rows of turning blocks with numbers and signs for making sums</li></ul>'
+                .'<h3>What children practise</h3>'
+                .'<ul><li>Knowing the English letters A to Z and spelling first words</li><li>Knowing the Bangla consonants (banjonborno)</li><li>Counting, and simple adding, taking away and multiplying</li><li>Telling the time</li><li>Drawing, early writing and hand-eye coordination</li></ul>'
+                .'<h3>In the box</h3>'
+                .'<ul><li>1 two-sided wooden board with stand</li><li>Magnetic wooden English letter tiles, A to Z</li><li>Magnetic wooden Bangla consonant (banjonborno) tiles</li><li>Magnetic wooden number and maths sign tiles</li><li>1 whiteboard marker</li><li>1 box of coloured chalk</li><li>1 duster</li></ul>',
+            'description_bn' => '<p>একটি কাঠের বোর্ডেই লেখা, আঁকা, বানান আর গোনা। এডুকেশন বোর্ডের এক পাশে হোয়াইটবোর্ড, অন্য পাশে ব্ল্যাকবোর্ড। নিজের কাঠের পায়ায় দাঁড়িয়ে থাকে, তাই শিশু মেঝেতে বসেই খেলা শুরু করতে পারে।</p>'
+                .'<h3>এক বোর্ডে দুই বোর্ড</h3>'
+                .'<ul><li><strong>হোয়াইটবোর্ড:</strong> মার্কার দিয়ে আঁকা যায়, কাঠের টাইল আটকে শব্দ ও অঙ্ক বানানো যায়। সব টাইলই ম্যাগনেটিক</li><li><strong>ব্ল্যাকবোর্ড:</strong> চক দিয়ে লেখা ও আঁকা যায়, তারপর মুছে আবার শুরু</li></ul>'
+                .'<h3>ওপরের অংশে শেখার উপকরণ</h3>'
+                .'<ul><li><strong>ঘড়ি:</strong> কুকুরছানার ছবি দেওয়া রঙিন ঘড়ি, কাঁটা ঘুরিয়ে সময় দেখা শেখা যায়</li><li><strong>অ্যাবাকাস:</strong> গোনার জন্য লাল, নীল ও হলুদ পুঁতির তিনটি সারি</li><li><strong>অঙ্কের ব্লক:</strong> সংখ্যা ও চিহ্ন লেখা ঘোরানো ব্লকের তিনটি সারি, ঘুরিয়ে অঙ্ক বানানো যায়</li></ul>'
+                .'<h3>খেলতে খেলতে যা শেখে</h3>'
+                .'<ul><li>ইংরেজি A থেকে Z অক্ষর চেনা ও প্রথম শব্দ বানান করা</li><li>বাংলা ব্যঞ্জনবর্ণ চেনা</li><li>গোনা এবং সহজ যোগ, বিয়োগ ও গুণ</li><li>ঘড়িতে সময় দেখা</li><li>আঁকা, লেখার শুরু এবং চোখ ও হাতের সমন্বয়</li></ul>'
+                .'<h3>বক্সে যা আছে</h3>'
+                .'<ul><li>স্ট্যান্ডসহ 1টি দুই পাশের কাঠের বোর্ড</li><li>A থেকে Z ইংরেজি অক্ষরের কাঠের ম্যাগনেটিক টাইল</li><li>বাংলা ব্যঞ্জনবর্ণের কাঠের ম্যাগনেটিক টাইল</li><li>সংখ্যা ও অঙ্কের চিহ্নের কাঠের ম্যাগনেটিক টাইল</li><li>1টি হোয়াইটবোর্ড মার্কার</li><li>1 বক্স রঙিন চক</li><li>1টি ডাস্টার</li></ul>',
+            'safety' => 'Contains small parts and magnets. Not for children under 3 years. Swallowed magnets can cause serious injury: get medical help at once.',
+            'safety_bn' => 'ছোট অংশ ও চুম্বক আছে। 3 বছরের কম বয়সী শিশুর জন্য নয়। চুম্বক গিলে ফেললে গুরুতর ক্ষতি হতে পারে: সঙ্গে সঙ্গে চিকিৎসকের কাছে নিন।',
+        ],
+        // Price, weight and the upper age are placeholders until the owner confirms them; the box says 36+ months.
+        'geometric-four-column-set-wooden-shape-sorter' => [
+            'name' => 'Geometric Four-Column Set Wooden Shape Sorter', 'name_bn' => 'জিওমেট্রিক ফোর-কলাম সেট কাঠের শেপ সর্টার',
+            'category' => 'wooden-puzzles', 'also' => ['puzzles-games'], 'age' => [36, 72], 'educational' => true,
+            'price' => '1250.00', 'sku' => 'TMB-GEO-4COL', 'weight' => 1000,
+            'short' => 'Sixteen colourful wooden shapes to turn and slide down four posts with pegs.', 'short_bn' => 'পেগ লাগানো চারটি খুঁটিতে ঘুরিয়ে ঘুরিয়ে নামানোর জন্য 16টি রঙিন কাঠের আকৃতি।',
+            'description' => '<p>This is stacking with a twist. Each post has small pegs sticking out, and each shape has a cut-out in the middle. Children turn the shape until the cut-out lines up with the pegs, then slide it down to the next one.</p>'
+                .'<h3>Four posts, four shapes</h3>'
+                .'<ul><li><strong>Circle:</strong> four round pieces</li><li><strong>Triangle:</strong> four three-sided pieces</li><li><strong>Square:</strong> four square pieces</li><li><strong>Cross:</strong> four plus-shaped pieces</li></ul>'
+                .'<p>Every shape comes in red, yellow, blue and green, so children can sort by shape, match by colour or make their own pattern.</p>'
+                .'<h3>What children practise</h3>'
+                .'<ul><li>Naming and sorting four basic shapes</li><li>Matching red, yellow, blue and green</li><li>Solving a small puzzle with every turn</li><li>Careful hand movements and hand-eye coordination</li></ul>'
+                .'<h3>In the box</h3>'
+                .'<ul><li>1 wooden base with 4 posts</li><li>16 wooden shapes: 4 circles, 4 triangles, 4 squares and 4 crosses</li></ul>',
+            'description_bn' => '<p>শুধু একটার ওপর একটা বসানো নয়, এখানে একটু বুদ্ধিও খাটাতে হয়। প্রতিটি খুঁটিতে ছোট ছোট পেগ আছে, আর প্রতিটি আকৃতির মাঝখানে কাটা ফাঁক আছে। ফাঁকটি পেগের সঙ্গে মেলা পর্যন্ত আকৃতিটি ঘোরাতে হয়, তারপর সেটি নিচে নামে।</p>'
+                .'<h3>চারটি খুঁটি, চার রকম আকৃতি</h3>'
+                .'<ul><li><strong>বৃত্ত:</strong> গোল চারটি টুকরা</li><li><strong>ত্রিভুজ:</strong> তিন কোনা চারটি টুকরা</li><li><strong>বর্গ:</strong> চারকোনা চারটি টুকরা</li><li><strong>ক্রস:</strong> যোগ চিহ্নের মতো চারটি টুকরা</li></ul>'
+                .'<p>প্রতিটি আকৃতি আছে লাল, হলুদ, নীল ও সবুজ রঙে। তাই শিশু আকৃতি ধরে সাজাতে পারে, রং মেলাতে পারে, আবার নিজের মতো নকশাও বানাতে পারে।</p>'
+                .'<h3>খেলতে খেলতে যা শেখে</h3>'
+                .'<ul><li>চারটি সাধারণ আকৃতি চেনা ও আলাদা করা</li><li>লাল, হলুদ, নীল ও সবুজ রং মেলানো</li><li>প্রতিবার ঘোরাতে গিয়ে ছোট ছোট ধাঁধার সমাধান</li><li>হাতের সূক্ষ্ম কাজ এবং চোখ ও হাতের সমন্বয়</li></ul>'
+                .'<h3>বক্সে যা আছে</h3>'
+                .'<ul><li>4টি খুঁটিসহ 1টি কাঠের বেস</li><li>16টি কাঠের আকৃতি: 4টি বৃত্ত, 4টি ত্রিভুজ, 4টি বর্গ ও 4টি ক্রস</li></ul>',
+        ],
     ];
 
     /** Opening on-hand for every demo variant unless DEMO_STOCK says otherwise. */
@@ -281,11 +339,12 @@ class DemoCatalogSeeder extends Seeder
         'hape-pound-tap-bench-xylophone', 'rubiks-cube-3x3-original',
     ];
 
-    /** C1.1 "New" (added in the last 21 days), newest first; then the owner's own product. */
+    /** C1.1 "New" (added in the last 21 days), newest first; then the owner's own products. */
     private const array NEW_ARRIVALS = [
         'clementoni-galileo-my-first-microscope', 'bruder-man-tga-dump-truck', 'melissa-doug-wooden-doctor-kit',
         'intex-dinosaur-inflatable-kids-pool', 'huanger-baby-activity-gym-play-mat', 'winfun-baby-walker-push-car',
         'little-tikes-first-slide', 'barbie-dreamhouse-pool-party-doll', 'animal-shaped-tower-wooden-stacking-toy',
+        'education-board-whiteboard-blackboard', 'geometric-four-column-set-wooden-shape-sorter',
     ];
 
     /**
@@ -348,7 +407,7 @@ class DemoCatalogSeeder extends Seeder
      * Extra gallery shots per SKU (`NN-{SKU}.{n}.png`, n = 2, 3, …): demo frames derived from the
      * product's own photo (a close-up crop, the photo on a pastel card) so the gallery and the
      * card's hover photo have something to show. Appended after the primary, never primary.
-     * The Animal Shaped Tower's shot is the owner's second photo.
+     * The owner's own products use the owner's other photos.
      *
      * @var array<string, list<array{int, string, string}>> SKU → [shot, alt suffix, Bangla alt suffix]
      */
@@ -359,6 +418,13 @@ class DemoCatalogSeeder extends Seeder
         'TMB-HAP-PTB' => [[2, 'close-up', 'কাছ থেকে'], [3, 'product shot', 'পণ্যের ছবি']],
         'TMB-BAR-DHPP' => [[2, 'close-up', 'কাছ থেকে'], [3, 'product shot', 'পণ্যের ছবি']],
         'TMB-ANI-TOWER' => [[2, 'a child placing the frog on its tower', 'একটি শিশু টাওয়ারে ব্যাঙের মুখ বসাচ্ছে']],
+        'TMB-EDU-BOARD' => [
+            [2, 'the whiteboard side with letter and number tiles', 'অক্ষর ও সংখ্যার টাইলসহ হোয়াইটবোর্ডের পাশ'],
+            [3, 'close-up of the sum blocks, clock and abacus', 'অঙ্কের ব্লক, ঘড়ি ও অ্যাবাকাস কাছ থেকে'],
+            [4, 'a child placing a letter tile on the whiteboard', 'একটি শিশু হোয়াইটবোর্ডে অক্ষরের টাইল বসাচ্ছে'],
+            [5, 'a child drawing on the blackboard with chalk', 'একটি শিশু চক দিয়ে ব্ল্যাকবোর্ডে আঁকছে'],
+        ],
+        'TMB-GEO-4COL' => [[2, 'a child stacking the circles on their post', 'একটি শিশু খুঁটিতে বৃত্তগুলো সাজাচ্ছে']],
     ];
 
     private ?CarbonImmutable $now = null;
@@ -585,8 +651,8 @@ class DemoCatalogSeeder extends Seeder
             ageMaxMonths: $p['age'][1],
             isEducational: $p['educational'] ?? false,
             // A11: under 3 → the supervision line; 3+ → the small-parts warning.
-            safetyNote: $underThree ? 'Small parts — not for under 3 without supervision.' : 'Contains small parts. Not for children under 3 years.',
-            safetyNoteBn: $underThree ? '3 বছরের নিচে ছোট অংশ — বড়দের নজরদারি দরকার।' : 'ছোট অংশ আছে। 3 বছরের কম বয়সী শিশুর জন্য নয়।',
+            safetyNote: $p['safety'] ?? ($underThree ? 'Small parts — not for under 3 without supervision.' : 'Contains small parts. Not for children under 3 years.'),
+            safetyNoteBn: $p['safety_bn'] ?? ($underThree ? '3 বছরের নিচে ছোট অংশ — বড়দের নজরদারি দরকার।' : 'ছোট অংশ আছে। 3 বছরের কম বয়সী শিশুর জন্য নয়।'),
             status: ProductStatus::Active,
             isFeatured: in_array($slug, self::BESTSELLERS, true),
             publishedAt: $this->publishedAt($slug),

@@ -45,7 +45,7 @@ use RuntimeException;
  * never drift). DemoCatalogSeeder writes the Figma figures (e.g. LEGO 4.70 from 42), which
  * no review backs. Going through the Action replaces them with what the seeded reviews say
  * (LEGO becomes ≈4.67 from 3) — and every design product gets at least one approved review
- * (the owner's Animal Shaped Tower has no rating and gets no made-up review), so
+ * (the owner's own products, DemoCatalogSeeder::OWNER_PRODUCTS, have no rating and get no made-up review), so
  * none is left on an unbacked figure and the PDP's "N reviews" always matches the list it
  * shows. Restoring the Figma figures afterwards would be a write to a projection that the
  * next moderation silently undoes, which is the more surprising behaviour. The design-

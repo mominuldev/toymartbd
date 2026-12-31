@@ -123,8 +123,8 @@ it('seeds reviews in every status and keeps each product rating backed by approv
     foreach (Product::query()->get() as $product) {
         $approved = Review::query()->where('product_id', $product->id)->where('status', ReviewStatus::Approved)->count();
         expect((int) $product->rating_count)->toBe($approved);
-        // The owner's own product gets no made-up reviews; every design product has at least one.
-        if ($product->slug !== 'animal-shaped-tower-wooden-stacking-toy') {
+        // The owner's own products get no made-up reviews; every design product has at least one.
+        if (! in_array($product->slug, DemoCatalogSeeder::OWNER_PRODUCTS, true)) {
             expect($approved)->toBeGreaterThan(0);
         }
     }
