@@ -250,7 +250,7 @@ Refusals are 422 `validation-error` on `file`. The messages (EN shown; Bangla wi
 | SVG with an ENTITY or a DOCTYPE other than the bare standard one, or active content that survives sanitising | `The file contains embedded script or markup and was refused.` |
 | Over 10 MB | `11.4 MB — over the 10 MB limit.` |
 | Over 8000 px | `9000 × 6000 px — over the 8000 px limit per side.` |
-| Image carrying script or markup (polyglot) | `The file contains embedded script or markup and was refused.` |
+| Image carrying `<?php` or `<script`, or other markup after its end (polyglot) | `The file contains embedded script or markup and was refused.` |
 | Undecodable / truncated image | `The image could not be read.` |
 | PDF with JavaScript, launch actions, embedded files, RichMedia or XFA | `The PDF contains scripts, attachments or interactive content. Export it again as a plain PDF.` |
 | Empty file | `The file is empty.` |

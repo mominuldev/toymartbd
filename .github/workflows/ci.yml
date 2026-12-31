@@ -794,6 +794,10 @@ jobs:
           # next start; a long-running one is told to finish its job and exit.
           "$php_bin" artisan queue:restart
 
+          # Reported, not fatal: without WebP/AVIF in GD the shop still sells, but photo uploads fail.
+          "$php_bin" artisan toymart:launch:check --only=media.image_formats ||
+            echo "WARNING: this PHP cannot process WebP/AVIF product photos."
+
           if [ "$user_count" = "0" ]; then
             echo
             echo "No staff accounts yet. Create the owner's super admin account by hand:"

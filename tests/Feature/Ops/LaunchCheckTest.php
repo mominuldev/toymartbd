@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Console\Commands\Backup\RehearsalLog;
+use App\Console\Commands\Launch\ImageFormats;
 use App\Console\Commands\Launch\InstalledPackages;
 use App\Console\Commands\Launch\LaunchChecks;
 use App\Domain\Catalog\Models\Product;
@@ -689,4 +690,21 @@ it('requires the shopper IP signing secret', function (): void {
     config(['services.storefront.shopper_ip_secret' => str_repeat('k', 64)]);
     expect(launchStatus('security.shopper_ip_secret'))->toBe('pass')
         ->and(launchDetail('security.shopper_ip_secret'))->not->toContain('kkkk');
+});
+
+// ── image formats ────────────────────────────────────────────────────────────────────────────
+
+it('checks that GD supports WebP and AVIF, naming the missing one', function (): void {
+    expect(launchStatus('media.image_formats'))->toBe('pass');
+
+    app()->instance(ImageFormats::class, new class extends ImageFormats
+    {
+        public function supported(string $format): bool
+        {
+            return $format !== 'avif';
+        }
+    });
+
+    expect(launchStatus('media.image_formats'))->toBe('fail')
+        ->and(launchDetail('media.image_formats'))->toContain('avif')->not->toContain('webp');
 });

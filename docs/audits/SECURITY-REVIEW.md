@@ -154,7 +154,7 @@ These now have matrix tests in `tests/Feature/Security/RoleMatrixGapsTest.php`:
 
 ## Uploads — verified, no change
 
-- **Images** (`ImagePipeline`) are typed by content, never by extension or client MIME: finfo plus magic bytes must agree. SVG and polyglots are refused (`<?php`, `<script`, `<svg`, `<html`… markers). Dimensions are capped, and images are decoded and **re-encoded** to fresh renditions.
+- **Images** (`ImagePipeline`) are typed by content, never by extension or client MIME: the magic bytes and GD's header read must agree. SVG and polyglots are refused (`<?php` and `<script` anywhere; `<svg`, `<html`… after the end of the image). Since 2026-12-31 that markup is allowed inside the image, where metadata carries it, because the raw bytes are never stored. Dimensions are capped, and images are decoded and **re-encoded** to fresh renditions.
 - **PDFs** (certificates, media documents): `%PDF-` magic is checked, then inspected. They are served as downloads only.
 - **Expense receipts** must be an image or a PDF by content. They are stored on the private disk and downloaded with `nosniff` and `private, no-store`.
 - **Imports:** products are CSV/XLSX with an extension plus MIME check, `max` size and a 5,000-row cap; settlements are 5 MB CSV/XLSX; redirects are 1 MB text/CSV.
