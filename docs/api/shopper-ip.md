@@ -39,7 +39,12 @@ headers['X-Shopper-IP'] = ip; headers['X-Shopper-IP-Timestamp'] = ts; headers['X
 - `/storefront/account/*` calls made with a **customer's** bearer token are not the server token,
   so the headers are ignored there; those limits that matter (`account-password`, the
   idempotency principal) already key by the signed-in customer.
-- Cached ISR reads (no shopper) send no headers and keep the server's own budget, as before.
+- Cached ISR reads (no shopper) send no headers and get the server's own budget
+  (`STOREFRONT_SERVER_PER_MINUTE`, 2,400/min): a GET with the storefront server's token and no
+  verified shopper IP. Recognised by the token since 2027-01-01, because behind Cloudflare the older
+  test (a trusted proxy that sends no `X-Forwarded-For`) can never pass.
+- So a shopper's own GET that arrives **unsigned** also counts against the server's budget. Keep the
+  secret set on both sides; writes never use that budget.
 
 Routed through it: the `storefront` group limiter and every shopper limiter (`coupon`,
 `cart-contact`, `otp`, `otp-ip`, `otp-verify`, `password-login`, `account-password`, `checkout`,

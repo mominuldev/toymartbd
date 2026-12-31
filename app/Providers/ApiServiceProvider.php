@@ -175,17 +175,25 @@ class ApiServiceProvider extends ServiceProvider
         // the one the server signs (X-Shopper-IP, ShopperContext — audit S-4); without a valid
         // signature it is $request->ip(), the shopper only when that server is in TRUSTED_PROXIES.
         // The server's own ISR reads (lib/api.ts `cached()`) carry NO shopper IP, by design (one
-        // cache entry for everyone): from a trusted proxy without X-Forwarded-For they get the
-        // server budget, not one shopper's 120/min — otherwise a crawler walking listing URLs (or a
+        // cache entry for everyone): recognised by the server's token, or as a trusted proxy
+        // without X-Forwarded-For, they get the server budget, not one shopper's 120/min — otherwise a crawler walking listing URLs (or a
         // revalidation burst) 429s every cache miss and the whole shop serves 500s (P9 SEO audit).
         RateLimiter::for('storefront', function (Request $request): Limit {
             // GET/HEAD only (P9 security review): an ISR read is always a GET, so a shopper write
             // that reaches us without a forwarded IP (Next could not determine one) stays on the
             // 120/min path instead of borrowing the whole-shop budget.
             // A signed shopper IP (audit S-4, ShopperContext) is always a shopper's request.
-            if (ShopperContext::verifiedIp($request) === null
-                && $request->isMethodSafe() && $request->isFromTrustedProxy() && ! $request->headers->has('X-Forwarded-For')) {
-                return Limit::perMinute(self::STOREFRONT_SERVER_PER_MINUTE)->by('storefront-server:'.$request->server->getString('REMOTE_ADDR'));
+            if (ShopperContext::verifiedIp($request) === null && $request->isMethodSafe()) {
+                if ($request->isFromTrustedProxy() && ! $request->headers->has('X-Forwarded-For')) {
+                    return Limit::perMinute(self::STOREFRONT_SERVER_PER_MINUTE)->by('storefront-server:'.$request->server->getString('REMOTE_ADDR'));
+                }
+                // Behind Cloudflare the check above can never pass: the peer is an edge address and
+                // the edge adds X-Forwarded-For itself, so production put the whole shop's cached
+                // reads in one 120/min bucket (429s, 2026-12-31). The server's own token says who it
+                // is wherever it connects from. One bucket, however many addresses it arrives by.
+                if (ShopperContext::isStorefrontServer($request)) {
+                    return Limit::perMinute(self::STOREFRONT_SERVER_PER_MINUTE)->by('storefront-server:token');
+                }
             }
 
             return Limit::perMinute(self::STOREFRONT_PER_MINUTE)->by('ip:'.ShopperContext::ip($request));
