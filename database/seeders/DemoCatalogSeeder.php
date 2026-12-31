@@ -46,6 +46,9 @@ use RuntimeException;
  * in their bestseller order under the default `featured` sort; the "New" eight are
  * published within the last 21 days, newest first in C1.1 order.
  *
+ * One product comes from the owner's own photos instead (2026-12-31): the Animal Shaped
+ * Tower. Its box shows no brand, so it has none, and it carries no invented rating.
+ *
  * Images: each product's Figma photo (database/seeders/assets/products/NN-{SKU}.png) is
  * attached as its primary image through UploadProductImage — the same validation,
  * re-encode and renditions as an admin upload (minus the C2PA chunk; see
@@ -91,15 +94,17 @@ class DemoCatalogSeeder extends Seeder
         'TMB-CRA-ST20' => 'washable-markers-20-01.webp',
         'TMB-WIN-PUSHW' => 'baby-walker-push-car-01.webp',
         'TMB-MEL-DOCK' => 'wooden-doctor-kit-01.webp',
+        'TMB-ANI-TOWER' => 'wooden-animal-stacking-tower-01.webp',
     ];
 
     /**
      * slug → product. `category` is the primary (an L2 MegaMenu child); `also` adds
      * more categories (always the L1 parent). Variable products list every
      * combination in `variants`; the one marked `default` carries the spec SKU,
-     * price and compare-at (the PDP's preselected variant).
+     * price and compare-at (the PDP's preselected variant). `description` replaces the
+     * generic long description with the product's own (HTML the admin editor allows).
      *
-     * @var array<string, array{name: string, name_bn: string, brand: string, category: string, also: list<string>, age: array{int, int}, price: string, compare_at?: string, rating: array{string, int}, sku: string, weight: int, short: string, short_bn: string, educational?: bool, variants?: list<array{values: array<string, string>, price: string, compare_at?: string, default?: true}>}>
+     * @var array<string, array{name: string, name_bn: string, brand?: string, category: string, also: list<string>, age: array{int, int}, price: string, compare_at?: string, rating?: array{string, int}, sku: string, weight: int, short: string, short_bn: string, description?: string, description_bn?: string, educational?: bool, variants?: list<array{values: array<string, string>, price: string, compare_at?: string, default?: true}>}>
      */
     public const array PRODUCTS = [
         'lego-classic-creative-bricks-484' => [
@@ -225,6 +230,27 @@ class DemoCatalogSeeder extends Seeder
             'price' => '2760.00', 'rating' => ['4.60', 33], 'sku' => 'TMB-MEL-DOCK', 'weight' => 1000,
             'short' => 'A wooden stethoscope, thermometer and more in a carry case.', 'short_bn' => 'বহনযোগ্য কেসে কাঠের স্টেথোস্কোপ, থার্মোমিটার ও আরও কিছু।',
         ],
+        // Price, age and weight are placeholders until the owner confirms them: the box front states none.
+        'animal-shaped-tower-wooden-stacking-toy' => [
+            'name' => 'Animal Shaped Tower Wooden Stacking Toy', 'name_bn' => 'অ্যানিমেল শেপড টাওয়ার কাঠের স্ট্যাকিং খেলনা',
+            'category' => 'wooden-blocks', 'also' => ['building-blocks'], 'age' => [36, 72], 'educational' => true,
+            'price' => '1450.00', 'sku' => 'TMB-ANI-TOWER', 'weight' => 900,
+            'short' => 'Three colourful towers to stack, topped with a bear, a frog and a lion.', 'short_bn' => 'ভালুক, ব্যাঙ আর সিংহের মুখ বসানো তিনটি রঙিন টাওয়ার সাজানোর খেলনা।',
+            'description' => '<p>Stack the blocks from big to small, then finish each tower with a smiling animal. The Animal Shaped Tower has three towers side by side on one wooden base, so a child can build alone or share the fun with a friend.</p>'
+                .'<h3>Three towers, three shapes</h3>'
+                .'<ul><li><strong>Bear:</strong> five blocks with angled sides</li><li><strong>Frog:</strong> five round blocks</li><li><strong>Lion:</strong> five square blocks</li></ul>'
+                .'<h3>What children practise</h3>'
+                .'<ul><li>Putting sizes in order, from the widest block to the smallest</li><li>Naming and matching red, orange, yellow, green and blue</li><li>Telling shapes apart</li><li>Careful hand movements and hand-eye coordination</li></ul>'
+                .'<h3>In the box</h3>'
+                .'<ul><li>1 wooden base</li><li>15 stacking blocks</li><li>3 animal heads: bear, frog and lion</li></ul>',
+            'description_bn' => '<p>বড় থেকে ছোট ব্লক একটার ওপর একটা সাজাও, তারপর সবার ওপরে বসাও হাসিমুখের একটি প্রাণী। একটি কাঠের বেসে পাশাপাশি তিনটি টাওয়ার, তাই শিশু একা খেলতে পারে, আবার বন্ধুর সঙ্গেও খেলতে পারে।</p>'
+                .'<h3>তিনটি টাওয়ার, তিন রকম আকার</h3>'
+                .'<ul><li><strong>ভালুক:</strong> কোণওয়ালা পাঁচটি ব্লক</li><li><strong>ব্যাঙ:</strong> গোল পাঁচটি ব্লক</li><li><strong>সিংহ:</strong> চারকোনা পাঁচটি ব্লক</li></ul>'
+                .'<h3>খেলতে খেলতে যা শেখে</h3>'
+                .'<ul><li>বড় থেকে ছোট ক্রমে সাজানো</li><li>লাল, কমলা, হলুদ, সবুজ ও নীল রং চেনা ও মেলানো</li><li>আলাদা আলাদা আকার চেনা</li><li>হাতের সূক্ষ্ম কাজ এবং চোখ ও হাতের সমন্বয়</li></ul>'
+                .'<h3>বক্সে যা আছে</h3>'
+                .'<ul><li>1টি কাঠের বেস</li><li>15টি স্ট্যাকিং ব্লক</li><li>3টি প্রাণীর মুখ: ভালুক, ব্যাঙ ও সিংহ</li></ul>',
+        ],
     ];
 
     /** Opening on-hand for every demo variant unless DEMO_STOCK says otherwise. */
@@ -255,11 +281,11 @@ class DemoCatalogSeeder extends Seeder
         'hape-pound-tap-bench-xylophone', 'rubiks-cube-3x3-original',
     ];
 
-    /** C1.1 "New" (added in the last 21 days), newest first. */
+    /** C1.1 "New" (added in the last 21 days), newest first; then the owner's own product. */
     private const array NEW_ARRIVALS = [
         'clementoni-galileo-my-first-microscope', 'bruder-man-tga-dump-truck', 'melissa-doug-wooden-doctor-kit',
         'intex-dinosaur-inflatable-kids-pool', 'huanger-baby-activity-gym-play-mat', 'winfun-baby-walker-push-car',
-        'little-tikes-first-slide', 'barbie-dreamhouse-pool-party-doll',
+        'little-tikes-first-slide', 'barbie-dreamhouse-pool-party-doll', 'animal-shaped-tower-wooden-stacking-toy',
     ];
 
     /**
@@ -322,6 +348,7 @@ class DemoCatalogSeeder extends Seeder
      * Extra gallery shots per SKU (`NN-{SKU}.{n}.png`, n = 2, 3, …): demo frames derived from the
      * product's own photo (a close-up crop, the photo on a pastel card) so the gallery and the
      * card's hover photo have something to show. Appended after the primary, never primary.
+     * The Animal Shaped Tower's shot is the owner's second photo.
      *
      * @var array<string, list<array{int, string, string}>> SKU → [shot, alt suffix, Bangla alt suffix]
      */
@@ -331,6 +358,7 @@ class DemoCatalogSeeder extends Seeder
         'TMB-HOT-10PK' => [[2, 'close-up', 'কাছ থেকে'], [3, 'product shot', 'পণ্যের ছবি']],
         'TMB-HAP-PTB' => [[2, 'close-up', 'কাছ থেকে'], [3, 'product shot', 'পণ্যের ছবি']],
         'TMB-BAR-DHPP' => [[2, 'close-up', 'কাছ থেকে'], [3, 'product shot', 'পণ্যের ছবি']],
+        'TMB-ANI-TOWER' => [[2, 'a child placing the frog on its tower', 'একটি শিশু টাওয়ারে ব্যাঙের মুখ বসাচ্ছে']],
     ];
 
     private ?CarbonImmutable $now = null;
@@ -548,11 +576,11 @@ class DemoCatalogSeeder extends Seeder
             categoryIds: $categoryIds,
             nameBn: $p['name_bn'],
             slug: $slug,
-            brandId: self::brandId($p['brand']),
+            brandId: isset($p['brand']) ? self::brandId($p['brand']) : null,
             shortDescription: $p['short'],
             shortDescriptionBn: $p['short_bn'],
-            description: $p['short'].' Safe, durable and tested for children in the stated age range.',
-            descriptionBn: $p['short_bn'].' নির্ধারিত বয়সের শিশুদের জন্য নিরাপদ ও টেকসই।',
+            description: $p['description'] ?? $p['short'].' Safe, durable and tested for children in the stated age range.',
+            descriptionBn: $p['description_bn'] ?? $p['short_bn'].' নির্ধারিত বয়সের শিশুদের জন্য নিরাপদ ও টেকসই।',
             ageMinMonths: $p['age'][0],
             ageMaxMonths: $p['age'][1],
             isEducational: $p['educational'] ?? false,
@@ -600,7 +628,9 @@ class DemoCatalogSeeder extends Seeder
         ProductVariant::query()->where('product_id', $product->id)->update(['is_default' => false]);
         ProductVariant::query()->where('product_id', $product->id)->where('sku', $p['sku'])->update(['is_default' => true]);
 
-        Product::query()->whereKey($product->id)->update(['rating_avg' => $p['rating'][0], 'rating_count' => $p['rating'][1]]);
+        if (isset($p['rating'])) {
+            Product::query()->whereKey($product->id)->update(['rating_avg' => $p['rating'][0], 'rating_count' => $p['rating'][1]]);
+        }
     }
 
     /**

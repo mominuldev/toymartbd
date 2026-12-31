@@ -45,9 +45,9 @@ it('succeeds as a real `migrate:fresh --seed` on a throwaway SQLite file', funct
         config(['database.connections.demo_seed' => ['driver' => 'sqlite', 'database' => $file, 'prefix' => '', 'foreign_key_constraints' => true]]);
         $db = DB::connection('demo_seed');
 
-        expect($db->table('products')->count())->toBe(16)
-            ->and($db->table('product_variants')->count())->toBe(28)
-            ->and($db->table('product_variants')->where('is_default', true)->count())->toBe(16)
+        expect($db->table('products')->count())->toBe(17)
+            ->and($db->table('product_variants')->count())->toBe(29)
+            ->and($db->table('product_variants')->where('is_default', true)->count())->toBe(17)
             ->and($db->table('product_images')->count())->toBe(0); // DEMO_SEED_IMAGES unset → off outside local
     } finally {
         DB::purge('demo_seed');
@@ -62,11 +62,14 @@ it('seeds the PART C catalogue through DatabaseSeeder', function (): void {
 
     $products = Product::query()->published()->with(['variants', 'images', 'categories', 'brand'])->get();
 
-    expect($products)->toHaveCount(16)
-        ->and($products->every(fn (Product $p): bool => $p->name_bn !== null && $p->brand !== null && $p->categories->contains('id', $p->primary_category_id)))->toBeTrue()
+    // The Animal Shaped Tower is the owner's own product: no brand on its box, no invented rating.
+    $designed = $products->where('slug', '!=', 'animal-shaped-tower-wooden-stacking-toy');
+
+    expect($products)->toHaveCount(17)
+        ->and($products->every(fn (Product $p): bool => $p->name_bn !== null && $p->categories->contains('id', $p->primary_category_id)))->toBeTrue()
         ->and($products->every(fn (Product $p): bool => $p->variants->where('is_default', true)->count() === 1))->toBeTrue()
         ->and($products->every(fn (Product $p): bool => $p->age_min_months !== null && $p->age_min_months <= $p->age_max_months))->toBeTrue()
-        ->and($products->every(fn (Product $p): bool => $p->rating_avg !== null && $p->rating_count > 0))->toBeTrue()
+        ->and($designed->every(fn (Product $p): bool => $p->brand !== null && $p->rating_avg !== null && $p->rating_count > 0))->toBeTrue()
         ->and($products->where('type', ProductType::Variable)->pluck('slug')->sort()->values()->all())->toBe([
             'crayola-washable-super-tips-20-markers', 'hot-wheels-10-car-gift-pack', 'intex-dinosaur-inflatable-kids-pool',
             'lego-classic-creative-bricks-484', 'little-tikes-first-slide',
@@ -111,12 +114,26 @@ it('seeds the PART C catalogue through DatabaseSeeder', function (): void {
     }
 });
 
+it('seeds the Animal Shaped Tower with its own description in both languages, no brand and no rating', function (): void {
+    $this->seed(DemoCatalogSeeder::class);
+
+    $tower = Product::query()->where('slug', 'animal-shaped-tower-wooden-stacking-toy')->with('categories')->sole();
+    $spec = DemoCatalogSeeder::PRODUCTS[$tower->slug];
+
+    // Stored as written: the description sanitiser has nothing to remove.
+    expect($tower->description)->toBe($spec['description'])
+        ->and($tower->description_bn)->toBe($spec['description_bn'])
+        ->and($tower->brand_id)->toBeNull()
+        ->and((int) $tower->rating_count)->toBe(0)
+        ->and($tower->categories->pluck('slug')->all())->toEqualCanonicalizing(['wooden-blocks', 'building-blocks']);
+});
+
 it('is idempotent', function (): void {
     $this->seed(DemoCatalogSeeder::class);
     $this->seed(DemoCatalogSeeder::class);
 
-    expect(Product::query()->count())->toBe(16)
-        ->and(ProductVariant::query()->count())->toBe(11 + 6 + 3 + 3 + 2 + 3)
+    expect(Product::query()->count())->toBe(17)
+        ->and(ProductVariant::query()->count())->toBe(12 + 6 + 3 + 3 + 2 + 3)
         ->and(ProductImage::query()->count())->toBe(0)
         ->and(ProductRelation::query()->count())->toBe(24);
 });
@@ -180,7 +197,8 @@ it('adds gallery shots after the primary photo, once, for the gallery SKUs only'
         ->and($lego->pluck('is_primary')->all())->toBe([true, false, false])
         ->and($lego[1]->alt_text)->toBe('LEGO Classic Creative Bricks 484 pcs — close-up')
         ->and($lego[1]->hasCompleteAlt())->toBeTrue()
-        ->and(ProductImage::query()->count())->toBe(16 + 2 * count(DemoCatalogSeeder::GALLERY));
+        ->and(Product::query()->where('slug', 'animal-shaped-tower-wooden-stacking-toy')->sole()->images()->orderBy('position')->pluck('is_primary')->all())->toBe([true, false])
+        ->and(ProductImage::query()->count())->toBe(17 + array_sum(array_map(count(...), DemoCatalogSeeder::GALLERY)));
 })->group('slow');
 
 it('adds the seeded relations a product lacks and keeps the ones curated in admin', function (): void {
@@ -214,7 +232,7 @@ it('seeds opening stock through the ledger, with sold-out and low-stock demo sta
         ->and($stock('barbie-dreamhouse-pool-party-doll'))->toBe([3])
         ->and($stock('rubiks-cube-3x3-original'))->toBe([24])
         ->and(app(App\Domain\Inventory\Services\StockAvailability::class)->inStockProductIds(Product::query()->pluck('id')->all()))
-        ->toHaveCount(15);
+        ->toHaveCount(16);
 
     $lego = Product::query()->where('slug', 'lego-classic-creative-bricks-484')->sole();
     $byName = $lego->variants->mapWithKeys(fn (ProductVariant $v) => [(string) $v->name => app(App\Domain\Inventory\Services\StockAvailability::class)->forVariants([$v->id])[$v->id]]);

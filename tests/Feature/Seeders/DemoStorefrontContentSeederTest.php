@@ -122,7 +122,11 @@ it('seeds reviews in every status and keeps each product rating backed by approv
 
     foreach (Product::query()->get() as $product) {
         $approved = Review::query()->where('product_id', $product->id)->where('status', ReviewStatus::Approved)->count();
-        expect($approved)->toBeGreaterThan(0)->and($product->rating_count)->toBe($approved);
+        expect((int) $product->rating_count)->toBe($approved);
+        // The owner's own product gets no made-up reviews; every design product has at least one.
+        if ($product->slug !== 'animal-shaped-tower-wooden-stacking-toy') {
+            expect($approved)->toBeGreaterThan(0);
+        }
     }
 });
 
