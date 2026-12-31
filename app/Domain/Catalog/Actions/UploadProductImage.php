@@ -17,6 +17,7 @@ use App\Domain\Catalog\Models\ProductImage;
 use App\Domain\Catalog\Models\ProductVariant;
 use App\Domain\Catalog\Services\ImagePipeline;
 use App\Domain\Catalog\Services\MediaUrls;
+use App\Support\RunJobSync;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -116,7 +117,10 @@ final class UploadProductImage
             throw $e;
         }
 
-        GenerateImageRenditions::dispatch($image->id);
+        // Synchronous: no queue worker runs on the hosting, so the renditions are written
+        // in-request. RunJobSync swallows a rare failure (the job's failed() hook has
+        // already marked the image `failed`), keeping the upload's normal response.
+        RunJobSync::for(new GenerateImageRenditions($image->id));
 
         return $image->refresh();
     }

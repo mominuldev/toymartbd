@@ -16,6 +16,7 @@ use App\Domain\Catalog\Models\ProductImage;
 use App\Domain\Catalog\Services\ImagePipeline;
 use App\Domain\Catalog\Services\MediaUrls;
 use App\Domain\Catalog\Services\ProductImageMediaMirror;
+use App\Support\RunJobSync;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -85,7 +86,8 @@ final class CropProductImage
             throw $e;
         }
 
-        GenerateImageRenditions::dispatch($image->id);
+        // Synchronous (no queue worker on the hosting); see UploadProductImage.
+        RunJobSync::for(new GenerateImageRenditions($image->id));
 
         return $image->refresh();
     }
