@@ -19,5 +19,7 @@ final readonly class MenuItemData
         public bool $isVisible = true,
         public bool $openInNewTab = false,
         public array $children = [],
+        /** rel="nofollow" on the storefront; kept for a custom link only. */
+        public bool $noFollow = false,
     ) {}
 }

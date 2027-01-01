@@ -42,7 +42,7 @@ final class MenuResource extends ApiResource
             'max_depth' => $location->maxDepth(),
             'max_items' => $location->maxItems(),
             /**
-             * @var list<array{id: int, label: string, label_bn: string|null, link_type: string, link_id: int|null, url: string|null, is_visible: bool, open_in_new_tab: bool, target: array{label: string, label_bn: string|null, path: string, live: bool}|null, children: list<mixed>}>
+             * @var list<array{id: int, label: string, label_bn: string|null, link_type: string, link_id: int|null, url: string|null, is_visible: bool, open_in_new_tab: bool, no_follow: bool, target: array{label: string, label_bn: string|null, path: string, live: bool}|null, children: list<mixed>}>
              */
             'items' => $menu->exists ? app(MenuTree::class)->admin($menu) : [],
         ];

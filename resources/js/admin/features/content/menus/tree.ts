@@ -20,6 +20,8 @@ export type MenuNode = {
     url: string | null;
     is_visible: boolean;
     open_in_new_tab: boolean;
+    /** Custom links only: rel="nofollow" on the storefront. */
+    no_follow: boolean;
     target: MenuTarget | null;
     children: MenuNode[];
 };
@@ -36,6 +38,8 @@ export type MenuItemPayload = {
     url: string | null;
     is_visible: boolean;
     open_in_new_tab: boolean;
+    /** Custom links only: rel="nofollow" on the storefront. */
+    no_follow: boolean;
     children: MenuItemPayload[];
 };
 
@@ -59,6 +63,7 @@ export function fromApi(items: readonly ApiMenuItem[]): MenuNode[] {
         url: item.url,
         is_visible: item.is_visible,
         open_in_new_tab: item.open_in_new_tab,
+        no_follow: item.no_follow,
         target: item.target,
         children: fromApi(item.children as ApiMenuItem[]),
     }));
@@ -73,12 +78,13 @@ export function toPayload(nodes: readonly MenuNode[]): MenuItemPayload[] {
         url: node.link_type === 'custom' ? (node.url?.trim() ?? null) : null,
         is_visible: node.is_visible,
         open_in_new_tab: node.open_in_new_tab,
+        no_follow: node.link_type === 'custom' && node.no_follow,
         children: toPayload(node.children),
     }));
 }
 
 export function emptyNode(): MenuNode {
-    return { key: newKey(), label: '', label_bn: null, link_type: 'custom', link_id: null, url: '', is_visible: true, open_in_new_tab: false, target: null, children: [] };
+    return { key: newKey(), label: '', label_bn: null, link_type: 'custom', link_id: null, url: '', is_visible: true, open_in_new_tab: false, no_follow: false, target: null, children: [] };
 }
 
 /** Every node with its depth (1 = top level), in display order. */

@@ -72105,6 +72105,9 @@
                                 "open_in_new_tab": {
                                     "type": "boolean"
                                 },
+                                "no_follow": {
+                                    "type": "boolean"
+                                },
                                 "target": {
                                     "type": [
                                         "object",
@@ -72148,6 +72151,7 @@
                                 "url",
                                 "is_visible",
                                 "open_in_new_tab",
+                                "no_follow",
                                 "target",
                                 "children"
                             ]
@@ -95801,6 +95805,9 @@
                                         "open_in_new_tab": {
                                             "type": "boolean"
                                         },
+                                        "no_follow": {
+                                            "type": "boolean"
+                                        },
                                         "children": {
                                             "type": "array",
                                             "items": {}
@@ -95812,6 +95819,7 @@
                                         "type",
                                         "href",
                                         "open_in_new_tab",
+                                        "no_follow",
                                         "children"
                                     ]
                                 }
@@ -95853,6 +95861,9 @@
                                         "open_in_new_tab": {
                                             "type": "boolean"
                                         },
+                                        "no_follow": {
+                                            "type": "boolean"
+                                        },
                                         "children": {
                                             "type": "array",
                                             "items": {}
@@ -95864,6 +95875,7 @@
                                         "type",
                                         "href",
                                         "open_in_new_tab",
+                                        "no_follow",
                                         "children"
                                     ]
                                 }
@@ -95905,6 +95917,9 @@
                                         "open_in_new_tab": {
                                             "type": "boolean"
                                         },
+                                        "no_follow": {
+                                            "type": "boolean"
+                                        },
                                         "children": {
                                             "type": "array",
                                             "items": {}
@@ -95916,6 +95931,7 @@
                                         "type",
                                         "href",
                                         "open_in_new_tab",
+                                        "no_follow",
                                         "children"
                                     ]
                                 }

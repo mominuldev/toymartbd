@@ -64,6 +64,7 @@ final class SaveMenu
                 'url' => $item->linkType === MenuLinkType::Custom ? $item->url : null,
                 'is_visible' => $item->isVisible,
                 'open_in_new_tab' => $item->openInNewTab,
+                'no_follow' => $item->linkType === MenuLinkType::Custom && $item->noFollow,
             ]);
 
             $this->insert($menuId, $row->id, $item->children);

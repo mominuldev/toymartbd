@@ -24,7 +24,7 @@ use Illuminate\Support\Collection;
 final class StorefrontMenusResource extends ApiResource
 {
     /**
-     * @return array{header: array{items: list<array{label: string, label_bn: string|null, type: string, href: string|null, open_in_new_tab: bool, children: list<mixed>}>}|null, footer: array{items: list<array{label: string, label_bn: string|null, type: string, href: string|null, open_in_new_tab: bool, children: list<mixed>}>}|null, mobile: array{items: list<array{label: string, label_bn: string|null, type: string, href: string|null, open_in_new_tab: bool, children: list<mixed>}>}|null}
+     * @return array{header: array{items: list<array{label: string, label_bn: string|null, type: string, href: string|null, open_in_new_tab: bool, no_follow: bool, children: list<mixed>}>}|null, footer: array{items: list<array{label: string, label_bn: string|null, type: string, href: string|null, open_in_new_tab: bool, no_follow: bool, children: list<mixed>}>}|null, mobile: array{items: list<array{label: string, label_bn: string|null, type: string, href: string|null, open_in_new_tab: bool, no_follow: bool, children: list<mixed>}>}|null}
      */
     public function toArray(Request $request): array
     {

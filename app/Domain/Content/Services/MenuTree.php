@@ -17,8 +17,8 @@ use App\Domain\Content\Models\MenuItem;
  * - storefront(): only what a shopper may see — hidden items and items whose target is not
  *   live are dropped together with their children; `href` is the locale-free path.
  *
- * @phpstan-type AdminItem array{id: int, label: string, label_bn: string|null, link_type: string, link_id: int|null, url: string|null, is_visible: bool, open_in_new_tab: bool, target: array{label: string, label_bn: string|null, path: string, live: bool}|null, children: list<mixed>}
- * @phpstan-type StoreItem array{label: string, label_bn: string|null, type: string, href: string|null, open_in_new_tab: bool, children: list<mixed>}
+ * @phpstan-type AdminItem array{id: int, label: string, label_bn: string|null, link_type: string, link_id: int|null, url: string|null, is_visible: bool, open_in_new_tab: bool, no_follow: bool, target: array{label: string, label_bn: string|null, path: string, live: bool}|null, children: list<mixed>}
+ * @phpstan-type StoreItem array{label: string, label_bn: string|null, type: string, href: string|null, open_in_new_tab: bool, no_follow: bool, children: list<mixed>}
  */
 final class MenuTree
 {
@@ -83,6 +83,7 @@ final class MenuTree
                 'url' => $item->url,
                 'is_visible' => $item->is_visible,
                 'open_in_new_tab' => $item->open_in_new_tab,
+                'no_follow' => $item->no_follow,
                 'target' => $target,
                 'children' => $this->adminLevel($byParent, $targets, $item->id),
             ];
@@ -135,6 +136,7 @@ final class MenuTree
                 'type' => $item->link_type->value,
                 'href' => $href,
                 'open_in_new_tab' => $item->open_in_new_tab,
+                'no_follow' => $item->no_follow,
                 'children' => $children,
             ];
         }

@@ -16941,6 +16941,7 @@ export interface components {
                 url: string | null;
                 is_visible: boolean;
                 open_in_new_tab: boolean;
+                no_follow: boolean;
                 target: {
                     label: string;
                     label_bn: string | null;
@@ -23240,6 +23241,7 @@ export interface components {
                     type: string;
                     href: string | null;
                     open_in_new_tab: boolean;
+                    no_follow: boolean;
                     children: unknown[];
                 }[];
             } | null;
@@ -23250,6 +23252,7 @@ export interface components {
                     type: string;
                     href: string | null;
                     open_in_new_tab: boolean;
+                    no_follow: boolean;
                     children: unknown[];
                 }[];
             } | null;
@@ -23260,6 +23263,7 @@ export interface components {
                     type: string;
                     href: string | null;
                     open_in_new_tab: boolean;
+                    no_follow: boolean;
                     children: unknown[];
                 }[];
             } | null;

@@ -20,6 +20,7 @@ const item = (id: number, label: string, children: Menu['items'] = [], patch: Pa
     url: `/${label.toLowerCase()}`,
     is_visible: true,
     open_in_new_tab: false,
+    no_follow: false,
     target: null,
     children,
     ...patch,

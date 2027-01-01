@@ -47,7 +47,7 @@ final class SaveMenuRequest extends ApiFormRequest
 
         for ($level = 1; $level <= self::MAX_LEVELS; $level++) {
             $rules[$prefix] = [$level === 1 ? 'present' : 'sometimes', 'array', 'max:'.$this->location()->maxItems()];
-            $rules[$prefix.'.*'] = ['array:label,label_bn,link_type,link_id,url,is_visible,open_in_new_tab,children'];
+            $rules[$prefix.'.*'] = ['array:label,label_bn,link_type,link_id,url,is_visible,open_in_new_tab,no_follow,children'];
             $rules[$prefix.'.*.label'] = ['required', 'string', 'max:80'];
             $rules[$prefix.'.*.label_bn'] = ['nullable', 'string', 'max:80'];
             $rules[$prefix.'.*.link_type'] = ['required', Rule::enum(MenuLinkType::class)];
@@ -55,6 +55,7 @@ final class SaveMenuRequest extends ApiFormRequest
             $rules[$prefix.'.*.url'] = ['nullable', 'string', 'max:2048'];
             $rules[$prefix.'.*.is_visible'] = ['sometimes', 'boolean'];
             $rules[$prefix.'.*.open_in_new_tab'] = ['sometimes', 'boolean'];
+            $rules[$prefix.'.*.no_follow'] = ['sometimes', 'boolean'];
             $prefix .= '.*.children';
         }
 
@@ -204,6 +205,7 @@ final class SaveMenuRequest extends ApiFormRequest
                 isVisible: (bool) ($item['is_visible'] ?? true),
                 openInNewTab: (bool) ($item['open_in_new_tab'] ?? false),
                 children: self::toItems(is_array($item['children'] ?? null) ? $item['children'] : []),
+                noFollow: (bool) ($item['no_follow'] ?? false),
             );
         }
 
