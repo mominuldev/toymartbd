@@ -45,7 +45,7 @@ describe('toast stack', () => {
         expect(region.querySelector('[aria-live="polite"]')).toBeTruthy();
     });
 
-    it('auto-dismisses success after 5s but keeps an error until closed', () => {
+    it('auto-dismisses success after 5s and an error after 10s', () => {
         mount();
         act(() => {
             api.notify('Saved brand');
@@ -54,8 +54,28 @@ describe('toast stack', () => {
         act(() => vi.advanceTimersByTime(5000 + 250));
         expect(messages()).toEqual(['Could not book']);
 
+        act(() => vi.advanceTimersByTime(5000));
+        expect(messages()).toEqual([]);
+    });
+
+    it('still auto-dismisses after a toast was closed under the pointer, which sends no pointerleave', () => {
+        mount();
+        act(() => api.notify('First'));
+        fireEvent.pointerEnter(screen.getByRole('region', { name: 'Notifications' }), { pointerType: 'mouse' });
         fireEvent.click(screen.getByRole('button', { name: 'Close' }));
         act(() => vi.advanceTimersByTime(250));
+        act(() => api.notify('Second'));
+        act(() => vi.advanceTimersByTime(5250));
+        expect(messages()).toEqual([]);
+
+        // Same with another toast still there: the next pointer move outside the stack resumes it.
+        act(() => {
+            api.notify('Third');
+            api.notify('Fourth');
+        });
+        fireEvent.pointerEnter(screen.getByRole('region', { name: 'Notifications' }), { pointerType: 'mouse' });
+        fireEvent.pointerMove(document.body);
+        act(() => vi.advanceTimersByTime(5250));
         expect(messages()).toEqual([]);
     });
 
