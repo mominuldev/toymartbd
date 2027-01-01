@@ -12,7 +12,9 @@ use App\Domain\Catalog\Services\ProductDescription;
 use App\Domain\Inventory\Queries\ProductStockByLocation;
 use App\Domain\Seo\Models\SeoMeta;
 use App\Domain\Seo\Models\SlugHistory;
+use App\Domain\Seo\Services\SiteUrl;
 use App\Http\Resources\ApiResource;
+use App\Support\StorefrontUrl;
 use DateTimeImmutable;
 use DateTimeInterface;
 use DateTimeZone;
@@ -108,6 +110,8 @@ final class ProductResource extends ApiResource
              * changes only with `acknowledge_slug_redirect`.
              */
             'is_live' => $product->isLive(),
+            /** The product's page in the shop (STOREFRONT_URL, Bangla). It answers 404 until the product is live. */
+            'storefront_url' => SiteUrl::localized('/products/'.$product->slug, StorefrontUrl::DEFAULT_LOCALE),
             /**
              * Where the product is sold (stored flags).
              *

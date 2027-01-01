@@ -38,6 +38,23 @@ export const statusOption: Record<Product['status'], MessageKey> = {
 };
 export const genderOption: Record<(typeof genders)[number], MessageKey> = { boys: 'products.gender.boys', girls: 'products.gender.girls', unisex: 'products.gender.unisex' };
 
+/** The API's longest slug (Product::SLUG_MAX). */
+const SLUG_MAX = 92;
+
+/**
+ * A typed slug as the API accepts it: "My New Toy " → "my-new-toy". Text in another script comes
+ * back as typed, so the field reports it instead of saving a slug with the words missing.
+ */
+export function cleanSlug(text: string): string {
+    const latin = text.trim().normalize('NFKD').replace(/[\u0300-\u036f]/g, '');
+    if (/[^\x00-\x7F]/.test(latin.replace(/[^\p{L}\p{M}\p{N}]/gu, ''))) return text.trim();
+    const slug = latin.toLowerCase().replace(/['’]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+    if (slug.length <= SLUG_MAX) return slug;
+    // Too long: keep whole words where there are any.
+    const cut = slug.slice(0, SLUG_MAX + 1);
+    return cut.includes('-') ? cut.slice(0, cut.lastIndexOf('-')) : cut.slice(0, SLUG_MAX);
+}
+
 /** The storefront product URL prefix (SlugField 198:1086); not translated — it is a URL. */
 export const URL_PREFIX = 'smartjunior.com.bd/products/';
 

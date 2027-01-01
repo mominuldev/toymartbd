@@ -18469,6 +18469,8 @@ export interface components {
              *     changes only with `acknowledge_slug_redirect`.
              */
             is_live: boolean;
+            /** @description The product's page in the shop (STOREFRONT_URL, Bangla). It answers 404 until the product is live. */
+            storefront_url: string;
             /** @description Where the product is sold (stored flags). */
             sales_channels: {
                 online_store: boolean;

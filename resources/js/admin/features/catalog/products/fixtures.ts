@@ -138,6 +138,7 @@ export const product: Product = {
     warranty_months: null,
     is_featured: false,
     is_live: true,
+    storefront_url: 'https://shop.test/products/brick-box-500',
     sales_channels: { online_store: true, pos: true, facebook_instagram: true, google_merchant: false },
     vat_rate: '0.00',
     compliance: { bsti_certificate_no: 'CM-2026-04417', bsti_expires_on: '2027-06-30', expired: false, certificate: { name: 'bsti-cm-2026-04417.pdf', size_bytes: 421888 } },
