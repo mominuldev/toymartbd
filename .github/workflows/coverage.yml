@@ -6,8 +6,9 @@ name: Weekly coverage
 # Separate from ci.yml so it never blocks a merge or a deploy.
 
 on:
-  schedule:
-    - cron: '30 21 * * 5'   # Saturday 03:30 Dhaka (UTC+6)
+  # Off on GitHub (owner decision 2027-01-01: tests run locally). By hand only.
+  # schedule:
+  #   - cron: '30 21 * * 5'   # Saturday 03:30 Dhaka (UTC+6)
   workflow_dispatch:
 
 permissions:
