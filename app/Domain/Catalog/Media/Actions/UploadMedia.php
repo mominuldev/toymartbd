@@ -11,6 +11,7 @@ use App\Domain\Catalog\Media\Jobs\GenerateMediaRenditions;
 use App\Domain\Catalog\Media\Models\Media;
 use App\Domain\Catalog\Media\Services\MediaFiles;
 use App\Domain\Catalog\Services\VectorImage;
+use App\Support\RunJobSync;
 use Illuminate\Support\Facades\DB;
 use Throwable;
 
@@ -67,7 +68,10 @@ final readonly class UploadMedia
         }
 
         if ($needsRenditions) {
-            GenerateMediaRenditions::dispatch($media->id);
+            // Synchronous: no queue worker runs on the hosting, so the renditions are
+            // written in-request. RunJobSync swallows a rare failure (the job's failed()
+            // hook has already marked the media `failed`), keeping the 201 contract.
+            RunJobSync::for(new GenerateMediaRenditions($media->id));
         }
 
         return $media->refresh();

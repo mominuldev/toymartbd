@@ -10,6 +10,7 @@ use App\Domain\Catalog\Media\Jobs\GenerateMediaRenditions;
 use App\Domain\Catalog\Media\Models\Media;
 use App\Domain\Catalog\Media\Services\MediaFiles;
 use App\Domain\Catalog\Services\ProductImageMediaMirror;
+use App\Support\RunJobSync;
 use Illuminate\Support\Facades\DB;
 use Throwable;
 
@@ -67,7 +68,8 @@ final readonly class ReplaceMedia
         }
 
         if ($needsRenditions) {
-            GenerateMediaRenditions::dispatch($media->id);
+            // Synchronous (no queue worker on the hosting); see UploadMedia.
+            RunJobSync::for(new GenerateMediaRenditions($media->id));
         }
 
         return $media->refresh();
