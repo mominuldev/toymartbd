@@ -1084,6 +1084,7 @@ export type ReorderCmsBlocksRequestInput = z.input<typeof reorderCmsBlocksReques
 /** `POST /products/{product}/images/reorder` — `{ ids: [3, 1, 2] }`, every image id */
 export const reorderProductImagesRequestSchema = z.object({
     "ids": z.array(z.number().int()).max(100),
+    "video_position": z.number().int().min(0).max(100).optional(),
 });
 export type ReorderProductImagesRequestInput = z.input<typeof reorderProductImagesRequestSchema>;
 
@@ -1785,6 +1786,7 @@ export const storeProductRequestSchema = z.object({
     "safety_note": z.string().max(500).nullable().optional(),
     "safety_note_bn": z.string().max(500).nullable().optional(),
     "warranty_months": z.number().int().min(0).max(120).nullable().optional(),
+    "video_url": z.string().max(2048).nullable().optional(),
     "is_featured": z.boolean().optional(),
     "published_at": z.string().nullable().optional(),
     "options": z.array(z.object({
@@ -1845,6 +1847,13 @@ export const storeProductRequestSchema = z.object({
     "acknowledge_slug_redirect": z.boolean().optional(),
 });
 export type StoreProductRequestInput = z.input<typeof storeProductRequestSchema>;
+
+/** `POST /products/{product}/video` — `multipart/form-data` with `file`: an MP4 or WebM video */
+export const storeProductVideoRequestSchema = z.object({
+    "file": z.instanceof(Blob).optional(),
+    "media_id": z.number().int().nullable().optional(),
+});
+export type StoreProductVideoRequestInput = z.input<typeof storeProductVideoRequestSchema>;
 
 /** `POST /promotions` — needs marketing.manage. */
 export const storePromotionRequestSchema = z.object({
@@ -2765,6 +2774,7 @@ export const updateProductRequestSchema = z.object({
     "safety_note": z.string().max(500).nullable().optional(),
     "safety_note_bn": z.string().max(500).nullable().optional(),
     "warranty_months": z.number().int().min(0).max(120).nullable().optional(),
+    "video_url": z.string().max(2048).nullable().optional(),
     "is_featured": z.boolean().optional(),
     "published_at": z.string().nullable().optional(),
     "options": z.array(z.object({

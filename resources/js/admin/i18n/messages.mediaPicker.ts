@@ -15,7 +15,7 @@ export const mediaPickerEn = {
     'picker.product.title': 'Choose product images',
     'picker.product.subtitle': '{product} · gallery has {count} of {max} images',
     'picker.product.hint': 'Product images: square 1:1, at least 1200 × 1200. JPG, PNG, WebP or AVIF, up to 10 MB. Both English and বাংলা alt text are needed before the product can be published.',
-    'picker.product.uploadHint': 'JPG, PNG, WebP or AVIF · max 10 MB each · square 1:1, min 1200 × 1200 · uploads go to {folder}',
+    'picker.product.uploadHint': 'JPG, PNG, WebP or AVIF · max 10 MB each · square 1:1, min 1200 × 1200 · video: MP4 or WebM, max 50 MB · uploads go to {folder}',
     'picker.product.open': 'Choose from library',
     'picker.product.attachFailed': '{name} was not added: {reason}',
     'picker.product.attached': '{count} image(s) added to the gallery',

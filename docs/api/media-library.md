@@ -17,8 +17,8 @@ Numbers are Western digits in both locales. Dates are ISO 8601 UTC (`2026-11-12T
 1. **Folders are flat.** A file is in **at most one** folder: `folder_id` may be `null` ("not filed": shown only under *All media*). System folders are seeded and cannot be renamed or deleted: `products`, `category_banners`, `blog`, `pages`. Custom folders can be created, renamed and deleted (deleting one un-files its files; nothing is deleted). *All media* and *Unused* are views (filters), not folders.
 2. **Replace keeps the identity, not the bytes path.** `POST /media/{id}/replace` writes a new base under the **same** media row; rendition paths stay immutable so the CDN cache is never wrong. Every usage references the media id, so every product updates at once. The old files are deleted after commit. While the new renditions are generated (a few seconds) the media is `processing` and product pages show the placeholder. This supersedes "same path" in A25 rule 3.
 3. **Stable public URL.** "Copy URL" copies `public_url` = `{APP_URL}/m/{id}/{filename-slug}.webp`, a short-cache (5 min) 302 to the current largest WebP rendition. It survives Replace. The filename segment is cosmetic and ignored. For an SVG it is `…/{filename-slug}.svg` and the route serves the file itself (decision 11).
-4. **No video in v1.** Kinds are `image` (JPEG, PNG, WebP, AVIF or SVG by content) and `document` (PDF by content). Everything else is refused.
-5. **Limits.** 10 MB per file for both kinds; images ≤ 8000 px per side. **No minimum size in the library.** The 1200 × 1200 minimum and the 1:1 rule are per-context hints the picker shows from `width`/`height`; the server does not enforce them on library upload.
+4. **Kinds** are `image` (JPEG, PNG, WebP, AVIF or SVG by content), `document` (PDF by content) and, since 2027-01-01 (owner request), `video` (MP4 or WebM by content, ≤ 50 MB, stored as uploaded on the public disk as `{base}/video.{mp4,webm}`; `ready` at once, no renditions, alt text or poster; `public_url` is the file itself and changes on Replace). Everything else is refused.
+5. **Limits.** 10 MB per image or PDF, 50 MB per video (PHP's `upload_max_filesize` and `post_max_size` must allow it); images ≤ 8000 px per side. **No minimum size in the library.** The 1200 × 1200 minimum and the 1:1 rule are per-context hints the picker shows from `width`/`height`; the server does not enforce them on library upload.
 6. **Storage quota** `MEDIA_STORAGE_QUOTA_GB` (config `media.storage_quota_gb`), default unset → `quota_bytes: null`; the UI shows usage without "of X GB".
 7. **Permissions.** View needs `catalog.view` **or** `content.view` (every launch role). Upload, edit, move, replace and folders need `media.manage` (super_admin, manager, content_editor — the same roles as `catalog.update`). **Delete, bulk delete and bulk download** need the new `media.delete` (super_admin and manager only).
 8. **PDFs are private.** A document is stored on the private originals disk and only served as an authenticated download (`Content-Disposition: attachment`, `nosniff`). It has no public URL and `/m/...` returns 404 for it.
@@ -42,7 +42,7 @@ Returned by the list, upload and bulk endpoints.
 ```jsonc
 {
   "id": 42,
-  "kind": "image",                     // "image" | "document"
+  "kind": "image",                     // "image" | "document" | "video"
   "filename": "brick-box-front.jpg",   // the uploaded name, sanitised (ASCII, max 180 + extension). Backfilled rows: "product-12-photo-02.webp"; demo seed: generic product-type names ("wooden-doctor-kit-01.webp"), never a brand
   "caption": null,                     // string | null, ≤ 500
   "alt_text": "Brick Box 500, front of the box",   // string | null, ≤ 255
@@ -159,14 +159,14 @@ Cursor pagination, 30 per page by default.
 |---|---|---|
 | `filter[folder]` | folder id, or `none` | `none` = not filed |
 | `filter[unused]` | `1` | only media with no usage (the *Unused* view) |
-| `filter[kind]` | `image` · `document` | |
+| `filter[kind]` | `image` · `document` · `video` | |
 | `filter[missing_alt]` | `bn` · `en` | images only, where that language's alt is empty (Missing Bangla / English alt) |
 | `filter[search]` | text, ≥ 1 char after trim, ≤ 100 | case-insensitive match on filename, `alt_text`, `alt_text_bn`, and the English or Bangla **name of any product that uses the file** |
 | `sort` | `newest` (default) · `oldest` · `name` · `size` | `name` = filename A→Z; `size` = `original_size_bytes` largest first. Ties break on id |
 | `per_page` | 1–100 | default 30 |
 | `cursor` | opaque | from `meta.next_cursor` / `meta.prev_cursor` |
 
-Filters combine with AND. Any other `filter[…]` key, any other `sort`, or an invalid value (a non-numeric folder, `kind=video`, `missing_alt=fr`) is **400 `bad-request`** (rule 16) with a `detail` naming the allowed values.
+Filters combine with AND. Any other `filter[…]` key, any other `sort`, or an invalid value (a non-numeric folder, `kind=audio`, `missing_alt=fr`) is **400 `bad-request`** (rule 16) with a `detail` naming the allowed values.
 
 ```jsonc
 {
@@ -193,7 +193,7 @@ Global (ignores any filter). One request feeds every number in the rail.
     "unused": 61,
     "unfiled": 4,                                  // folder_id null
     "folders": [ { "id": 1, "count": 846 }, { "id": 2, "count": 37 } ],   // every folder, zero included
-    "kinds": { "image": 1270, "document": 14 },
+    "kinds": { "image": 1270, "document": 14, "video": 3 },
     "missing_alt": { "bn": 37, "en": 5 }           // images only
   }
 }
@@ -235,7 +235,7 @@ Custom folders only (system → 409 `conflict`). Its files become not filed (`fo
 
 | Field | Rules |
 |---|---|
-| `file` | required. JPEG, PNG, WebP, AVIF, SVG or PDF **by content** (name and client MIME are ignored); ≤ 10 MB |
+| `file` | required. JPEG, PNG, WebP, AVIF, SVG or PDF ≤ 10 MB, or MP4 / WebM ≤ 50 MB, **by content** (name and client MIME are ignored) |
 | `folder_id` | optional, an existing folder id, or omitted/empty = not filed |
 | `alt_text`, `alt_text_bn` | optional, ≤ 255 (ignored for a PDF) |
 | `caption` | optional, ≤ 500 |
@@ -246,7 +246,7 @@ Refusals are 422 `validation-error` on `file`. The messages (EN shown; Bangla wi
 
 | Cause | Message |
 |---|---|
-| Not an accepted type by content (incl. GIF, HEIC, video) | `Not a real image or PDF — the content is not JPG, PNG, WebP, AVIF, SVG or PDF.` |
+| Not an accepted type by content (incl. GIF, HEIC) | `Not a real image, PDF or video — the content is not JPG, PNG, WebP, AVIF, SVG, PDF, MP4 or WebM.` |
 | SVG with an ENTITY or a DOCTYPE other than the bare standard one, or active content that survives sanitising | `The file contains embedded script or markup and was refused.` |
 | Over 10 MB | `11.4 MB — over the 10 MB limit.` |
 | Over 8000 px | `9000 × 6000 px — over the 8000 px limit per side.` |
@@ -269,7 +269,7 @@ Alt text is **one source of truth** shared with the product: editing it here cha
 
 ### `POST /media/{media}/replace` — replace file
 
-`multipart/form-data`, `file` (same rules as upload). The new file must be the **same kind** (image ↔ image, PDF ↔ PDF), else 422 on `file` (`Replace with an image` / `Replace with a PDF`). Keeps `id`, alt text, caption, folder, origin and every usage; updates `filename`, sizes, dimensions and `original_mime`. Returns `MediaDetail` (an image is `processing` again). The old files are deleted after commit (decision 2).
+`multipart/form-data`, `file` (same rules as upload). The new file must be the **same kind** (image ↔ image, PDF ↔ PDF, video ↔ video), else 422 on `file` (`Replace with an image` / `Replace with a PDF`). Keeps `id`, alt text, caption, folder, origin and every usage; updates `filename`, sizes, dimensions and `original_mime`. Returns `MediaDetail` (an image is `processing` again). The old files are deleted after commit (decision 2).
 
 ### `GET /media/{media}/download`
 

@@ -12,4 +12,10 @@ return [
         'flash_sales' => 'This product is in a flash sale, so it cannot be deleted. Archive it instead.',
         'carts' => 'This product is in a shopper\'s cart, so it cannot be deleted. Archive it instead.',
     ],
+    'video' => [
+        'empty' => 'The video is empty or unreadable.',
+        'too_large' => 'The video is too large: the limit is :limit MB.',
+        'wrong_type' => 'Only an MP4 or WebM video is accepted. Export an iPhone .mov as MP4 first.',
+        'unsupported_link' => 'Use a YouTube, Facebook or Instagram video link, or an https:// link to an .mp4 or .webm file.',
+    ],
 ];

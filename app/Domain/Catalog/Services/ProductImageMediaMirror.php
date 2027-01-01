@@ -49,12 +49,12 @@ final class ProductImageMediaMirror
         }
     }
 
-    /** ProductChanged for every product whose gallery uses the media. */
+    /** ProductChanged for every product whose gallery, or video, is the media. */
     public function revalidate(int $mediaId): void
     {
         $productIds = ProductImage::query()->where('media_id', $mediaId)->distinct()->pluck('product_id');
 
-        Product::withTrashed()->whereIn('id', $productIds)->get(['id', 'slug'])
+        Product::withTrashed()->where(static fn ($q) => $q->whereIn('id', $productIds)->orWhere('video_media_id', $mediaId))->get(['id', 'slug'])
             ->each(static fn (Product $p) => ProductChanged::dispatch($p->id, $p->slug));
     }
 }

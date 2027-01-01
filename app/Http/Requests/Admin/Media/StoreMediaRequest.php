@@ -10,7 +10,7 @@ use Illuminate\Http\UploadedFile;
 
 /**
  * `POST /media` — `multipart/form-data`, one file: an image (JPEG, PNG, WebP, AVIF, SVG) or a
- * PDF, by content, ≤ 10 MB; optional `folder_id`, `alt_text`, `alt_text_bn`, `caption`.
+ * PDF, by content, ≤ 10 MB, or a video (MP4, WebM) ≤ 50 MB; optional `folder_id`, `alt_text`, `alt_text_bn`, `caption`.
  * Needs media.manage.
  */
 final class StoreMediaRequest extends ApiFormRequest

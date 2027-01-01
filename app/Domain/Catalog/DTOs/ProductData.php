@@ -23,6 +23,7 @@ use DateTimeInterface;
  * - `publishedAt` null: keep the current value, or stamp "now" on first activation.
  * - `salesChannels`, `vatRate`, `compliance` null: keep the current values (the
  *   column defaults on create), so older callers that do not send them change nothing.
+ * - `videoUrl` null: keep the current link; an empty string clears it.
  */
 final readonly class ProductData
 {
@@ -63,5 +64,6 @@ final readonly class ProductData
         public ?SalesChannelsData $salesChannels = null,
         public ?string $vatRate = null,
         public ?ComplianceData $compliance = null,
+        public ?string $videoUrl = null,
     ) {}
 }

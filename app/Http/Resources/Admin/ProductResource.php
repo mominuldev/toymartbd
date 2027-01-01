@@ -104,6 +104,20 @@ final class ProductResource extends ApiResource
             'safety_note_bn' => $product->safety_note_bn,
             /** @var int|null */
             'warranty_months' => $product->warranty_months,
+            /**
+             * Link to the product page's video; `video_file` is shown instead of it when set.
+             *
+             * @var string|null
+             */
+            'video_url' => $product->video_url,
+            /** @var array{url: string, name: string, size_bytes: int}|null */
+            'video_file' => ProductVideoResource::file($product),
+            /**
+             * How many images come before the video; null: after them all. Set with the image reorder.
+             *
+             * @var int|null
+             */
+            'video_position' => $product->video_position,
             'is_featured' => $product->is_featured,
             /**
              * Live on the storefront now (active and `published_at` reached): its slug

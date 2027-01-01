@@ -45,11 +45,14 @@ export type MediaFilters = {
 
 export const defaultFilters: MediaFilters = { folder: null, unused: false, kind: null, missingAlt: null, search: '', sort: 'newest' };
 export const sorts: MediaSort[] = ['newest', 'oldest', 'name', 'size'];
-export const kinds: MediaKind[] = ['image', 'document'];
+export const kinds: MediaKind[] = ['image', 'document', 'video'];
 
 /** Client-side pre-check only (UX). The server sniffs the real type and is authoritative. */
 export const MAX_UPLOAD_BYTES = 10 * 1024 * 1024;
-export const ACCEPT = 'image/jpeg,image/png,image/webp,image/avif,image/svg+xml,application/pdf';
+export const ACCEPT = 'image/jpeg,image/png,image/webp,image/avif,image/svg+xml,application/pdf,video/mp4,video/webm,video/quicktime,video/x-m4v';
+
+export const VIDEO_ACCEPT = 'video/mp4,video/webm,video/quicktime,video/x-m4v';
+export const MAX_VIDEO_BYTES = 50 * 1024 * 1024;
 
 /** The MIME a sanitised SVG keeps: no renditions, and refused where pixels are needed. */
 export const SVG_MIME = 'image/svg+xml';
@@ -313,6 +316,11 @@ export function useReplaceMedia() {
  */
 export function attachMediaToProduct<T = unknown>(productId: number, mediaId: number, alt?: { alt_text?: string; alt_text_bn?: string }): Promise<T> {
     return api<T>(`/products/${productId}/images`, { method: 'POST', body: JSON.stringify({ media_id: mediaId, ...alt }) });
+}
+
+/** POST /products/{id}/video with `media_id` — play a library video on the product page. */
+export function attachVideoToProduct(productId: number, mediaId: number): Promise<Schema<'ProductVideo'>> {
+    return api<Schema<'ProductVideo'>>(`/products/${productId}/video`, { method: 'POST', body: JSON.stringify({ media_id: mediaId }) });
 }
 
 /** The server's text for a refused file: the 422 on `file` (or `ids`), else the problem's detail. */

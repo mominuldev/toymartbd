@@ -13,7 +13,7 @@ export const mediaPickerBn: Record<keyof typeof mediaPickerEn, string> = {
     'picker.product.title': 'পণ্যের ছবি বেছে নিন',
     'picker.product.subtitle': '{product} · গ্যালারিতে {max}টির মধ্যে {count}টি ছবি আছে',
     'picker.product.hint': 'পণ্যের ছবি: বর্গাকার 1:1, অন্তত 1200 × 1200। JPG, PNG, WebP বা AVIF, সর্বোচ্চ 10 MB। পণ্য প্রকাশের আগে ইংরেজি ও বাংলা দুই alt text-ই লাগবে।',
-    'picker.product.uploadHint': 'JPG, PNG, WebP বা AVIF · প্রতিটি সর্বোচ্চ 10 MB · বর্গাকার 1:1, ন্যূনতম 1200 × 1200 · আপলোড যাবে {folder} ফোল্ডারে',
+    'picker.product.uploadHint': 'JPG, PNG, WebP বা AVIF · প্রতিটি সর্বোচ্চ 10 MB · বর্গাকার 1:1, ন্যূনতম 1200 × 1200 · ভিডিও: MP4 বা WebM, সর্বোচ্চ 50 MB · আপলোড যাবে {folder} ফোল্ডারে',
     'picker.product.open': 'লাইব্রেরি থেকে বেছে নিন',
     'picker.product.attachFailed': '{name} যোগ করা যায়নি: {reason}',
     'picker.product.attached': 'গ্যালারিতে {count}টি ছবি যোগ হয়েছে',

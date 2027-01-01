@@ -766,7 +766,7 @@ Restyled to the Vivid frames on page `34:5658` (category `34:6106` / `34:6313` /
 - The sticky bar has no stepper and no heart.
 - The free-delivery line comes from the API threshold. There is no progress bar, which would need maths in the client.
 - Left out:
-  - The bestseller badge, gift chip, sold count, video tile and share button.
+  - The bestseller badge, gift chip, sold count and share button. ~~Video tile~~: built 2027-01-01 as the gallery's last slide and thumb (a link or an uploaded file, played in the photo stage; owner, 2027-01-01: no popup).
   - The skills tiles and the "What's in the box" list.
   - ~~Frequently bought together~~: built 2026-11-25, see §16.4.
 - The section eyebrow is uppercase in English (`t-overline`); Figma uses sentence case.

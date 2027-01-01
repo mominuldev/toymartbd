@@ -26,7 +26,7 @@ export const channels: { key: keyof SalesChannels; label: MessageKey }[] = [
 ];
 
 /** Fields edited outside the General card, so their dirty / error state belongs to another tab. */
-export const notGeneral = new Set(['simple', 'seo', 'vat_rate', 'type']);
+export const notGeneral = new Set(['simple', 'seo', 'vat_rate', 'type', 'video_url']);
 
 /** One form per page, so plain ids; `?tab=` addresses the same sections. */
 export const anchor = (section: Section) => `product-${section}`;

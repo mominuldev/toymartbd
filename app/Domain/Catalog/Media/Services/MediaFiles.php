@@ -11,10 +11,12 @@ use App\Domain\Catalog\Media\Models\Media;
 use App\Domain\Catalog\Services\CertificateFiles;
 use App\Domain\Catalog\Services\ImagePipeline;
 use App\Domain\Catalog\Services\MediaUrls;
+use App\Domain\Catalog\Services\ProductVideoFiles;
 use App\Domain\Catalog\Services\VectorImage;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
+use RuntimeException;
 
 /**
  * Validates and stores a media-library file, reusing the product pipeline unchanged:
@@ -27,7 +29,9 @@ use Illuminate\Validation\ValidationException;
  *   privately as `image.svg` — no renditions, served only through the `/m/` route;
  * - a PDF goes through CertificateFiles (sniffed by `%PDF-` + finfo, ≤ 10 MB, refused
  *   with JavaScript, launch actions, embedded files, RichMedia or XFA) and is stored
- *   privately as is.
+ *   privately as is;
+ * - a video goes through ProductVideoFiles (MP4 or WebM by content, ≤ 50 MB) and is stored as is
+ *   on the PUBLIC disk, where a player streams it.
  *
  * Refusals become a 422 on `file` with a localised message (lang/{en,bn}/media.php).
  * Disk writes only; the caller writes the row in its own short transaction (rule 4).
@@ -38,17 +42,22 @@ final readonly class MediaFiles
         private ImagePipeline $pipeline,
         private CertificateFiles $certificates,
         private VectorImage $vectors,
+        private ProductVideoFiles $videos,
     ) {}
 
     /**
-     * Sniff the kind from the bytes; anything that is not a PDF is treated as an image
+     * Sniff the kind from the bytes; anything that is not a PDF or a video is treated as an image
      * candidate, so the pipeline's refusals apply to it.
      */
-    public function kindOf(string $path): MediaKind
+    public static function kindOf(string $path): MediaKind
     {
         $head = (string) @file_get_contents($path, false, null, 0, 5);
 
-        return $head === '%PDF-' ? MediaKind::Document : MediaKind::Image;
+        return match (true) {
+            $head === '%PDF-' => MediaKind::Document,
+            ProductVideoFiles::looksLikeVideo($path) => MediaKind::Video,
+            default => MediaKind::Image,
+        };
     }
 
     /**
@@ -62,10 +71,10 @@ final readonly class MediaFiles
      */
     public function store(string $path, string $prefix, ?MediaKind $expected = null, ?bool $expectVector = null): array
     {
-        $kind = $this->kindOf($path);
+        $kind = self::kindOf($path);
 
         if ($expected !== null && $kind !== $expected) {
-            throw ValidationException::withMessages(['file' => (string) __($expected === MediaKind::Image ? 'media.file.replace_image' : 'media.file.replace_document')]);
+            throw ValidationException::withMessages(['file' => (string) __('media.file.replace_'.$expected->value)]);
         }
 
         $isVector = $kind === MediaKind::Image && VectorImage::looksLikeSvg($path);
@@ -77,6 +86,23 @@ final readonly class MediaFiles
         $size = (int) @filesize($path);
         $base = trim($prefix, '/').'/'.Str::lower((string) Str::ulid());
         $originals = Storage::disk(MediaUrls::originalsDisk());
+
+        if ($kind === MediaKind::Video) {
+            $mime = 'video/'.$this->videos->inspect($path)['extension'];
+            $stream = fopen($path, 'rb');
+            $written = $stream !== false && Storage::disk(MediaUrls::disk())->put("{$base}/".Media::VIDEO.'.'.($mime === 'video/webm' ? 'webm' : 'mp4'), $stream);
+            if (is_resource($stream)) {
+                fclose($stream);
+            }
+            if (! $written) {
+                throw new RuntimeException('The video could not be written to the media disk.');
+            }
+
+            return [
+                'kind' => $kind, 'base' => $base, 'mime' => $mime, 'original_mime' => $mime,
+                'width' => null, 'height' => null, 'original_size' => $size, 'master_bytes' => $size,
+            ];
+        }
 
         if ($kind === MediaKind::Document) {
             try {
@@ -141,10 +167,14 @@ final readonly class MediaFiles
         $ext = strtolower(pathinfo($clientName, PATHINFO_EXTENSION));
         $safe = (string) preg_replace('/[^A-Za-z0-9._-]+/', '-', Str::ascii($stem));
         $safe = trim((string) preg_replace('/-{2,}/', '-', $safe), '-.');
-        $safe = mb_substr($safe === '' ? ($kind === MediaKind::Image ? 'image' : 'document') : $safe, 0, 180);
+        $safe = mb_substr($safe === '' ? $kind->value : $safe, 0, 180);
 
         if ($kind === MediaKind::Document) {
             return $safe.'.pdf';
+        }
+
+        if ($kind === MediaKind::Video) {
+            return $safe.($ext === 'webm' ? '.webm' : '.mp4');
         }
 
         return $safe.'.'.(in_array($ext, ['jpg', 'jpeg', 'png', 'webp', 'avif', 'svg'], true) ? $ext : 'webp');

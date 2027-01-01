@@ -2,6 +2,9 @@
 
 declare(strict_types=1);
 
+use App\Domain\Catalog\Enums\ProductStatus;
+use App\Domain\Catalog\Events\ProductChanged;
+use App\Domain\Catalog\Models\Product;
 use App\Domain\Content\Blocks\Actions\PublishLayout;
 use App\Domain\Content\Blocks\ValueObjects\LayoutKey;
 use App\Domain\Content\Jobs\RevalidateStorefrontTags;
@@ -12,6 +15,7 @@ use Database\Seeders\RolesAndPermissionsSeeder;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 use Tests\Feature\Content\CmsBlocks\CmsKit;
@@ -68,5 +72,24 @@ it('purges homepage blocks, banners and pages whose boundary passed — in one r
     $this->travelTo(CarbonImmutable::parse('2026-12-01T00:03:00Z'));
     $this->artisan('toymart:content:revalidate-scheduled')->assertSuccessful();
     Queue::assertNotPushed(RevalidateStorefrontTags::class);
+    CarbonImmutable::setTestNow();
+});
+
+it('refreshes a product once, when its publish date passes', function (): void {
+    CarbonImmutable::setTestNow('2026-12-01T00:00:00Z');
+    Cache::flush();
+    $this->artisan('toymart:content:revalidate-scheduled')->assertSuccessful();
+    $due = Product::factory()->create(['published_at' => '2026-12-01 00:01:00']);
+    Product::factory()->create(['published_at' => '2026-12-01 09:00:00']);
+    Product::factory()->create(['published_at' => '2026-12-01 00:01:00', 'status' => ProductStatus::Draft]);
+    Event::fake([ProductChanged::class]);
+
+    foreach (['00:02:00', '00:03:00'] as $time) {
+        $this->travelTo(CarbonImmutable::parse("2026-12-01T{$time}Z"));
+        $this->artisan('toymart:content:revalidate-scheduled')->assertSuccessful();
+    }
+
+    Event::assertDispatchedTimes(ProductChanged::class, 1);
+    Event::assertDispatched(ProductChanged::class, static fn (ProductChanged $e): bool => $e->slug === $due->slug);
     CarbonImmutable::setTestNow();
 });

@@ -37,6 +37,7 @@ use App\Http\Controllers\Api\V1\Admin\ProductImportController;
 use App\Http\Controllers\Api\V1\Admin\ProductLabelController;
 use App\Http\Controllers\Api\V1\Admin\ProductPricingController;
 use App\Http\Controllers\Api\V1\Admin\ProductSeoController;
+use App\Http\Controllers\Api\V1\Admin\ProductVideoController;
 use App\Http\Controllers\Api\V1\Admin\PurchaseController;
 use App\Http\Controllers\Api\V1\Admin\PurchaseReceiptController;
 use App\Http\Controllers\Api\V1\Admin\RefundController;
@@ -180,6 +181,10 @@ Route::middleware(['auth:sanctum', EnsureActiveStaffSession::class, EnsureTwoFac
     Route::get('/products/{product}/compliance/certificate', [ProductComplianceController::class, 'show'])->name('products.compliance.certificate.show');
     Route::post('/products/{product}/compliance/certificate', [ProductComplianceController::class, 'store'])->name('products.compliance.certificate.store');
     Route::delete('/products/{product}/compliance/certificate', [ProductComplianceController::class, 'destroy'])->name('products.compliance.certificate.destroy');
+
+    // The product page's uploaded video (multipart, MP4 / WebM); a video link is in the document.
+    Route::post('/products/{product}/video', [ProductVideoController::class, 'store'])->name('products.video.store');
+    Route::delete('/products/{product}/video', [ProductVideoController::class, 'destroy'])->name('products.video.destroy');
 
     // Product images (media pipeline, P4-CAT-07): upload is multipart; renditions are queued.
     Route::get('/products/{product}/images', [ProductImageController::class, 'index'])->name('products.images.index');

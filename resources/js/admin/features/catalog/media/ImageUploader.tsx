@@ -21,16 +21,21 @@ import {
     ACCEPTED_TYPES,
     MAX_BYTES,
     MAX_IMAGES,
+    patchVideo,
     uploadImage,
+    uploadVideo,
     useCropImage,
     useDeleteImage,
+    useDeleteVideo,
     useInvalidateImages,
     useProductImages,
     useReorderImages,
     useUpdateImage,
     type ProductImage,
 } from './api';
+import { useQueryClient } from '@tanstack/react-query';
 import { CropDialog } from './CropDialog';
+import { hasVideo, videoProblem, VideoLinkAdder, VideoTile, VIDEO_TYPES, type VideoSlot } from './VideoTile';
 
 export interface ImageUploaderProps {
     productId: number;
@@ -40,9 +45,14 @@ export interface ImageUploaderProps {
     productName?: string;
     /** Rendered beside the title — the product form puts "Choose from library" here. */
     headerAction?: ReactNode;
+    /** The product's one video: a tile after the images, added through the same drop area. Omitted: images only. */
+    video?: VideoSlot;
 }
 
-type Upload = { key: string; file: File; loaded: number; error: string | null };
+type Upload = { key: string; kind: 'image' | 'video'; file: File; loaded: number; error: string | null };
+
+/** A tile of the list: an image's id, or the one video. */
+type TileId = number | 'video';
 
 const megabytes = (bytes: number) => `${(bytes / 1048576).toFixed(1)} MB`;
 
@@ -56,43 +66,66 @@ export function hasCompleteAlt(image: Pick<ProductImage, 'alt_text' | 'alt_text_
  *
  * Reorder: drag a tile, or focus its handle and use Space / arrow keys / Space; below
  * `lg` the Figma 768 "Move left / Move right" buttons act on the selected tile.
- * Alt text saves on blur. Uploads go one request per file, with progress.
+ * Alt text saves on blur. Uploads go one request per file, with progress. A video dropped or
+ * picked with the images becomes the product's one video, a tile that moves among them (`video`).
  */
-export function ImageUploader({ productId, variants, disabled = false, productName, headerAction }: ImageUploaderProps) {
+export function ImageUploader({ productId, variants, disabled = false, productName, headerAction, video }: ImageUploaderProps) {
     const { t } = useI18n();
     const query = useProductImages(productId);
+    const client = useQueryClient();
     const invalidate = useInvalidateImages(productId);
     const update = useUpdateImage(productId);
     const reorder = useReorderImages(productId);
     const remove = useDeleteImage(productId);
     const crop = useCropImage(productId);
+    const removeVideo = useDeleteVideo(productId);
 
     const images = [...(query.data ?? [])].sort((a, b) => a.position - b.position);
     const [uploads, setUploads] = useState<Upload[]>([]);
     const [dragOver, setDragOver] = useState(false);
-    const [dragId, setDragId] = useState<number | null>(null);
-    const [lifted, setLifted] = useState<number | null>(null);
-    const [selected, setSelected] = useState<number | null>(null);
+    const [dragId, setDragId] = useState<TileId | null>(null);
+    const [lifted, setLifted] = useState<TileId | null>(null);
+    const [selected, setSelected] = useState<TileId | null>(null);
     const [announcement, setAnnouncement] = useState('');
     const [confirming, setConfirming] = useState<ProductImage | null>(null);
+    const [confirmingVideo, setConfirmingVideo] = useState(false);
     const [cropping, setCropping] = useState<ProductImage | null>(null);
     const fileInput = useRef<HTMLInputElement>(null);
-    const handles = useRef(new Map<number, HTMLButtonElement>());
+    const handles = useRef(new Map<TileId, HTMLButtonElement>());
 
-    const pending = uploads.filter((u) => u.error === null).length;
+    const pending = uploads.filter((u) => u.kind === 'image' && u.error === null).length;
+    const hasOne = video !== undefined && hasVideo(video);
+    // A new video takes the place of the one there; only one goes up at a time.
+    const videoFree = video !== undefined && !uploads.some((u) => u.kind === 'video' && u.error === null);
     const room = MAX_IMAGES - images.length - pending;
     const missingAlt = images.filter((i) => !hasCompleteAlt(i)).length;
 
+    // Every tile in display order: the images by position, the video after `video.position` of them.
+    const tiles: TileId[] = images.map((i) => i.id);
+    if (video && hasVideo(video)) tiles.splice(Math.min(video.position ?? tiles.length, tiles.length), 0, 'video');
+
     // Keep keyboard focus on the moved tile's handle after the list re-renders.
-    const imageOrder = images.map((i) => i.id).join();
+    const imageOrder = tiles.join();
     useEffect(() => {
         if (lifted !== null) handles.current.get(lifted)?.focus();
     }, [lifted, imageOrder]);
 
+    async function sendVideo(id: number, file: File, onProgress: (loaded: number) => void) {
+        const { video_file } = await uploadVideo(id, file, onProgress);
+        patchVideo(client, id, { video_file });
+    }
+
     function addFiles(files: File[]) {
         if (disabled) return;
         let free = room;
+        let freeVideo = videoFree;
         const next: Upload[] = files.map((file) => {
+            if (video && file.type.startsWith('video/')) {
+                const problem = videoProblem(file);
+                const error = problem ? t(problem, { size: megabytes(file.size) }) : freeVideo ? null : t('images.videoOnlyOne');
+                if (error === null) freeVideo = false;
+                return { key: crypto.randomUUID(), kind: 'video', file, loaded: 0, error };
+            }
             const typeOk = file.type === '' || (ACCEPTED_TYPES as readonly string[]).includes(file.type);
             const error = !typeOk
                 ? t('images.wrongType')
@@ -102,15 +135,16 @@ export function ImageUploader({ productId, variants, disabled = false, productNa
                     ? t('images.tooMany', { max: MAX_IMAGES })
                     : null;
             if (error === null) free -= 1;
-            return { key: crypto.randomUUID(), file, loaded: 0, error };
+            return { key: crypto.randomUUID(), kind: 'image', file, loaded: 0, error };
         });
         setUploads((current) => [...current, ...next]);
 
         for (const item of next.filter((u) => u.error === null)) {
-            uploadImage(productId, item.file, (loaded) => setUploads((cur) => cur.map((u) => (u.key === item.key ? { ...u, loaded } : u))))
+            const send = item.kind === 'video' ? sendVideo : uploadImage;
+            send(productId, item.file, (loaded) => setUploads((cur) => cur.map((u) => (u.key === item.key ? { ...u, loaded } : u))))
                 .then(() => {
+                    if (item.kind === 'image') void invalidate();
                     setUploads((cur) => cur.filter((u) => u.key !== item.key));
-                    void invalidate();
                 })
                 .catch((error: unknown) => {
                     const message =
@@ -120,43 +154,44 @@ export function ImageUploader({ productId, variants, disabled = false, productNa
         }
     }
 
-    function move(id: number, by: number) {
-        const ids = images.map((i) => i.id);
+    function move(id: TileId, by: number) {
+        const ids = [...tiles];
         const from = ids.indexOf(id);
         const to = Math.max(0, Math.min(ids.length - 1, from + by));
         if (from < 0 || from === to) return;
         ids.splice(to, 0, ...ids.splice(from, 1));
-        reorder.mutate(ids);
-        setAnnouncement(t('images.moved', { from: from + 1, to: to + 1, total: ids.length }));
+        const place = ids.indexOf('video');
+        reorder.mutate({ ids: ids.filter((i) => i !== 'video'), ...(place >= 0 ? { video_position: place } : {}) });
+        setAnnouncement(t(id === 'video' ? 'images.videoMoved' : 'images.moved', { from: from + 1, to: to + 1, total: ids.length }));
     }
 
-    function onHandleKey(event: KeyboardEvent<HTMLButtonElement>, image: ProductImage, index: number) {
+    function onHandleKey(event: KeyboardEvent<HTMLButtonElement>, id: TileId) {
         if (event.key === ' ' || event.key === 'Enter') {
             event.preventDefault();
-            if (lifted === image.id) {
+            const index = tiles.indexOf(id);
+            if (lifted === id) {
                 setLifted(null);
                 setAnnouncement(t('images.dropped', { to: index + 1 }));
             } else {
-                setLifted(image.id);
-                setAnnouncement(t('images.lifted', { n: index + 1, total: images.length }));
+                setLifted(id);
+                setAnnouncement(t(id === 'video' ? 'images.videoLifted' : 'images.lifted', { n: index + 1, total: tiles.length }));
             }
-        } else if (lifted === image.id && (event.key === 'ArrowLeft' || event.key === 'ArrowUp')) {
+        } else if (lifted === id && (event.key === 'ArrowLeft' || event.key === 'ArrowUp')) {
             event.preventDefault();
-            move(image.id, -1);
-        } else if (lifted === image.id && (event.key === 'ArrowRight' || event.key === 'ArrowDown')) {
+            move(id, -1);
+        } else if (lifted === id && (event.key === 'ArrowRight' || event.key === 'ArrowDown')) {
             event.preventDefault();
-            move(image.id, 1);
+            move(id, 1);
         } else if (event.key === 'Escape' && lifted !== null) {
             setLifted(null);
         }
     }
 
-    function onDropTile(event: DragEvent, target: ProductImage) {
+    function onDropTile(event: DragEvent, target: TileId) {
         if (dragId === null) return;
         event.preventDefault();
         event.stopPropagation();
-        const ids = images.map((i) => i.id);
-        move(dragId, ids.indexOf(target.id) - ids.indexOf(dragId));
+        move(dragId, tiles.indexOf(target) - tiles.indexOf(dragId));
         setDragId(null);
     }
 
@@ -165,6 +200,34 @@ export function ImageUploader({ productId, variants, disabled = false, productNa
         if (next === (image[key] ?? null)) return;
         update.mutate({ id: image.id, patch: { [key]: next } });
     }
+
+    /** What makes a tile draggable, selectable and a drop target; image and video alike. */
+    const tileProps = (id: TileId) => ({
+        draggable: !disabled,
+        onDragStart: (event: DragEvent) => {
+            setDragId(id);
+            event.dataTransfer.effectAllowed = 'move';
+        },
+        onDragEnd: () => setDragId(null),
+        onDragOver: (event: DragEvent) => {
+            if (dragId !== null) event.preventDefault();
+        },
+        onDrop: (event: DragEvent) => onDropTile(event, id),
+        onFocusCapture: () => setSelected(id),
+        onClick: () => setSelected(id),
+        'aria-current': selected === id ? ('true' as const) : undefined,
+    });
+
+    const handleProps = (id: TileId) => ({
+        ref: (node: HTMLButtonElement | null) => {
+            if (node) handles.current.set(id, node);
+            else handles.current.delete(id);
+        },
+        'aria-pressed': lifted === id,
+        disabled: disabled || tiles.length < 2,
+        onKeyDown: (event: KeyboardEvent<HTMLButtonElement>) => onHandleKey(event, id),
+        onBlur: () => lifted === id && setLifted(null),
+    });
 
     const isFileDrag = (event: DragEvent) => Array.from(event.dataTransfer.types).includes('Files');
 
@@ -195,7 +258,27 @@ export function ImageUploader({ productId, variants, disabled = false, productNa
 
             <div className="@container">
                 <ul className="grid grid-cols-2 gap-4 @md:grid-cols-3 @2xl:grid-cols-4">
-                    {images.map((image, index) => {
+                    {tiles.map((tile) => {
+                        if (tile === 'video') {
+                            return (
+                                video && (
+                                    <VideoTile
+                                        key="video"
+                                        video={video}
+                                        disabled={disabled || removeVideo.isPending}
+                                        onRemove={() => (video.file ? setConfirmingVideo(true) : video.onLinkChange(''))}
+                                        onReplace={() => fileInput.current?.click()}
+                                        className={`${dragId === 'video' ? 'opacity-90' : ''}`}
+                                        lifted={lifted === 'video'}
+                                        item={tileProps('video')}
+                                        handle={{ ...handleProps('video'), 'aria-label': t('images.videoReorder') }}
+                                    />
+                                )
+                            );
+                        }
+                        const index = images.findIndex((i) => i.id === tile);
+                        const image = images[index];
+                        if (!image) return null;
                         const n = index + 1;
                         const complete = hasCompleteAlt(image);
                         const missingLang = !image.alt_text?.trim() ? t('images.lang.en') : t('images.lang.bn');
@@ -203,19 +286,7 @@ export function ImageUploader({ productId, variants, disabled = false, productNa
                             <li
                                 key={image.id}
                                 className={`flex min-w-0 flex-col gap-2 ${dragId === image.id ? 'opacity-90' : ''}`}
-                                draggable={!disabled}
-                                onDragStart={(event) => {
-                                    setDragId(image.id);
-                                    event.dataTransfer.effectAllowed = 'move';
-                                }}
-                                onDragEnd={() => setDragId(null)}
-                                onDragOver={(event) => {
-                                    if (dragId !== null) event.preventDefault();
-                                }}
-                                onDrop={(event) => onDropTile(event, image)}
-                                onFocusCapture={() => setSelected(image.id)}
-                                onClick={() => setSelected(image.id)}
-                                aria-current={selected === image.id ? 'true' : undefined}
+                                {...tileProps(image.id)}
                             >
                                 <div
                                     className={`relative aspect-square overflow-hidden rounded-sm bg-subtle ${
@@ -286,16 +357,9 @@ export function ImageUploader({ productId, variants, disabled = false, productNa
                                             <StarIcon size={16} aria-hidden />
                                         </IconButton>
                                         <IconButton
-                                            ref={(node) => {
-                                                if (node) handles.current.set(image.id, node);
-                                                else handles.current.delete(image.id);
-                                            }}
+                                            {...handleProps(image.id)}
                                             size="sm"
                                             aria-label={t('images.reorder', { n })}
-                                            aria-pressed={lifted === image.id}
-                                            disabled={disabled || images.length < 2}
-                                            onKeyDown={(event) => onHandleKey(event, image, index)}
-                                            onBlur={() => lifted === image.id && setLifted(null)}
                                             className="cursor-grab"
                                         >
                                             <DotsSixVerticalIcon size={16} aria-hidden />
@@ -397,8 +461,8 @@ export function ImageUploader({ productId, variants, disabled = false, productNa
                         );
                     })}
 
-                    {!disabled && room > 0 && (
-                        <li className={images.length + uploads.length === 0 ? 'col-span-full' : ''}>
+                    {!disabled && (room > 0 || videoFree) && (
+                        <li className={`flex flex-col gap-2 ${images.length + uploads.length === 0 ? 'col-span-full' : ''}`}>
                             <button
                                 type="button"
                                 onClick={() => fileInput.current?.click()}
@@ -407,14 +471,14 @@ export function ImageUploader({ productId, variants, disabled = false, productNa
                                 } ${dragOver ? 'border-solid border-brand bg-brand-subtle' : 'border-dashed border-line-strong bg-subtle hover:bg-brand-subtle'}`}
                             >
                                 <ImageIcon size={28} aria-hidden className="text-fg-secondary" />
-                                <span className="t-admin-body-strong text-fg-primary">{dragOver ? t('images.dropActive') : t('images.add')}</span>
+                                <span className="t-admin-body-strong text-fg-primary">{dragOver ? t('images.dropActive') : t(!videoFree ? 'images.add' : !hasOne ? 'images.addWithVideo' : room > 0 ? 'images.addOrReplaceVideo' : 'images.videoReplace')}</span>
                                 <span className="t-admin-caption text-fg-tertiary">{t('images.drop')}</span>
                             </button>
                             <input
                                 ref={fileInput}
                                 type="file"
                                 multiple
-                                accept={ACCEPTED_TYPES.join(',')}
+                                accept={[...ACCEPTED_TYPES, ...(videoFree ? VIDEO_TYPES : [])].join(',')}
                                 className="sr-only"
                                 tabIndex={-1}
                                 aria-hidden
@@ -424,21 +488,22 @@ export function ImageUploader({ productId, variants, disabled = false, productNa
                                     event.target.value = '';
                                 }}
                             />
+                            {video && videoFree && !hasOne && <VideoLinkAdder onAdd={video.onLinkChange} />}
                         </li>
                     )}
                 </ul>
             </div>
 
-            {images.length > 1 && !disabled && (
+            {tiles.length > 1 && !disabled && (
                 <div className="flex flex-wrap items-center gap-2 lg:hidden">
-                    <Button variant="outline" size="sm" disabled={selected === null || images[0]?.id === selected} onClick={() => selected !== null && move(selected, -1)}>
+                    <Button variant="outline" size="sm" disabled={selected === null || tiles[0] === selected} onClick={() => selected !== null && move(selected, -1)}>
                         <ArrowLeftIcon size={16} aria-hidden />
                         {t('images.moveLeft')}
                     </Button>
                     <Button
                         variant="outline"
                         size="sm"
-                        disabled={selected === null || images[images.length - 1]?.id === selected}
+                        disabled={selected === null || tiles[tiles.length - 1] === selected}
                         onClick={() => selected !== null && move(selected, 1)}
                     >
                         <ArrowRightIcon size={16} aria-hidden />
@@ -455,6 +520,7 @@ export function ImageUploader({ productId, variants, disabled = false, productNa
                 </p>
             )}
             <p className="t-admin-caption text-fg-tertiary">{t('images.help')}</p>
+            {video && <p className="t-admin-caption text-fg-tertiary">{t('images.videoHelp')}</p>}
 
             <p className="sr-only" aria-live="polite">
                 {announcement}
@@ -472,6 +538,16 @@ export function ImageUploader({ productId, variants, disabled = false, productNa
                 onConfirm={() => {
                     if (confirming) remove.mutate(confirming.id, { onSuccess: () => setConfirming(null) });
                 }}
+            />
+
+            <ConfirmDialog
+                open={confirmingVideo}
+                title={t('images.videoDeleteTitle')}
+                body={t('images.videoDeleteBody')}
+                confirmLabel={t('images.videoRemove')}
+                pending={removeVideo.isPending}
+                onClose={() => setConfirmingVideo(false)}
+                onConfirm={() => removeVideo.mutate(undefined, { onSettled: () => setConfirmingVideo(false) })}
             />
 
             {cropping && (

@@ -30,18 +30,19 @@ export function folderLabel(folder: Pick<MediaFolder, 'name' | 'system_key'>, t:
     return folder.system_key ? t(systemFolderKeys[folder.system_key]) : folder.name;
 }
 
-/** "WebP", "JPG", "PNG", "AVIF", "SVG", "PDF" from a MIME type. */
+/** "WebP", "JPG", "PNG", "AVIF", "SVG", "PDF", "MP4", "WebM" from a MIME type. */
 export function formatName(mime: string): string {
     const sub = mime.split('/')[1] ?? mime;
     if (sub === 'jpeg') return 'JPG';
     if (sub === 'svg+xml') return 'SVG';
     if (sub === 'webp') return 'WebP';
+    if (sub === 'webm') return 'WebM';
     return sub.toUpperCase();
 }
 
-/** The tile's meta line: "1600×1600 · 312 KB", or "PDF · 1.8 MB". */
-export function tileMeta(media: Pick<Media, 'kind' | 'width' | 'height' | 'size_bytes' | 'original_size_bytes'>): string {
-    if (media.kind !== 'image') return `PDF · ${formatBytes(media.size_bytes || media.original_size_bytes)}`;
+/** The tile's meta line: "1600×1600 · 312 KB", "PDF · 1.8 MB" or "MP4 · 12 MB". */
+export function tileMeta(media: Pick<Media, 'kind' | 'mime' | 'width' | 'height' | 'size_bytes' | 'original_size_bytes'>): string {
+    if (media.kind !== 'image') return `${formatName(media.mime)} · ${formatBytes(media.size_bytes || media.original_size_bytes)}`;
     const dims = formatDimensions(media.width, media.height);
     const size = media.size_bytes > 0 ? formatBytes(media.size_bytes) : null;
     return [dims, size].filter(Boolean).join(' · ');
@@ -52,6 +53,7 @@ export function usageContext(usage: MediaUsage, t: T): string {
     if (usage.type === 'product_image' && usage.position !== null) {
         return t(usage.is_primary ? 'media.usage.productPrimary' : 'media.usage.product', { position: usage.position });
     }
+    if (usage.type === 'product_video') return t('media.usage.productVideo');
     if (usage.type === 'seo_og_image') return t('media.usage.seoOg');
     if (usage.type === 'category_image') return t('media.usage.categoryImage');
     if (usage.type === 'cms_block_live') return t('media.usage.cmsBlockLive');

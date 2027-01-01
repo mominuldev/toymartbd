@@ -3,7 +3,6 @@ import {
     CheckCircleIcon,
     DotsThreeIcon,
     DownloadSimpleIcon,
-    FilePdfIcon,
     FolderSimpleIcon,
     TranslateIcon,
     TrashIcon,
@@ -15,6 +14,7 @@ import { DataTableFooter, dataTable } from '@/components/ui/DataTable';
 import { IconButton } from '@/components/ui/IconButton';
 import { useI18n } from '@/i18n/I18nProvider';
 import type { BulkDeleteResult, Media, MediaFolder } from './api';
+import { KindIcon } from './parts/KindIcon';
 import { AltChip } from './parts/AltChip';
 import { altStateOf, folderLabel, formatName } from './parts/display';
 import { formatBytes, formatCount, formatDhakaShort } from './parts/format';
@@ -81,7 +81,7 @@ export function MediaList({ rows, folders, selected, selectable, total, hasMore,
                                                 {row.kind === 'image' ? (
                                                     row.urls.thumb && <img src={row.urls.thumb} alt="" loading="lazy" className="size-full object-cover" />
                                                 ) : (
-                                                    <FilePdfIcon size={20} weight="fill" aria-hidden className="text-fg-secondary" />
+                                                    <KindIcon kind={row.kind} size={20} className="text-fg-secondary" />
                                                 )}
                                             </span>
                                             <span className="flex min-w-0 flex-col">

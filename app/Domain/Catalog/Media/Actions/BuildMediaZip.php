@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Domain\Catalog\Media\Actions;
 
 use App\Domain\Catalog\Media\Models\Media;
-use App\Domain\Catalog\Services\MediaUrls;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
 use RuntimeException;
@@ -55,11 +54,24 @@ final class BuildMediaZip
             throw new RuntimeException('Could not open the zip for writing.');
         }
 
-        $disk = Storage::disk(MediaUrls::originalsDisk());
         $names = [];
+        $copies = [];
 
         foreach ($media as $item) {
-            $contents = $disk->get($item->originalPath());
+            // A video may be 50 MB: added from a temporary copy, never read into memory.
+            if ($item->isVideo()) {
+                $copy = self::copyOf($item);
+                if ($copy !== null) {
+                    $copies[] = $copy;
+                    $name = self::uniqueName($item->downloadName(), $names);
+                    $zip->addFile($copy, $name);
+                    $zip->setCompressionName($name, ZipArchive::CM_STORE);
+                }
+
+                continue;
+            }
+
+            $contents = Storage::disk($item->originalDisk())->get($item->originalPath());
 
             if ($contents === null) {
                 continue; // file missing on disk; the rest still download
@@ -73,8 +85,24 @@ final class BuildMediaZip
         }
 
         $zip->close();
+        array_map(unlink(...), $copies); // ZipArchive reads them on close
 
         return $path;
+    }
+
+    private static function copyOf(Media $item): ?string
+    {
+        $stream = Storage::disk($item->originalDisk())->readStream($item->originalPath());
+        $copy = tempnam(sys_get_temp_dir(), 'media-zip-');
+
+        if (! is_resource($stream) || $copy === false) {
+            return null; // file missing on disk; the rest still download
+        }
+
+        file_put_contents($copy, $stream);
+        fclose($stream);
+
+        return $copy;
     }
 
     /** @param array<string, true> $names */

@@ -73,7 +73,7 @@ final readonly class MediaListQuery
         $kind = null;
 
         if (($filter['kind'] ?? '') !== '') {
-            $kind = MediaKind::tryFrom($filter['kind']) ?? throw new BadRequestHttpException('filter[kind] must be one of: image, document.');
+            $kind = MediaKind::tryFrom($filter['kind']) ?? throw new BadRequestHttpException('filter[kind] must be one of: image, document, video.');
         }
 
         $missingAlt = ($filter['missing_alt'] ?? '') === '' ? null : $filter['missing_alt'];

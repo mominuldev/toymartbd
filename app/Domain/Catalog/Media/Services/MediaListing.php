@@ -76,7 +76,7 @@ final readonly class MediaListing
     }
 
     /**
-     * @return array{all: int, unused: int, unfiled: int, folders: list<array{id: int, count: int}>, kinds: array{image: int, document: int}, missing_alt: array{bn: int, en: int}}
+     * @return array{all: int, unused: int, unfiled: int, folders: list<array{id: int, count: int}>, kinds: array{image: int, document: int, video: int}, missing_alt: array{bn: int, en: int}}
      */
     public function counts(): array
     {
@@ -99,6 +99,7 @@ final readonly class MediaListing
             'kinds' => [
                 'image' => (int) ($byKind[MediaKind::Image->value] ?? 0),
                 'document' => (int) ($byKind[MediaKind::Document->value] ?? 0),
+                'video' => (int) ($byKind[MediaKind::Video->value] ?? 0),
             ],
             'missing_alt' => ['bn' => $missing('alt_text_bn'), 'en' => $missing('alt_text')],
         ];

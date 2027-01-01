@@ -19,6 +19,7 @@ use App\Domain\Catalog\Enums\RelationType;
 use App\Domain\Catalog\Enums\VariantStatus;
 use App\Domain\Catalog\Models\Product;
 use App\Domain\Catalog\Models\ProductVariant;
+use App\Domain\Content\Blocks\ValueObjects\VideoEmbed;
 use App\Domain\Seo\DTOs\SeoMetaData;
 use App\Domain\Seo\Enums\RobotsDirective;
 use App\Domain\Seo\Enums\TwitterCard;
@@ -97,6 +98,16 @@ abstract class ProductDocumentRequest extends ApiFormRequest
             'safety_note' => ['nullable', 'string', 'max:500'],
             'safety_note_bn' => ['nullable', 'string', 'max:500'],
             'warranty_months' => ['nullable', 'integer', 'min:0', 'max:120'],
+            /**
+             * The product page's video: a YouTube, Facebook or Instagram video link, or an https link
+             * to an .mp4 / .webm file. Omitted: keep the current link; null: clear it. An uploaded
+             * file (`POST /products/{product}/video`) is shown instead of it.
+             */
+            'video_url' => ['sometimes', 'nullable', 'string', 'max:2048', static function (string $attribute, mixed $value, Closure $fail): void {
+                if (is_string($value) && (preg_match('/\s/', $value) === 1 || VideoEmbed::fromUrl($value) === null)) {
+                    $fail(__('catalog.video.unsupported_link'));
+                }
+            }],
             'is_featured' => ['sometimes', 'boolean'],
             'published_at' => ['nullable', 'date'],
 
@@ -276,6 +287,7 @@ abstract class ProductDocumentRequest extends ApiFormRequest
                 bstiCertificateNo: self::text(isset($v['compliance']['bsti_certificate_no']) ? trim((string) $v['compliance']['bsti_certificate_no']) : null),
                 bstiExpiresOn: isset($v['compliance']['bsti_expires_on']) ? Carbon::createFromFormat('!Y-m-d', (string) $v['compliance']['bsti_expires_on']) : null,
             ) : null,
+            videoUrl: array_key_exists('video_url', $v) ? (string) $v['video_url'] : null,
         );
     }
 

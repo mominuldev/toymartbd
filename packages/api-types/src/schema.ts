@@ -1085,6 +1085,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/products/{product}/video": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** `POST /products/{product}/video` — attach or replace, with a `file` or a library `media_id`; needs catalog.update */
+        post: operations["v1.admin.products.video.store"];
+        /** `DELETE /products/{product}/video` — detach the upload (idempotent); needs catalog.update */
+        delete: operations["v1.admin.products.video.destroy"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/products/{product}/images": {
         parameters: {
             query?: never;
@@ -16805,7 +16823,7 @@ export interface components {
         Media: {
             id: number;
             /** @enum {string} */
-            kind: "image" | "document";
+            kind: "image" | "document" | "video";
             filename: string;
             caption: string | null;
             alt_text: string | null;
@@ -16845,7 +16863,7 @@ export interface components {
         MediaDetail: {
             id: number;
             /** @enum {string} */
-            kind: "image" | "document";
+            kind: "image" | "document" | "video";
             filename: string;
             caption: string | null;
             alt_text: string | null;
@@ -18751,6 +18769,15 @@ export interface components {
             safety_note: string | null;
             safety_note_bn: string | null;
             warranty_months: number | null;
+            /** @description Link to the product page's video; `video_file` is shown instead of it when set. */
+            video_url: string | null;
+            video_file: {
+                url: string;
+                name: string;
+                size_bytes: number;
+            } | null;
+            /** @description How many images come before the video; null: after them all. Set with the image reorder. */
+            video_position: number | null;
             is_featured: boolean;
             /**
              * @description Live on the storefront now (active and `published_at` reached): its slug
@@ -19277,6 +19304,14 @@ export interface components {
                 attribute_id: number;
                 attribute_value_id: number;
             }[];
+        };
+        /** ProductVideo */
+        ProductVideo: {
+            video_file: {
+                url: string;
+                name: string;
+                size_bytes: number;
+            } | null;
         };
         /** ProfitabilityReport */
         ProfitabilityReport: {
@@ -19943,10 +19978,13 @@ export interface components {
         /**
          * ReorderProductImagesRequest
          * @description `POST /products/{product}/images/reorder` — `{ ids: [3, 1, 2] }`, every image id
-         *     of the product exactly once, in display order. Needs catalog.update.
+         *     of the product exactly once, in display order; `video_position` places the product's
+         *     video among them. Needs catalog.update.
          */
         ReorderProductImagesRequest: {
             ids: number[];
+            /** @description How many images come before the product's video. Omitted: keep its place. */
+            video_position?: number;
         };
         /**
          * ReorderTestimonialsRequest
@@ -19958,7 +19996,7 @@ export interface components {
         /**
          * ReplaceMediaRequest
          * @description `POST /media/{media}/replace` — `multipart/form-data`, `file` of the same kind as the
-         *     media (image ↔ image, PDF ↔ PDF), ≤ 10 MB, checked by content. Needs media.manage.
+         *     media (image ↔ image, PDF ↔ PDF, video ↔ video), ≤ 10 MB (video 50 MB), checked by content. Needs media.manage.
          */
         ReplaceMediaRequest: {
             /** Format: binary */
@@ -22314,7 +22352,7 @@ export interface components {
         /**
          * StoreMediaRequest
          * @description `POST /media` — `multipart/form-data`, one file: an image (JPEG, PNG, WebP, AVIF, SVG) or a
-         *     PDF, by content, ≤ 10 MB; optional `folder_id`, `alt_text`, `alt_text_bn`, `caption`.
+         *     PDF, by content, ≤ 10 MB, or a video (MP4, WebM) ≤ 50 MB; optional `folder_id`, `alt_text`, `alt_text_bn`, `caption`.
          *     Needs media.manage.
          */
         StoreMediaRequest: {
@@ -22460,6 +22498,12 @@ export interface components {
             safety_note?: string | null;
             safety_note_bn?: string | null;
             warranty_months?: number | null;
+            /**
+             * @description The product page's video: a YouTube, Facebook or Instagram video link, or an https link
+             *     to an .mp4 / .webm file. Omitted: keep the current link; null: clear it. An uploaded
+             *     file (`POST /products/{product}/video`) is shown instead of it.
+             */
+            video_url?: string | null;
             is_featured?: boolean;
             /** Format: date-time */
             published_at?: string | null;
@@ -22540,6 +22584,19 @@ export interface components {
              *     301s to the new one (slug_history).
              */
             acknowledge_slug_redirect?: boolean;
+        };
+        /**
+         * StoreProductVideoRequest
+         * @description `POST /products/{product}/video` — `multipart/form-data` with `file`: an MP4 or WebM video
+         *     (by content, ≤ 50 MB); or `media_id`, a video of the media library. Replaces any previous one. Needs catalog.update.
+         */
+        StoreProductVideoRequest: {
+            /**
+             * Format: binary
+             * @description MP4 or WebM, at most 50 MB. The type is checked by content in AttachProductVideo.
+             */
+            file?: string;
+            media_id?: number | null;
         };
         /**
          * StorePromotionRequest
@@ -23540,6 +23597,18 @@ export interface components {
                 width: number | null;
                 height: number | null;
             }[];
+            /**
+             * @description The product video: the uploaded file, else the link. `url` is a plain link to it;
+             *     `src` is what the player loads — the provider's embed page, or the file itself.
+             *     `position` is its place in the gallery: how many of `images` come before it.
+             */
+            video: {
+                url: string;
+                /** @enum {string} */
+                kind: "youtube" | "facebook" | "instagram" | "file";
+                src: string;
+                position: number;
+            } | null;
             attributes: {
                 id: number;
                 name: string;
@@ -25257,6 +25326,12 @@ export interface components {
             safety_note?: string | null;
             safety_note_bn?: string | null;
             warranty_months?: number | null;
+            /**
+             * @description The product page's video: a YouTube, Facebook or Instagram video link, or an https link
+             *     to an .mp4 / .webm file. Omitted: keep the current link; null: clear it. An uploaded
+             *     file (`POST /products/{product}/video`) is shown instead of it.
+             */
+            video_url?: string | null;
             is_featured?: boolean;
             /** Format: date-time */
             published_at?: string | null;
@@ -28372,6 +28447,71 @@ export interface operations {
             404: components["responses"]["ModelNotFoundException"];
         };
     };
+    "v1.admin.products.video.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The product ID */
+                product: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "multipart/form-data": components["schemas"]["StoreProductVideoRequest"];
+            };
+        };
+        responses: {
+            /** @description `ProductVideo` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProductVideo"];
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            /** @description Not an MP4 or WebM video by content, or over 50 MB (`validation-error` on `file`) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    "v1.admin.products.video.destroy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The product ID */
+                product: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `ProductVideo` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProductVideo"];
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
     "v1.admin.products.images.index": {
         parameters: {
             query?: never;
@@ -28571,8 +28711,8 @@ export interface operations {
                 "filter[folder]"?: string;
                 /** @description `1`: only files used nowhere (the Unused view). */
                 "filter[unused]"?: string;
-                /** @description image|document */
-                "filter[kind]"?: "image" | "document";
+                /** @description image|document|video */
+                "filter[kind]"?: "image" | "document" | "video";
                 /** @description bn|en — images missing that language's alt text. */
                 "filter[missing_alt]"?: "bn" | "en";
                 /** @description Filename, alt text (EN or BN), or the name of a product using the file. */
@@ -28692,6 +28832,7 @@ export interface operations {
                             kinds: {
                                 image: number;
                                 document: number;
+                                video: number;
                             };
                             missing_alt: {
                                 bn: number;

@@ -1,3 +1,4 @@
+import { fromDhakaInput, toDhakaInput } from '@/lib/dhaka';
 import type { Attribute } from '../attributes/api';
 import type { Gender, Product, ProductInput, ProductStatus, ProductType, ProductVariant, RelationType, RobotsDirective, TwitterCard } from './api';
 import { formatMoney as formatLakh } from '@/lib/money';
@@ -99,6 +100,9 @@ export type FormValues = {
     safety_note: string;
     safety_note_bn: string;
     warranty_months: string;
+    video_url: string;
+    /** Dhaka time, as a datetime-local input holds it; '' = none yet. */
+    published_at: string;
     is_featured: boolean;
     sales_channels: SalesChannels;
     /** VAT included in the price, percent, as text. */
@@ -119,7 +123,7 @@ export const variantFields: (keyof VariantFields)[] = ['sku', 'barcode', 'price'
 export const generalFields = [
     'name', 'name_bn', 'slug', 'type', 'status', 'brand_id', 'category_ids', 'primary_category_id',
     'short_description', 'short_description_bn', 'description', 'description_bn', 'age_min_months', 'age_max_months',
-    'gender', 'is_educational', 'safety_note', 'safety_note_bn', 'warranty_months', 'is_featured',
+    'gender', 'is_educational', 'safety_note', 'safety_note_bn', 'warranty_months', 'video_url', 'published_at', 'is_featured',
     'vat_rate', 'bsti_certificate_no', 'bsti_expires_on', 'acknowledge_slug_redirect',
 ] as const satisfies readonly (keyof FormValues)[];
 
@@ -209,6 +213,8 @@ export function toForm(product?: Product): FormValues {
         safety_note: product?.safety_note ?? '',
         safety_note_bn: product?.safety_note_bn ?? '',
         warranty_months: str(product?.warranty_months),
+        video_url: product?.video_url ?? '',
+        published_at: toDhakaInput(product?.published_at),
         is_featured: product?.is_featured ?? false,
         sales_channels: product?.sales_channels ?? { online_store: true, pos: true, facebook_instagram: false, google_merchant: false },
         vat_rate: product ? stripZeros(product.vat_rate) : '0',
@@ -397,6 +403,9 @@ export function toPayload(values: FormValues, ctx: BuildContext): ProductInput {
         safety_note: text(values.safety_note),
         safety_note_bn: text(values.safety_note_bn),
         warranty_months: int(values.warranty_months),
+        video_url: text(values.video_url),
+        // Untouched, it travels back to the second; the input only holds minutes.
+        published_at: values.published_at === toDhakaInput(ctx.product?.published_at) ? (ctx.product?.published_at ?? null) : fromDhakaInput(values.published_at),
         is_featured: values.is_featured,
         sales_channels: values.sales_channels,
         vat_rate: text(values.vat_rate),
@@ -406,7 +415,6 @@ export function toPayload(values: FormValues, ctx: BuildContext): ProductInput {
         ...(ctx.product?.is_live && text(values.slug) !== null && text(values.slug) !== ctx.product.slug ? { acknowledge_slug_redirect: values.acknowledge_slug_redirect } : {}),
         // Fields this form does not edit travel back unchanged: PUT replaces the document.
         specifications: ctx.product?.specifications ?? null,
-        published_at: ctx.product?.published_at ?? null,
         options: values.type === 'variable' ? ctx.matrix.options.filter((o) => o.value_ids.length > 0) : [],
         variants:
             values.type === 'simple'

@@ -53,6 +53,9 @@ return [
     'max_bytes' => 10 * 1024 * 1024,
     'max_dimension' => 8000,
 
+    /** A product page's uploaded video (MP4 / WebM). PHP's upload_max_filesize and post_max_size must allow it. */
+    'video_max_bytes' => 50 * 1024 * 1024,
+
     /** Images per product (Figma ImageUploader: "Images (3 of 10)"). */
     'max_per_product' => 10,
 

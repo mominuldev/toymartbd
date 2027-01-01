@@ -7,7 +7,7 @@ return [
 
     'file' => [
         'empty' => 'ফাইলটি খালি।',
-        'wrong_type' => 'আসল ছবি বা PDF নয় — ফাইলের ভেতরের ধরন JPG, PNG, WebP, AVIF, SVG বা PDF নয়।',
+        'wrong_type' => 'আসল ছবি, PDF বা ভিডিও নয় — ফাইলের ভেতরের ধরন JPG, PNG, WebP, AVIF, SVG, PDF, MP4 বা WebM নয়।',
         'too_large' => ':size MB — :limit MB সীমার বেশি।',
         'too_wide' => ':width × :height px — প্রতি পাশে :limit px সীমার বেশি।',
         'payload' => 'ফাইলের ভেতরে স্ক্রিপ্ট বা মার্কআপ আছে, তাই নেওয়া হয়নি।',
@@ -16,6 +16,7 @@ return [
         'active_content' => 'PDF-এ স্ক্রিপ্ট, সংযুক্তি বা ইন্টারঅ্যাকটিভ অংশ আছে। সাধারণ PDF হিসেবে আবার এক্সপোর্ট করুন।',
         'replace_image' => 'একটি ছবি দিয়ে বদলান: এই ফাইলটি ছবি।',
         'replace_document' => 'একটি PDF দিয়ে বদলান: এই ফাইলটি PDF।',
+        'replace_video' => 'একটি MP4 বা WebM ভিডিও দিয়ে বদলান: এই ফাইলটি ভিডিও।',
         'replace_svg' => 'একটি SVG দিয়ে বদলান: এই ফাইলটি SVG।',
         'replace_raster' => 'একটি JPG, PNG, WebP বা AVIF ছবি দিয়ে বদলান: এই ফাইলটি SVG নয়।',
     ],
@@ -39,6 +40,7 @@ return [
 
     'attach' => [
         'not_image' => 'গ্যালারিতে শুধু ছবি যোগ করা যায়।',
+        'not_video' => 'শুধু ভিডিওই পণ্যের ভিডিও হতে পারে।',
         'svg' => 'SVG পণ্যের ছবি হতে পারে না। একটি JPG, PNG, WebP বা AVIF ছবি ব্যবহার করুন।',
         'already_attached' => 'ছবিটি আগে থেকেই পণ্যের গ্যালারিতে আছে।',
         'file_or_media' => 'হয় একটি ফাইল, নয়তো একটি media_id পাঠান — দুটো একসঙ্গে নয়।',

@@ -37,6 +37,7 @@ final readonly class DeleteUnusedProduct
     public function __construct(
         private DeleteProductImage $deleteImage,
         private RemoveComplianceCertificate $removeCertificate,
+        private RemoveProductVideo $removeVideo,
     ) {}
 
     /** @throws CatalogConflict when the product has any history */
@@ -65,6 +66,7 @@ final readonly class DeleteUnusedProduct
                 $this->deleteImage->handle($image);
             }
             $this->removeCertificate->handle($product);
+            $this->removeVideo->handle($product);
 
             // Variants, categories, relations and wishlist rows go by foreign key.
             $product->forceDelete();

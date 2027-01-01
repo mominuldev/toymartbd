@@ -407,6 +407,8 @@ return [
     'api.v1.admin.products.show',
     'api.v1.admin.products.store',
     'api.v1.admin.products.update',
+    'api.v1.admin.products.video.destroy',
+    'api.v1.admin.products.video.store',
     'api.v1.admin.promotions.destroy',
     'api.v1.admin.promotions.index',
     'api.v1.admin.promotions.report',

@@ -10,7 +10,7 @@ use Illuminate\Http\UploadedFile;
 
 /**
  * `POST /media/{media}/replace` — `multipart/form-data`, `file` of the same kind as the
- * media (image ↔ image, PDF ↔ PDF), ≤ 10 MB, checked by content. Needs media.manage.
+ * media (image ↔ image, PDF ↔ PDF, video ↔ video), ≤ 10 MB (video 50 MB), checked by content. Needs media.manage.
  */
 final class ReplaceMediaRequest extends ApiFormRequest
 {

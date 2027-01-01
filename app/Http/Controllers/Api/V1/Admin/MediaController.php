@@ -12,7 +12,6 @@ use App\Domain\Catalog\Media\Exceptions\MediaInUse;
 use App\Domain\Catalog\Media\Models\Media;
 use App\Domain\Catalog\Media\Services\MediaListing;
 use App\Domain\Catalog\Media\Services\MediaUsages;
-use App\Domain\Catalog\Services\MediaUrls;
 use App\Http\Controllers\Api\V1\ApiController;
 use App\Http\Problems\ProblemDetails;
 use App\Http\Problems\ProblemType;
@@ -50,7 +49,7 @@ final class MediaController extends ApiController
      */
     #[QueryParameter('filter[folder]', 'A folder id, or `none` for files in no folder.', type: 'string')]
     #[QueryParameter('filter[unused]', '`1`: only files used nowhere (the Unused view).', type: 'string')]
-    #[QueryParameter('filter[kind]', 'image|document', type: "'image'|'document'")]
+    #[QueryParameter('filter[kind]', 'image|document|video', type: "'image'|'document'|'video'")]
     #[QueryParameter('filter[missing_alt]', 'bn|en — images missing that language\'s alt text.', type: "'bn'|'en'")]
     #[QueryParameter('filter[search]', 'Filename, alt text (EN or BN), or the name of a product using the file.', type: 'string')]
     #[QueryParameter('sort', 'newest (default) · oldest · name (filename A→Z) · size (largest first).', type: "'newest'|'oldest'|'name'|'size'", default: 'newest')]
@@ -84,7 +83,7 @@ final class MediaController extends ApiController
     /**
      * `GET /media/counts` — every number in the rail, unfiltered.
      *
-     * @return array{data: array{all: int, unused: int, unfiled: int, folders: list<array{id: int, count: int}>, kinds: array{image: int, document: int}, missing_alt: array{bn: int, en: int}}}
+     * @return array{data: array{all: int, unused: int, unfiled: int, folders: list<array{id: int, count: int}>, kinds: array{image: int, document: int, video: int}, missing_alt: array{bn: int, en: int}}}
      */
     public function counts(): array
     {
@@ -146,7 +145,7 @@ final class MediaController extends ApiController
     {
         $this->authorize('view', $media);
 
-        $disk = Storage::disk(MediaUrls::originalsDisk());
+        $disk = Storage::disk($media->originalDisk());
         $path = $media->originalPath();
 
         if (! $disk->exists($path)) {

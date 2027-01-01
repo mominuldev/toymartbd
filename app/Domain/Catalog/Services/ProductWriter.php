@@ -77,6 +77,13 @@ final readonly class ProductWriter
             $product->vat_rate = $data->vatRate;
         }
 
+        if ($data->videoUrl !== null) {
+            $product->video_url = $data->videoUrl === '' ? null : $data->videoUrl;
+            if ($product->video_url === null && $product->video_path === null && $product->video_media_id === null) {
+                $product->video_position = null;
+            }
+        }
+
         if ($data->compliance !== null) {
             $product->bsti_certificate_no = $data->compliance->bstiCertificateNo;
             $product->bsti_expires_on = $data->compliance->bstiExpiresOn === null ? null : Carbon::instance($data->compliance->bstiExpiresOn)->startOfDay();
@@ -89,7 +96,8 @@ final readonly class ProductWriter
         }
 
         if ($data->publishedAt !== null) {
-            $product->published_at = Carbon::instance($data->publishedAt);
+            // Stored as UTC, whatever offset it came with (the admin sends Dhaka time, +06:00).
+            $product->published_at = Carbon::instance($data->publishedAt)->utc();
         } elseif ($data->status === ProductStatus::Active && $product->published_at === null) {
             $product->published_at = now();
         }

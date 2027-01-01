@@ -4396,6 +4396,105 @@
                 }
             }
         },
+        "/admin/products/{product}/video": {
+            "post": {
+                "operationId": "v1.admin.products.video.store",
+                "summary": "`POST /products/{product}/video` \u2014 attach or replace, with a `file` or a library `media_id`; needs catalog.update",
+                "tags": [
+                    "Admin"
+                ],
+                "parameters": [
+                    {
+                        "name": "product",
+                        "in": "path",
+                        "required": true,
+                        "description": "The product ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "multipart/form-data": {
+                            "schema": {
+                                "$ref": "#/components/schemas/StoreProductVideoRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "`ProductVideo`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProductVideo"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Not an MP4 or WebM video by content, or over 50 MB (`validation-error` on `file`)",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    }
+                }
+            },
+            "delete": {
+                "operationId": "v1.admin.products.video.destroy",
+                "summary": "`DELETE /products/{product}/video` \u2014 detach the upload (idempotent); needs catalog.update",
+                "tags": [
+                    "Admin"
+                ],
+                "parameters": [
+                    {
+                        "name": "product",
+                        "in": "path",
+                        "required": true,
+                        "description": "The product ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "`ProductVideo`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProductVideo"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
         "/admin/products/{product}/images": {
             "get": {
                 "operationId": "v1.admin.products.images.index",
@@ -4764,12 +4863,13 @@
                     {
                         "name": "filter[kind]",
                         "in": "query",
-                        "description": "image|document",
+                        "description": "image|document|video",
                         "schema": {
                             "type": "string",
                             "enum": [
                                 "image",
-                                "document"
+                                "document",
+                                "video"
                             ]
                         }
                     },
@@ -5043,11 +5143,15 @@
                                                         },
                                                         "document": {
                                                             "type": "integer"
+                                                        },
+                                                        "video": {
+                                                            "type": "integer"
                                                         }
                                                     },
                                                     "required": [
                                                         "image",
-                                                        "document"
+                                                        "document",
+                                                        "video"
                                                     ]
                                                 },
                                                 "missing_alt": {
@@ -71472,7 +71576,8 @@
                         "type": "string",
                         "enum": [
                             "image",
-                            "document"
+                            "document",
+                            "video"
                         ]
                     },
                     "filename": {
@@ -71677,7 +71782,8 @@
                         "type": "string",
                         "enum": [
                             "image",
-                            "document"
+                            "document",
+                            "video"
                         ]
                     },
                     "filename": {
@@ -79242,6 +79348,42 @@
                             "null"
                         ]
                     },
+                    "video_url": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "Link to the product page's video; `video_file` is shown instead of it when set."
+                    },
+                    "video_file": {
+                        "type": [
+                            "object",
+                            "null"
+                        ],
+                        "properties": {
+                            "url": {
+                                "type": "string"
+                            },
+                            "name": {
+                                "type": "string"
+                            },
+                            "size_bytes": {
+                                "type": "integer"
+                            }
+                        },
+                        "required": [
+                            "url",
+                            "name",
+                            "size_bytes"
+                        ]
+                    },
+                    "video_position": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ],
+                        "description": "How many images come before the video; null: after them all. Set with the image reorder."
+                    },
                     "is_featured": {
                         "type": "boolean"
                     },
@@ -79520,6 +79662,9 @@
                     "safety_note",
                     "safety_note_bn",
                     "warranty_months",
+                    "video_url",
+                    "video_file",
+                    "video_position",
                     "is_featured",
                     "is_live",
                     "storefront_url",
@@ -81370,6 +81515,37 @@
                     "attribute_values"
                 ],
                 "title": "ProductVariant"
+            },
+            "ProductVideo": {
+                "type": "object",
+                "properties": {
+                    "video_file": {
+                        "type": [
+                            "object",
+                            "null"
+                        ],
+                        "properties": {
+                            "url": {
+                                "type": "string"
+                            },
+                            "name": {
+                                "type": "string"
+                            },
+                            "size_bytes": {
+                                "type": "integer"
+                            }
+                        },
+                        "required": [
+                            "url",
+                            "name",
+                            "size_bytes"
+                        ]
+                    }
+                },
+                "required": [
+                    "video_file"
+                ],
+                "title": "ProductVideo"
             },
             "ProfitabilityReport": {
                 "type": "object",
@@ -83596,7 +83772,7 @@
             },
             "ReorderProductImagesRequest": {
                 "type": "object",
-                "description": "`POST /products/{product}/images/reorder` \u2014 `{ ids: [3, 1, 2] }`, every image id\nof the product exactly once, in display order. Needs catalog.update.",
+                "description": "`POST /products/{product}/images/reorder` \u2014 `{ ids: [3, 1, 2] }`, every image id\nof the product exactly once, in display order; `video_position` places the product's\nvideo among them. Needs catalog.update.",
                 "properties": {
                     "ids": {
                         "type": "array",
@@ -83605,6 +83781,12 @@
                         },
                         "maxItems": 100,
                         "uniqueItems": true
+                    },
+                    "video_position": {
+                        "type": "integer",
+                        "description": "How many images come before the product's video. Omitted: keep its place.",
+                        "minimum": 0,
+                        "maximum": 100
                     }
                 },
                 "required": [
@@ -83633,7 +83815,7 @@
             },
             "ReplaceMediaRequest": {
                 "type": "object",
-                "description": "`POST /media/{media}/replace` \u2014 `multipart/form-data`, `file` of the same kind as the\nmedia (image \u2194 image, PDF \u2194 PDF), \u2264 10 MB, checked by content. Needs media.manage.",
+                "description": "`POST /media/{media}/replace` \u2014 `multipart/form-data`, `file` of the same kind as the\nmedia (image \u2194 image, PDF \u2194 PDF, video \u2194 video), \u2264 10 MB (video 50 MB), checked by content. Needs media.manage.",
                 "properties": {
                     "file": {
                         "type": "string",
@@ -92155,7 +92337,7 @@
             },
             "StoreMediaRequest": {
                 "type": "object",
-                "description": "`POST /media` \u2014 `multipart/form-data`, one file: an image (JPEG, PNG, WebP, AVIF, SVG) or a\nPDF, by content, \u2264 10 MB; optional `folder_id`, `alt_text`, `alt_text_bn`, `caption`.\nNeeds media.manage.",
+                "description": "`POST /media` \u2014 `multipart/form-data`, one file: an image (JPEG, PNG, WebP, AVIF, SVG) or a\nPDF, by content, \u2264 10 MB, or a video (MP4, WebM) \u2264 50 MB; optional `folder_id`, `alt_text`, `alt_text_bn`, `caption`.\nNeeds media.manage.",
                 "properties": {
                     "file": {
                         "type": "string",
@@ -92645,6 +92827,14 @@
                         "minimum": 0,
                         "maximum": 120
                     },
+                    "video_url": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "The product page's video: a YouTube, Facebook or Instagram video link, or an https link\nto an .mp4 / .webm file. Omitted: keep the current link; null: clear it. An uploaded\nfile (`POST /products/{product}/video`) is shown instead of it.",
+                        "maxLength": 2048
+                    },
                     "is_featured": {
                         "type": "boolean"
                     },
@@ -93006,6 +93196,25 @@
                     "category_ids"
                 ],
                 "title": "StoreProductRequest"
+            },
+            "StoreProductVideoRequest": {
+                "type": "object",
+                "description": "`POST /products/{product}/video` \u2014 `multipart/form-data` with `file`: an MP4 or WebM video\n(by content, \u2264 50 MB); or `media_id`, a video of the media library. Replaces any previous one. Needs catalog.update.",
+                "properties": {
+                    "file": {
+                        "type": "string",
+                        "format": "binary",
+                        "contentMediaType": "application/octet-stream",
+                        "description": "MP4 or WebM, at most 50 MB. The type is checked by content in AttachProductVideo."
+                    },
+                    "media_id": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ]
+                    }
+                },
+                "title": "StoreProductVideoRequest"
             },
             "StorePromotionRequest": {
                 "type": "object",
@@ -97073,6 +97282,39 @@
                             ]
                         }
                     },
+                    "video": {
+                        "type": [
+                            "object",
+                            "null"
+                        ],
+                        "description": "The product video: the uploaded file, else the link. `url` is a plain link to it;\n`src` is what the player loads \u2014 the provider's embed page, or the file itself.\n`position` is its place in the gallery: how many of `images` come before it.",
+                        "properties": {
+                            "url": {
+                                "type": "string"
+                            },
+                            "kind": {
+                                "type": "string",
+                                "enum": [
+                                    "youtube",
+                                    "facebook",
+                                    "instagram",
+                                    "file"
+                                ]
+                            },
+                            "src": {
+                                "type": "string"
+                            },
+                            "position": {
+                                "type": "integer"
+                            }
+                        },
+                        "required": [
+                            "url",
+                            "kind",
+                            "src",
+                            "position"
+                        ]
+                    },
                     "attributes": {
                         "type": "array",
                         "items": {
@@ -97348,6 +97590,7 @@
                     "in_stock",
                     "default_variant_id",
                     "images",
+                    "video",
                     "attributes",
                     "variants",
                     "flash_sale",
@@ -102692,6 +102935,14 @@
                         ],
                         "minimum": 0,
                         "maximum": 120
+                    },
+                    "video_url": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "The product page's video: a YouTube, Facebook or Instagram video link, or an https link\nto an .mp4 / .webm file. Omitted: keep the current link; null: clear it. An uploaded\nfile (`POST /products/{product}/video`) is shown instead of it.",
+                        "maxLength": 2048
                     },
                     "is_featured": {
                         "type": "boolean"

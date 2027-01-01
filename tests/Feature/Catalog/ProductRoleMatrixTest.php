@@ -166,6 +166,15 @@ it('guards the BSTI certificate endpoints: view to download, update to attach or
     RoleMatrix::assert($this, Permission::CatalogUpdate, fn () => $this->deleteJson("/api/v1/admin/products/{$product->id}/compliance/certificate"));
 });
 
+it('allows uploading and removing the product video only with catalog.update', function (): void {
+    Illuminate\Support\Facades\Storage::fake(App\Domain\Catalog\Services\MediaUrls::disk());
+    $product = Product::factory()->create();
+    $mp4 = static fn (): Illuminate\Http\UploadedFile => Illuminate\Http\UploadedFile::fake()->createWithContent('v.mp4', "\x00\x00\x00\x18ftypisom\x00\x00\x02\x00isomiso2".str_repeat("\x00", 400));
+
+    RoleMatrix::assert($this, Permission::CatalogUpdate, fn () => $this->post("/api/v1/admin/products/{$product->id}/video", ['file' => $mp4()], ['Accept' => 'application/json']));
+    RoleMatrix::assert($this, Permission::CatalogUpdate, fn () => $this->deleteJson("/api/v1/admin/products/{$product->id}/video"));
+});
+
 it('shows stock by location only with inventory.view', function (): void {
     $product = Product::factory()->create();
 
