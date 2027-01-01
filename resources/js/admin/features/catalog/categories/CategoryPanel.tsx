@@ -12,11 +12,13 @@ import { IconButton } from '@/components/ui/IconButton';
 import { FormSection } from '@/components/ui/FormSection';
 import { Select } from '@/components/ui/Select';
 import { Field, inputClass, monoInputClass } from '@/components/ui/Field';
+import { IconPicker } from '@/components/ui/IconPicker';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { QueryError } from '@/components/ui/QueryError';
 import { useToast } from '@/components/ui/Toast';
 import { SeoPanel } from '@/features/seo';
 import { MediaField, type PickedImage } from '@/features/content/shared/MediaField';
+import { categoryIconChoices } from './categoryIcons';
 import {
     MAX_DEPTH,
     flatten,
@@ -270,15 +272,16 @@ function CategoryForm({ id, category, tree, parentId, onClose }: { id: number | 
                     />
 
                     <Field label={t('categories.field.icon')} hint={t('categories.field.iconHint')} error={errorOf('icon')} optional>
-                        {({ id: fieldId, describedBy, invalid }) => (
-                            <input
+                        {({ id: fieldId, ...field }) => (
+                            <IconPicker
                                 id={fieldId}
-                                spellCheck={false}
-                                autoCapitalize="none"
-                                aria-describedby={describedBy}
-                                aria-invalid={invalid || undefined}
-                                className={`h-10 md:max-w-80 ${monoInputClass}`}
-                                {...register('icon')}
+                                {...field}
+                                label={t('categories.field.icon')}
+                                value={form.watch('icon')}
+                                choices={categoryIconChoices(t, category?.icon ?? null)}
+                                onChange={(next) => form.setValue('icon', next ?? '', { shouldDirty: true })}
+                                disabled={locked}
+                                className="md:max-w-80"
                             />
                         )}
                     </Field>
