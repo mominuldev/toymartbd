@@ -32,7 +32,8 @@ use Illuminate\Support\Collection;
  * blog_teaser `posts` (StorefrontBlogPostCard) + `see_all_href`. Blocks that would render empty are already gone. `version` is null and
  * `blocks` empty before the first publish — the storefront then shows its built-in home.
  * A preview with `editor=1` also lists `{id, type, incomplete: true}` (an unfinished section) and
- * `{id, type, hidden: true}` (a switched-off one) in place; the live payload never does.
+ * switched-off ones in place, as a full block plus `hidden: true` (or only `{id, type, hidden: true}` when
+ * there is nothing to draw); the live payload never does.
  *
  * @property array{version: int|null, published_at: string|null, preview: bool, locale: string, blocks: list<ResolvedBlock>} $resource
  */
@@ -74,6 +75,9 @@ final class StorefrontHomeResource extends ApiResource
             'show_mobile' => $block->showMobile,
             'show_desktop' => $block->showDesktop,
         ];
+        if ($block->hidden) { // the builder's preview only
+            $out['hidden'] = true;
+        }
 
         /** @var Collection<int, Media> $media */
         $media = $data['media'] ?? collect();

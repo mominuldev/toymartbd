@@ -81,6 +81,8 @@ is accepted.
 
 `GET /storefront/content/home/preview` and `/content/pages/preview` leave out a section that fails its full
 rules. With `editor=1` (the builder's canvas) such a section keeps its place as
-`{ id, type, incomplete: true }`, and a switched-off one as `{ id, type, hidden: true }`. Sections hidden in the
-language, or outside their schedule, are left out either way. The live endpoints refuse `editor` with a
+`{ id, type, incomplete: true }`. A switched-off section, whatever its schedule, comes as its full block plus
+`hidden: true`, which the canvas draws dimmed; when it is unfinished or has nothing to draw it is only
+`{ id, type, hidden: true }`. Sections hidden in the language, and switched-on ones outside their schedule,
+are left out either way. The live endpoints refuse `editor` with a
 400 and never return either form.

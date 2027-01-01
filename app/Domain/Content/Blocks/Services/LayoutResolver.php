@@ -54,8 +54,9 @@ final class LayoutResolver
 
     /**
      * The draft: a half-finished section (StrictBlockValidator) is never resolved. In the builder
-     * (`$editor`) it and every switched-off section keep their place as a placeholder; anywhere
-     * else they are left out.
+     * (`$editor`) it keeps its place as a placeholder, and a switched-off section is resolved and
+     * flagged `hidden`, whatever its schedule, so the canvas can draw it dimmed (a placeholder when
+     * it has nothing to draw). Anywhere else both are left out.
      *
      * @param  list<array<string, mixed>>  $blocks  snapshots in page order
      * @return list<ResolvedBlock>
@@ -79,17 +80,13 @@ final class LayoutResolver
             if ($type === null || ! (bool) ($block['show_'.$locale] ?? true)) {
                 continue;
             }
-            if ($editor && ! (bool) ($block['is_enabled'] ?? true)) {
-                $out[] = self::placeholder($block, $type, ResolvedBlock::HIDDEN);
-
-                continue;
-            }
-            if (! BlockSchedule::isLive($block, $at)) {
+            $hidden = $editor && ! (bool) ($block['is_enabled'] ?? true);
+            if (! $hidden && ! BlockSchedule::isLive($block, $at)) {
                 continue;
             }
             if ($strict && StrictBlockValidator::errors($block) !== []) {
                 if ($editor) {
-                    $out[] = self::placeholder($block, $type, ResolvedBlock::INCOMPLETE);
+                    $out[] = self::placeholder($block, $type, $hidden ? ResolvedBlock::HIDDEN : ResolvedBlock::INCOMPLETE);
                 }
 
                 continue;
@@ -100,6 +97,10 @@ final class LayoutResolver
             $resolved = $this->resolveOne($type, $raw, self::localize($raw, $locale), $media);
 
             if ($resolved === null) {
+                if ($hidden) {
+                    $out[] = self::placeholder($block, $type, ResolvedBlock::HIDDEN);
+                }
+
                 continue;
             }
 
@@ -111,6 +112,7 @@ final class LayoutResolver
                 showDesktop: (bool) ($block['show_desktop'] ?? true),
                 content: $content,
                 data: $data,
+                hidden: $hidden,
             );
         }
 

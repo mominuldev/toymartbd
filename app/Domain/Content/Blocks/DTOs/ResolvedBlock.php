@@ -11,14 +11,15 @@ use App\Domain\Content\Blocks\Enums\BlockType;
  * (`x_bn` folded into `x`, English as the fallback). `data` carries the records the block shows
  * (models), keyed per type — the HTTP resource turns them into JSON.
  *
- * `placeholder` (preview in the builder only) marks a section that is listed but not resolved.
+ * `placeholder` (preview in the builder only) marks a section that is listed but not resolved;
+ * `hidden` (same preview) marks a switched-off section that is resolved, to be drawn dimmed.
  */
 final readonly class ResolvedBlock
 {
     /** Fails its type's full rules: still being filled in. */
     public const string INCOMPLETE = 'incomplete';
 
-    /** Switched off in the builder. */
+    /** Switched off in the builder, with nothing to draw. */
     public const string HIDDEN = 'hidden';
 
     /**
@@ -33,5 +34,6 @@ final readonly class ResolvedBlock
         public array $content,
         public array $data = [],
         public ?string $placeholder = null,
+        public bool $hidden = false,
     ) {}
 }

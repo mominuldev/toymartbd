@@ -136,11 +136,14 @@ for (const layout of [HOME, DELIVERY]) {
         await expect(builder.canvas.locator(`[data-tm-frame="${copy}"][data-kind="selected"]`)).toBeAttached();
 
         await builder.tool('toggle').click();
-        await expect(builder.section(copy).locator('[data-tm-placeholder="hidden"]')).toBeVisible();
+        await expect(page.locator('aside[data-theme="admin-dark"]')).toHaveCount(0); // the admin menu makes room for the page
+        const dimmed = builder.canvas.locator(`[data-block-id="${copy}"][data-tm-hidden]`);
+        await expect(dimmed).toHaveCSS('opacity', '0.4'); // the section itself, not a card in its place
+        await expect(dimmed.locator('[data-tm-placeholder]')).toHaveCount(0);
         expect((await readDraft(context, layout)).blocks[3]!.is_enabled).toBe(false);
         await builder.shot('hidden');
         await builder.tool('toggle').click();
-        await expect(builder.section(copy).locator('[data-tm-placeholder]')).toHaveCount(0);
+        await expect(builder.section(copy)).toHaveCSS('opacity', '1');
 
         await builder.tool('remove').click();
         await expect.poll(order).toEqual(start);

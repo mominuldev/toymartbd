@@ -32,6 +32,22 @@ it('lists unfinished and switched-off sections in place only for the editor', fu
         ->and($response->json('blocks.2'))->toBe(['id' => $off->uuid, 'type' => 'chat_band', 'hidden' => true]);
 });
 
+it('sends a switched-off section in full to the editor, flagged hidden, whatever its schedule', function (): void {
+    $off = CmsKit::block('faq', [], ['is_enabled' => false, 'ends_at' => now()->subDay()]);
+    $empty = CmsKit::block('testimonials', [], ['is_enabled' => false]);
+
+    CmsKit::preview($this->token)->assertOk()->assertJsonPath('blocks', []);
+
+    $response = CmsKit::preview($this->token, 'en', ['editor' => '1'])->assertOk()
+        ->assertJsonPath('blocks.0.id', $off->uuid)
+        ->assertJsonPath('blocks.0.hidden', true)
+        ->assertJsonPath('blocks.1', ['id' => $empty->uuid, 'type' => 'testimonials', 'hidden' => true]);
+    expect($response->json('blocks.0.content.items'))->not->toBeEmpty();
+
+    $off->update(['is_enabled' => true, 'ends_at' => null]);
+    CmsKit::preview($this->token, 'en', ['editor' => '1'])->assertOk()->assertJsonMissingPath('blocks.0.hidden');
+});
+
 it('still applies the language and the schedule to the editor preview', function (): void {
     CmsKit::block('faq', ['items' => []], ['show_bn' => false]);
     CmsKit::block('faq', [], ['ends_at' => now()->subDay()]);

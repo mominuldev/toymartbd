@@ -21,7 +21,6 @@ import {
 import { can, useMe, type Me } from '@/lib/auth';
 import { useI18n } from '@/i18n/I18nProvider';
 import type { Crumb } from '@/components/shell/ContentHeader';
-import { Sidebar } from '@/components/shell/Sidebar';
 import { Button } from '@/components/ui/Button';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { IconButton, iconButtonClass } from '@/components/ui/IconButton';
@@ -95,8 +94,9 @@ const segmentClass = 'rounded-xs px-2.5 py-1.25 text-fg-secondary aria-pressed:b
 /**
  * Section builder — Figma B · 26 Page builder (241:44102), Theme B. One builder for every
  * layout: the homepage and, since the owner decision of 2026-11-16, each static page (About,
- * Delivery, FAQ …), which is built from the same sections. Full height beside the 64-wide dark
- * sidebar rail, no topbar: the Editor bar, then Sections (328) · live Canvas · Settings (340).
+ * Delivery, FAQ …), which is built from the same sections. Full height, no topbar and no
+ * sidebar (owner request 2027-01-01; Figma draws the rail): the Editor bar, whose back arrow and
+ * breadcrumb lead out, then Sections (328) · live Canvas · Settings (340).
  *
  * Page Builder v2: the sections are edited in the browser and the whole draft autosaves after a
  * short pause (editor/useLayoutEditor), so undo covers every change, adding and deleting
@@ -113,9 +113,6 @@ export function LayoutBuilder(props: Props) {
 
     return (
         <div className="relative flex h-dvh overflow-hidden bg-canvas text-fg-primary">
-            <aside data-theme="admin-dark" className="sticky top-0 hidden h-dvh w-16 shrink-0 overflow-hidden lg:block">
-                <Sidebar permissions={me?.permissions ?? []} collapsed user={me ? { name: me.name, role: '' } : undefined} />
-            </aside>
             <main id="content" className="flex min-w-0 flex-1 flex-col">
                 {me && draft.data && draft.isFetchedAfterMount && others ? (
                     <Editor key={base} {...props} me={me} draft={draft.data} others={others} />
