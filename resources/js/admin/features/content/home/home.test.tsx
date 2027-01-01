@@ -124,7 +124,7 @@ describe('homepage builder', () => {
         expect(frame.getAttribute('src')).toBe('https://shop.test/api/preview/home?token=t&locale=en&editor=1');
         // The settings panel opens on the first section, Figma's Content · Style · Visibility tabs.
         expect(screen.getByRole('tab', { name: 'Content' }).getAttribute('aria-selected')).toBe('true');
-        expect(screen.getByLabelText('শিরোনাম (বাংলা)', { exact: false })).toBeTruthy();
+        expect(screen.getByDisplayValue('Eid collection')).toBeTruthy();
     });
 
     it('reorders with the keyboard: Space lifts, arrow moves, Space drops and saves', { timeout: 20_000 }, async () => {
@@ -675,7 +675,7 @@ describe('canvas', () => {
         // A click from another origin, or another window, is ignored.
         say({ type: 'select', id: 'uuid-2' }, 'https://evil.test');
         say({ type: 'select', id: 'uuid-2' }, SHOP, window);
-        expect(screen.getByLabelText('শিরোনাম (বাংলা)', { exact: false })).toBeTruthy(); // still the hero
+        expect(screen.getByDisplayValue('Eid collection')).toBeTruthy(); // still the hero
 
         // A click on the canvas opens that section in the panel, without scrolling the canvas.
         sent.mockClear();

@@ -23,6 +23,7 @@ function setup(initial: EditorBlock[], firstTab: PanelTab = 'content') {
         const [blocks, setBlocks] = useState(initial);
         const [at, select] = useState(0);
         const [tab, setTab] = useState(firstTab);
+        const [language, setLanguage] = useState<'en' | 'bn'>('en');
         const dates = usePendingDates(blocks);
         Object.assign(page, { blocks, select, tab: setTab, blocked: dates.problems.length > 0 });
         return (
@@ -30,7 +31,7 @@ function setup(initial: EditorBlock[], firstTab: PanelTab = 'content') {
                 <button onClick={() => select(at === 0 ? 1 : 0)}>other section</button>
                 <ProblemList problems={dates.problems} onOpen={() => undefined} onClose={() => undefined} />
                 <SettingsPanel
-                    block={blocks[at]!} tab={tab} onTab={setTab} readOnly={false} problems={dates.problems} media={new Map()} focus={null} dates={dates} onDelete={() => undefined} onDuplicate={() => undefined}
+                    block={blocks[at]!} tab={tab} onTab={setTab} language={language} onLanguage={setLanguage} readOnly={false} problems={dates.problems} media={new Map()} focus={null} dates={dates} onDelete={() => undefined} onDuplicate={() => undefined}
                     onChange={(uuid, patch) => setBlocks((now) => now.map((b) => (b.uuid === uuid ? { ...b, ...patch } : b)))}
                 />
             </>
@@ -66,7 +67,10 @@ describe('text limits', () => {
 
     it('stop typing at the limit and say so, in both languages and in the name', () => {
         setup([block('a', 'cta_band', {})]);
-        for (const name of ['Heading (EN)', 'শিরোনাম (বাংলা)']) expect(input(name).maxLength).toBe(120);
+        fireEvent.click(screen.getByRole('tab', { name: 'বাংলা' }));
+        expect(input('শিরোনাম (বাংলা)').maxLength).toBe(120);
+        fireEvent.click(screen.getByRole('tab', { name: 'English' }));
+        expect(input('Heading (EN)').maxLength).toBe(120);
         type('Heading (EN)', 'x'.repeat(119));
         expect(screen.queryByText(/This is the limit/)).toBeNull();
         type('Heading (EN)', 'x'.repeat(120));

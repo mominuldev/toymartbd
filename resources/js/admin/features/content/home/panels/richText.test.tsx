@@ -35,7 +35,7 @@ function setup(initial: string) {
                 lang="en"
                 path="html"
                 value={value}
-                ctx={{ errors: {}, disabled: false }}
+                ctx={{ errors: {}, disabled: false, language: 'en' }}
                 onChange={(html) => {
                     onChange(html);
                     setValue(html);

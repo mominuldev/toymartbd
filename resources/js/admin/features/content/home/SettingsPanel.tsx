@@ -3,6 +3,7 @@ import { CopyIcon, TrashIcon, WarningCircleIcon, WarningIcon } from '@phosphor-i
 import { useI18n } from '@/i18n/I18nProvider';
 import { controlHeight, Field, inputClass } from '@/components/ui/Field';
 import { IconButton } from '@/components/ui/IconButton';
+import { segmentGroupClass } from '@/components/ui/SegmentedControl';
 import { tabClass } from '@/components/ui/Tabs';
 import { formatDhakaDateTime } from '@/features/content/shared/dhaka';
 import { ContentForm, StyleForm } from './BlockForm';
@@ -13,6 +14,7 @@ import { FieldWarning, LimitNote, SwitchRow, type FieldCtx } from './fields';
 import { findField, hasStyle, revealField, tabOf } from './panels/focusPath';
 import { limitOf, useLimitNote } from './panels/limits';
 import { usePendingDates, type PendingDates } from './panels/pendingDates';
+import { languageOf } from './panels/words';
 import { WindowFields } from './panels/WindowFields';
 
 export type PanelTab = 'content' | 'style' | 'visibility';
@@ -24,7 +26,7 @@ export type PanelTab = 'content' | 'style' | 'visibility';
  * through `onChange`, and undo, redo and edits made on the canvas show here as they happen.
  */
 export function SettingsPanel(props: SettingsPanelProps & { dates?: PendingDates }) {
-    const { block, focus, tab, onTab } = props;
+    const { block, focus, tab, onTab, language, onLanguage } = props;
     const own = usePendingDates([]);
     const panel = useRef<HTMLElement>(null);
     // A request is answered once: choosing another section later must not repeat it.
@@ -38,13 +40,18 @@ export function SettingsPanel(props: SettingsPanelProps & { dates?: PendingDates
             onTab(target);
             return; // runs again on that tab
         }
+        const spoken = target === 'content' ? languageOf(pending.path) : null;
+        if (spoken && spoken !== language) {
+            onLanguage(spoken);
+            return; // and again in that language
+        }
         setAnswered(pending.at);
         const root = panel.current;
         if (!root) return;
         const field = findField(root, pending.path);
         if (field) revealField(field);
         else if (!(document.activeElement instanceof HTMLIFrameElement)) root.querySelector<HTMLElement>('[role="tabpanel"]')?.focus();
-    }, [pending, tab, block.type, onTab]);
+    }, [pending, tab, block.type, onTab, language, onLanguage]);
 
     return (
         <section ref={panel} aria-labelledby="home-settings-title" className="relative flex h-full flex-col gap-4 overflow-y-auto border-s border-line-default bg-surface p-4">
@@ -54,7 +61,7 @@ export function SettingsPanel(props: SettingsPanelProps & { dates?: PendingDates
     );
 }
 
-function Panel({ block, tab, onTab, readOnly, problems, media, videoLengths, focus, onChange, onDelete, onDuplicate, dates }: SettingsPanelProps & { dates: PendingDates }) {
+function Panel({ block, tab, onTab, language, onLanguage, readOnly, problems, media, videoLengths, focus, onChange, onDelete, onDuplicate, dates }: SettingsPanelProps & { dates: PendingDates }) {
     const { t, locale } = useI18n();
     const typing = useRef<string | null>(null);
     const mine = useMemo(() => problemsOf(problems, block.uuid), [problems, block.uuid]);
@@ -63,7 +70,7 @@ function Panel({ block, tab, onTab, readOnly, problems, media, videoLengths, foc
     const whole = mine.filter((p) => p.path === null || p.path === '');
 
     const inForm: FieldFocus | null = focus && { ...focus, path: relativePath(focus.path) };
-    const ctx: FieldCtx = { errors, warnings, disabled: readOnly, focus: inForm, onTyping: (path) => (typing.current = path), limit: (path) => limitOf(block.type, path) };
+    const ctx: FieldCtx = { errors, warnings, disabled: readOnly, language, focus: inForm, onTyping: (path) => (typing.current = path), limit: (path) => limitOf(block.type, path) };
     const change = (patch: EditorBlockPatch, group?: string) => onChange(block.uuid, patch, group && `${block.uuid}:${group}`);
     const changeContent = (content: Content) => {
         const group = typing.current ?? undefined;
@@ -118,7 +125,12 @@ function Panel({ block, tab, onTab, readOnly, problems, media, videoLengths, foc
             </div>
 
             <div id="home-tabpanel" role="tabpanel" tabIndex={-1} aria-labelledby={`home-tab-${tab}`} className="flex flex-col gap-4 outline-none">
-                {tab === 'content' && <ContentForm block={block} content={content} onChange={changeContent} onSettings={(patch) => change(patch)} ctx={ctx} media={media} videoLengths={videoLengths} />}
+                {tab === 'content' && (
+                    <>
+                        <LanguageTabs language={language} onLanguage={onLanguage} problems={mine} />
+                        <ContentForm block={block} content={content} onChange={changeContent} onSettings={(patch) => change(patch)} ctx={ctx} media={media} videoLengths={videoLengths} />
+                    </>
+                )}
                 {tab === 'style' && (hasStyle(block.type) ? <StyleForm block={block} content={content} onChange={changeContent} ctx={ctx} /> : <p className="t-admin-body text-fg-secondary">{t('builder.noStyle')}</p>)}
                 {tab === 'visibility' && <Visibility block={block} ctx={ctx} change={change} dates={dates} />}
             </div>
@@ -128,6 +140,31 @@ function Panel({ block, tab, onTab, readOnly, problems, media, videoLengths, foc
                 <p className="t-admin-body text-fg-primary">{scheduleText(block, t, locale)}</p>
             </div>
         </>
+    );
+}
+
+/** English · বাংলা: which language every text field of the section shows. Stays in view while the form scrolls. */
+function LanguageTabs({ language, onLanguage, problems }: Pick<SettingsPanelProps, 'language' | 'onLanguage' | 'problems'>) {
+    const { t } = useI18n();
+    return (
+        <div className="sticky top-0 z-10 -mx-4 -my-2 bg-surface px-4 py-2">
+            <div role="tablist" aria-label={t('builder.textLanguage')} className={segmentGroupClass}>
+                {(['en', 'bn'] as const).map((value) => (
+                    <button
+                        key={value}
+                        type="button"
+                        role="tab"
+                        aria-selected={language === value}
+                        aria-controls="home-tabpanel"
+                        onClick={() => onLanguage(value)}
+                        className="flex h-7 flex-1 items-center justify-center gap-1.5 rounded-xs px-3 t-admin-button-sm text-fg-secondary hover:text-fg-primary aria-selected:bg-surface aria-selected:text-fg-primary aria-selected:shadow-e1"
+                    >
+                        <span lang={value}>{t(`builder.textLanguage.${value}`)}</span>
+                        {problems.some((p) => p.severity === 'error' && p.path !== null && languageOf(p.path) === value) && <WarningIcon size={14} role="img" aria-label={t('builder.hasProblem')} className="shrink-0 text-feedback-danger" />}
+                    </button>
+                ))}
+            </div>
+        </div>
     );
 }
 

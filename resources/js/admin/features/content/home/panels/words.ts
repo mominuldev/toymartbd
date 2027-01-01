@@ -90,9 +90,20 @@ function fieldLabel(type: BlockType, list: string, field: string, t: Translate):
     if (own) return t(own);
     const bangla = field.endsWith('_bn');
     const base = bangla ? field.slice(0, -3) : field;
-    const name = `homeBuilder.f.${FIELD_LABELS[`${list}.${base}`] ?? FIELD_LABELS[base] ?? base}${bangla ? '_bn' : ''}`;
+    const name = labelName(list, base, bangla);
     // A field newer than these words still reads as words, not as a key.
     return exists(name) ? t(name) : base.replace(/_/g, ' ').replace(/^./, (c) => c.toUpperCase());
+}
+
+const labelName = (list: string, base: string, bangla: boolean) => `homeBuilder.f.${FIELD_LABELS[`${list}.${base}`] ?? FIELD_LABELS[base] ?? base}${bangla ? '_bn' : ''}`;
+
+/** The language tab a content path is on; null for what both tabs show (links, images, choices). */
+export function languageOf(path: string): 'en' | 'bn' | null {
+    const parts = path.replace(/^content\.?/, '').split('.');
+    const field = parts.at(-1) ?? '';
+    if (field.endsWith('_bn')) return 'bn';
+    const list = isIndex(parts.at(-2)) ? (parts.at(-3) ?? '') : '';
+    return exists(labelName(list, field, true)) ? 'en' : null;
 }
 
 /** The path of a change, in the words of the form that edits it. */

@@ -25,6 +25,8 @@ export type FieldCtx = {
     /** Same keys: worth fixing, but they do not stop a publish. */
     warnings?: Record<string, string>;
     disabled: boolean;
+    /** The language whose texts the form shows (the English · বাংলা tabs). */
+    language: 'en' | 'bn';
     /** A field to open: a repeater expands the row that holds it. */
     focus?: FieldFocus | null;
     /** Called just before a text field hands back an edit, so one burst of typing is one undo step. */
@@ -185,7 +187,7 @@ export function NumberField({ value, onChange, ...field }: Omit<Parameters<typeo
     );
 }
 
-/** The English field and its Bangla twin (`key`, `key_bn`), labelled from `homeBuilder.f.<labelKey>`. */
+/** A text kept in English and Bangla (`key`, `key_bn`): the field of the chosen language, labelled from `homeBuilder.f.<labelKey>`. */
 export function Bilingual({
     content,
     prefix = '',
@@ -206,12 +208,9 @@ export function Bilingual({
     hint?: string;
 }) {
     const { t } = useI18n();
-    return (
-        <>
-            <TextField label={t(`homeBuilder.f.${labelKey}` as MessageKey)} lang="en" value={str(content[keyName])} onChange={(v) => set(keyName, v)} path={`${prefix}${keyName}`} ctx={ctx} multiline={multiline} hint={hint} />
-            <TextField label={t(`homeBuilder.f.${labelKey}_bn` as MessageKey)} lang="bn" value={str(content[`${keyName}_bn`])} onChange={(v) => set(`${keyName}_bn`, v)} path={`${prefix}${keyName}_bn`} ctx={ctx} multiline={multiline} />
-        </>
-    );
+    const suffix = ctx.language === 'bn' ? '_bn' : '';
+    const key = `${keyName}${suffix}`;
+    return <TextField key={key} label={t(`homeBuilder.f.${labelKey}${suffix}` as MessageKey)} lang={ctx.language} value={str(content[key])} onChange={(v) => set(key, v)} path={`${prefix}${key}`} ctx={ctx} multiline={multiline} hint={hint} />;
 }
 
 export function SelectField<T extends string | number>({
@@ -272,10 +271,11 @@ export function ImageField({ path, ctx, ...field }: { path: string; ctx: FieldCt
 /** Lists up to this long open with every row expanded; longer ones open as a list of headings. */
 const OPEN_UP_TO = 3;
 
-/** What a collapsed row is about: its first words. */
-function rowSummary(row: Content): string {
+/** What a collapsed row is about: its first words, in the chosen language when it has them. */
+function rowSummary(row: Content, language: FieldCtx['language']): string {
     for (const key of ['headline', 'title', 'question', 'label', 'text', 'value']) {
-        const text = str(row[key]).trim() || str(row[`${key}_bn`]).trim();
+        const [en, bn] = [str(row[key]).trim(), str(row[`${key}_bn`]).trim()];
+        const text = language === 'bn' ? bn || en : en || bn;
         if (text) return text;
     }
     return '';
@@ -347,7 +347,7 @@ export function Rows({
                 const at = `${path}.${index}`;
                 const open = !collapsed.has(key);
                 const broken = Object.keys(ctx.errors).some((field) => field === `content.${at}` || field.startsWith(`content.${at}.`));
-                const summary = rowSummary(row);
+                const summary = rowSummary(row, ctx.language);
                 const move = (to: number, control: 'up' | 'down') => {
                     refocus.current = { key, control };
                     onMove(index, to);

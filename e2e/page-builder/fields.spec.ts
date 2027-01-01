@@ -166,6 +166,33 @@ for (const [width, height] of [[390, 800], [820, 1100]] as const) {
     });
 }
 
+test('English and Bangla texts are on tabs of their own, and follow the preview language', async ({ page, context }) => {
+    const { all } = sample();
+    await writeDraft(context, DELIVERY, all);
+    const builder = await new Builder(page, DELIVERY).open();
+    const bangla = page.getByLabel('শিরোনাম (বাংলা)', { exact: true });
+    await expect(heading(page)).toHaveValue('Talk to us');
+    await expect(bangla).toHaveCount(0);
+
+    await page.getByRole('tab', { name: 'বাংলা', exact: true }).click();
+    await expect(heading(page)).toHaveCount(0);
+    await bangla.fill('আমাদের ফোন করুন');
+    await builder.saved();
+    expect((await readDraft(context, DELIVERY)).blocks[0]!.content).toMatchObject({ title: 'Talk to us', title_bn: 'আমাদের ফোন করুন' });
+    await builder.shot('texts-bangla');
+    await axe(page, 'Bangla texts');
+
+    // The choice holds for the next section, and the preview's language brings its own.
+    await builder.pick('Common questions');
+    await expect(bangla).toHaveValue('সাধারণ প্রশ্ন');
+    await builder.language('EN');
+    await builder.language('বাং');
+    await expect(bangla).toBeVisible();
+    await builder.language('EN');
+    await expect(heading(page)).toHaveValue('Common questions');
+    await builder.shot('texts-english');
+});
+
 test('the admin in Bangla', async ({ page, context }) => {
     const { all } = sample();
     await writeDraft(context, DELIVERY, all);

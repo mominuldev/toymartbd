@@ -13,7 +13,8 @@ import { AgeTilesForm, BandField, PromoBannersForm, SectionHeaderFields, SliderF
 /*
  * The Content and Style tabs of the B · 26 settings panel, one form per block type. The forms hold
  * no values of their own: each edit hands back the whole new `content` object, the editor keeps and
- * autosaves it, and the forms show what comes back. Copy is always a pair: English, then Bangla.
+ * autosaves it, and the forms show what comes back. Copy is always a pair, English and Bangla; the
+ * panel's language tabs choose which of the two the fields show (`ctx.language`).
  */
 
 export type MediaThumb = { id: number; thumb_url: string | null; alt_text: string | null };
@@ -195,10 +196,12 @@ export function ContentForm({ block, content, onChange, onSettings, ctx, media, 
             );
         case 'rich_text':
             return (
-                <>
-                    <RichTextField label={t('homeBuilder.f.html')} lang="en" value={str(content.html)} onChange={(v) => set('html', v)} path="html" ctx={ctx} />
-                    <RichTextField label={t('homeBuilder.f.html_bn')} lang="bn" value={str(content.html_bn)} onChange={(v) => set('html_bn', v)} path="html_bn" ctx={ctx} />
-                </>
+                // Keyed: each language has its own text editor.
+                ctx.language === 'bn' ? (
+                    <RichTextField key="bn" label={t('homeBuilder.f.html_bn')} lang="bn" value={str(content.html_bn)} onChange={(v) => set('html_bn', v)} path="html_bn" ctx={ctx} />
+                ) : (
+                    <RichTextField key="en" label={t('homeBuilder.f.html')} lang="en" value={str(content.html)} onChange={(v) => set('html', v)} path="html" ctx={ctx} />
+                )
             );
         case 'faq': {
             const items = rows(content.items);

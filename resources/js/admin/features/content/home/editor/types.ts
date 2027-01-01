@@ -106,6 +106,9 @@ export type SettingsPanelProps = {
     block: EditorBlock;
     tab: PanelTab;
     onTab: (tab: PanelTab) => void;
+    /** The language the text fields show. */
+    language: 'en' | 'bn';
+    onLanguage: (language: 'en' | 'bn') => void;
     readOnly: boolean;
     problems: EditorProblem[];
     media: ReadonlyMap<number, MediaThumb>;

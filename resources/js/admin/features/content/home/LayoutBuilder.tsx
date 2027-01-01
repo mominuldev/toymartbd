@@ -211,6 +211,8 @@ function Editor({ base, actions, me, draft, others, ...heading }: Props & { me: 
     const [device, setDevice] = useState<Device>('desktop');
     const [pane, setPane] = useState<Pane>('page');
     const [previewLocale, setPreviewLocale] = useState<'en' | 'bn'>(locale === 'bn' ? 'bn' : 'en');
+    // The language of the text fields. It follows the preview's, but choosing it does not reload the preview.
+    const [language, setLanguage] = useState(previewLocale);
     const [historyOpen, setHistoryOpen] = useState(false);
     const [publishing, setPublishing] = useState(false);
     const [problemsOpen, setProblemsOpen] = useState(false);
@@ -445,7 +447,10 @@ function Editor({ base, actions, me, draft, others, ...heading }: Props & { me: 
                 </div>
                 <div role="group" aria-label={t('homeBuilder.language')} className={segmentGroupClass}>
                     {(['en', 'bn'] as const).map((l) => (
-                        <button key={l} type="button" lang={l} aria-pressed={previewLocale === l} onClick={() => setPreviewLocale(l)} className={`${segmentClass} t-admin-button-sm`}>
+                        <button key={l} type="button" lang={l} aria-pressed={previewLocale === l} onClick={() => {
+                                setPreviewLocale(l);
+                                setLanguage(l);
+                            }} className={`${segmentClass} t-admin-button-sm`}>
                             {l === 'en' ? 'EN' : 'বাং'}
                         </button>
                     ))}
@@ -645,6 +650,8 @@ function Editor({ base, actions, me, draft, others, ...heading }: Props & { me: 
                             block={selected}
                             tab={tab}
                             onTab={setTab}
+                            language={language}
+                            onLanguage={setLanguage}
                             readOnly={readOnly}
                             problems={problems}
                             media={media}

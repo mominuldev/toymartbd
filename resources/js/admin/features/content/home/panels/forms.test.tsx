@@ -8,6 +8,7 @@ import type { EditorBlock, EditorBlockPatch, EditorProblem, FieldFocus } from '.
 import { SettingsPanel, type PanelTab } from '../SettingsPanel';
 import { pathCandidates, tabOf } from './focusPath';
 import { matchKeys } from './rowKeys';
+import { languageOf } from './words';
 
 afterEach(() => {
     cleanup();
@@ -26,13 +27,14 @@ function setup(initial: EditorBlock, { tab: first = 'content', problems = [], re
     function Host() {
         const [held, setHeld] = useState(initial);
         const [tab, setTab] = useState(first);
+        const [language, setLanguage] = useState<'en' | 'bn'>('en');
         const [focus, setFocus] = useState<FieldFocus | null>(null);
         editor.block = held;
         editor.set = setHeld;
         editor.focus = setFocus;
         return (
             <SettingsPanel
-                block={held} tab={tab} onTab={setTab} readOnly={readOnly} problems={problems} media={new Map()} focus={focus} onDelete={vi.fn()} onDuplicate={vi.fn()}
+                block={held} tab={tab} onTab={setTab} language={language} onLanguage={setLanguage} readOnly={readOnly} problems={problems} media={new Map()} focus={focus} onDelete={vi.fn()} onDuplicate={vi.fn()}
                 onChange={(uuid, patch, group) => {
                     onChange(uuid, patch, group);
                     setHeld((now) => ({ ...now, ...patch }));
@@ -44,6 +46,7 @@ function setup(initial: EditorBlock, { tab: first = 'content', problems = [], re
     return { editor, onChange };
 }
 const type = (element: HTMLElement, value: string) => fireEvent.change(element, { target: { value } });
+const speak = (name: RegExp) => fireEvent.click(screen.getByRole('tab', { name }));
 const input = (name: string) => screen.getByLabelText<HTMLInputElement>(name);
 
 describe('controlled forms', () => {
@@ -57,7 +60,34 @@ describe('controlled forms', () => {
         ]);
         act(() => editor.set({ ...editor.block, content: { title: 'From the canvas', title_bn: 'ক্যানভাস' } }));
         expect(input('Heading (EN)').value).toBe('From the canvas');
+        speak(/^বাংলা/);
         expect(input('শিরোনাম (বাংলা)').value).toBe('ক্যানভাস');
+    });
+
+    it('shows the texts of one language at a time, rows included, and everything else in both', () => {
+        const { editor } = setup(
+            block('hero', { slides: [{ headline: 'Toys', headline_bn: 'খেলনা', cta_href: '/toys' }] }),
+            { problems: [{ uuid: 'u1', path: 'slides.0.headline_bn', message: 'Too long.', severity: 'error' }] },
+        );
+        expect(screen.getByDisplayValue('Toys')).toBeTruthy();
+        expect(screen.queryByDisplayValue('খেলনা')).toBeNull();
+        expect(screen.getByDisplayValue('/toys')).toBeTruthy();
+        // The language that is out of sight says it has a problem.
+        expect(screen.getByRole('tab', { name: /^বাংলা\s*Has a problem to fix$/ })).toBeTruthy();
+        expect(screen.getByRole('tab', { name: 'English' }).getAttribute('aria-selected')).toBe('true');
+
+        speak(/^বাংলা/);
+        expect(screen.queryByDisplayValue('Toys')).toBeNull();
+        expect(screen.getByDisplayValue('/toys')).toBeTruthy();
+        expect(screen.getByText('Too long.')).toBeTruthy();
+        type(screen.getByDisplayValue('খেলনা'), 'নতুন খেলনা');
+        expect(editor.block.content.slides).toEqual([{ headline: 'Toys', headline_bn: 'নতুন খেলনা', cta_href: '/toys' }]);
+    });
+
+    it('knows the language of a path', () => {
+        for (const path of ['title', 'html', 'slides.0.headline', 'items.1.question', 'hours.0.value', 'proof.label', 'content.bubbles.2.text']) expect(languageOf(path), path).toBe('en');
+        expect(languageOf('items.1.question_bn')).toBe('bn');
+        for (const path of ['media_id', 'slides.0.cta_href', 'stats.0.value', 'items', 'items.2', 'proof.rating', 'icon']) expect(languageOf(path), path).toBeNull();
     });
 
     it('does not group a choice with the typing before it', () => {
@@ -224,6 +254,7 @@ describe('focus by path', () => {
         const { editor } = setup(faq(1));
         act(() => editor.focus({ path: 'title', at: 1 }));
         expect(document.activeElement).toBe(input('Heading (EN)'));
+        speak(/^বাংলা/);
         input('শিরোনাম (বাংলা)').focus();
         act(() => editor.set({ ...editor.block, content: { ...editor.block.content, title: 'New' } }));
         expect(document.activeElement).toBe(input('শিরোনাম (বাংলা)'));
