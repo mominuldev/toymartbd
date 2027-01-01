@@ -1,12 +1,12 @@
 name: CI and deploy
 
-# One workflow for test and deploy. Every push to main and every pull request runs the test jobs
-# (the full SQLite Pest suite included — back on since 2026-12-20, AUDIT F-1); on main (a push, or Actions → CI and deploy → Run workflow from main) the Hostinger deploy
-# job runs last, and only when every test job passed. Pull requests and other branches never deploy.
+# Deploy only, since 2027-01-01 (owner decision): a push to main (or Actions → CI and deploy → Run
+# workflow from main) deploys to Hostinger straight away. NOTHING IS TESTED HERE — run the suites locally
+# before pushing (docs/ops/DEPLOYMENT.md §11). The test jobs are commented out below, ready to restore.
 # The storefront is its own repository and deploys to Vercel from there. docs/ops/DEPLOYMENT.md §11.
 
 on:
-  pull_request:
+  # pull_request:  # tests are off on GitHub (2027-01-01)
   push:
     branches: [main]
   workflow_dispatch:
@@ -28,375 +28,381 @@ permissions:
   contents: read
 
 jobs:
-  # PHP runs as seven jobs at once: static analysis, the MySQL group + load harness, the schema-dump
-  # equivalence check, and the SQLite suite split in four (Pest --shard). The job named exactly like
-  # the required check ("PHP — Pint, PHPStan, deptrac, Pest", branch protection on main) gates them
-  # and checks role-matrix coverage over every shard's log together.
-  php-static:
-    name: PHP · Pint, PHPStan, deptrac, shellcheck
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0 # the migration guard diffs against the base commit
-      - name: Migration history — no applied migration edited, new ones sort last (AUDIT D-13/D-15)
-        if: github.event_name != 'workflow_dispatch'
-        env:
-          BASE: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
-        run: |
-          if [ -z "$BASE" ] || [ "$BASE" = "0000000000000000000000000000000000000000" ]; then
-            echo "No base commit to compare with; skipped."; exit 0
-          fi
-          scripts/ci/check-migrations.sh "$BASE"
-      - uses: shivammathur/setup-php@v2
-        with:
-          php-version: '8.4'
-          extensions: bcmath, intl, mbstring, pdo_mysql, pdo_sqlite, gd, exif, fileinfo
-          coverage: none
-      - name: Composer install
-        run: composer install --no-interaction --no-progress --prefer-dist
-      - name: Prepare .env
-        run: cp .env.example .env && php artisan key:generate
-      - name: Pint
-        run: vendor/bin/pint --test
-      - name: PHPStan (level 6)
-        run: php -d memory_limit=1G vendor/bin/phpstan analyse --no-progress
-      - name: deptrac
-        run: vendor/bin/deptrac analyse --no-progress
-      - name: Composer audit — no known advisory in a locked package (AUDIT S-1)
-        run: composer audit --locked --no-interaction
-      - name: Shellcheck — deploy and provisioning scripts (docs/ops/DEPLOYMENT.md)
-        run: shellcheck -x ops/deploy/*.sh ops/provision/provision.sh scripts/ci/check-migrations.sh scripts/ci/schema-equivalence.sh
+  # ---- TESTS OFF ON GITHUB (owner decision 2027-01-01) ----------------------------------------------
+  # The test jobs are commented out, not deleted: tests run locally and a push to main deploys at once.
+  # To bring them back: uncomment from here to "END OF TESTS", the `pull_request:` trigger above and the
+  # deploy job's `needs:` below.
+  #
+  # # PHP runs as seven jobs at once: static analysis, the MySQL group + load harness, the schema-dump
+  # # equivalence check, and the SQLite suite split in four (Pest --shard). The job named exactly like
+  # # the required check ("PHP — Pint, PHPStan, deptrac, Pest", branch protection on main) gates them
+  # # and checks role-matrix coverage over every shard's log together.
+  # php-static:
+  #   name: PHP · Pint, PHPStan, deptrac, shellcheck
+  #   runs-on: ubuntu-latest
+  #   steps:
+  #     - uses: actions/checkout@v4
+  #       with:
+  #         fetch-depth: 0 # the migration guard diffs against the base commit
+  #     - name: Migration history — no applied migration edited, new ones sort last (AUDIT D-13/D-15)
+  #       if: github.event_name != 'workflow_dispatch'
+  #       env:
+  #         BASE: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
+  #       run: |
+  #         if [ -z "$BASE" ] || [ "$BASE" = "0000000000000000000000000000000000000000" ]; then
+  #           echo "No base commit to compare with; skipped."; exit 0
+  #         fi
+  #         scripts/ci/check-migrations.sh "$BASE"
+  #     - uses: shivammathur/setup-php@v2
+  #       with:
+  #         php-version: '8.4'
+  #         extensions: bcmath, intl, mbstring, pdo_mysql, pdo_sqlite, gd, exif, fileinfo
+  #         coverage: none
+  #     - name: Composer install
+  #       run: composer install --no-interaction --no-progress --prefer-dist
+  #     - name: Prepare .env
+  #       run: cp .env.example .env && php artisan key:generate
+  #     - name: Pint
+  #       run: vendor/bin/pint --test
+  #     - name: PHPStan (level 6)
+  #       run: php -d memory_limit=1G vendor/bin/phpstan analyse --no-progress
+  #     - name: deptrac
+  #       run: vendor/bin/deptrac analyse --no-progress
+  #     - name: Composer audit — no known advisory in a locked package (AUDIT S-1)
+  #       run: composer audit --locked --no-interaction
+  #     - name: Shellcheck — deploy and provisioning scripts (docs/ops/DEPLOYMENT.md)
+  #       run: shellcheck -x ops/deploy/*.sh ops/provision/provision.sh scripts/ci/check-migrations.sh scripts/ci/schema-equivalence.sh
+  #
+  # php-mysql:
+  #   name: PHP · MySQL 8.4 group, load harness
+  #   runs-on: ubuntu-latest
+  #   services:
+  #     mysql:
+  #       image: mysql:8.4
+  #       env:
+  #         MYSQL_ROOT_PASSWORD: secret
+  #         MYSQL_DATABASE: toymartbd_testing
+  #       options: >-
+  #         --health-cmd="mysqladmin ping -h 127.0.0.1 -psecret"
+  #         --health-interval=5s --health-retries=20
+  #       ports: ["3306:3306"]
+  #   steps:
+  #     - uses: actions/checkout@v4
+  #     - uses: shivammathur/setup-php@v2
+  #       with:
+  #         php-version: '8.4'
+  #         # gd (with WebP + AVIF) and exif: the media pipeline (config/media.php).
+  #         extensions: bcmath, intl, mbstring, pdo_mysql, pdo_sqlite, gd, exif, fileinfo
+  #         coverage: none
+  #     - name: GD must encode WebP and AVIF (media pipeline)
+  #       run: |
+  #         php -r "\$i = gd_info(); exit(!empty(\$i['WebP Support']) && !empty(\$i['AVIF Support']) && function_exists('exif_read_data') ? 0 : 1);"
+  #     - name: Composer install
+  #       run: composer install --no-interaction --no-progress --prefer-dist
+  #     - name: Prepare .env
+  #       run: cp .env.example .env && php artisan key:generate
+  #     - name: Pest (MySQL 8.4 group — collation, locking)
+  #       env:
+  #         DB_CONNECTION: mysql
+  #         DB_HOST: 127.0.0.1
+  #         DB_DATABASE: toymartbd_testing
+  #         DB_USERNAME: root
+  #         DB_PASSWORD: secret
+  #       run: vendor/bin/pest --group=mysql
+  #     - name: Load harness (MySQL — checkout, flash burst, bulk booking at 10x)
+  #       # tests/Load/README.md. Its own throwaway database; asserts no oversell, unique gap-free
+  #       # numbers, flash allotment never exceeded, each bulk booking submitted exactly once, 0 errors.
+  #       env:
+  #         DB_CONNECTION: mysql
+  #         DB_HOST: 127.0.0.1
+  #         DB_DATABASE: toymartbd_load
+  #         DB_USERNAME: root
+  #         DB_PASSWORD: secret
+  #       run: |
+  #         mysql -h 127.0.0.1 -uroot -psecret -e "CREATE DATABASE IF NOT EXISTS toymartbd_load CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci"
+  #         # p95 is loose here: a shared 4-vCPU runner proves correctness, not latency (staging run = owner).
+  #         php tests/Load/run.php --port=8341 --workers=16 --queue-workers=4 --p95-ms=15000 --report="${{ runner.temp }}/load-report.json"
+  #
+  # # The full Pest suite, in four shards (AUDIT F-1; off 2026-12-05 → 2026-12-20 at the owner's request,
+  # # re-enabled by the owner's decision on the audit). Locally: `php artisan test --parallel`.
+  # php-tests:
+  #   name: PHP · Pest (SQLite, shard ${{ matrix.shard }}/4)
+  #   runs-on: ubuntu-latest
+  #   strategy:
+  #     fail-fast: false
+  #     matrix:
+  #       shard: [1, 2, 3, 4]
+  #   steps:
+  #     - uses: actions/checkout@v4
+  #     - uses: shivammathur/setup-php@v2
+  #       with:
+  #         php-version: '8.4'
+  #         extensions: bcmath, intl, mbstring, pdo_mysql, pdo_sqlite, gd, exif, fileinfo
+  #         coverage: none
+  #     - name: Composer install
+  #       run: composer install --no-interaction --no-progress --prefer-dist
+  #     - name: Prepare .env
+  #       run: cp .env.example .env && php artisan key:generate
+  #     - name: Pest (SQLite)
+  #       env:
+  #         # Every route a RoleMatrix assertion reaches is appended here (tests/Support/RoleMatrixCoverage.php).
+  #         ROLE_MATRIX_COVERAGE_FILE: ${{ runner.temp }}/role-matrix-coverage.log
+  #       # Pest itself, not `php artisan test`: artisan passes --runner to the --list-tests call that
+  #       # --shard makes, and that call fails ("Unknown option --runner").
+  #       run: vendor/bin/pest --parallel --shard=${{ matrix.shard }}/4
+  #     - name: Keep this shard's role-matrix log for the gate
+  #       uses: actions/upload-artifact@v4
+  #       with:
+  #         name: role-matrix-coverage-${{ matrix.shard }}
+  #         path: ${{ runner.temp }}/role-matrix-coverage.log
+  #         if-no-files-found: error
+  #         retention-days: 1
+  #
+  # php-schema:
+  #   name: PHP · schema dump equals migration history (MySQL 8.4)
+  #   runs-on: ubuntu-latest
+  #   services:
+  #     mysql:
+  #       image: mysql:8.4
+  #       env:
+  #         MYSQL_ROOT_PASSWORD: secret
+  #       options: >-
+  #         --health-cmd="mysqladmin ping -h 127.0.0.1 -psecret"
+  #         --health-interval=5s --health-retries=20
+  #       ports: ["3306:3306"]
+  #   steps:
+  #     - uses: actions/checkout@v4
+  #     - uses: shivammathur/setup-php@v2
+  #       with:
+  #         php-version: '8.4'
+  #         extensions: bcmath, intl, mbstring, pdo_mysql, pdo_sqlite, gd, exif, fileinfo
+  #         coverage: none
+  #     - name: Composer install
+  #       run: composer install --no-interaction --no-progress --prefer-dist
+  #     - name: Prepare .env
+  #       run: cp .env.example .env && php artisan key:generate
+  #     - name: Full history vs database/schema/mysql-schema.sql (AUDIT D-12, DATABASE-DESIGN "Schema dump")
+  #       env:
+  #         DB_HOST: 127.0.0.1
+  #         DB_PORT: 3306
+  #         DB_USERNAME: root
+  #         DB_PASSWORD: secret
+  #         # No Redis on this runner, and .env.example points cache, queue and sessions at it: the
+  #         # permission-tables migration clears spatie's cache and failed on "connection refused".
+  #         CACHE_STORE: array
+  #         QUEUE_CONNECTION: sync
+  #         SESSION_DRIVER: array
+  #         SCOUT_DRIVER: 'null'
+  #       run: scripts/ci/schema-equivalence.sh
+  #
+  # php:
+  #   name: PHP — Pint, PHPStan, deptrac, Pest
+  #   needs: [php-static, php-mysql, php-schema, php-tests]
+  #   if: ${{ !cancelled() }}
+  #   runs-on: ubuntu-latest
+  #   steps:
+  #     - name: Every PHP job passed
+  #       run: |
+  #         echo "php-static: ${{ needs.php-static.result }}, php-mysql: ${{ needs.php-mysql.result }}, php-schema: ${{ needs.php-schema.result }}, php-tests: ${{ needs.php-tests.result }}"
+  #         [ "${{ needs.php-static.result }}" = success ] && [ "${{ needs.php-mysql.result }}" = success ] && [ "${{ needs.php-schema.result }}" = success ] && [ "${{ needs.php-tests.result }}" = success ]
+  #     - uses: actions/checkout@v4
+  #     - uses: shivammathur/setup-php@v2
+  #       with:
+  #         php-version: '8.4'
+  #         coverage: none
+  #     - uses: actions/download-artifact@v4
+  #       with:
+  #         pattern: role-matrix-coverage-*
+  #         path: ${{ runner.temp }}/coverage
+  #     - name: Role matrix coverage (rule 21), over every shard
+  #       run: |
+  #         cat "${{ runner.temp }}"/coverage/*/role-matrix-coverage.log > "${{ runner.temp }}/role-matrix-coverage.log"
+  #         php scripts/role-matrix-coverage.php verify "${{ runner.temp }}/role-matrix-coverage.log"
+  #
+  # frontend:
+  #   name: Frontend — tokens, typecheck, admin build
+  #   runs-on: ubuntu-latest
+  #   steps:
+  #     - uses: actions/checkout@v4
+  #     - uses: actions/setup-node@v4
+  #       with:
+  #         node-version: '24'
+  #         cache: npm
+  #     - name: npm ci
+  #       run: npm ci
+  #     - name: npm audit — no high or critical advisory in a runtime package (AUDIT S-1)
+  #       run: npm audit --omit=dev --audit-level=high
+  #     - name: Tokens are fresh and pass the contrast gate
+  #       run: npm run check --workspace=@toymart/tokens
+  #     - name: API types match the committed OpenAPI spec
+  #       run: npm run api-types:generate && git diff --exit-code packages/api-types/src
+  #     - name: Typecheck
+  #       run: npm run typecheck
+  #     - name: i18n — gate self-tests, no hardcoded admin copy, every admin key in en and bn
+  #       run: node --test scripts/i18n/i18n.test.mjs && npm run lint:i18n:admin
+  #     - name: ESLint — React hook rules (eslint.config.js; Babel parser, as typescript-eslint stops at TS 6.0)
+  #       run: npm run lint
+  #     - name: Vitest (admin)
+  #       run: npm test
+  #     - name: Build admin bundle
+  #       run: npm run build
+  #
+  # # AUDIT F-7: the storefront keeps copies of packages/tokens and packages/api-types (rule 25).
+  # # This checks them against a fresh build here. Non-blocking (not in deploy's needs): a stale copy
+  # # is fixed with `npm run sync:storefront` and a commit in the storefront repo. The storefront repo
+  # # is private: the check needs a STOREFRONT_READ_TOKEN secret (fine-grained, contents read-only on
+  # # that one repo) and is skipped with a notice until it exists.
+  # storefront-contract:
+  #   name: Storefront copies of tokens and API types are fresh (warning only)
+  #   runs-on: ubuntu-latest
+  #   continue-on-error: true
+  #   env:
+  #     HAS_TOKEN: ${{ secrets.STOREFRONT_READ_TOKEN != '' }}
+  #   steps:
+  #     - name: Skip without a storefront read token
+  #       if: env.HAS_TOKEN != 'true'
+  #       run: echo "::notice::STOREFRONT_READ_TOKEN is not set; storefront contract check skipped (AUDIT F-7)."
+  #     - uses: actions/checkout@v4
+  #       if: env.HAS_TOKEN == 'true'
+  #     - uses: actions/checkout@v4
+  #       if: env.HAS_TOKEN == 'true'
+  #       with:
+  #         repository: mominuldev/toymartbd-storefront
+  #         token: ${{ secrets.STOREFRONT_READ_TOKEN }}
+  #         path: storefront
+  #         persist-credentials: false
+  #     - uses: actions/setup-node@v4
+  #       if: env.HAS_TOKEN == 'true'
+  #       with:
+  #         node-version: '24'
+  #         cache: npm
+  #     - name: npm ci
+  #       if: env.HAS_TOKEN == 'true'
+  #       run: npm ci
+  #     - name: sync:storefront --check
+  #       if: env.HAS_TOKEN == 'true'
+  #       run: |
+  #         npm run tokens:build && npm run api-types:generate
+  #         if ! npm run sync:storefront -- storefront --check; then
+  #           echo "::warning::The storefront's shared/ copies are stale. Run npm run sync:storefront and commit in toymartbd-storefront."
+  #           exit 1
+  #         fi
+  #
+  # admin-e2e:
+  #   name: Admin E2E — login, brand create/edit/archive on the real app
+  #   runs-on: ubuntu-latest
+  #   steps:
+  #     - uses: actions/checkout@v4
+  #     - uses: shivammathur/setup-php@v2
+  #       with:
+  #         php-version: '8.4'
+  #         extensions: bcmath, intl, mbstring, pdo_sqlite, gd, exif, fileinfo
+  #         coverage: none
+  #     - uses: actions/setup-node@v4
+  #       with:
+  #         node-version: '24'
+  #         cache: npm
+  #     - name: Composer install
+  #       run: composer install --no-interaction --no-progress --prefer-dist
+  #     - name: Prepare .env
+  #       run: cp .env.example .env && php artisan key:generate
+  #     - name: npm ci
+  #       run: npm ci
+  #     - name: Install Chromium for Playwright
+  #       run: npx playwright install chromium  # browser only: the runner image already has its system libraries, and apt mirrors are not always reachable
+  #     - name: Build admin bundle
+  #       run: npm run build
+  #     - name: Playwright (admin)
+  #       env:
+  #         CI: '1'
+  #       run: npm run test:e2e:admin
+  #     - name: Upload Playwright report
+  #       if: failure()
+  #       uses: actions/upload-artifact@v4
+  #       with:
+  #         name: admin-playwright-report
+  #         path: e2e/admin/playwright-report
+  #
+  # # Rule 29: the accessibility budget is a CI gate. The suite is split into five groups of about
+  # # equal time (scripts/ci/a11y-group.sh), each on its own runner with its own seeded app, instead
+  # # of ~16 minutes on one. a11y-plan proves the groups cover the suite exactly once; the job named
+  # # like the required check gates them all.
+  # a11y-plan:
+  #   name: Admin a11y · groups cover the suite exactly once
+  #   runs-on: ubuntu-latest
+  #   steps:
+  #     - uses: actions/checkout@v4
+  #     - uses: actions/setup-node@v4
+  #       with:
+  #         node-version: '24'
+  #         cache: npm
+  #     - name: npm ci
+  #       run: npm ci
+  #     - name: Partition check (lists tests; no browser, no server)
+  #       run: sh scripts/ci/a11y-group.sh plan
+  #
+  # a11y-groups:
+  #   name: Admin a11y · group ${{ matrix.group }}
+  #   runs-on: ubuntu-latest
+  #   timeout-minutes: 30
+  #   strategy:
+  #     fail-fast: false
+  #     matrix:
+  #       group: [A, B, C, D, E]
+  #   steps:
+  #     - uses: actions/checkout@v4
+  #     - uses: shivammathur/setup-php@v2
+  #       with:
+  #         php-version: '8.4'
+  #         extensions: bcmath, intl, mbstring, pdo_sqlite, gd, exif, fileinfo
+  #         coverage: none
+  #     - uses: actions/setup-node@v4
+  #       with:
+  #         node-version: '24'
+  #         cache: npm
+  #     - name: Composer install
+  #       run: composer install --no-interaction --no-progress --prefer-dist
+  #     - name: Prepare .env
+  #       run: cp .env.example .env && php artisan key:generate
+  #     - name: npm ci
+  #       run: npm ci
+  #     - name: Install Chromium for Playwright
+  #       run: npx playwright install chromium  # browser only: the runner image already has its system libraries, and apt mirrors are not always reachable
+  #     - name: Build admin bundle
+  #       run: npm run build
+  #     - name: Playwright (admin a11y, group ${{ matrix.group }})
+  #       env:
+  #         CI: '1'
+  #       run: sh scripts/ci/a11y-group.sh ${{ matrix.group }} --trace off
+  #     - name: Upload Playwright report
+  #       if: failure() || cancelled()
+  #       uses: actions/upload-artifact@v4
+  #       with:
+  #         name: admin-a11y-playwright-report-${{ matrix.group }}
+  #         path: e2e/admin-a11y/playwright-report
+  #         retention-days: 7
+  #     - name: Upload Laravel log
+  #       if: failure() || cancelled()
+  #       uses: actions/upload-artifact@v4
+  #       with:
+  #         name: admin-a11y-laravel-log-${{ matrix.group }}
+  #         path: storage/logs/
+  #         retention-days: 7
+  #
+  # admin-a11y:
+  #   name: Admin a11y — axe (EN/BN, light/dark), keyboard, Bangla layout, screen-reader tree
+  #   needs: [a11y-plan, a11y-groups]
+  #   if: ${{ !cancelled() }}
+  #   runs-on: ubuntu-latest
+  #   steps:
+  #     - name: The partition check and every group passed
+  #       run: |
+  #         echo "plan: ${{ needs.a11y-plan.result }}, groups: ${{ needs.a11y-groups.result }}"
+  #         [ "${{ needs.a11y-plan.result }}" = success ] && [ "${{ needs.a11y-groups.result }}" = success ]
+  # ---- END OF TESTS ----------------------------------------------------------------------------
 
-  php-mysql:
-    name: PHP · MySQL 8.4 group, load harness
-    runs-on: ubuntu-latest
-    services:
-      mysql:
-        image: mysql:8.4
-        env:
-          MYSQL_ROOT_PASSWORD: secret
-          MYSQL_DATABASE: toymartbd_testing
-        options: >-
-          --health-cmd="mysqladmin ping -h 127.0.0.1 -psecret"
-          --health-interval=5s --health-retries=20
-        ports: ["3306:3306"]
-    steps:
-      - uses: actions/checkout@v4
-      - uses: shivammathur/setup-php@v2
-        with:
-          php-version: '8.4'
-          # gd (with WebP + AVIF) and exif: the media pipeline (config/media.php).
-          extensions: bcmath, intl, mbstring, pdo_mysql, pdo_sqlite, gd, exif, fileinfo
-          coverage: none
-      - name: GD must encode WebP and AVIF (media pipeline)
-        run: |
-          php -r "\$i = gd_info(); exit(!empty(\$i['WebP Support']) && !empty(\$i['AVIF Support']) && function_exists('exif_read_data') ? 0 : 1);"
-      - name: Composer install
-        run: composer install --no-interaction --no-progress --prefer-dist
-      - name: Prepare .env
-        run: cp .env.example .env && php artisan key:generate
-      - name: Pest (MySQL 8.4 group — collation, locking)
-        env:
-          DB_CONNECTION: mysql
-          DB_HOST: 127.0.0.1
-          DB_DATABASE: toymartbd_testing
-          DB_USERNAME: root
-          DB_PASSWORD: secret
-        run: vendor/bin/pest --group=mysql
-      - name: Load harness (MySQL — checkout, flash burst, bulk booking at 10x)
-        # tests/Load/README.md. Its own throwaway database; asserts no oversell, unique gap-free
-        # numbers, flash allotment never exceeded, each bulk booking submitted exactly once, 0 errors.
-        env:
-          DB_CONNECTION: mysql
-          DB_HOST: 127.0.0.1
-          DB_DATABASE: toymartbd_load
-          DB_USERNAME: root
-          DB_PASSWORD: secret
-        run: |
-          mysql -h 127.0.0.1 -uroot -psecret -e "CREATE DATABASE IF NOT EXISTS toymartbd_load CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci"
-          # p95 is loose here: a shared 4-vCPU runner proves correctness, not latency (staging run = owner).
-          php tests/Load/run.php --port=8341 --workers=16 --queue-workers=4 --p95-ms=15000 --report="${{ runner.temp }}/load-report.json"
-
-  # The full Pest suite, in four shards (AUDIT F-1; off 2026-12-05 → 2026-12-20 at the owner's request,
-  # re-enabled by the owner's decision on the audit). Locally: `php artisan test --parallel`.
-  php-tests:
-    name: PHP · Pest (SQLite, shard ${{ matrix.shard }}/4)
-    runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        shard: [1, 2, 3, 4]
-    steps:
-      - uses: actions/checkout@v4
-      - uses: shivammathur/setup-php@v2
-        with:
-          php-version: '8.4'
-          extensions: bcmath, intl, mbstring, pdo_mysql, pdo_sqlite, gd, exif, fileinfo
-          coverage: none
-      - name: Composer install
-        run: composer install --no-interaction --no-progress --prefer-dist
-      - name: Prepare .env
-        run: cp .env.example .env && php artisan key:generate
-      - name: Pest (SQLite)
-        env:
-          # Every route a RoleMatrix assertion reaches is appended here (tests/Support/RoleMatrixCoverage.php).
-          ROLE_MATRIX_COVERAGE_FILE: ${{ runner.temp }}/role-matrix-coverage.log
-        # Pest itself, not `php artisan test`: artisan passes --runner to the --list-tests call that
-        # --shard makes, and that call fails ("Unknown option --runner").
-        run: vendor/bin/pest --parallel --shard=${{ matrix.shard }}/4
-      - name: Keep this shard's role-matrix log for the gate
-        uses: actions/upload-artifact@v4
-        with:
-          name: role-matrix-coverage-${{ matrix.shard }}
-          path: ${{ runner.temp }}/role-matrix-coverage.log
-          if-no-files-found: error
-          retention-days: 1
-
-  php-schema:
-    name: PHP · schema dump equals migration history (MySQL 8.4)
-    runs-on: ubuntu-latest
-    services:
-      mysql:
-        image: mysql:8.4
-        env:
-          MYSQL_ROOT_PASSWORD: secret
-        options: >-
-          --health-cmd="mysqladmin ping -h 127.0.0.1 -psecret"
-          --health-interval=5s --health-retries=20
-        ports: ["3306:3306"]
-    steps:
-      - uses: actions/checkout@v4
-      - uses: shivammathur/setup-php@v2
-        with:
-          php-version: '8.4'
-          extensions: bcmath, intl, mbstring, pdo_mysql, pdo_sqlite, gd, exif, fileinfo
-          coverage: none
-      - name: Composer install
-        run: composer install --no-interaction --no-progress --prefer-dist
-      - name: Prepare .env
-        run: cp .env.example .env && php artisan key:generate
-      - name: Full history vs database/schema/mysql-schema.sql (AUDIT D-12, DATABASE-DESIGN "Schema dump")
-        env:
-          DB_HOST: 127.0.0.1
-          DB_PORT: 3306
-          DB_USERNAME: root
-          DB_PASSWORD: secret
-          # No Redis on this runner, and .env.example points cache, queue and sessions at it: the
-          # permission-tables migration clears spatie's cache and failed on "connection refused".
-          CACHE_STORE: array
-          QUEUE_CONNECTION: sync
-          SESSION_DRIVER: array
-          SCOUT_DRIVER: 'null'
-        run: scripts/ci/schema-equivalence.sh
-
-  php:
-    name: PHP — Pint, PHPStan, deptrac, Pest
-    needs: [php-static, php-mysql, php-schema, php-tests]
-    if: ${{ !cancelled() }}
-    runs-on: ubuntu-latest
-    steps:
-      - name: Every PHP job passed
-        run: |
-          echo "php-static: ${{ needs.php-static.result }}, php-mysql: ${{ needs.php-mysql.result }}, php-schema: ${{ needs.php-schema.result }}, php-tests: ${{ needs.php-tests.result }}"
-          [ "${{ needs.php-static.result }}" = success ] && [ "${{ needs.php-mysql.result }}" = success ] && [ "${{ needs.php-schema.result }}" = success ] && [ "${{ needs.php-tests.result }}" = success ]
-      - uses: actions/checkout@v4
-      - uses: shivammathur/setup-php@v2
-        with:
-          php-version: '8.4'
-          coverage: none
-      - uses: actions/download-artifact@v4
-        with:
-          pattern: role-matrix-coverage-*
-          path: ${{ runner.temp }}/coverage
-      - name: Role matrix coverage (rule 21), over every shard
-        run: |
-          cat "${{ runner.temp }}"/coverage/*/role-matrix-coverage.log > "${{ runner.temp }}/role-matrix-coverage.log"
-          php scripts/role-matrix-coverage.php verify "${{ runner.temp }}/role-matrix-coverage.log"
-
-  frontend:
-    name: Frontend — tokens, typecheck, admin build
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '24'
-          cache: npm
-      - name: npm ci
-        run: npm ci
-      - name: npm audit — no high or critical advisory in a runtime package (AUDIT S-1)
-        run: npm audit --omit=dev --audit-level=high
-      - name: Tokens are fresh and pass the contrast gate
-        run: npm run check --workspace=@toymart/tokens
-      - name: API types match the committed OpenAPI spec
-        run: npm run api-types:generate && git diff --exit-code packages/api-types/src
-      - name: Typecheck
-        run: npm run typecheck
-      - name: i18n — gate self-tests, no hardcoded admin copy, every admin key in en and bn
-        run: node --test scripts/i18n/i18n.test.mjs && npm run lint:i18n:admin
-      - name: ESLint — React hook rules (eslint.config.js; Babel parser, as typescript-eslint stops at TS 6.0)
-        run: npm run lint
-      - name: Vitest (admin)
-        run: npm test
-      - name: Build admin bundle
-        run: npm run build
-
-  # AUDIT F-7: the storefront keeps copies of packages/tokens and packages/api-types (rule 25).
-  # This checks them against a fresh build here. Non-blocking (not in deploy's needs): a stale copy
-  # is fixed with `npm run sync:storefront` and a commit in the storefront repo. The storefront repo
-  # is private: the check needs a STOREFRONT_READ_TOKEN secret (fine-grained, contents read-only on
-  # that one repo) and is skipped with a notice until it exists.
-  storefront-contract:
-    name: Storefront copies of tokens and API types are fresh (warning only)
-    runs-on: ubuntu-latest
-    continue-on-error: true
-    env:
-      HAS_TOKEN: ${{ secrets.STOREFRONT_READ_TOKEN != '' }}
-    steps:
-      - name: Skip without a storefront read token
-        if: env.HAS_TOKEN != 'true'
-        run: echo "::notice::STOREFRONT_READ_TOKEN is not set; storefront contract check skipped (AUDIT F-7)."
-      - uses: actions/checkout@v4
-        if: env.HAS_TOKEN == 'true'
-      - uses: actions/checkout@v4
-        if: env.HAS_TOKEN == 'true'
-        with:
-          repository: mominuldev/toymartbd-storefront
-          token: ${{ secrets.STOREFRONT_READ_TOKEN }}
-          path: storefront
-          persist-credentials: false
-      - uses: actions/setup-node@v4
-        if: env.HAS_TOKEN == 'true'
-        with:
-          node-version: '24'
-          cache: npm
-      - name: npm ci
-        if: env.HAS_TOKEN == 'true'
-        run: npm ci
-      - name: sync:storefront --check
-        if: env.HAS_TOKEN == 'true'
-        run: |
-          npm run tokens:build && npm run api-types:generate
-          if ! npm run sync:storefront -- storefront --check; then
-            echo "::warning::The storefront's shared/ copies are stale. Run npm run sync:storefront and commit in toymartbd-storefront."
-            exit 1
-          fi
-
-  admin-e2e:
-    name: Admin E2E — login, brand create/edit/archive on the real app
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: shivammathur/setup-php@v2
-        with:
-          php-version: '8.4'
-          extensions: bcmath, intl, mbstring, pdo_sqlite, gd, exif, fileinfo
-          coverage: none
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '24'
-          cache: npm
-      - name: Composer install
-        run: composer install --no-interaction --no-progress --prefer-dist
-      - name: Prepare .env
-        run: cp .env.example .env && php artisan key:generate
-      - name: npm ci
-        run: npm ci
-      - name: Install Chromium for Playwright
-        run: npx playwright install chromium  # browser only: the runner image already has its system libraries, and apt mirrors are not always reachable
-      - name: Build admin bundle
-        run: npm run build
-      - name: Playwright (admin)
-        env:
-          CI: '1'
-        run: npm run test:e2e:admin
-      - name: Upload Playwright report
-        if: failure()
-        uses: actions/upload-artifact@v4
-        with:
-          name: admin-playwright-report
-          path: e2e/admin/playwright-report
-
-  # Rule 29: the accessibility budget is a CI gate. The suite is split into five groups of about
-  # equal time (scripts/ci/a11y-group.sh), each on its own runner with its own seeded app, instead
-  # of ~16 minutes on one. a11y-plan proves the groups cover the suite exactly once; the job named
-  # like the required check gates them all.
-  a11y-plan:
-    name: Admin a11y · groups cover the suite exactly once
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '24'
-          cache: npm
-      - name: npm ci
-        run: npm ci
-      - name: Partition check (lists tests; no browser, no server)
-        run: sh scripts/ci/a11y-group.sh plan
-
-  a11y-groups:
-    name: Admin a11y · group ${{ matrix.group }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    strategy:
-      fail-fast: false
-      matrix:
-        group: [A, B, C, D, E]
-    steps:
-      - uses: actions/checkout@v4
-      - uses: shivammathur/setup-php@v2
-        with:
-          php-version: '8.4'
-          extensions: bcmath, intl, mbstring, pdo_sqlite, gd, exif, fileinfo
-          coverage: none
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '24'
-          cache: npm
-      - name: Composer install
-        run: composer install --no-interaction --no-progress --prefer-dist
-      - name: Prepare .env
-        run: cp .env.example .env && php artisan key:generate
-      - name: npm ci
-        run: npm ci
-      - name: Install Chromium for Playwright
-        run: npx playwright install chromium  # browser only: the runner image already has its system libraries, and apt mirrors are not always reachable
-      - name: Build admin bundle
-        run: npm run build
-      - name: Playwright (admin a11y, group ${{ matrix.group }})
-        env:
-          CI: '1'
-        run: sh scripts/ci/a11y-group.sh ${{ matrix.group }} --trace off
-      - name: Upload Playwright report
-        if: failure() || cancelled()
-        uses: actions/upload-artifact@v4
-        with:
-          name: admin-a11y-playwright-report-${{ matrix.group }}
-          path: e2e/admin-a11y/playwright-report
-          retention-days: 7
-      - name: Upload Laravel log
-        if: failure() || cancelled()
-        uses: actions/upload-artifact@v4
-        with:
-          name: admin-a11y-laravel-log-${{ matrix.group }}
-          path: storage/logs/
-          retention-days: 7
-
-  admin-a11y:
-    name: Admin a11y — axe (EN/BN, light/dark), keyboard, Bangla layout, screen-reader tree
-    needs: [a11y-plan, a11y-groups]
-    if: ${{ !cancelled() }}
-    runs-on: ubuntu-latest
-    steps:
-      - name: The partition check and every group passed
-        run: |
-          echo "plan: ${{ needs.a11y-plan.result }}, groups: ${{ needs.a11y-groups.result }}"
-          [ "${{ needs.a11y-plan.result }}" = success ] && [ "${{ needs.a11y-groups.result }}" = success ]
-
-  # Deploy to Hostinger over SSH (docs/ops/DEPLOYMENT.md §11). Runs only on main, only after every
-  # test job above passed. Builds vendor/ (--no-dev) and public/build on the runner, rsyncs the tree
+  # Deploy to Hostinger over SSH (docs/ops/DEPLOYMENT.md §11). Runs only on main, without
+  # waiting for tests while they are off on GitHub. Builds vendor/ (--no-dev) and public/build on the runner, rsyncs the tree
   # with --delete (never .env, storage/, public/storage, the host's .htaccess or .well-known/), then on
   # the host: migrate --force, the roles seeder, the full reference seed only on a fresh install,
   # storage:link, the config/route/view/event caches and queue:restart.
@@ -405,7 +411,7 @@ jobs:
   # merge for missing infrastructure.
   deploy:
     name: Deploy to Hostinger
-    needs: [php, frontend, admin-e2e, admin-a11y]
+    # needs: [php, frontend, admin-e2e, admin-a11y]  # tests are off on GitHub (2027-01-01)
     if: >-
       success() && github.ref == 'refs/heads/main' &&
       (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
