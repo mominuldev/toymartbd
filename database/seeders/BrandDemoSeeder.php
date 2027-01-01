@@ -10,13 +10,14 @@ use Illuminate\Database\Seeder;
 
 /**
  * Demo brands for local development and E2E — the 16 brands of the approved design's
- * catalogue (docs/_design/03-storefront-spec.md PART C, C1). DATABASE-DESIGN §7: Bangla
+ * catalogue (docs/_design/03-storefront-spec.md PART C, C1), then Zayan and LittleStar, the brands
+ * printed on the owner's own products (their country is not stated, so it is unset). DATABASE-DESIGN §7: Bangla
  * names in every seed. Local/testing only — called from DatabaseSeeder behind an
  * environment check. Idempotent on slug.
  */
 class BrandDemoSeeder extends Seeder
 {
-    /** @var list<array{name: string, name_bn: string, slug: string, description: string, description_bn: string, country: string}> */
+    /** @var list<array{name: string, name_bn: string, slug: string, description: string, description_bn: string, country?: string}> */
     private const array BRANDS = [
         ['name' => 'LEGO', 'name_bn' => 'লেগো', 'slug' => 'lego', 'description' => 'Building bricks and construction sets.', 'description_bn' => 'বিল্ডিং ব্রিক ও কনস্ট্রাকশন সেট।', 'country' => 'DK'],
         ['name' => 'Fisher-Price', 'name_bn' => 'ফিশার-প্রাইস', 'slug' => 'fisher-price', 'description' => 'Baby and toddler toys.', 'description_bn' => 'শিশু ও ছোটদের খেলনা।', 'country' => 'US'],
@@ -34,12 +35,25 @@ class BrandDemoSeeder extends Seeder
         ['name' => 'Crayola', 'name_bn' => 'ক্রেয়োলা', 'slug' => 'crayola', 'description' => 'Crayons, markers and art supplies.', 'description_bn' => 'ক্রেয়ন, মার্কার ও আঁকার সরঞ্জাম।', 'country' => 'US'],
         ['name' => 'Winfun', 'name_bn' => 'উইনফান', 'slug' => 'winfun', 'description' => 'Baby walkers and infant toys.', 'description_bn' => 'বেবি ওয়াকার ও শিশুদের খেলনা।', 'country' => 'HK'],
         ['name' => 'Melissa & Doug', 'name_bn' => 'মেলিসা অ্যান্ড ডাগ', 'slug' => 'melissa-doug', 'description' => 'Wooden pretend-play sets.', 'description_bn' => 'কাঠের রোল-প্লে সেট।', 'country' => 'US'],
+        ['name' => 'Zayan', 'name_bn' => 'জায়ান', 'slug' => 'zayan', 'description' => 'Talking books and early-learning books.', 'description_bn' => 'কথা বলা বই ও প্রাথমিক শিক্ষার বই।'],
+        ['name' => 'LittleStar', 'name_bn' => 'লিটলস্টার', 'slug' => 'littlestar', 'description' => 'Talking flash cards for first words.', 'description_bn' => 'প্রথম শব্দ শেখার কথা বলা ফ্ল্যাশ কার্ড।'],
     ];
 
     public function run(): void
     {
         foreach (self::BRANDS as $position => $brand) {
             Brand::query()->updateOrCreate(
+                ['slug' => $brand['slug']],
+                [...$brand, 'status' => BrandStatus::Active, 'position' => $position],
+            );
+        }
+    }
+
+    /** Creates only the brands the database lacks; a brand already there keeps its admin edits. */
+    public function addMissing(): void
+    {
+        foreach (self::BRANDS as $position => $brand) {
+            Brand::query()->firstOrCreate(
                 ['slug' => $brand['slug']],
                 [...$brand, 'status' => BrandStatus::Active, 'position' => $position],
             );
