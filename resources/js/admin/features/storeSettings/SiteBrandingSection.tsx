@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
-import { ArrowRightIcon, CopyrightIcon, ImageSquareIcon, InfoIcon, PaletteIcon, ShoppingCartSimpleIcon, StorefrontIcon } from '@phosphor-icons/react';
+import { ArrowRightIcon, CopyrightIcon, ImageSquareIcon, ImagesIcon, InfoIcon, PaletteIcon, ShoppingCartSimpleIcon, StorefrontIcon } from '@phosphor-icons/react';
 import { Link } from 'react-router';
 import { updateStoreBrandingRequestSchema } from '@toymart/api-types/zod';
 import { ApiError } from '@/lib/api';
@@ -7,6 +7,7 @@ import { useI18n } from '@/i18n/I18nProvider';
 import type { MessageKey } from '@/i18n/messages';
 import { QueryError } from '@/components/ui/QueryError';
 import { StatusChip } from '@/components/ui/StatusChip';
+import { Switch } from '@/components/ui/Switch';
 import { buttonClass } from '@/components/ui/Button';
 import { useToast } from '@/components/ui/Toast';
 import { useSaveStoreBranding, useStoreBranding, type StoreBranding, type StoreBrandingInput } from './brandingApi';
@@ -15,6 +16,7 @@ import { BrandingPreview, type PreviewContent } from './BrandingPreview';
 import { BrandingUploadTile, type BrandingImage } from './BrandingUploadTile';
 import { ClearShopCacheCard } from './ClearShopCacheCard';
 import { CartButtonPositionField, type CartButtonPosition } from './CartButtonPositionField';
+import { GalleryThumbnailPositionField, type GalleryThumbnailPosition } from './GalleryThumbnailPositionField';
 import { StickySaveBar, UnsavedChangesGuard, useChangeSummary, useSavedFlash, useSettingsAccess } from './parts';
 import { issueFieldErrors, problemFieldErrors } from '@/lib/forms';
 
@@ -22,7 +24,11 @@ const textFields = ['site_name_en', 'site_name_bn', 'tagline_en', 'tagline_bn', 
 type TextField = (typeof textFields)[number];
 const imageFields = ['logo', 'logo_dark', 'icon', 'share_image'] as const;
 type ImageField = (typeof imageFields)[number];
-type FormValues = { [K in TextField]: string } & { [K in ImageField]: BrandingImage | null } & { cart_button_position: CartButtonPosition };
+type FormValues = { [K in TextField]: string } & { [K in ImageField]: BrandingImage | null } & {
+    cart_button_position: CartButtonPosition;
+    gallery_thumbnail_position: GalleryThumbnailPosition;
+    gallery_zoom: boolean;
+};
 
 /** The request field each image saves to. */
 const idField: Record<ImageField, `${ImageField}_media_id`> = { logo: 'logo_media_id', logo_dark: 'logo_dark_media_id', icon: 'icon_media_id', share_image: 'share_image_media_id' };
@@ -37,6 +43,8 @@ const groups: { key: MessageKey; fields: readonly (keyof FormValues)[] }[] = [
     { key: 'storeBranding.changed.icon', fields: ['icon'] },
     { key: 'storeBranding.changed.shareImage', fields: ['share_image'] },
     { key: 'storeBranding.changed.cart', fields: ['cart_button_position'] },
+    { key: 'storeBranding.changed.gallery', fields: ['gallery_thumbnail_position'] },
+    { key: 'storeBranding.changed.galleryZoom', fields: ['gallery_zoom'] },
     { key: 'storeBranding.changed.copyright', fields: ['copyright_en', 'copyright_bn'] },
 ];
 
@@ -75,6 +83,8 @@ function toForm(b: StoreBranding): FormValues {
         icon: b.media.icon ?? null,
         share_image: b.media.share_image ?? null,
         cart_button_position: b.cart_button_position,
+        gallery_thumbnail_position: b.gallery_thumbnail_position,
+        gallery_zoom: b.gallery_zoom,
     };
 }
 
@@ -82,13 +92,13 @@ function toForm(b: StoreBranding): FormValues {
 function toInput(v: FormValues): StoreBrandingInput {
     const text = Object.fromEntries(textFields.map((f) => [f, v[f].trim() === '' ? null : v[f].trim()]));
     const ids = Object.fromEntries(imageFields.map((f) => [idField[f], v[f]?.id ?? null]));
-    return { ...text, ...ids, cart_button_position: v.cart_button_position } as StoreBrandingInput;
+    return { ...text, ...ids, cart_button_position: v.cart_button_position, gallery_thumbnail_position: v.gallery_thumbnail_position, gallery_zoom: v.gallery_zoom } as StoreBrandingInput;
 }
 
 function same(a: FormValues, b: FormValues, field: keyof FormValues): boolean {
     const x = a[field];
     const y = b[field];
-    if (typeof x === 'string' || typeof y === 'string') return x === y;
+    if (typeof x === 'string' || typeof x === 'boolean' || typeof y === 'string' || typeof y === 'boolean') return x === y;
     return (x?.id ?? null) === (y?.id ?? null);
 }
 
@@ -317,6 +327,26 @@ function BrandingForm({ branding, editable }: { branding: StoreBranding; editabl
                         <CardNote icon={InfoIcon}>{t('storeBranding.cart.note')}</CardNote>
                     </BrandingCard>
 
+                    <BrandingCard icon={ImagesIcon} tone="info" title={t('storeBranding.gallery.title')} description={t('storeBranding.gallery.description')} className="@container @3xl:col-start-1">
+                        <GalleryThumbnailPositionField
+                            value={values.gallery_thumbnail_position}
+                            onChange={(v) => set('gallery_thumbnail_position', v)}
+                            disabled={disabled}
+                            error={errors.gallery_thumbnail_position}
+                        />
+                        <div className="flex items-center justify-between gap-4 border-t border-line-default pt-4">
+                            <div className="flex min-w-0 flex-col gap-0.5">
+                                <span id="store-branding-gallery-zoom" className="t-admin-body-strong text-fg-primary">
+                                    {t('storeBranding.gallery.zoom')}
+                                </span>
+                                <span className="t-admin-caption text-fg-secondary">{t('storeBranding.gallery.zoom.hint')}</span>
+                                {errors.gallery_zoom && <span className="t-admin-caption text-feedback-danger">{errors.gallery_zoom}</span>}
+                            </div>
+                            <Switch checked={values.gallery_zoom} labelledBy="store-branding-gallery-zoom" disabled={disabled} onChange={(v) => set('gallery_zoom', v)} />
+                        </div>
+                        <CardNote icon={InfoIcon}>{t('storeBranding.gallery.note')}</CardNote>
+                    </BrandingCard>
+
                     <BrandingCard icon={CopyrightIcon} tone="teal" title={t('storeBranding.footer.title')} description={t('storeBranding.footer.description')} className="@container @3xl:col-start-1">
                         <div className={pair}>
                             {(['copyright_en', 'copyright_bn'] as const).map((field) => (
@@ -345,7 +375,7 @@ function BrandingForm({ branding, editable }: { branding: StoreBranding; editabl
                         </div>
                     </BrandingCard>
 
-                    <BrandingPreview content={preview} className="@3xl:sticky @3xl:top-6 @3xl:col-start-2 @3xl:row-span-6 @3xl:row-start-1 @3xl:self-start" />
+                    <BrandingPreview content={preview} className="@3xl:sticky @3xl:top-6 @3xl:col-start-2 @3xl:row-span-7 @3xl:row-start-1 @3xl:self-start" />
 
                     <BrandColours icon={PaletteIcon} className="@3xl:col-start-1" />
 

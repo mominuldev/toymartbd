@@ -8,6 +8,7 @@ use App\Domain\Catalog\Enums\ImageProcessingStatus;
 use App\Domain\Catalog\Media\Models\Media;
 use App\Domain\Catalog\Services\MediaUrls;
 use App\Domain\Invoicing\Enums\CartButtonPosition;
+use App\Domain\Invoicing\Enums\GalleryThumbnailPosition;
 use App\Models\Setting;
 
 /**
@@ -15,7 +16,7 @@ use App\Models\Setting;
  * name, tagline and search/social description (EN/BN), the footer's copyright line (EN/BN,
  * `{year}` becomes the current year; blank keeps the storefront's own), and its logo, dark-background logo,
  * store icon and social share image. Stored in `settings` (group `store`, keys
- * `store.branding.*`), with where its sticky cart button sits — except the logo, which IS `invoice.company.logo_media_id`: one logo for
+ * `store.branding.*`), with where its sticky cart button and product gallery thumbnails sit — except the logo, which IS `invoice.company.logo_media_id`: one logo for
  * the storefront header, invoices and emails, never two copies of it.
  *
  * The store icon's PNG favicons (32/180/192/512) are rendered by the queued
@@ -54,6 +55,12 @@ final class StoreBranding
 
     /** Where the storefront's sticky cart button sits; unset = CartButtonPosition::DEFAULT. */
     public const string CART_BUTTON_KEY = self::PREFIX.'cart_button_position';
+
+    /** Where the product page's gallery thumbnails sit; unset = GalleryThumbnailPosition::DEFAULT. */
+    public const string GALLERY_THUMBNAILS_KEY = self::PREFIX.'gallery_thumbnail_position';
+
+    /** Whether hovering the product page's main photo magnifies it; unset = on. */
+    public const string GALLERY_ZOOM_KEY = self::PREFIX.'gallery_zoom';
 
     /** Where the rendered favicons are recorded: `{media_id, paths: {"32": path, …}}`. */
     public const string ICON_PNGS_KEY = self::PREFIX.'icon_pngs';
@@ -100,6 +107,20 @@ final class StoreBranding
         $raw = Setting::query()->whereKey(self::CART_BUTTON_KEY)->first()?->value;
 
         return (is_string($raw) ? CartButtonPosition::tryFrom($raw) : null) ?? CartButtonPosition::DEFAULT;
+    }
+
+    /** The saved position, or the default while unset (or unreadable). */
+    public function galleryThumbnailPosition(): GalleryThumbnailPosition
+    {
+        $raw = Setting::query()->whereKey(self::GALLERY_THUMBNAILS_KEY)->first()?->value;
+
+        return (is_string($raw) ? GalleryThumbnailPosition::tryFrom($raw) : null) ?? GalleryThumbnailPosition::DEFAULT;
+    }
+
+    /** On unless the owner switched it off. */
+    public function galleryZoom(): bool
+    {
+        return Setting::query()->whereKey(self::GALLERY_ZOOM_KEY)->first()?->value !== false;
     }
 
     /**

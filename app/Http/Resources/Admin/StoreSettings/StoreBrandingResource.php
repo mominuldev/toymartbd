@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Resources\Admin\StoreSettings;
 
 use App\Domain\Invoicing\Enums\CartButtonPosition;
+use App\Domain\Invoicing\Enums\GalleryThumbnailPosition;
 use App\Http\Resources\ApiResource;
 use Dedoc\Scramble\Attributes\SchemaName;
 use Illuminate\Http\Request;
@@ -15,7 +16,7 @@ use Illuminate\Http\Request;
  * `media` describes each chosen image for the upload tiles and the live preview; `url` is a
  * ~320 px rendition, null until the renditions are ready.
  *
- * @property array{values: array<string, string|int|null>, media: array<string, array{id: int, filename: string, width: int|null, height: int|null, url: string|null}|null>, fallbacks: array{site_name_en: string, site_name_bn: string}, storefront_host: string|null, limits: array{site_name: int, tagline: int, description: int, copyright: int}, payment_methods: list<string>, cart_button_position: CartButtonPosition} $resource
+ * @property array{values: array<string, string|int|null>, media: array<string, array{id: int, filename: string, width: int|null, height: int|null, url: string|null}|null>, fallbacks: array{site_name_en: string, site_name_bn: string}, storefront_host: string|null, limits: array{site_name: int, tagline: int, description: int, copyright: int}, payment_methods: list<string>, cart_button_position: CartButtonPosition, gallery_thumbnail_position: GalleryThumbnailPosition, gallery_zoom: bool} $resource
  */
 #[SchemaName('StoreBranding')]
 final class StoreBrandingResource extends ApiResource
@@ -89,6 +90,18 @@ final class StoreBrandingResource extends ApiResource
              * @var CartButtonPosition
              */
             'cart_button_position' => $this->resource['cart_button_position'],
+            /**
+             * Where the product page's gallery thumbnails sit on desktop (`left` until one is saved).
+             *
+             * @var GalleryThumbnailPosition
+             */
+            'gallery_thumbnail_position' => $this->resource['gallery_thumbnail_position'],
+            /**
+             * Whether hovering the product page's main photo magnifies it on desktop (true until switched off).
+             *
+             * @var bool
+             */
+            'gallery_zoom' => $this->resource['gallery_zoom'],
         ];
     }
 }

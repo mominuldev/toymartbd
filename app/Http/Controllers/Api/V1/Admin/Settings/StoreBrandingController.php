@@ -76,6 +76,8 @@ final class StoreBrandingController extends ApiController
             'limits' => StoreBranding::LIMITS,
             'payment_methods' => StoreInfoController::paymentMethods($gateways),
             'cart_button_position' => $branding->cartButtonPosition(),
+            'gallery_thumbnail_position' => $branding->galleryThumbnailPosition(),
+            'gallery_zoom' => $branding->galleryZoom(),
         ]);
     }
 

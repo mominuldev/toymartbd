@@ -73,6 +73,8 @@ final class StoreInfoController extends ApiController
             'icons' => $branding->iconUrls(),
             'payment_methods' => self::paymentMethods($gateways),
             'cart_button_position' => $branding->cartButtonPosition(),
+            'gallery_thumbnail_position' => $branding->galleryThumbnailPosition(),
+            'gallery_zoom' => $branding->galleryZoom(),
         ]);
     }
 

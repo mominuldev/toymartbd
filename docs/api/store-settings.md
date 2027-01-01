@@ -63,6 +63,8 @@ Body (whole section; `null` or blank removes the saved value) — request schema
 | `icon_media_id` | media id; square (width and height within 1% of the longer side) and ≥ 512 × 512 |
 | `share_image_media_id` | media id; ≥ 1200 px wide at 1.91:1 (± 3%), e.g. 1200 × 630 |
 | `cart_button_position` | `right_center` (default) \| `top_right` \| `bottom_right` (added 2026-12-23). Where the storefront's desktop sticky cart button sits. Left out, the saved position stays. |
+| `gallery_thumbnail_position` | `left` (default) \| `bottom` (added 2027-01-01). Where the product page's gallery thumbnails sit on desktop. Left out, the saved position stays. |
+| `gallery_zoom` | boolean, default true (added 2027-01-01). Whether hovering the product page's main photo magnifies it on desktop. Left out, the saved choice stays. |
 
 Every media id must be an existing image in the media library whose renditions are `ready`.
 Otherwise 422 `validation-error` on that field with a translated message
@@ -84,6 +86,8 @@ payment_methods: what the footer's "We accept" lists, read-only here: "cod" firs
                  rule 33), then each online method OnlineGateways enables now (active, configured
                  and, in production, verified and live). Managed at Integrations › Payments.
 cart_button_position: the saved position, `right_center` until one is saved
+gallery_thumbnail_position: the saved position, `left` until one is saved
+gallery_zoom: the saved choice, true until switched off
 ```
 
 **Storage.** `settings` group `store`: `store.branding.{site_name,tagline,description,copyright}_{en,bn}`,
@@ -131,6 +135,10 @@ Because the footer is ISR-cached, `PaymentGatewaysController::update` and `toyma
 
 Also (2026-12-23) `cart_button_position` — `right_center` | `top_right` | `bottom_right`, never null.
 Desktop only: on phones the tab bar carries the cart.
+
+Also (2027-01-01) `gallery_thumbnail_position` — `left` | `bottom`, never null. Desktop only: on phones
+the product page's thumbnails are always a row under the photo. And `gallery_zoom` — boolean, never
+null: false removes the desktop hover magnifier and its "Hover to zoom" hint.
 
 ### Clear cache (added 2026-12-23)
 
