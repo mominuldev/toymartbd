@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Domain\Content\Blocks\Models;
 
 use App\Domain\Content\Blocks\Casts\LayoutKeyCast;
+use App\Domain\Content\Blocks\Services\LayoutSchedules;
 use App\Domain\Content\Blocks\ValueObjects\LayoutKey;
 use App\Models\User;
 use Carbon\CarbonImmutable;
@@ -16,7 +17,9 @@ use LogicException;
 
 /**
  * A published version of a placement's block list (cms_layout_versions). Immutable: created by
- * PublishLayout / RevertLayout, never updated or deleted. The live page is the highest version.
+ * LayoutPublisher / RevertLayout, never updated or deleted. The live page is the highest version.
+ * Whatever creates one overtakes the layout's scheduled publish, which is cancelled with it: it
+ * was frozen from an older draft and would bring that content back.
  *
  * @property int $id
  * @property LayoutKey $placement
@@ -52,6 +55,9 @@ final class CmsLayoutVersion extends Model
 
     protected static function booted(): void
     {
+        self::created(static function (self $version): void {
+            LayoutSchedules::cancelPending($version->placement);
+        });
         self::updating(static fn (): never => throw new LogicException('A published CMS version is immutable.'));
         self::deleting(static fn (): never => throw new LogicException('A published CMS version is immutable.'));
     }

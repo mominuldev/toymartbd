@@ -605,6 +605,10 @@ Route::middleware(['auth:sanctum', EnsureActiveStaffSession::class, EnsureTwoFac
 
     // Homepage builder (Phase 7): CMS blocks, publish/versions/revert, preview token — routes/api_v1_admin_cms_blocks.php.
     require __DIR__.'/api_v1_admin_cms_blocks.php';
+    // Page builder v2 (P10): whole-draft save and editing lock — routes/api_v1_admin_cms_draft.php;
+    // checks, compare and scheduled publish — routes/api_v1_admin_cms_publishing.php.
+    require __DIR__.'/api_v1_admin_cms_draft.php';
+    require __DIR__.'/api_v1_admin_cms_publishing.php';
 
     // Customers (P8): list, profile, notes, customer analytics — routes/api_v1_admin_customers.php.
     require __DIR__.'/api_v1_admin_customers.php';

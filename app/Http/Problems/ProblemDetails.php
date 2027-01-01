@@ -5,9 +5,11 @@ declare(strict_types=1);
 namespace App\Http\Problems;
 
 use App\Domain\Ai\Exceptions\AiException;
+use App\Domain\Content\Blocks\Exceptions\DraftConflict;
 use App\Domain\Content\Exceptions\StorefrontCacheNotCleared;
 use App\Domain\Customer\Exceptions\PhoneAlreadyRegistered;
 use App\Domain\Seo\SearchConsole\SearchConsoleException;
+use App\Http\Resources\Admin\Content\CmsHomeDraftResource;
 use App\Support\Logging\RequestId;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Contracts\Support\Responsable;
@@ -75,6 +77,10 @@ final readonly class ProblemDetails implements Responsable
             $e instanceof SearchConsoleException => $e->reason === SearchConsoleException::NOT_CONNECTED
                 ? self::make(ProblemType::SearchConsoleNotConnected, (string) __('seo.search_console.problem.not_connected'))
                 : new self(ProblemType::SearchConsoleUnavailable, 503, (string) __('seo.search_console.problem.unavailable', ['why' => __('seo.search_console.reason.'.$e->reason)]), [['field' => 'search_console', 'message' => $e->reason]]),
+            // Section builder: the editor needs the current draft to offer "load theirs" or "keep mine".
+            $e instanceof DraftConflict => new self(ProblemType::DraftConflict, 409, $e->getMessage(), extensions: [
+                'draft' => CmsHomeDraftResource::forPlacement($e->placement)->resolve(),
+            ]),
             // "Clear cache": our own translated text, shown on the 503 too.
             $e instanceof StorefrontCacheNotCleared => self::make(ProblemType::fromStatus($e->getStatusCode()), $e->getMessage()),
             $e instanceof HttpExceptionInterface => self::fromHttpException($e),

@@ -31,6 +31,8 @@ use Illuminate\Support\Collection;
  * video_reel `content.items[].poster` + `.embed` ({kind: youtube|facebook|instagram|file, src} or null) + `.product` ({name, slug} or null), brand_strip `brands`, testimonials `testimonials`,
  * blog_teaser `posts` (StorefrontBlogPostCard) + `see_all_href`. Blocks that would render empty are already gone. `version` is null and
  * `blocks` empty before the first publish — the storefront then shows its built-in home.
+ * A preview with `editor=1` also lists `{id, type, incomplete: true}` (an unfinished section) and
+ * `{id, type, hidden: true}` (a switched-off one) in place; the live payload never does.
  *
  * @property array{version: int|null, published_at: string|null, preview: bool, locale: string, blocks: list<ResolvedBlock>} $resource
  */
@@ -60,6 +62,10 @@ final class StorefrontHomeResource extends ApiResource
     /** @return array<string, mixed> */
     private function block(ResolvedBlock $block, string $locale, Request $request): array
     {
+        if ($block->placeholder !== null) { // the builder's preview only
+            return ['id' => $block->id, 'type' => $block->type->value, $block->placeholder => true];
+        }
+
         $content = $block->content;
         $data = $block->data;
         $out = [

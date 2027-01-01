@@ -35,6 +35,7 @@ import { marketingBn } from './messages.marketing.bn';
 import { retargetingBn } from './messages.retargeting.bn';
 import { contentBn } from './messages.content.bn';
 import { contentHomeBn } from './messages.contentHome.bn';
+import { contentBuilderBn } from './messages.contentBuilder.bn';
 import { blogBn } from './messages.blog.bn';
 import { trackingBn } from './messages.tracking.bn';
 import { invoicesBn } from './messages.invoices.bn';
@@ -114,6 +115,7 @@ export const bn: Messages = {
     ...retargetingBn,
     ...contentBn,
     ...contentHomeBn,
+    ...contentBuilderBn,
     ...blogBn,
     ...trackingBn,
     ...staffBn,

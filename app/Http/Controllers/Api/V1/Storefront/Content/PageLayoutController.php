@@ -50,13 +50,14 @@ final class PageLayoutController extends ApiController
     }
 
     /**
-     * `GET /content/pages/preview?locale=en|bn[&at=ISO]` — one page's DRAFT sections, whatever the
+     * `GET /content/pages/preview?locale=en|bn[&at=ISO][&editor=1]` — one page's DRAFT sections, whatever the
      * page's status, for the builder's preview. The `X-Preview-Token` (from the admin's
      * `POST /content/pages/{page}/layout/preview-token`) names the page. Never cache this response.
      */
     #[HeaderParameter('X-Preview-Token', 'Signed page preview token from POST /admin/content/pages/{page}/layout/preview-token.', required: true, type: 'string')]
     #[QueryParameter('locale', 'Storefront locale.', required: true, type: "'en'|'bn'")]
     #[QueryParameter('at', 'Preview the schedule at this instant (ISO 8601). Default: now.', type: 'string')]
+    #[QueryParameter('editor', 'In the builder: list unfinished (`incomplete`) and switched-off (`hidden`) sections in place.', type: "'1'")]
     #[OpenApiResponse(403, 'Missing, forged or expired preview token (`forbidden`)')]
     public function preview(Request $request, LayoutDraft $draft, LayoutResolver $resolver): StorefrontPageLayoutResource
     {
@@ -75,7 +76,7 @@ final class PageLayoutController extends ApiController
             'published_at' => null,
             'preview' => true,
             'locale' => $query->locale,
-            'blocks' => $resolver->resolve($draft->snapshot(LayoutKey::page($page->id)), $query->locale, $query->at ?? CarbonImmutable::now('UTC')),
+            'blocks' => $resolver->preview($draft->snapshot(LayoutKey::page($page->id)), $query->locale, $query->at ?? CarbonImmutable::now('UTC'), $query->editor),
         ]);
     }
 }

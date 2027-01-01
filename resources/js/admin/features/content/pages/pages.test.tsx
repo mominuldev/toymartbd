@@ -50,6 +50,12 @@ const faqItems = [{ question: 'COD?', question_bn: 'ক্যাশ অন ড�
 const faqPage: CmsPage = { ...about, id: 5, slug: 'faq', title: 'FAQ', path: '/faq', template: 'faq', content: '<p>Old body</p>', content_bn: '<p>পুরোনো লেখা</p>', faq_items: faqItems };
 const homeDraft = (patch: Partial<CmsHomeDraft> = {}): CmsHomeDraft => ({
     placement: 'home',
+    lock_version: 1,
+    saved_at: null,
+    saved_by: null,
+    lock: null,
+    schedule: null,
+    schedule_failure: null,
     blocks: [],
     live: { id: 4, version: 4, block_count: 3, published_at: '2026-11-01T06:00:00Z', published_by: { id: 1, name: 'Owner' }, restored_from_version: null, note: null, is_live: true },
     has_unpublished_changes: true,
@@ -338,7 +344,9 @@ describe('pages', () => {
     it('page builder works on the page’s own layout, never the homepage', { timeout: 20_000 }, async () => {
         const calls = api((url, init) => {
             if (url.endsWith('/content/pages/3/layout/preview-token')) return { status: 200, body: { token: 'page_draft.3.x', expires_at: '2026-11-16T10:10:00Z', url: 'https://shop.test/api/preview/page?token=t&locale=en' } };
+            if (url.endsWith('/content/pages/3/layout/check')) return { status: 200, body: { lock_version: 1, next_version: 2, errors: [], warnings: [], changes: null, schedule: null } };
             if (url.endsWith('/content/pages/3/layout/publish') && init?.method === 'POST') return { status: 201, body: { ...homeDraft().live, version: 2 } };
+            if (url.endsWith('/content/pages/3/layout/lock')) return { status: 200, body: { name: editor.name, mine: true, lock_version: 1 } };
             if (url.endsWith('/content/pages/3/layout')) return { status: 200, body: homeDraft({ placement: 'page:3', blocks: [richText] }) };
             return null;
         });
@@ -352,12 +360,13 @@ describe('pages', () => {
         const crumbs = screen.getByRole('navigation', { name: 'Breadcrumb' });
         expect(within(crumbs).getByRole('link', { name: 'Pages' }).getAttribute('href')).toBe('/store/pages');
         const frame = await screen.findByTitle('Live preview of the draft page');
-        expect(frame.getAttribute('src')).toBe('https://shop.test/api/preview/page?token=t&locale=en');
+        expect(frame.getAttribute('src')).toBe('https://shop.test/api/preview/page?token=t&locale=en&editor=1');
 
         fireEvent.click(screen.getByRole('button', { name: 'Publish' }));
+        fireEvent.click(await screen.findByRole('button', { name: 'Publish to the store' }));
         expect(await screen.findByText('Published version 2. The page on the storefront is refreshing.')).toBeTruthy();
         const urls = calls.mock.calls.map(([url]) => String(url));
-        expect(urls.some((url) => url.endsWith('/content/pages/3/layout/publish'))).toBe(true);
+        expect(calls.mock.calls.some(([url, init]) => String(url).endsWith('/content/pages/3/layout/publish') && init?.method === 'POST')).toBe(true);
         expect(urls.some((url) => url.includes('/content/home'))).toBe(false);
     });
 });

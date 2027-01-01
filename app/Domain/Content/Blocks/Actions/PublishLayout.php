@@ -4,58 +4,51 @@ declare(strict_types=1);
 
 namespace App\Domain\Content\Blocks\Actions;
 
+use App\Domain\Content\Blocks\Exceptions\DraftConflict;
 use App\Domain\Content\Blocks\Exceptions\NothingToPublish;
-use App\Domain\Content\Blocks\Models\CmsBlock;
+use App\Domain\Content\Blocks\Models\CmsLayoutDraft;
 use App\Domain\Content\Blocks\Models\CmsLayoutVersion;
-use App\Domain\Content\Blocks\Services\CmsBlockMedia;
 use App\Domain\Content\Blocks\Services\HomeLayoutCache;
+use App\Domain\Content\Blocks\Services\LayoutDraft;
+use App\Domain\Content\Blocks\Services\LayoutPublisher;
 use App\Domain\Content\Blocks\ValueObjects\LayoutKey;
-use App\Domain\Content\Events\CmsLayoutPublished;
-use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 /**
  * Publishes the draft: freezes it into the next immutable version, which becomes live, then
  * CmsLayoutPublished revalidates the storefront (after commit). A draft identical to the live
- * version is refused (NothingToPublish): history holds only real changes.
+ * version is refused (NothingToPublish): history holds only real changes. A waiting scheduled
+ * publish is cancelled (CmsLayoutVersion).
+ *
+ * The admin publishes with `$checked`: new or changed sections must satisfy their schema.
+ * Seeders and the one-off page conversion publish what they wrote themselves, unchecked.
  */
 final class PublishLayout
 {
-    public function __construct(private readonly HomeLayoutCache $cache) {}
+    public function __construct(
+        private readonly HomeLayoutCache $cache,
+        private readonly LayoutDraft $draft,
+        private readonly LayoutPublisher $publisher,
+    ) {}
 
-    public function handle(LayoutKey $placement, ?int $userId, ?string $note = null): CmsLayoutVersion
+    /**
+     * @param  int|null  $lockVersion  the draft version the editor looked at; null = not checked
+     *
+     * @throws DraftConflict|NothingToPublish|ValidationException
+     */
+    public function handle(LayoutKey $placement, ?int $userId, ?string $note = null, ?int $lockVersion = null, bool $checked = false): CmsLayoutVersion
     {
-        $version = DB::transaction(static function () use ($placement, $userId, $note): CmsLayoutVersion {
-            // Serialise publishers of one placement: the draft rows are the lock.
-            $blocks = CmsBlock::query()->inPlacement($placement)->lockForUpdate()->get();
-            $snapshot = array_values($blocks->map(static fn (CmsBlock $block): array => $block->snapshot())->all());
-            $hash = CmsLayoutVersion::hash($snapshot);
+        try {
+            return DB::transaction(function () use ($placement, $userId, $note, $lockVersion, $checked): CmsLayoutVersion {
+                CmsLayoutDraft::lockFor($placement)->assertVersion($lockVersion);
+                $snapshot = $this->draft->snapshot($placement);
 
-            $live = CmsLayoutVersion::query()->ofPlacement($placement)->orderByDesc('version')->lockForUpdate()->first();
-            if (($live === null && $snapshot === []) || $live?->content_hash === $hash) {
-                throw new NothingToPublish;
-            }
-
-            $version = CmsLayoutVersion::query()->create([
-                'placement' => $placement,
-                'version' => ($live->version ?? 0) + 1,
-                'blocks' => $snapshot,
-                'block_count' => count($snapshot),
-                'content_hash' => $hash,
-                'restored_from_version' => null,
-                'note' => $note,
-                'published_by' => $userId,
-                'published_at' => CarbonImmutable::now('UTC'),
-            ]);
-
-            CmsBlockMedia::syncLive($placement); // Media Library "where used": the live version's images
-            CmsLayoutPublished::dispatch($placement->value, $version->version);
-
-            return $version;
-        });
-
-        $this->cache->forget($placement);
-
-        return $version;
+                return $this->publisher->publish($placement, $snapshot, CmsLayoutVersion::hash($snapshot), $userId, $note, $checked);
+            });
+        } finally {
+            // Also when an after-commit job could not be queued: the version is live by then.
+            $this->cache->forget($placement);
+        }
     }
 }

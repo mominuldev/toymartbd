@@ -35,11 +35,25 @@ test('home in the pages list, and a new page built from sections', async ({ page
     await expect(page).toHaveURL(/\/admin\/store\/pages\/\d+\/build$/);
     await expect(page.getByRole('heading', { level: 1, name: 'Returns policy' })).toBeVisible();
 
+    await page.getByRole('tab', { name: 'Add section' }).click();
     await page.getByRole('button', { name: 'Add FAQ' }).click();
+    await page.getByRole('tab', { name: 'Outline' }).click();
     await expect(page.getByRole('list', { name: /^Sections · [1-9]/ })).toBeVisible();
+    // A section goes live only when it is finished.
+    await page.getByLabel('Heading (EN)', { exact: true }).fill('Questions about returns');
+    await page.getByLabel('Question (EN)', { exact: true }).first().fill('How long do I have?');
+    await page.getByRole('textbox', { name: 'Answer (EN)', exact: true }).first().fill('Seven days.');
+    await expect(page.getByText(/autosaved \d/)).toBeVisible();
     const publish = page.getByRole('button', { name: 'Publish', exact: true });
     await expect(publish).toBeEnabled();
     await publish.click();
+    // Publish opens a dialog: what changes, the warnings to accept, a note.
+    const dialog = page.getByRole('dialog', { name: /Publish/ });
+    const confirm = dialog.getByRole('button', { name: 'Publish to the store' });
+    await expect(confirm).toBeVisible();
+    const accept = dialog.getByRole('checkbox');
+    if (await accept.count()) await accept.check();
+    await confirm.click();
     const published = page.getByText(/^Published version \d+\. The page on the storefront is refreshing\.$/);
     await expect(published).toBeVisible();
     if (shots) await page.screenshot({ path: `${shots}/page-builder.png` });

@@ -8100,7 +8100,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** `POST /content/home/publish` — the draft goes live as the next version */
+        /** `POST /content/home/publish` — the draft goes live as the next version; a scheduled publish is cancelled */
         post: operations["v1.admin.content.home.publish"];
         delete?: never;
         options?: never;
@@ -8261,7 +8261,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** `POST /content/pages/{page}/layout/publish` — the draft goes live as the next version */
+        /** `POST /content/pages/{page}/layout/publish` — the draft goes live as the next version; a scheduled publish is cancelled */
         post: operations["v1.admin.content.pages.layout.publish"];
         delete?: never;
         options?: never;
@@ -8322,6 +8322,180 @@ export interface paths {
          */
         post: operations["v1.admin.content.pages.layout.preview-token"];
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/content/home/draft": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** `PUT /content/home/draft` — save the whole ordered draft; unfinished sections are accepted */
+        put: operations["v1.admin.content.home.draft.save"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/content/home/lock": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** `POST /content/home/lock` — take, renew (every 30 s; it lapses after 90 s) or take over the editing lock */
+        post: operations["v1.admin.content.home.lock.store"];
+        /** `DELETE /content/home/lock` — release this tab's lock; another tab's is left alone */
+        delete: operations["v1.admin.content.home.lock.destroy"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/content/pages/{page}/layout/draft": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** `PUT /content/pages/{page}/layout/draft` — save the whole ordered draft; unfinished sections are accepted */
+        put: operations["v1.admin.content.pages.layout.draft.save"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/content/pages/{page}/layout/lock": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** `POST /content/pages/{page}/layout/lock` — take, renew (every 30 s; it lapses after 90 s) or take over the editing lock */
+        post: operations["v1.admin.content.pages.layout.lock.store"];
+        /** `DELETE /content/pages/{page}/layout/lock` — release this tab's lock; another tab's is left alone */
+        delete: operations["v1.admin.content.pages.layout.lock.destroy"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/content/home/check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** `GET /content/home/check` — what stops a publish, what to look at, and what would change */
+        get: operations["v1.admin.content.home.check"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/content/home/compare": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** `GET /content/home/compare` — `from` and `to` are `live`, `draft` or a version id */
+        get: operations["v1.admin.content.home.compare"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/content/home/schedule": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** `POST /content/home/schedule` — freeze the draft now and publish it at `publish_at`; replaces a waiting one */
+        post: operations["v1.admin.content.home.schedule.store"];
+        /** `DELETE /content/home/schedule` — `cancelled` is false when nothing was waiting */
+        delete: operations["v1.admin.content.home.schedule.destroy"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/content/pages/{page}/layout/check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** `GET /content/pages/{page}/layout/check` — what stops a publish, what to look at, and what would change */
+        get: operations["v1.admin.content.pages.layout.check"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/content/pages/{page}/layout/compare": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** `GET /content/pages/{page}/layout/compare` — `from` and `to` are `live`, `draft` or a version id */
+        get: operations["v1.admin.content.pages.layout.compare"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/content/pages/{page}/layout/schedule": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** `POST /content/pages/{page}/layout/schedule` — freeze the draft now and publish it at `publish_at`; replaces a waiting one */
+        post: operations["v1.admin.content.pages.layout.schedule.store"];
+        /** `DELETE /content/pages/{page}/layout/schedule` — `cancelled` is false when nothing was waiting */
+        delete: operations["v1.admin.content.pages.layout.schedule.destroy"];
         options?: never;
         head?: never;
         patch?: never;
@@ -9394,7 +9568,7 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * `GET /content/pages/preview?locale=en|bn[&at=ISO]` — one page's DRAFT sections, whatever the
+         * `GET /content/pages/preview?locale=en|bn[&at=ISO][&editor=1]` — one page's DRAFT sections, whatever the
          *     page's status, for the builder's preview. The `X-Preview-Token` (from the admin's
          *     `POST /content/pages/{page}/layout/preview-token`) names the page. Never cache this response
          */
@@ -9498,7 +9672,7 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * `GET /content/home/preview?locale=en|bn[&at=ISO]` — the DRAFT, for the builder's live
+         * `GET /content/home/preview?locale=en|bn[&at=ISO][&editor=1]` — the DRAFT, for the builder's live
          *     preview. Needs a valid, unexpired preview token from the admin in `X-Preview-Token`;
          *     `at` previews the schedule at another instant. Never cache this response
          */
@@ -12274,6 +12448,31 @@ export interface components {
         CmsHomeDraft: {
             /** @description `home` or `page:{id}`. */
             placement: string;
+            lock_version: number;
+            saved_at: string | null;
+            saved_by: {
+                id: number;
+                name: string;
+            } | null;
+            /** @description Whoever holds the editing lock; whether that is this tab is known only from `POST …/lock`. */
+            lock: {
+                name: string;
+                mine: boolean;
+            } | null;
+            schedule: {
+                id: number;
+                publish_at: string;
+                note: string | null;
+                created_by: {
+                    id: number;
+                    name: string;
+                } | null;
+            } | null;
+            /** @description The last scheduled publish, when it failed; null again once something is published or scheduled. */
+            schedule_failure: {
+                publish_at: string;
+                reason: string;
+            } | null;
             blocks: {
                 [key: string]: unknown;
             }[];
@@ -12300,6 +12499,90 @@ export interface components {
                 /** @enum {string} */
                 status: "pending" | "found" | "unavailable" | "failed" | "no_key" | "unsupported";
             }[];
+        };
+        /** CmsLayoutCheck */
+        CmsLayoutCheck: {
+            lock_version: number;
+            next_version: number;
+            errors: {
+                uuid: string | null;
+                type: string | null;
+                label: string | null;
+                path: string | null;
+                message: string;
+            }[];
+            warnings: {
+                uuid: string | null;
+                type: string | null;
+                label: string | null;
+                path: string | null;
+                message: string;
+            }[];
+            changes: components["schemas"]["CmsLayoutComparison"] | null;
+            schedule: {
+                id: number;
+                publish_at: string;
+                note: string | null;
+                created_by: {
+                    id: number;
+                    name: string;
+                } | null;
+            } | null;
+        };
+        /** CmsLayoutComparison */
+        CmsLayoutComparison: {
+            added: {
+                uuid: string;
+                type: string;
+                label: string | null;
+            }[];
+            removed: {
+                uuid: string;
+                type: string;
+                label: string | null;
+            }[];
+            moved: {
+                uuid: string;
+                type: string;
+                label: string | null;
+                from: number;
+                to: number;
+            }[];
+            changed: {
+                uuid: string;
+                type: string;
+                label: string | null;
+                changes: {
+                    path: string;
+                    from: unknown;
+                    to: unknown;
+                }[];
+            }[];
+        };
+        /** CmsLayoutLock */
+        CmsLayoutLock: {
+            name: string;
+            mine: boolean;
+            lock_version: number;
+        };
+        /**
+         * CmsLayoutLockRequest
+         * @description `POST {layout}/lock` — `token` is a uuid the browser tab made for itself; `force` takes the lock over.
+         */
+        CmsLayoutLockRequest: {
+            /** Format: uuid */
+            token: string;
+            force?: boolean;
+        };
+        /** CmsLayoutSchedule */
+        CmsLayoutSchedule: {
+            id: number;
+            publish_at: string;
+            note: string | null;
+            created_by: {
+                id: number;
+                name: string;
+            } | null;
         };
         /** CmsLayoutVersion */
         CmsLayoutVersion: {
@@ -12411,6 +12694,10 @@ export interface components {
             token: string;
             expires_at: string;
             url: string | null;
+        };
+        /** CmsScheduleCancelled */
+        CmsScheduleCancelled: {
+            cancelled: boolean;
         };
         /**
          * CollectDueRequest
@@ -19098,10 +19385,12 @@ export interface components {
         PromotionType: "discount" | "flash_sale" | "category_discount" | "tiered" | "buy_x_get_y" | "bundle" | "free_delivery";
         /**
          * PublishCmsLayoutRequest
-         * @description `POST /content/home/publish` — an optional note for the version history.
+         * @description `POST /content/home/publish` — an optional note for the version history, and the `lock_version`
+         *     of the draft the editor looked at (omitted: whatever the draft is now).
          */
         PublishCmsLayoutRequest: {
             note?: string | null;
+            lock_version?: number | null;
         };
         /** Purchase */
         Purchase: {
@@ -20155,10 +20444,12 @@ export interface components {
         /**
          * RevertCmsLayoutRequest
          * @description `POST /content/home/versions/{version}/revert` — `publish` (default true) puts the old
-         *     version live again as a new version; false only restores it into the draft.
+         *     version live again as a new version; false only restores it into the draft. Either way the draft
+         *     is replaced: `lock_version` is the draft the editor looked at (omitted: whatever it is now).
          */
         RevertCmsLayoutRequest: {
             publish?: boolean;
+            lock_version?: number | null;
         };
         /**
          * ReviewSettlementLineRequest
@@ -20608,6 +20899,31 @@ export interface components {
             base_url?: string | null;
         };
         /**
+         * SaveCmsLayoutDraftRequest
+         * @description `PUT {layout}/draft` — the whole ordered draft. Content is checked with the lenient rules of its
+         *     type (BlockSchema::draftRules()), so an unfinished section saves. Content equal to what is
+         *     stored is not checked again: an old section must not stop every save of the page.
+         */
+        SaveCmsLayoutDraftRequest: {
+            lock_version: number;
+            blocks: {
+                /** Format: uuid */
+                uuid: string;
+                type: components["schemas"]["BlockType"];
+                content: string[];
+                label?: string | null;
+                is_enabled?: boolean;
+                show_en?: boolean;
+                show_bn?: boolean;
+                show_mobile?: boolean;
+                show_desktop?: boolean;
+                /** Format: date-time */
+                starts_at?: string | null;
+                /** Format: date-time */
+                ends_at?: string | null;
+            }[];
+        };
+        /**
          * SaveCustomerChildRequest
          * @description `POST /customers/{customer}/children` and `PATCH …/children/{child}` (P8 batch 3) — staff add
          *     or edit a child as the parent told them. Children's data: customers.update AND
@@ -20772,6 +21088,18 @@ export interface components {
             sitemap_exclude?: boolean;
             twitter_card?: components["schemas"]["TwitterCard"] | null;
             focus_keyword?: string | null;
+        };
+        /**
+         * ScheduleCmsLayoutRequest
+         * @description `POST /content/home/schedule` — publish the draft as it is now at `publish_at`. ISO 8601;
+         *     without an offset (a datetime-local input) the time is Asia/Dhaka wall-clock time. It must be
+         *     in the future, and within a year.
+         */
+        ScheduleCmsLayoutRequest: {
+            /** Format: date-time */
+            publish_at: string;
+            note?: string | null;
+            lock_version?: number | null;
         };
         /**
          * ScheduleInboxBroadcastRequest
@@ -45997,7 +46325,7 @@ export interface operations {
             };
             401: components["responses"]["AuthenticationException"];
             403: components["responses"]["AuthorizationException"];
-            /** @description The draft has no unpublished changes (`conflict`) */
+            /** @description The draft has no unpublished changes (`conflict`), or changed since `lock_version` (`draft-conflict`) */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -46006,7 +46334,15 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            422: components["responses"]["ValidationException"];
+            /** @description A new or changed section is not complete; `errors[].field` is `blocks.{index}.content.{path}` (`validation-error`) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
         };
     };
     "v1.admin.content.home.versions.index": {
@@ -46070,6 +46406,15 @@ export interface operations {
             401: components["responses"]["AuthenticationException"];
             403: components["responses"]["AuthorizationException"];
             404: components["responses"]["ModelNotFoundException"];
+            /** @description The draft was changed since `lock_version` (`draft-conflict`); `draft` is the current one */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
             422: components["responses"]["ValidationException"];
         };
     };
@@ -46309,7 +46654,7 @@ export interface operations {
             401: components["responses"]["AuthenticationException"];
             403: components["responses"]["AuthorizationException"];
             404: components["responses"]["ModelNotFoundException"];
-            /** @description The draft has no unpublished changes (`conflict`) */
+            /** @description The draft has no unpublished changes (`conflict`), or changed since `lock_version` (`draft-conflict`) */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -46318,7 +46663,15 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            422: components["responses"]["ValidationException"];
+            /** @description A new or changed section is not complete; `errors[].field` is `blocks.{index}.content.{path}` (`validation-error`) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
         };
     };
     "v1.admin.content.pages.layout.versions.index": {
@@ -46388,6 +46741,15 @@ export interface operations {
             401: components["responses"]["AuthenticationException"];
             403: components["responses"]["AuthorizationException"];
             404: components["responses"]["ModelNotFoundException"];
+            /** @description The draft was changed since `lock_version` (`draft-conflict`); `draft` is the current one */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
             422: components["responses"]["ValidationException"];
         };
     };
@@ -46420,6 +46782,414 @@ export interface operations {
             403: components["responses"]["AuthorizationException"];
             404: components["responses"]["ModelNotFoundException"];
             422: components["responses"]["ValidationException"];
+        };
+    };
+    "v1.admin.content.home.draft.save": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveCmsLayoutDraftRequest"];
+            };
+        };
+        responses: {
+            /** @description `CmsHomeDraft` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CmsHomeDraft"];
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            /** @description The draft was changed since `lock_version` (`draft-conflict`); `draft` is the current one */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "v1.admin.content.home.lock.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CmsLayoutLockRequest"];
+            };
+        };
+        responses: {
+            /** @description `CmsLayoutLock` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CmsLayoutLock"];
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "v1.admin.content.home.lock.destroy": {
+        parameters: {
+            query: {
+                token: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "v1.admin.content.pages.layout.draft.save": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The page ID */
+                page: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveCmsLayoutDraftRequest"];
+            };
+        };
+        responses: {
+            /** @description `CmsHomeDraft` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CmsHomeDraft"];
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            /** @description The draft was changed since `lock_version` (`draft-conflict`); `draft` is the current one */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "v1.admin.content.pages.layout.lock.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The page ID */
+                page: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CmsLayoutLockRequest"];
+            };
+        };
+        responses: {
+            /** @description `CmsLayoutLock` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CmsLayoutLock"];
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "v1.admin.content.pages.layout.lock.destroy": {
+        parameters: {
+            query: {
+                token: string;
+            };
+            header?: never;
+            path: {
+                /** @description The page ID */
+                page: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "v1.admin.content.home.check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `CmsLayoutCheck` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CmsLayoutCheck"];
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+        };
+    };
+    "v1.admin.content.home.compare": {
+        parameters: {
+            query: {
+                from: string;
+                to: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `CmsLayoutComparison` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CmsLayoutComparison"];
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "v1.admin.content.home.schedule.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ScheduleCmsLayoutRequest"];
+            };
+        };
+        responses: {
+            /** @description `CmsLayoutSchedule` */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CmsLayoutSchedule"];
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            /** @description The draft has no unpublished changes (`conflict`), or changed since `lock_version` (`draft-conflict`) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "v1.admin.content.home.schedule.destroy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `CmsScheduleCancelled` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CmsScheduleCancelled"];
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+        };
+    };
+    "v1.admin.content.pages.layout.check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The page ID */
+                page: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `CmsLayoutCheck` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CmsLayoutCheck"];
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "v1.admin.content.pages.layout.compare": {
+        parameters: {
+            query: {
+                from: string;
+                to: string;
+            };
+            header?: never;
+            path: {
+                /** @description The page ID */
+                page: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `CmsLayoutComparison` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CmsLayoutComparison"];
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "v1.admin.content.pages.layout.schedule.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The page ID */
+                page: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ScheduleCmsLayoutRequest"];
+            };
+        };
+        responses: {
+            /** @description `CmsLayoutSchedule` */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CmsLayoutSchedule"];
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            /** @description The draft has no unpublished changes (`conflict`), or changed since `lock_version` (`draft-conflict`) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "v1.admin.content.pages.layout.schedule.destroy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The page ID */
+                page: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `CmsScheduleCancelled` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CmsScheduleCancelled"];
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            404: components["responses"]["ModelNotFoundException"];
         };
     };
     "v1.admin.customers.index": {
@@ -49143,6 +49913,8 @@ export interface operations {
                 locale: "en" | "bn";
                 /** @description Preview the schedule at this instant (ISO 8601). Default: now. */
                 at?: string;
+                /** @description In the builder: list unfinished (`incomplete`) and switched-off (`hidden`) sections in place. */
+                editor?: "1";
             };
             header: {
                 /** @description Signed page preview token from POST /admin/content/pages/{page}/layout/preview-token. */
@@ -49371,6 +50143,8 @@ export interface operations {
                 locale: "en" | "bn";
                 /** @description Preview the schedule at this instant (ISO 8601). Default: now. */
                 at?: string;
+                /** @description In the builder: list unfinished (`incomplete`) and switched-off (`hidden`) sections in place. */
+                editor?: "1";
             };
             header: {
                 /** @description Signed homepage preview token from POST /admin/content/home/preview-token. */

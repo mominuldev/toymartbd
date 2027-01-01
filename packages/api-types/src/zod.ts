@@ -454,6 +454,13 @@ export const closePurchaseRequestSchema = z.object({
 });
 export type ClosePurchaseRequestInput = z.input<typeof closePurchaseRequestSchema>;
 
+/** `POST {layout}/lock` — `token` is a uuid the browser tab made for itself; `force` takes the lock over. */
+export const cmsLayoutLockRequestSchema = z.object({
+    "token": z.string().min(1),
+    "force": z.boolean().optional(),
+});
+export type CmsLayoutLockRequestInput = z.input<typeof cmsLayoutLockRequestSchema>;
+
 /** `POST /content/pages` and `PUT /content/pages/{page}` — the whole page document. `slug` null */
 export const cmsPageRequestSchema = z.object({
     "title": z.string().min(1).max(191),
@@ -926,9 +933,10 @@ export const productCopyRequestSchema = z.object({
 });
 export type ProductCopyRequestInput = z.input<typeof productCopyRequestSchema>;
 
-/** `POST /content/home/publish` — an optional note for the version history. */
+/** `POST /content/home/publish` — an optional note for the version history, and the `lock_version` */
 export const publishCmsLayoutRequestSchema = z.object({
     "note": z.string().max(191).nullable().optional(),
+    "lock_version": z.number().int().min(1).nullable().optional(),
 });
 export type PublishCmsLayoutRequestInput = z.input<typeof publishCmsLayoutRequestSchema>;
 
@@ -1238,6 +1246,7 @@ export type ReverseSupplierPaymentRequestInput = z.input<typeof reverseSupplierP
 /** `POST /content/home/versions/{version}/revert` — `publish` (default true) puts the old */
 export const revertCmsLayoutRequestSchema = z.object({
     "publish": z.boolean().optional(),
+    "lock_version": z.number().int().min(1).nullable().optional(),
 });
 export type RevertCmsLayoutRequestInput = z.input<typeof revertCmsLayoutRequestSchema>;
 
@@ -1279,6 +1288,25 @@ export const saveBdCourierAccountRequestSchema = z.object({
     "base_url": z.url().max(255).nullable().optional(),
 });
 export type SaveBdCourierAccountRequestInput = z.input<typeof saveBdCourierAccountRequestSchema>;
+
+/** `PUT {layout}/draft` — the whole ordered draft. Content is checked with the lenient rules of its */
+export const saveCmsLayoutDraftRequestSchema = z.object({
+    "lock_version": z.number().int().min(1),
+    "blocks": z.array(z.object({
+    "uuid": z.string().min(1),
+    "type": blockTypeSchema,
+    "content": z.array(z.string()),
+    "label": z.string().max(120).nullable().optional(),
+    "is_enabled": z.boolean().optional(),
+    "show_en": z.boolean().optional(),
+    "show_bn": z.boolean().optional(),
+    "show_mobile": z.boolean().optional(),
+    "show_desktop": z.boolean().optional(),
+    "starts_at": z.string().nullable().optional(),
+    "ends_at": z.string().nullable().optional(),
+})).max(200),
+});
+export type SaveCmsLayoutDraftRequestInput = z.input<typeof saveCmsLayoutDraftRequestSchema>;
 
 /** `POST /customers/{customer}/children` and `PATCH …/children/{child}` (P8 batch 3) — staff add */
 export const saveCustomerChildRequestSchema = z.object({
@@ -1372,6 +1400,14 @@ export const saveSeoMetaRequestSchema = z.object({
     "focus_keyword": z.string().max(120).nullable().optional(),
 });
 export type SaveSeoMetaRequestInput = z.input<typeof saveSeoMetaRequestSchema>;
+
+/** `POST /content/home/schedule` — publish the draft as it is now at `publish_at`. ISO 8601; */
+export const scheduleCmsLayoutRequestSchema = z.object({
+    "publish_at": z.string().min(1),
+    "note": z.string().max(191).nullable().optional(),
+    "lock_version": z.number().int().min(1).nullable().optional(),
+});
+export type ScheduleCmsLayoutRequestInput = z.input<typeof scheduleCmsLayoutRequestSchema>;
 
 /** `POST /inbox/broadcasts/{broadcast}/schedule` — send at a Dhaka time (F9). Needs marketing.send_campaigns */
 export const scheduleInboxBroadcastRequestSchema = z.object({

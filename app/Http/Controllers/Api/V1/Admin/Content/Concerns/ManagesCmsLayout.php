@@ -48,14 +48,7 @@ trait ManagesCmsLayout
 
     private function layoutDraft(LayoutKey $key, LayoutDraft $draft): CmsHomeDraftResource
     {
-        $live = CmsLayoutVersion::latestFor($key)?->load('publisher');
-
-        return new CmsHomeDraftResource([
-            'placement' => $key->value,
-            'blocks' => $draft->blocks($key),
-            'live' => $live,
-            'has_unpublished_changes' => $draft->hasUnpublishedChanges($key, $live),
-        ]);
+        return new CmsHomeDraftResource($draft->state($key));
     }
 
     private function layoutStoreBlock(LayoutKey $key, StoreCmsBlockRequest $request, CreateBlock $create): JsonResponse
@@ -72,11 +65,11 @@ trait ManagesCmsLayout
         return new CmsBlockResource($update->handle($block, $request->settings(), self::layoutUserId($request)));
     }
 
-    private function layoutDestroyBlock(LayoutKey $key, CmsBlock $block, DeleteBlock $delete): Response
+    private function layoutDestroyBlock(LayoutKey $key, Request $request, CmsBlock $block, DeleteBlock $delete): Response
     {
         $this->authorize('delete', $block);
         self::assertBlockIn($key, $block);
-        $delete->handle($block);
+        $delete->handle($block, self::layoutUserId($request));
 
         return response()->noContent();
     }
@@ -103,7 +96,7 @@ trait ManagesCmsLayout
     private function layoutPublish(LayoutKey $key, PublishCmsLayoutRequest $request, PublishLayout $publish): JsonResponse
     {
         try {
-            $version = $publish->handle($key, self::layoutUserId($request), $request->note());
+            $version = $publish->handle($key, self::layoutUserId($request), $request->note(), $request->lockVersion(), checked: true);
         } catch (NothingToPublish $e) {
             throw new ConflictHttpException($e->getMessage(), $e);
         }
@@ -129,7 +122,7 @@ trait ManagesCmsLayout
             throw new NotFoundHttpException('No such version in this layout.');
         }
 
-        $published = $revert->handle($version, self::layoutUserId($request), $request->publish());
+        $published = $revert->handle($version, self::layoutUserId($request), $request->publish(), $request->lockVersion());
 
         if ($published === null) {
             return $this->layoutDraft($key, $draft);

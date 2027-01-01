@@ -58,6 +58,8 @@ enum ProblemType: string
     case SearchConsoleNotConnected = 'search-console-not-connected';
     /** SEO › Search Console: Google refused or could not be reached; `errors[0].message` is the reason code. */
     case SearchConsoleUnavailable = 'search-console-unavailable';
+    /** Section builder: the draft changed since it was read (`lock_version`); `draft` is the current one. */
+    case DraftConflict = 'draft-conflict';
     case ServerError = 'server-error';
     /** Any other 4xx/5xx HttpException without a dedicated type. */
     case HttpError = 'http-error';
@@ -89,7 +91,7 @@ enum ProblemType: string
             self::AiNotConfigured, self::AiCapReached, self::AiNotShared => 409,
             self::AiUnavailable => 503,
             self::ConnectionCheckUnsupported => 422,
-            self::PhoneAlreadyRegistered => 409,
+            self::PhoneAlreadyRegistered, self::DraftConflict => 409,
             self::SearchConsoleNotConnected => 409,
             self::SearchConsoleUnavailable => 503,
             self::ServerError, self::HttpError => 500,
@@ -128,6 +130,7 @@ enum ProblemType: string
             self::PhoneAlreadyRegistered => 'Phone already registered',
             self::SearchConsoleNotConnected => 'Search Console is not connected',
             self::SearchConsoleUnavailable => 'Search Console is unavailable',
+            self::DraftConflict => 'Draft changed by someone else',
             self::ServerError => 'Server error',
             self::HttpError => 'HTTP error',
         };
@@ -166,6 +169,7 @@ enum ProblemType: string
             self::AiNotShared => 'What this feature needs is not shared with AI. Turn it on in Integrations › AI assistant › What the AI can see.',
             self::SearchConsoleNotConnected => 'Connect Google Search Console in SEO › Search Console settings, or switch on demo mode.',
             self::SearchConsoleUnavailable => 'Google Search Console did not answer. Try again in a moment.',
+            self::DraftConflict => 'The draft was changed since it was read.',
             self::ServerError => 'An unexpected error occurred. Please try again later.',
             self::HttpError => 'The request could not be completed.',
         };

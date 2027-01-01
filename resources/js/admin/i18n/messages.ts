@@ -34,6 +34,7 @@ import { marketingEn } from './messages.marketing';
 import { retargetingEn } from './messages.retargeting';
 import { contentEn } from './messages.content';
 import { contentHomeEn } from './messages.contentHome';
+import { contentBuilderEn } from './messages.contentBuilder';
 import { blogEn } from './messages.blog';
 import { trackingEn } from './messages.tracking';
 import { invoicesEn } from './messages.invoices';
@@ -113,6 +114,7 @@ export const en = {
     ...retargetingEn,
     ...contentEn,
     ...contentHomeEn,
+    ...contentBuilderEn,
     ...blogEn,
     ...trackingEn,
     ...staffEn,

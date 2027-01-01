@@ -42,17 +42,56 @@ final class LayoutResolver
     public function __construct(private readonly ProductListing $listing, private readonly SalesRanking $ranking) {}
 
     /**
+     * The live payload.
+     *
      * @param  list<array<string, mixed>>  $blocks  snapshots in page order
      * @return list<ResolvedBlock>
      */
     public function resolve(array $blocks, string $locale, CarbonImmutable $at): array
+    {
+        return $this->run($blocks, $locale, $at, strict: false, editor: false);
+    }
+
+    /**
+     * The draft: a half-finished section (StrictBlockValidator) is never resolved. In the builder
+     * (`$editor`) it and every switched-off section keep their place as a placeholder; anywhere
+     * else they are left out.
+     *
+     * @param  list<array<string, mixed>>  $blocks  snapshots in page order
+     * @return list<ResolvedBlock>
+     */
+    public function preview(array $blocks, string $locale, CarbonImmutable $at, bool $editor): array
+    {
+        return $this->run($blocks, $locale, $at, strict: true, editor: $editor);
+    }
+
+    /**
+     * @param  list<array<string, mixed>>  $blocks
+     * @return list<ResolvedBlock>
+     */
+    private function run(array $blocks, string $locale, CarbonImmutable $at, bool $strict, bool $editor): array
     {
         $out = [];
         $media = $this->mediaFor($blocks);
 
         foreach ($blocks as $block) {
             $type = BlockType::tryFrom((string) ($block['type'] ?? ''));
-            if ($type === null || ! BlockSchedule::isLive($block, $at) || ! (bool) ($block['show_'.$locale] ?? true)) {
+            if ($type === null || ! (bool) ($block['show_'.$locale] ?? true)) {
+                continue;
+            }
+            if ($editor && ! (bool) ($block['is_enabled'] ?? true)) {
+                $out[] = self::placeholder($block, $type, ResolvedBlock::HIDDEN);
+
+                continue;
+            }
+            if (! BlockSchedule::isLive($block, $at)) {
+                continue;
+            }
+            if ($strict && StrictBlockValidator::errors($block) !== []) {
+                if ($editor) {
+                    $out[] = self::placeholder($block, $type, ResolvedBlock::INCOMPLETE);
+                }
+
                 continue;
             }
 
@@ -76,6 +115,12 @@ final class LayoutResolver
         }
 
         return $out;
+    }
+
+    /** @param  array<string, mixed>  $block */
+    private static function placeholder(array $block, BlockType $type, string $kind): ResolvedBlock
+    {
+        return new ResolvedBlock((string) ($block['uuid'] ?? ''), $type, true, true, [], placeholder: $kind);
     }
 
     /**
@@ -119,6 +164,10 @@ final class LayoutResolver
         switch ($type) {
             case BlockType::Hero:
                 $slides = is_array($content['slides'] ?? null) ? array_values($content['slides']) : [];
+                // A draft may keep a proof row with nothing to show yet; the page has no row then.
+                if (($content['proof']['label'] ?? null) === null && ($content['proof']['rating'] ?? null) === null) {
+                    $content['proof'] = null;
+                }
 
                 return $slides === [] ? null : [$content, ['media' => $media]];
 

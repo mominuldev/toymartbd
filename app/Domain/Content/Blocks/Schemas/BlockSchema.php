@@ -34,6 +34,71 @@ abstract class BlockSchema
      */
     abstract public function normalize(array $content): array;
 
+    /**
+     * `rules()` for an unfinished section in a draft (docs/api/cms-blocks-draft.md): nothing is
+     * required and list minimums and number ranges are dropped, so work in progress always saves.
+     * Types, maximum lengths, link formats and choices stay. Whether a referenced record still
+     * exists is not asked: an image or product deleted since must not stop the page from saving.
+     *
+     * @return array<string, list<mixed>>
+     */
+    final public function draftRules(): array
+    {
+        $out = [];
+        foreach ($this->rules() as $key => $rules) {
+            $rules = is_array($rules) ? array_values($rules) : [$rules];
+            $number = in_array('integer', $rules, true) || in_array('numeric', $rules, true);
+            $kept = array_filter($rules, static fn (mixed $rule): bool => is_string($rule)
+                ? preg_match('/^(nullable$|required|exists:|min:|lte:'.($number ? '|max:' : '').')/', $rule) !== 1
+                : ! $rule instanceof Exists);
+            $out[$key] = ['nullable', ...array_values($kept)];
+        }
+
+        return $out;
+    }
+
+    /**
+     * `normalize()` for a draft save: the same shape, but an unfinished value the editor typed is
+     * kept instead of being dropped or replaced by a default, so the form never changes under
+     * them. Sanitising still applies. Types whose `normalize()` drops more override this.
+     *
+     * @param  array<string, mixed>  $content  input that passed draftRules()
+     * @return array<string, mixed>
+     */
+    public function normalizeDraft(array $content): array
+    {
+        $out = $this->normalize($content);
+        foreach (['limit', 'min_items', 'window_days'] as $key) {
+            if (array_key_exists($key, $out) && array_key_exists($key, $content)) {
+                $out[$key] = is_numeric($content[$key]) ? (int) $content[$key] : null;
+            }
+        }
+
+        return $out;
+    }
+
+    /**
+     * Readable attribute names for validation messages: the field's own name instead of its path
+     * (`slides.*.cta_label` → "cta label").
+     *
+     * @param  list<string>  $keys  rule keys
+     * @param  string  $prefix  put before each key (`blocks.0.content.`)
+     * @return array<string, string>
+     */
+    final public static function attributeNames(array $keys, string $prefix = ''): array
+    {
+        $out = [];
+        foreach ($keys as $key) {
+            $parts = array_filter(explode('.', $key), static fn (string $part): bool => $part !== '*');
+            $name = (string) end($parts);
+            $out[$prefix.$key] = str_ends_with($name, '_bn')
+                ? (string) __('cms_draft.bangla_field', ['field' => str_replace('_', ' ', substr($name, 0, -3))])
+                : str_replace('_', ' ', $name);
+        }
+
+        return $out;
+    }
+
     /** @return array<string, list<mixed>> `key` and `key_bn` */
     protected static function text(string $key, int $max, bool $required = true): array
     {

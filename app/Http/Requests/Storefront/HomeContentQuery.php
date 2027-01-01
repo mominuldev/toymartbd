@@ -11,18 +11,19 @@ use Throwable;
 
 /**
  * `GET /storefront/content/home[/preview]` query: `locale` (required, en|bn) and, for a preview
- * only, `at` (ISO 8601). Anything else is a 400 (rule 16).
+ * only, `at` (ISO 8601) and `editor` (`1`: list unfinished and switched-off sections). Anything else is a 400 (rule 16).
  */
 final readonly class HomeContentQuery
 {
     private function __construct(
         public string $locale,
         public ?CarbonImmutable $at,
+        public bool $editor = false,
     ) {}
 
     public static function fromRequest(Request $request, bool $preview): self
     {
-        $allowed = $preview ? ['locale', 'at'] : ['locale'];
+        $allowed = $preview ? ['locale', 'at', 'editor'] : ['locale'];
         $unknown = array_diff(array_keys($request->query->all()), $allowed);
         if ($unknown !== []) {
             throw new BadRequestHttpException('Unknown query parameter(s): '.implode(', ', $unknown).'. Allowed: '.implode(', ', $allowed).'.');
@@ -45,6 +46,11 @@ final readonly class HomeContentQuery
             }
         }
 
-        return new self($locale, $at);
+        $editor = $request->query('editor');
+        if ($editor !== null && $editor !== '1') {
+            throw new BadRequestHttpException('editor must be 1.');
+        }
+
+        return new self($locale, $at, $editor === '1');
     }
 }
