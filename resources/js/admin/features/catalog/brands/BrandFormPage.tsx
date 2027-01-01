@@ -12,6 +12,7 @@ import { Field, inputClass, monoInputClass } from '@/components/ui/Field';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { QueryError } from '@/components/ui/QueryError';
 import { useToast } from '@/components/ui/Toast';
+import { SwitchInput } from '@/components/ui/Switch';
 import { useArchiveBrand, useBrand, useSaveBrand, type Brand, type BrandInput } from './api';
 import { SeoPanel } from '@/features/seo';
 
@@ -171,7 +172,7 @@ function BrandForm({ id, brand }: { id: number | null; brand?: Brand }) {
                     </div>
 
                     <label className="flex min-h-touch-min items-center gap-3 t-admin-body text-fg-primary">
-                        <input type="checkbox" className="size-4 accent-brand" {...register('is_active')} />
+                        <SwitchInput {...register('is_active')} />
                         {t('brands.field.active')}
                     </label>
                 </fieldset>

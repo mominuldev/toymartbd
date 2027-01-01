@@ -13,6 +13,7 @@ import { Field, inputClass, monoInputClass } from '@/components/ui/Field';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { QueryError } from '@/components/ui/QueryError';
 import { useToast } from '@/components/ui/Toast';
+import { SwitchInput } from '@/components/ui/Switch';
 import { attributeTypes, useAttribute, useDeleteAttribute, useSaveAttribute, type Attribute, type AttributeInput, type AttributeType } from './api';
 import { ValuesEditor } from './ValuesEditor';
 
@@ -163,11 +164,11 @@ function AttributeForm({ id, attribute }: { id: number | null; attribute?: Attri
                     </div>
                     <div className="space-y-1">
                         <label className="flex min-h-touch-min items-center gap-3 t-admin-body text-fg-primary">
-                            <input type="checkbox" className="size-4 accent-brand" {...register('is_variant_defining')} />
+                            <SwitchInput {...register('is_variant_defining')} />
                             {t('attributes.field.variantDefining')}
                         </label>
                         <label className="flex min-h-touch-min items-center gap-3 t-admin-body text-fg-primary">
-                            <input type="checkbox" className="size-4 accent-brand" {...register('is_filterable')} />
+                            <SwitchInput {...register('is_filterable')} />
                             {t('attributes.field.filterable')}
                         </label>
                     </div>

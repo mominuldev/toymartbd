@@ -7,6 +7,7 @@ namespace App\Domain\Content\Blocks\Actions;
 use App\Domain\Content\Blocks\DTOs\BlockSettings;
 use App\Domain\Content\Blocks\Enums\BlockType;
 use App\Domain\Content\Blocks\Models\CmsBlock;
+use App\Domain\Content\Blocks\Models\CmsLayoutDraft;
 use App\Domain\Content\Blocks\Services\CmsBlockMedia;
 use App\Domain\Content\Blocks\Services\VideoLengths;
 use App\Domain\Content\Blocks\ValueObjects\LayoutKey;
@@ -22,6 +23,7 @@ final class CreateBlock
     public function handle(LayoutKey $placement, BlockType $type, BlockSettings $settings, ?int $position, ?int $userId): CmsBlock
     {
         return DB::transaction(static function () use ($placement, $type, $settings, $position, $userId): CmsBlock {
+            $draft = CmsLayoutDraft::lockFor($placement); // first: serialises the writers of one draft
             $blocks = CmsBlock::query()->inPlacement($placement)->lockForUpdate()->get();
             $at = $position === null ? $blocks->count() : max(0, min($position, $blocks->count()));
 
@@ -50,6 +52,8 @@ final class CreateBlock
             if ($type === BlockType::VideoReel) {
                 VideoLengths::queueFor($block->content); // looked up after commit (rule 4)
             }
+
+            $draft->bump($userId);
 
             return $block->refresh();
         });

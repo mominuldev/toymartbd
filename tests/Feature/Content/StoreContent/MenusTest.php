@@ -114,9 +114,25 @@ it('serves published menus only, hiding hidden items and dead targets; null mean
         ->assertJsonPath('footer', null)
         ->assertJsonPath('mobile', null)
         ->assertJsonPath('header.items', [
-            ['label' => 'Shop all', 'label_bn' => 'Shop all (বাংলা)', 'type' => 'category_tree', 'href' => '/categories', 'open_in_new_tab' => false, 'children' => []],
-            ['label' => 'Puzzles', 'label_bn' => 'Puzzles (বাংলা)', 'type' => 'category', 'href' => '/categories/puzzles', 'open_in_new_tab' => false, 'children' => []],
+            ['label' => 'Shop all', 'label_bn' => 'Shop all (বাংলা)', 'type' => 'category_tree', 'href' => '/categories', 'open_in_new_tab' => false, 'no_follow' => false, 'children' => []],
+            ['label' => 'Puzzles', 'label_bn' => 'Puzzles (বাংলা)', 'type' => 'category', 'href' => '/categories/puzzles', 'open_in_new_tab' => false, 'no_follow' => false, 'children' => []],
         ]);
+});
+
+it('keeps no-follow on a custom link only, and hands it to the admin and the storefront', function (): void {
+    $puzzles = Category::factory()->create(['name' => 'Puzzles', 'slug' => 'puzzles']);
+
+    $this->putJson('/api/v1/admin/content/menus/mobile', ['is_published' => true, 'items' => [
+        [...scItem('Partner', 'custom', url: 'https://partner.example.com'), 'no_follow' => true],
+        [...scItem('Puzzles', 'category', $puzzles->id), 'no_follow' => true],
+        scItem('Track', 'custom', url: '/track'),
+    ]])->assertOk()->assertJsonPath('items.*.no_follow', [true, false, false]);
+
+    $this->withToken(scMenuToken())->getJson('/api/v1/storefront/menus')->assertOk()
+        ->assertJsonPath('mobile.items.*.no_follow', [true, false, false]);
+
+    $this->putJson('/api/v1/admin/content/menus/mobile', ['is_published' => true, 'items' => [[...scItem('Partner', 'custom', url: '/x'), 'no_follow' => 'maybe']]])
+        ->assertUnprocessable();
 });
 
 it('searches link targets for the picker', function (): void {

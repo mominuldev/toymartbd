@@ -145,6 +145,8 @@ export const contentEn = {
     'content.menus.field.urlHint': 'A site path starting with / or a full https:// address.',
     'content.menus.field.visible': 'Visible on the storefront',
     'content.menus.field.newTab': 'Open in a new tab',
+    'content.menus.field.noFollow': 'No follow',
+    'content.menus.field.noFollowHint': 'Asks search engines not to follow this link. Use it for paid or partner sites.',
     'content.menus.done': 'Done',
     'content.menus.error.label': 'Enter a label.',
     'content.menus.error.target': 'Choose what this item links to.',

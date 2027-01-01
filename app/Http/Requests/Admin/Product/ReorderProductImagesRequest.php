@@ -9,7 +9,8 @@ use App\Http\Requests\ApiFormRequest;
 
 /**
  * `POST /products/{product}/images/reorder` — `{ ids: [3, 1, 2] }`, every image id
- * of the product exactly once, in display order. Needs catalog.update.
+ * of the product exactly once, in display order; `video_position` places the product's
+ * video among them. Needs catalog.update.
  */
 final class ReorderProductImagesRequest extends ApiFormRequest
 {
@@ -26,7 +27,14 @@ final class ReorderProductImagesRequest extends ApiFormRequest
         return [
             'ids' => ['present', 'array', 'max:100'],
             'ids.*' => ['integer', 'distinct'],
+            /** How many images come before the product's video. Omitted: keep its place. */
+            'video_position' => ['sometimes', 'integer', 'min:0', 'max:100'],
         ];
+    }
+
+    public function videoPosition(): ?int
+    {
+        return $this->has('video_position') ? $this->integer('video_position') : null;
     }
 
     /** @return list<int> */

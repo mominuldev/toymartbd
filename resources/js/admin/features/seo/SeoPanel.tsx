@@ -13,6 +13,7 @@ import { QueryError } from '@/components/ui/QueryError';
 import { Select } from '@/components/ui/Select';
 import { tabClass } from '@/components/ui/Tabs';
 import { useToast } from '@/components/ui/Toast';
+import { SwitchInput } from '@/components/ui/Switch';
 import { OgImageField, SeoScore, SocialCard } from './SeoExtras';
 import { robotsDirectives, twitterCards, useSaveSeoDocument, useSeoDocument, useSerpPreview, type SeoDocument, type SeoInput, type SeoLocale, type SerpPreview } from './api';
 
@@ -238,7 +239,7 @@ function SeoForm({ type, id, doc }: { type: string; id: number; doc: SeoDocument
                             )}
                         </Field>
                         <label className="flex min-h-10 items-center gap-3 t-admin-body text-fg-primary">
-                            <input type="checkbox" className="size-4 accent-brand" {...register('sitemap_exclude')} />
+                            <SwitchInput {...register('sitemap_exclude')} />
                             {t('seo.panel.sitemapExclude')}
                         </label>
                         <Field label={t('seo.panel.focusKeyword')} hint={t('seo.panel.focusKeywordHint')} error={errorOf('focus_keyword')} optional>

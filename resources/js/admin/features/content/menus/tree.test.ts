@@ -7,6 +7,7 @@ import {
     canMoveUp,
     canOutdent,
     countItems,
+    emptyNode,
     flatten,
     indent,
     moveBeside,
@@ -19,7 +20,7 @@ import {
 } from './tree';
 
 function n(key: string, children: MenuNode[] = [], patch: Partial<MenuNode> = {}): MenuNode {
-    return { key, label: key, label_bn: null, link_type: 'custom', link_id: null, url: `/${key}`, is_visible: true, open_in_new_tab: false, target: null, children, ...patch };
+    return { key, label: key, label_bn: null, link_type: 'custom', link_id: null, url: `/${key}`, is_visible: true, open_in_new_tab: false, no_follow: false, target: null, children, ...patch };
 }
 
 const labels = (tree: MenuNode[]) => flatten(tree).map(({ node, depth }) => `${'-'.repeat(depth - 1)}${node.key}`);
@@ -86,9 +87,17 @@ describe('menu tree', () => {
                 url: null,
                 is_visible: true,
                 open_in_new_tab: false,
-                children: [{ label: 'p', label_bn: 'পাতা', link_type: 'page', link_id: 7, url: null, is_visible: true, open_in_new_tab: false, children: [] }],
+                no_follow: false,
+                children: [{ label: 'p', label_bn: 'পাতা', link_type: 'page', link_id: 7, url: null, is_visible: true, open_in_new_tab: false, no_follow: false, children: [] }],
             },
         ]);
         expect(countItems(removeNode(tree, 'a'))).toBe(2);
+    });
+});
+
+describe('no follow', () => {
+    it('is sent for a custom link only', () => {
+        const node = { ...emptyNode(), label: 'Partner', url: 'https://partner.example.com', no_follow: true };
+        expect(toPayload([node, { ...node, link_type: 'category', link_id: 3 }]).map((item) => item.no_follow)).toEqual([true, false]);
     });
 });

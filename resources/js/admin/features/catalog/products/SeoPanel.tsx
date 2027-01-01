@@ -6,6 +6,7 @@ import type { MessageKey } from '@/i18n/messages';
 import { Field, controlHeight, inputClass, monoInputClass } from '@/components/ui/Field';
 import { Select } from '@/components/ui/Select';
 import { tabClass } from '@/components/ui/Tabs';
+import { SwitchInput } from '@/components/ui/Switch';
 import { robotsDirectives, twitterCards, useSeoMeasure, type Product, type SeoChecklistItem, type SeoMeasure } from './api';
 import type { FormValues, SeoFields } from './document';
 import { TAKA } from './parts';
@@ -227,7 +228,7 @@ export function SeoPanel({ id, form, product, price, errorOf }: Props) {
                             )}
                         </Field>
                         <label className="flex min-h-10 items-center gap-3 t-admin-body text-fg-primary">
-                            <input type="checkbox" className="size-4 accent-brand" {...register('seo.sitemap_exclude')} />
+                            <SwitchInput {...register('seo.sitemap_exclude')} />
                             {t('products.seo.sitemapExclude')}
                         </label>
                         <Field label={t('products.seo.focusKeyword')} hint={t('products.seo.focusKeywordHint')} error={errorOf('seo.focus_keyword')}>

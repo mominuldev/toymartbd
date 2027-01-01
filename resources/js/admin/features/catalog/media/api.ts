@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
 import type { Schema } from '@toymart/api-types';
 import { api, apiLocale, ApiError, csrfToken, isProblem } from '@/lib/api';
 
@@ -13,6 +13,8 @@ export const MAX_IMAGES = 10;
 
 export const imageKeys = {
     product: (productId: number) => ['products', productId] as const,
+    /** The product document the form reads (productKeys.one): it carries the video. */
+    document: (productId: number) => ['products', 'one', productId] as const,
     list: (productId: number) => ['products', productId, 'images'] as const,
 };
 
@@ -42,19 +44,33 @@ export function useUpdateImage(productId: number) {
     });
 }
 
+/** Put a video change into the cached product in place: a refetch is not needed, and unsaved edits stay. */
+export function patchVideo(client: QueryClient, productId: number, patch: Partial<Pick<Schema<'Product'>, 'video_file' | 'video_position'>>) {
+    client.setQueryData<Schema<'Product'>>(imageKeys.document(productId), (current) => (current ? { ...current, ...patch } : current));
+}
+
+/** `video_position`: how many images come before the product's video (sent only when it has one). */
+export type ImageOrder = { ids: number[]; video_position?: number };
+
 export function useReorderImages(productId: number) {
     const client = useQueryClient();
     const invalidate = useInvalidateImages(productId);
     return useMutation({
-        mutationFn: (ids: number[]) => api<{ data: ProductImage[] }>(`${base(productId)}/reorder`, { method: 'POST', body: JSON.stringify({ ids }) }),
+        mutationFn: (order: ImageOrder) => api<{ data: ProductImage[] }>(`${base(productId)}/reorder`, { method: 'POST', body: JSON.stringify(order) }),
         // Optimistic: the tiles move at once; a failure refetches the server order.
-        onMutate: (ids) => {
+        onMutate: ({ ids, video_position }) => {
+            const previous = client.getQueryData<Schema<'Product'>>(imageKeys.document(productId))?.video_position ?? null;
+            if (video_position !== undefined) patchVideo(client, productId, { video_position });
             const key = imageKeys.list(productId);
             const current = client.getQueryData<ProductImage[]>(key);
             if (current) {
                 const byId = new Map(current.map((i) => [i.id, i]));
                 client.setQueryData(key, ids.map((id, position) => ({ ...byId.get(id)!, position })));
             }
+            return { previous };
+        },
+        onError: (_error, { video_position }, context) => {
+            if (video_position !== undefined && context) patchVideo(client, productId, { video_position: context.previous });
         },
         onSettled: invalidate,
     });
@@ -81,10 +97,25 @@ export function useCropImage(productId: number) {
  * Multipart upload over XMLHttpRequest — fetch cannot report upload progress. Same
  * contract as `api()`: cookie session, CSRF header, RFC 9457 problems as ApiError.
  */
-export function uploadImage(productId: number, file: File, onProgress: (loaded: number, total: number) => void): Promise<ProductImage> {
+export const uploadImage = (productId: number, file: File, onProgress: (loaded: number, total: number) => void): Promise<ProductImage> =>
+    uploadFile<ProductImage>(base(productId), file, onProgress);
+
+/** The product's one video (MP4 / WebM): attaches at once, replacing any earlier upload. */
+export const uploadVideo = (productId: number, file: File, onProgress: (loaded: number, total: number) => void = () => undefined): Promise<Schema<'ProductVideo'>> =>
+    uploadFile<Schema<'ProductVideo'>>(`/products/${productId}/video`, file, onProgress);
+
+export function useDeleteVideo(productId: number) {
+    const client = useQueryClient();
+    return useMutation({
+        mutationFn: () => api<Schema<'ProductVideo'>>(`/products/${productId}/video`, { method: 'DELETE' }),
+        onSuccess: ({ video_file }) => patchVideo(client, productId, { video_file, video_position: null }),
+    });
+}
+
+function uploadFile<T>(path: string, file: File, onProgress: (loaded: number, total: number) => void): Promise<T> {
     return new Promise((resolve, reject) => {
         const xhr = new XMLHttpRequest();
-        xhr.open('POST', `/api/v1/admin${base(productId)}`);
+        xhr.open('POST', `/api/v1/admin${path}`);
         xhr.withCredentials = true;
         xhr.setRequestHeader('Accept', 'application/json');
         xhr.setRequestHeader('Accept-Language', apiLocale());
@@ -100,7 +131,7 @@ export function uploadImage(productId: number, file: File, onProgress: (loaded: 
             } catch {
                 payload = null;
             }
-            if (xhr.status >= 200 && xhr.status < 300) resolve(payload as ProductImage);
+            if (xhr.status >= 200 && xhr.status < 300) resolve(payload as T);
             else reject(new ApiError(xhr.status, isProblem(payload) ? payload : { type: 'about:blank', title: xhr.statusText || 'Upload failed', status: xhr.status }));
         };
         const body = new FormData();

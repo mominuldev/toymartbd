@@ -23,6 +23,7 @@ use Illuminate\Support\Carbon;
  * @property string|null $url
  * @property bool $is_visible
  * @property bool $open_in_new_tab
+ * @property bool $no_follow custom links only
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  */
@@ -30,7 +31,7 @@ final class MenuItem extends Model
 {
     /** @var list<string> */
     protected $fillable = [
-        'menu_id', 'parent_id', 'position', 'label', 'label_bn', 'link_type', 'link_id', 'url', 'is_visible', 'open_in_new_tab',
+        'menu_id', 'parent_id', 'position', 'label', 'label_bn', 'link_type', 'link_id', 'url', 'is_visible', 'open_in_new_tab', 'no_follow',
     ];
 
     /** @return array<string, string> */
@@ -44,6 +45,7 @@ final class MenuItem extends Model
             'link_id' => 'integer',
             'is_visible' => 'boolean',
             'open_in_new_tab' => 'boolean',
+            'no_follow' => 'boolean',
         ];
     }
 }

@@ -25,6 +25,7 @@ import { tabClass } from '@/components/ui/Tabs';
 import { useI18n } from '@/i18n/I18nProvider';
 import {
     SVG_MIME,
+    VIDEO_ACCEPT,
     defaultFilters,
     sorts,
     useMediaCounts,
@@ -40,7 +41,7 @@ import { MediaFilterItem } from '../parts/MediaFilterItem';
 import { MediaTile } from '../parts/MediaTile';
 import { UploadQueueItem } from '../parts/UploadQueue';
 import { useMediaUploadQueue } from '../parts/useMediaUploadQueue';
-import { altStateOf, aspectLabel, folderLabel } from '../parts/display';
+import { altStateOf, aspectLabel, folderLabel, formatName } from '../parts/display';
 import { formatBytes, formatCount, formatDimensions } from '../parts/format';
 import { fitFlags, lacksAnyAlt, lacksBanglaAlt, togglePick } from './flags';
 
@@ -64,6 +65,8 @@ export type MediaPickerContext = {
     max: number;
     /** Kinds the caller accepts; the type filter offers only these. */
     kinds: readonly MediaKind[];
+    /** Of several kinds, the one the Library lists first. */
+    initialKind?: MediaKind;
     /** The folder the Library opens on and the Upload tab files into. */
     defaultFolder?: SystemFolderKey | null;
     /** Show the বাংলা-alt warning bar (the product stays unpublished until it is added). */
@@ -341,7 +344,7 @@ function LibraryTab({ context, defaultFolderId, foldersReady, picked, onToggle }
     // Open on the caller's folder once the folder list says which id that is.
     const [view, setView] = useState<View | null>(null);
     const effectiveView: View | null = view ?? (foldersReady || !context.defaultFolder ? (defaultFolderId !== null ? { kind: 'folder', id: defaultFolderId } : { kind: 'all' }) : null);
-    const [kind, setKind] = useState<MediaKind | null>(onlyKind);
+    const [kind, setKind] = useState<MediaKind | null>(onlyKind ?? context.initialKind ?? null);
     const [sort, setSort] = useState<MediaSort>('newest');
     const [typed, setTyped] = useState('');
     const [search, setSearch] = useState('');
@@ -446,7 +449,7 @@ function LibraryTab({ context, defaultFolderId, foldersReady, picked, onToggle }
                         {onlyKind === null && <option value="">{t('media.type.all')}</option>}
                         {context.kinds.map((k) => (
                             <option key={k} value={k}>
-                                {t(k === 'image' ? 'media.type.image' : 'media.type.document')}
+                                {t(`media.type.${k}`)}
                             </option>
                         ))}
                     </Select>
@@ -520,7 +523,7 @@ function LibraryTab({ context, defaultFolderId, foldersReady, picked, onToggle }
 
 /** "1600×1600 · 298 KB", or "1800×1200 · 3:2 · 402 KB" when the ratio is off (Figma 303:55922). */
 function tileMeta(media: Media, showRatio: boolean): string {
-    if (media.kind !== 'image') return `PDF · ${formatBytes(media.size_bytes || media.original_size_bytes)}`;
+    if (media.kind !== 'image') return `${formatName(media.mime)} · ${formatBytes(media.size_bytes || media.original_size_bytes)}`;
     return [formatDimensions(media.width, media.height), showRatio ? aspectLabel(media.width, media.height) : null, media.size_bytes > 0 ? formatBytes(media.size_bytes) : null]
         .filter(Boolean)
         .join(' · ');
@@ -546,7 +549,7 @@ function UploadTab({ context, queue }: { context: MediaPickerContext; queue: Ret
     const input = useRef<HTMLInputElement>(null);
     const [over, setOver] = useState(false);
     const images = context.allowSvg ? `${IMAGE_ACCEPT},${SVG_MIME}` : IMAGE_ACCEPT;
-    const accept = context.kinds.includes('document') ? `${images},application/pdf` : images;
+    const accept = [context.kinds.includes('image') && images, context.kinds.includes('document') && 'application/pdf', context.kinds.includes('video') && VIDEO_ACCEPT].filter(Boolean).join(',');
     const isFileDrag = (event: DragEvent) => Array.from(event.dataTransfer.types).includes('Files');
 
     return (

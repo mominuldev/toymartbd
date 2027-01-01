@@ -158,6 +158,13 @@ Schedule::command('toymart:content:revalidate-scheduled')
     ->withoutOverlapping(5)
     ->onOneServer();
 
+// Scheduled publishes of the homepage and static pages (P10, docs/api/cms-blocks-publishing.md):
+// each due snapshot goes live as a new version, once; a failure is recorded, never retried.
+Schedule::command('toymart:content:publish-due')
+    ->everyMinute()
+    ->withoutOverlapping(5)
+    ->onOneServer();
+
 // Home video reel lengths (P10): queue a lookup for any reel link without one and retry the failed
 // and "no YouTube key" ones. Daily at 04:15 Dhaka, off-peak and clear of the 04:30 reindex; the lookups run on `index`.
 Schedule::command('toymart:content:video-lengths')

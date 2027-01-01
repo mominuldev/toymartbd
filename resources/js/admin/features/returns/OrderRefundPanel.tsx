@@ -10,6 +10,7 @@ import { QueryError } from '@/components/ui/QueryError';
 import { Select } from '@/components/ui/Select';
 import { StatusChip } from '@/components/ui/StatusChip';
 import { useToast } from '@/components/ui/Toast';
+import { SwitchInput } from '@/components/ui/Switch';
 import { returnReasons, useOpenReturn, useRefundPanel, type RefundPanel, type ReturnReason } from './api';
 import { formatMoney, problemText, reasonLabel, refundStatusLabel, refundTone, returnStatusLabel, returnTone } from './parts';
 
@@ -160,7 +161,7 @@ function OpenReturnForm({ panel, onDone }: { panel: RefundPanel; onDone: () => v
                 <p className="t-admin-caption text-fg-secondary">{t('returns.panel.shippingClaimed')}</p>
             ) : (
                 <label className="inline-flex items-center gap-2 t-admin-body text-fg-primary">
-                    <input type="checkbox" checked={shipping} onChange={(e) => setShipping(e.target.checked)} className="size-4 accent-brand" />
+                    <SwitchInput checked={shipping} onChange={(e) => setShipping(e.target.checked)} />
                     {t('returns.panel.refundShipping')}
                 </label>
             )}

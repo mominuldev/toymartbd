@@ -175,7 +175,7 @@ describe('order refund panel', () => {
         fireEvent.click(screen.getByRole('button', { name: 'Request a return' }));
         expect(screen.getByText('2 of 2 can come back')).toBeTruthy();
         fireEvent.change(screen.getByRole('spinbutton', { name: 'Units of Brick Box 500 to return' }), { target: { value: '1' } });
-        fireEvent.click(screen.getByRole('checkbox', { name: 'Also refund the delivery charge' }));
+        fireEvent.click(screen.getByRole('switch', { name: 'Also refund the delivery charge' }));
         fireEvent.click(screen.getByRole('button', { name: 'Open return' }));
 
         await waitFor(() => expect(posts(calls)).toHaveLength(1));

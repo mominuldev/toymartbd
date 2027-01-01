@@ -12,6 +12,7 @@ import { Input } from '@/components/ui/Input';
 import { SegmentedControl } from '@/components/ui/SegmentedControl';
 import { Select } from '@/components/ui/Select';
 import { useToast } from '@/components/ui/Toast';
+import { SwitchInput } from '@/components/ui/Switch';
 import { thirdPartyPaymentMethods, useReceiptQuote, useReceive, type Purchase, type PurchaseLine, type ReceiptInput, type ThirdPartyPaymentMethod } from './api';
 import { Money, formatUnits, lineName, takaText, useDialog } from './parts';
 import { useDebouncedValue } from '@/lib/useDebouncedValue';
@@ -266,7 +267,7 @@ function ReceiveForm({ purchase, titleId, onClose }: { purchase: Purchase; title
                         />
                     </div>
                     <label className="flex items-start gap-3 pt-1">
-                        <input type="checkbox" className="mt-0.5 size-4 shrink-0 accent-brand" checked={toSupplier} onChange={(e) => setToSupplier(e.target.checked)} />
+                        <SwitchInput className="mt-0.5" checked={toSupplier} onChange={(e) => setToSupplier(e.target.checked)} />
                         <span className="flex flex-col gap-0.5">
                             <span className="t-admin-body text-fg-primary">{t('rcv.toSupplier')}</span>
                             <span className="t-admin-caption text-fg-secondary">{t('rcv.toSupplierHint')}</span>

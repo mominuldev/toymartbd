@@ -43,12 +43,27 @@ final class WhyBandSchema extends BlockSchema
 
     public function normalize(array $content): array
     {
+        return self::clean($content, draft: false);
+    }
+
+    /** Keeps a figure whose number is not typed yet. */
+    public function normalizeDraft(array $content): array
+    {
+        return self::clean($content, draft: true);
+    }
+
+    /**
+     * @param  array<string, mixed>  $content
+     * @return array<string, mixed>
+     */
+    private static function clean(array $content, bool $draft): array
+    {
         $out = [];
         self::copyText($content, $out, 'eyebrow', 'title', 'body');
         $out['stats'] = [];
         foreach (self::items($content, 'stats', self::MAX_STATS) as $stat) {
             $value = self::str($stat['value'] ?? null);
-            if ($value === null) {
+            if ($value === null && ! $draft) {
                 continue;
             }
             $row = ['value' => $value];

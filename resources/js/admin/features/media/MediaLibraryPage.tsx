@@ -52,7 +52,7 @@ const sortCaption: Record<MediaSort, MessageKey> = {
     name: 'media.sortCaption.name',
     size: 'media.sortCaption.size',
 };
-const kindLabel: Record<MediaKind, MessageKey> = { image: 'media.type.image', document: 'media.type.document' };
+const kindLabel: Record<MediaKind, MessageKey> = { image: 'media.type.image', document: 'media.type.document', video: 'media.type.video' };
 
 
 /** URL ⇄ filters. `?folder=12|none|unused&kind=image&alt=bn&q=…&sort=size&view=list&asset=42`. */

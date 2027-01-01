@@ -14,6 +14,7 @@ import { Select } from '@/components/ui/Select';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { QueryError } from '@/components/ui/QueryError';
 import { useToast } from '@/components/ui/Toast';
+import { SwitchInput } from '@/components/ui/Switch';
 import { MediaField, type PickedImage } from '../shared/MediaField';
 import { issueFieldErrors, problemFieldErrors, type FieldErrors } from '@/lib/forms';
 import { useDeleteTestimonial, useSaveTestimonial, useTestimonial, type Testimonial } from './api';
@@ -160,7 +161,7 @@ function TestimonialEditor({ id, testimonial }: { id: number | null; testimonial
                             error={errors.media_id}
                         />
                         <label className="flex min-h-touch-min items-center gap-3 t-admin-body text-fg-primary">
-                            <input type="checkbox" className="size-4 accent-brand" checked={form.is_published} onChange={(e) => set('is_published', e.target.checked)} />
+                            <SwitchInput checked={form.is_published} onChange={(e) => set('is_published', e.target.checked)} />
                             {t('content.testimonials.field.published')}
                         </label>
                     </FormSection>

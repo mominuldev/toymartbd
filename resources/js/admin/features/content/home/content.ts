@@ -1,5 +1,5 @@
 import type { MessageKey } from '@/i18n/messages';
-import type { BlockType, CmsBlock } from './api';
+import type { BlockType } from './api';
 
 /*
  * Per-type views of a block's `content` (mirrors App\Domain\Content\Blocks\Schemas). Values are
@@ -15,6 +15,7 @@ export const BLOCK_TYPES: readonly BlockType[] = [
 
 /** Channels a Contact block can show (ContactInfoSchema::CHANNELS); the values come from Settings › Store › Business. */
 /** Glyphs of feature tiles and call-to-action buttons (TileIcon). */
+export const USP_ICONS = ['cod', 'return', 'authentic', 'support', 'delivery', 'gift', 'educational'] as const;
 export const TILE_ICONS = ['shield_check', 'check_circle', 'gift', 'map_pin', 'truck', 'money', 'chat', 'phone', 'star', 'heart', 'puzzle', 'books', 'clock', 'user'] as const;
 
 /** Bloom gradient backgrounds a story hero / call-to-action band may use (StoryHeroSchema / CtaBandSchema::TONES). */
@@ -30,8 +31,11 @@ export const bool = (v: unknown, fallback: boolean): boolean => (typeof v === 'b
 export const ids = (v: unknown): number[] => (Array.isArray(v) ? v.filter((i): i is number => typeof i === 'number') : []);
 export const rows = (v: unknown): Content[] => (Array.isArray(v) ? v.filter((r): r is Content => typeof r === 'object' && r !== null && !Array.isArray(r)) : []);
 
+/** What these helpers read of a section: the API's block and the editor's both have it. */
+export type BlockCopy = { type: BlockType; content: object };
+
 /** The block's title or headline, for the section list. */
-export function blockTitle(block: CmsBlock): string {
+export function blockTitle(block: BlockCopy): string {
     const c = block.content as Content;
     if (block.type === 'hero') return str(rows(c.slides)[0]?.headline);
     if (block.type === 'promo_split') return str(c.headline);

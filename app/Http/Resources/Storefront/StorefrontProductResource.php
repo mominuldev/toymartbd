@@ -14,6 +14,7 @@ use App\Domain\Catalog\Models\ProductVariant;
 use App\Domain\Catalog\Recommendations\ProductRecommendations;
 use App\Domain\Catalog\Services\PriceDisplay;
 use App\Domain\Catalog\Services\ProductDescription;
+use App\Domain\Content\Blocks\ValueObjects\VideoEmbed;
 use App\Http\Resources\ApiResource;
 use Dedoc\Scramble\Attributes\SchemaName;
 use Illuminate\Database\Eloquent\Collection;
@@ -137,6 +138,14 @@ final class StorefrontProductResource extends ApiResource
             'default_variant_id' => $default?->id,
             /** @var list<array{id: int, url: string, thumb_url: string, srcset_webp: string|null, srcset_avif: string|null, alt: string|null, alt_bn: string|null, width: int|null, height: int|null}> */
             'images' => self::images($product->images),
+            /**
+             * The product video: the uploaded file, else the link. `url` is a plain link to it;
+             * `src` is what the player loads — the provider's embed page, or the file itself.
+             * `position` is its place in the gallery: how many of `images` come before it.
+             *
+             * @var array{url: string, kind: 'youtube'|'facebook'|'instagram'|'file', src: string, position: int}|null
+             */
+            'video' => self::video($product),
             /** @var list<array{id: int, name: string, name_bn: string|null, slug: string, type: 'select'|'color'|'text', values: list<array{id: int, value: string, value_bn: string|null, slug: string, color_hex: string|null}>}> */
             'attributes' => self::axes($variants),
             /** @var list<array{id: int, sku: string, name: string|null, name_bn: string|null, attribute_value_ids: list<int>, price: string, compare_at_price: string|null, discount_percent: int|null, saving: string|null, weight_grams: int, is_default: bool, status: 'active', available: int, stock_state: 'in_stock'|'low_stock'|'out_of_stock'}> */
@@ -307,6 +316,38 @@ final class StorefrontProductResource extends ApiResource
         }
 
         return $out;
+    }
+
+    /** @return array{url: string, kind: string, src: string, position: int}|null */
+    private static function video(Product $product): ?array
+    {
+        $file = $product->videoFile();
+        if ($file !== null) {
+            $url = $file['url'];
+
+            return ['url' => $url, 'kind' => VideoEmbed::FILE, 'src' => $url, 'position' => self::videoPosition($product)];
+        }
+
+        $embed = VideoEmbed::fromUrl($product->video_url);
+
+        return $embed === null ? null : ['url' => (string) $product->video_url, ...$embed->toArray(), 'position' => self::videoPosition($product)];
+    }
+
+    /**
+     * The video's place among `images`, which lists ready images only and puts the primary first:
+     * first stays first; otherwise the primary and every shown image placed before it come before it.
+     */
+    private static function videoPosition(Product $product): int
+    {
+        $shown = static fn (ProductImage $i): bool => $i->url(self::STAGE_WIDTH) !== null && $i->url(self::THUMB_WIDTH) !== null;
+        $place = $product->video_position;
+        if ($place === 0) {
+            return 0;
+        }
+
+        return $product->images->values()
+            ->filter(static fn (ProductImage $i, int $index): bool => $shown($i) && ($place === null || $index < $place || $i->is_primary))
+            ->count();
     }
 
     /**

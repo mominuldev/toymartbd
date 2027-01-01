@@ -23,7 +23,7 @@ class MediaResource extends ApiResource
     public const array RELATIONS = ['uploader:id,name'];
 
     /**
-     * @return array{id: int, kind: 'image'|'document', filename: string, caption: string|null, alt_text: string|null, alt_text_bn: string|null, alt_status: 'complete'|'missing_bn'|'missing_en'|'missing'|'not_applicable', folder_id: int|null, mime: string, original_mime: string, width: int|null, height: int|null, size_bytes: int, original_size_bytes: int, processing_status: 'processing'|'ready'|'failed', urls: array{thumb: string|null, medium: string|null, large: string|null}, srcset: array{webp: string|null, avif: string|null}, public_url: string|null, used_in_count: int, origin: 'library'|'product', uploaded_by: array{id: int, name: string}|null, created_at: string|null, updated_at: string|null}
+     * @return array{id: int, kind: 'image'|'document'|'video', filename: string, caption: string|null, alt_text: string|null, alt_text_bn: string|null, alt_status: 'complete'|'missing_bn'|'missing_en'|'missing'|'not_applicable', folder_id: int|null, mime: string, original_mime: string, width: int|null, height: int|null, size_bytes: int, original_size_bytes: int, processing_status: 'processing'|'ready'|'failed', urls: array{thumb: string|null, medium: string|null, large: string|null}, srcset: array{webp: string|null, avif: string|null}, public_url: string|null, used_in_count: int, origin: 'library'|'product', uploaded_by: array{id: int, name: string}|null, created_at: string|null, updated_at: string|null}
      */
     public function toArray(Request $request): array
     {
@@ -31,7 +31,7 @@ class MediaResource extends ApiResource
     }
 
     /**
-     * @return array{id: int, kind: 'image'|'document', filename: string, caption: string|null, alt_text: string|null, alt_text_bn: string|null, alt_status: 'complete'|'missing_bn'|'missing_en'|'missing'|'not_applicable', folder_id: int|null, mime: string, original_mime: string, width: int|null, height: int|null, size_bytes: int, original_size_bytes: int, processing_status: 'processing'|'ready'|'failed', urls: array{thumb: string|null, medium: string|null, large: string|null}, srcset: array{webp: string|null, avif: string|null}, public_url: string|null, used_in_count: int, origin: 'library'|'product', uploaded_by: array{id: int, name: string}|null, created_at: string|null, updated_at: string|null}
+     * @return array{id: int, kind: 'image'|'document'|'video', filename: string, caption: string|null, alt_text: string|null, alt_text_bn: string|null, alt_status: 'complete'|'missing_bn'|'missing_en'|'missing'|'not_applicable', folder_id: int|null, mime: string, original_mime: string, width: int|null, height: int|null, size_bytes: int, original_size_bytes: int, processing_status: 'processing'|'ready'|'failed', urls: array{thumb: string|null, medium: string|null, large: string|null}, srcset: array{webp: string|null, avif: string|null}, public_url: string|null, used_in_count: int, origin: 'library'|'product', uploaded_by: array{id: int, name: string}|null, created_at: string|null, updated_at: string|null}
      */
     protected static function base(Media $media): array
     {
@@ -41,7 +41,7 @@ class MediaResource extends ApiResource
 
         return [
             'id' => $media->id,
-            /** @var 'image'|'document' */
+            /** @var 'image'|'document'|'video' */
             'kind' => $media->kind->value,
             'filename' => $media->filename,
             'caption' => $media->caption,

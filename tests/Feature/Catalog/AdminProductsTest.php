@@ -394,3 +394,17 @@ it('gives the product page in the shop on the configured storefront, live or not
         ->assertJsonPath('is_live', false)
         ->assertJsonPath('storefront_url', 'https://shop.test/products/wooden-train-set');
 });
+
+it('sets the publish date in Dhaka time, back or ahead, and keeps it when none is sent', function (): void {
+    $id = $this->postJson('/api/v1/admin/products', adminProductPayload(['published_at' => '2026-01-05T09:30:00+06:00']))
+        ->assertCreated()->assertJsonPath('published_at', '2026-01-05T03:30:00Z')->assertJsonPath('is_live', true)->json('id');
+
+    $ahead = now('Asia/Dhaka')->addDays(3)->startOfMinute();
+    $variant = $this->getJson("/api/v1/admin/products/{$id}")->json('variants.0');
+    $put = fn (array $over) => $this->putJson("/api/v1/admin/products/{$id}", adminProductPayload(['variants' => [['id' => $variant['id'], ...array_intersect_key($variant, array_flip(['sku', 'price', 'compare_at_price', 'cost_price', 'weight_grams']))]], ...$over]));
+
+    $put(['published_at' => $ahead->toIso8601String()])->assertOk()
+        ->assertJsonPath('published_at', $ahead->copy()->utc()->format('Y-m-d\TH:i:s\Z'))->assertJsonPath('is_live', false);
+    $put(['published_at' => null])->assertOk()->assertJsonPath('published_at', $ahead->copy()->utc()->format('Y-m-d\TH:i:s\Z'));
+    $put(['published_at' => 'soon'])->assertUnprocessable();
+});

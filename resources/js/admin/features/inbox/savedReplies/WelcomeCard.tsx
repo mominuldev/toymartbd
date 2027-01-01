@@ -9,7 +9,7 @@ import { Input } from '@/components/ui/Input';
 import { QueryError } from '@/components/ui/QueryError';
 import { Select } from '@/components/ui/Select';
 import { useToast } from '@/components/ui/Toast';
-import { Switch } from '@/components/ui/Switch';
+import { Switch, SwitchInput } from '@/components/ui/Switch';
 import { useSaveWelcome, useWelcome, type SavedReply, type WelcomeInput, type WelcomeSettings } from './api';
 
 type Unit = 'days' | 'hours';
@@ -181,15 +181,15 @@ function WelcomeForm({ settings, replies }: { settings: WelcomeSettings; replies
                 {/* Figma 736:65433: one channel per row. */}
                 <div className="flex flex-col gap-2">
                     <label className="inline-flex items-center gap-2 t-admin-body text-fg-primary">
-                        <input type="checkbox" checked={draft.whatsapp} disabled={readOnly} onChange={(e) => set({ whatsapp: e.target.checked })} className="size-4 shrink-0 accent-brand" />
+                        <SwitchInput checked={draft.whatsapp} disabled={readOnly} onChange={(e) => set({ whatsapp: e.target.checked })} />
                         {t('savedReplies.welcome.whatsapp')}
                     </label>
                     <label className="inline-flex items-center gap-2 t-admin-body text-fg-primary">
-                        <input type="checkbox" checked={draft.messenger} disabled={readOnly} onChange={(e) => set({ messenger: e.target.checked })} className="size-4 shrink-0 accent-brand" />
+                        <SwitchInput checked={draft.messenger} disabled={readOnly} onChange={(e) => set({ messenger: e.target.checked })} />
                         {t('savedReplies.welcome.messenger')}
                     </label>
                     <label className="inline-flex items-center gap-2 t-admin-body text-fg-primary">
-                        <input type="checkbox" checked={draft.instagram} disabled={readOnly} onChange={(e) => set({ instagram: e.target.checked })} className="size-4 shrink-0 accent-brand" />
+                        <SwitchInput checked={draft.instagram} disabled={readOnly} onChange={(e) => set({ instagram: e.target.checked })} />
                         {t('inboxInstagram.toggle')}
                     </label>
                 </div>

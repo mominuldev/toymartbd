@@ -1,7 +1,8 @@
 import type { ReactNode } from 'react';
-import { CheckIcon, FilePdfIcon, ImageIcon } from '@phosphor-icons/react';
+import { CheckIcon, ImageIcon } from '@phosphor-icons/react';
 import { useI18n } from '@/i18n/I18nProvider';
 import { AltChip, type AltState } from './AltChip';
+import { KindIcon } from './KindIcon';
 import { UsedBadge } from './UsedBadge';
 
 export type MediaTileState = 'default' | 'selected' | 'ordered';
@@ -10,7 +11,7 @@ type MediaTileProps = {
     filename: string;
     /** "1600×1600 · 312 KB" or "PDF · 2 pages · 1.8 MB". */
     meta: string;
-    kind: 'image' | 'document' | string;
+    kind: 'image' | 'document' | 'video' | string;
     /** The 320/480 px rendition; null while processing (a placeholder glyph shows). */
     thumbUrl: string | null;
     /** Caption under the PDF glyph ("PDF · 2 pages"). */
@@ -80,7 +81,7 @@ export function MediaTile({
                     )
                 ) : (
                     <span className="absolute inset-0 flex flex-col items-center justify-center gap-1">
-                        <FilePdfIcon size={40} weight="fill" aria-hidden className="text-fg-primary" />
+                        <KindIcon kind={kind} size={40} className="text-fg-primary" />
                         {documentLabel && <span className="t-admin-caption text-fg-secondary">{documentLabel}</span>}
                     </span>
                 )}

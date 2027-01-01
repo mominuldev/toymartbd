@@ -26,7 +26,8 @@ use Illuminate\Support\Str;
  * `{base}/document.pdf` for a PDF) on the originals disk and, for a raster image, the
  * renditions `{base}/{width}.{webp|avif}` on the public media disk. An SVG has no
  * renditions: it is served as is, only through `GET /m/{id}/{name}.svg` with a sandbox
- * CSP (VectorImage). Replace moves the row to a new base; paths never change in place.
+ * CSP (VectorImage). A video is the one original on the PUBLIC disk (`{base}/video.{mp4|webm}`),
+ * because a player streams it by URL. Replace moves the row to a new base; paths never change in place.
  *
  * @property int $id
  * @property MediaKind $kind
@@ -63,6 +64,9 @@ final class Media extends Model
     public const string DOCUMENT = 'document.pdf';
 
     public const string VECTOR = 'image.svg';
+
+    /** Plus its extension: `video.mp4`, `video.webm`. */
+    public const string VIDEO = 'video';
 
     protected $table = 'media';
 
@@ -137,12 +141,30 @@ final class Media extends Model
         return $this->isImage() && ! $this->isVector();
     }
 
-    /** Path of the stored original on the private originals disk. */
+    public function isVideo(): bool
+    {
+        return $this->kind === MediaKind::Video;
+    }
+
+    /** `mp4` or `webm`. */
+    public function videoExtension(): string
+    {
+        return $this->mime === 'video/webm' ? 'webm' : 'mp4';
+    }
+
+    /** The disk of the stored original: public for a video, private for everything else. */
+    public function originalDisk(): string
+    {
+        return $this->isVideo() ? MediaUrls::disk() : MediaUrls::originalsDisk();
+    }
+
+    /** Path of the stored original on {@see originalDisk()}. */
     public function originalPath(): string
     {
         return $this->base_path.'/'.match (true) {
             $this->isVector() => self::VECTOR,
             $this->isImage() => self::MASTER,
+            $this->isVideo() => self::VIDEO.'.'.$this->videoExtension(),
             default => self::DOCUMENT,
         };
     }
@@ -196,9 +218,16 @@ final class Media extends Model
         ));
     }
 
-    /** The stable `/m/{id}/{slug}.webp` (or `.svg`) URL (decision 3); null for documents and until ready. */
+    /**
+     * The stable `/m/{id}/{slug}.webp` (or `.svg`) URL (decision 3); null for documents and until ready.
+     * A video's is the file itself, which changes on Replace.
+     */
     public function publicUrl(): ?string
     {
+        if ($this->isVideo()) {
+            return MediaUrls::url($this->originalPath());
+        }
+
         if ($this->url() === null) {
             return null;
         }
@@ -238,6 +267,7 @@ final class Media extends Model
         return $stem.match (true) {
             $this->isVector() => '.svg',
             $this->isImage() => '.webp',
+            $this->isVideo() => '.'.$this->videoExtension(),
             default => '.pdf',
         };
     }

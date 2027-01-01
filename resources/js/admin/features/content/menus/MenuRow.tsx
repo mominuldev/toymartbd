@@ -32,18 +32,18 @@ type Props = {
 
 /**
  * Figma B · 27 menu rows (241:45618 …): a top-level item on bg/subtle, a nested one on
- * bg/surface indented 28 per level; drag grip, EN label + বাংলা label, a caption line, and the
+ * bg/surface whose whole box is inset 16 per level (owner request 2027-01-01); drag grip, EN label + বাংলা label, a caption line, and the
  * row's icon buttons on the right.
  */
 export function MenuRow({ node, depth, controls, invalid, errorText }: Props) {
     const { t } = useI18n();
     const meta = useMenuNodeMeta();
-    const indent = depth === 1 ? 'ps-2.5' : depth === 2 ? 'ps-9.5' : 'ps-16.5';
+    const indent = depth === 1 ? 'ps-2.5' : depth === 2 ? 'ms-4 ps-5.5' : 'ms-8 ps-5.5';
     const dead = node.target !== null && !node.target.live;
 
     return (
         <div
-            className={`flex w-full items-center gap-2.5 rounded-sm border py-2.5 pe-2.5 ${indent} ${depth === 1 ? 'bg-subtle' : 'bg-surface'} ${
+            className={`flex items-center gap-2.5 rounded-sm border py-2.5 pe-2.5 ${indent} ${depth === 1 ? 'bg-subtle' : 'bg-surface'} ${
                 invalid ? 'border-line-danger' : 'border-line-default'
             }`}
         >

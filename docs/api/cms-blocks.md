@@ -10,6 +10,8 @@ builder `241:44102`). Storefront: `toymartbd-storefront/components/content/**`.
 - `cms_blocks` — the draft: `uuid` (identity across versions), `placement` (the layout key: `home` or `page:{id}`), `type`,
   `label` (internal), `content` JSON, `position`, `is_enabled`, `show_en`, `show_bn`, `show_mobile`,
   `show_desktop`, `starts_at` / `ends_at` (UTC; entered in Asia/Dhaka).
+- `cms_layout_drafts` — one row per layout: `lock_version` (conflict check), who saved last, and the editing lock. Whole-draft save, conflicts and the lock: [cms-blocks-draft.md](cms-blocks-draft.md).
+- `cms_layout_schedules` — a frozen draft waiting for its publish time. Checks, compare and scheduling: [cms-blocks-publishing.md](cms-blocks-publishing.md).
 - `cms_layout_versions` — append-only: `version` (per layout), `blocks` (ordered snapshot),
   `content_hash`, `restored_from_version`, `note`, `published_by`, `published_at`. The live page is
   the highest version. The model refuses update and delete.
@@ -65,9 +67,9 @@ empty optional label).
 | `DELETE /content/home/blocks/{id}` | 204 |
 | `POST /content/home/blocks/{id}/duplicate` | 201 — a copy directly below |
 | `PUT /content/home/order` | `{ ids }` — every draft block exactly once, else 422 |
-| `POST /content/home/publish` | `{ note? }` → 201 `CmsLayoutVersion`; 409 `conflict` when the draft equals the live version |
+| `POST /content/home/publish` | `{ note?, lock_version? }` → 201 `CmsLayoutVersion`; 409 `conflict` when the draft equals the live version, 409 `draft-conflict` when `lock_version` is stale, 422 when a new or changed section is unfinished; cancels a waiting schedule |
 | `GET /content/home/versions` | `{ data: CmsLayoutVersion[] }` (50 newest) |
-| `POST /content/home/versions/{id}/revert` | `{ publish = true }` → 201 new live version (`restored_from_version` set); `publish: false` only replaces the draft (200 draft) |
+| `POST /content/home/versions/{id}/revert` | `{ publish = true, lock_version? }` → 201 new live version (`restored_from_version` set); `publish: false` only replaces the draft (200 draft); 409 `draft-conflict` when `lock_version` is stale |
 | `POST /content/home/preview-token` | `{ locale }` → `{ token, expires_at, url }` — a 10-minute `App\Support\PreviewToken` of type `home_draft`; `url` is `{STOREFRONT_URL}/api/preview/home?token=…&locale=…` (null without STOREFRONT_URL) |
 
 ### Page builders

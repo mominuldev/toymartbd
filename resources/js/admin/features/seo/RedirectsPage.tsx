@@ -15,6 +15,7 @@ import { QueryError } from '@/components/ui/QueryError';
 import { Select } from '@/components/ui/Select';
 import { TabButton, TabList } from '@/components/ui/Tabs';
 import { useToast } from '@/components/ui/Toast';
+import { SwitchInput } from '@/components/ui/Switch';
 import {
     useDeleteRedirect,
     useImportRedirects,
@@ -385,7 +386,7 @@ function RedirectDialog({ redirect, onClose }: { redirect: Redirect | null; onCl
                     )}
                 </Field>
                 <label className="flex min-h-10 items-center gap-3 t-admin-body text-fg-primary">
-                    <input type="checkbox" className="size-4 accent-brand" checked={active} onChange={(e) => setActive(e.target.checked)} />
+                    <SwitchInput checked={active} onChange={(e) => setActive(e.target.checked)} />
                     {t('seo.redirects.field.active')}
                 </label>
             </div>

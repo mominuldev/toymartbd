@@ -35,6 +35,7 @@ import { marketingBn } from './messages.marketing.bn';
 import { retargetingBn } from './messages.retargeting.bn';
 import { contentBn } from './messages.content.bn';
 import { contentHomeBn } from './messages.contentHome.bn';
+import { contentBuilderBn } from './messages.contentBuilder.bn';
 import { blogBn } from './messages.blog.bn';
 import { trackingBn } from './messages.tracking.bn';
 import { invoicesBn } from './messages.invoices.bn';
@@ -114,6 +115,7 @@ export const bn: Messages = {
     ...retargetingBn,
     ...contentBn,
     ...contentHomeBn,
+    ...contentBuilderBn,
     ...blogBn,
     ...trackingBn,
     ...staffBn,
@@ -361,7 +363,25 @@ export const bn: Messages = {
     'categories.field.taglineHint': 'হোমপেজের ক্যাটাগরি টাইলের নিচে দেখাবে, যেমন "শেখা ও খেলা"। সর্বোচ্চ 60 অক্ষর।',
     'categories.field.taglineBn': 'ছোট লাইন (বাংলা)',
     'categories.field.icon': 'আইকন',
-    'categories.field.iconHint': 'একটি Phosphor আইকনের নাম, যেমন puzzle-piece। স্টোরফ্রন্ট মেনুতে দেখানো হয়।',
+    'categories.field.iconHint': 'স্টোরফ্রন্ট মেনুতে দেখানো হয়, আর ছবি না থাকলে ক্যাটাগরিতেও।',
+    'categories.icon.none': 'আইকন নেই',
+    'categories.icon.puzzle-piece': 'পাজল',
+    'categories.icon.cube': 'বিল্ডিং ব্লক',
+    'categories.icon.car': 'গাড়ি',
+    'categories.icon.bicycle': 'সাইকেল',
+    'categories.icon.soccer-ball': 'ফুটবল',
+    'categories.icon.baby': 'শিশু',
+    'categories.icon.smiley': 'হাসিমুখ',
+    'categories.icon.person-simple': 'বাচ্চা',
+    'categories.icon.palette': 'রঙের প্যালেট',
+    'categories.icon.paint-brush': 'রংতুলি',
+    'categories.icon.book': 'বই',
+    'categories.icon.books': 'অনেক বই',
+    'categories.icon.graduation-cap': 'শিক্ষা',
+    'categories.icon.gift': 'উপহার',
+    'categories.icon.heart': 'হার্ট',
+    'categories.icon.star-fill': 'তারা',
+    'categories.icon.sparkle': 'ঝিলিক',
     'categories.field.showInMenu': 'স্টোরফ্রন্ট মেনুতে দেখান',
     'categories.field.featured': 'হোম পেজে ফিচার্ড',
     'categories.field.active': 'স্টোরফ্রন্টে দৃশ্যমান',

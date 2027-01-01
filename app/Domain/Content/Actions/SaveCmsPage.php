@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Domain\Content\Actions;
 
 use App\Domain\Catalog\Services\ProductDescription;
+use App\Domain\Content\Blocks\Actions\CancelLayoutSchedule;
+use App\Domain\Content\Blocks\ValueObjects\LayoutKey;
 use App\Domain\Content\DTOs\CmsPageData;
 use App\Domain\Content\Enums\PageStatus;
 use App\Domain\Content\Events\CmsPageChanged;
@@ -23,7 +25,7 @@ use Illuminate\Validation\ValidationException;
  */
 final class SaveCmsPage
 {
-    public function __construct(private readonly PageSlugs $slugs) {}
+    public function __construct(private readonly PageSlugs $slugs, private readonly CancelLayoutSchedule $cancelSchedule) {}
 
     public function handle(?CmsPage $page, CmsPageData $data, ?int $actorId = null): CmsPage
     {
@@ -57,6 +59,9 @@ final class SaveCmsPage
 
                 $page->updated_by = $actorId;
                 $page->save();
+                if ($page->status === PageStatus::Archived) {
+                    $this->cancelSchedule->handle(LayoutKey::page($page->id)); // as ArchiveCmsPage does
+                }
 
                 CmsPageChanged::dispatch($page->id, $page->slug, $previousSlug !== null && $previousSlug !== $page->slug ? $previousSlug : null);
 

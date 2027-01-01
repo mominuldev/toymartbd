@@ -1,9 +1,9 @@
 import { PlusIcon } from '@phosphor-icons/react';
 import { Button } from '@/components/ui/Button';
-import { MediaField, type PickedImage } from '@/features/content/shared/MediaField';
+import type { PickedImage } from '@/features/content/shared/MediaField';
 import { useI18n } from '@/i18n/I18nProvider';
 import { ids, rows, str, type Content } from './content';
-import { Bilingual, Repeater, SelectField, SwitchRow, TextField, type FieldCtx } from './fields';
+import { Bilingual, ImageField, ListError, Rows, SelectField, SwitchRow, TextField, type FieldCtx } from './fields';
 import { ProductPicker } from './pickers';
 
 /*
@@ -80,8 +80,8 @@ export function SliderFields({ kit }: { kit: FormKit }) {
     return (
         <fieldset className="flex flex-col gap-3">
             <legend className="mb-1 t-admin-label text-fg-primary">{t('homeBuilder.f.slider')}</legend>
-            <SwitchRow label={t('homeBuilder.f.slider.loop')} checked={current.loop === true} onChange={(v) => put({ loop: v })} disabled={kit.ctx.disabled} />
-            <SwitchRow label={t('homeBuilder.f.slider.autoplay')} checked={current.autoplay === true} onChange={(v) => put({ autoplay: v })} disabled={kit.ctx.disabled} />
+            <SwitchRow label={t('homeBuilder.f.slider.loop')} checked={current.loop === true} onChange={(v) => put({ loop: v })} disabled={kit.ctx.disabled} path="slider.loop" />
+            <SwitchRow label={t('homeBuilder.f.slider.autoplay')} checked={current.autoplay === true} onChange={(v) => put({ autoplay: v })} disabled={kit.ctx.disabled} path="slider.autoplay" />
             {current.autoplay === true && (
                 <>
                     <p className="t-admin-caption text-fg-secondary">{t('homeBuilder.f.slider.autoplayHint')}</p>
@@ -116,11 +116,6 @@ function AddButton({ label, disabled, onClick }: { label: string; disabled: bool
     );
 }
 
-function ListError({ kit, path }: { kit: FormKit; path: string }) {
-    const error = kit.ctx.errors[`content.${path}`];
-    return error ? <p className="t-admin-caption text-fg-primary">{error}</p> : null;
-}
-
 /** "Shop by age": the header, then photo cards; with none the storefront shows the seven live age bands. */
 export function AgeTilesForm({ kit }: { kit: FormKit }) {
     const { t } = useI18n();
@@ -131,20 +126,22 @@ export function AgeTilesForm({ kit }: { kit: FormKit }) {
             <SectionHeaderFields kit={kit} tone="blue" />
             <p className="t-admin-body-strong text-fg-primary">{t('homeBuilder.f.ageCards')}</p>
             <p className="t-admin-caption text-fg-secondary">{t('homeBuilder.f.ageCardsHint')}</p>
-            {cards.map((card, i) => {
-                const setCard = (key: string, value: unknown) => setRow('cards', i, key, value);
-                return (
-                    <Repeater key={i} title={t('homeBuilder.f.card', { n: i + 1 })} index={i} count={cards.length} min={0} disabled={ctx.disabled} {...listOps('cards')}>
-                        <Bilingual content={card} prefix={`cards.${i}.`} keyName="title" labelKey="itemTitle" set={setCard} ctx={ctx} />
-                        <Bilingual content={card} prefix={`cards.${i}.`} keyName="line" set={setCard} ctx={ctx} />
-                        <TextField label={t('homeBuilder.f.linkHref')} hint={t('homeBuilder.f.ageHrefHint')} value={str(card.href)} onChange={(v) => setCard('href', v)} path={`cards.${i}.href`} ctx={ctx} mono />
-                        <ToneField label={t('homeBuilder.f.promoTone')} value={card.tone} fallback={TONES[[3, 0, 2, 1, 4, 5][i % 6]!]!} onChange={(v) => setCard('tone', v)} path={`cards.${i}.tone`} ctx={ctx} />
-                        <MediaField label={t('homeBuilder.f.photo', { n: i + 1 })} pickerTitle="homeBuilder.f.pickImage" value={imageOf(card)} onChange={pickImage((id) => setCard('media_id', id))} disabled={ctx.disabled} error={ctx.errors[`content.cards.${i}.media_id`]} />
-                        <Bilingual content={card} prefix={`cards.${i}.`} keyName="alt" set={setCard} ctx={ctx} hint={t('homeBuilder.f.altHint')} />
-                    </Repeater>
-                );
-            })}
-            <ListError kit={kit} path="cards" />
+            <Rows list={cards} path="cards" title={(n) => t('homeBuilder.f.card', { n })} min={0} ctx={ctx} {...listOps('cards')}>
+                {(card, i) => {
+                    const setCard = (key: string, value: unknown) => setRow('cards', i, key, value);
+                    return (
+                        <>
+                            <Bilingual content={card} prefix={`cards.${i}.`} keyName="title" labelKey="itemTitle" set={setCard} ctx={ctx} />
+                            <Bilingual content={card} prefix={`cards.${i}.`} keyName="line" set={setCard} ctx={ctx} />
+                            <TextField label={t('homeBuilder.f.linkHref')} hint={t('homeBuilder.f.ageHrefHint')} value={str(card.href)} onChange={(v) => setCard('href', v)} path={`cards.${i}.href`} ctx={ctx} mono />
+                            <ToneField label={t('homeBuilder.f.promoTone')} value={card.tone} fallback={TONES[[3, 0, 2, 1, 4, 5][i % 6]!]!} onChange={(v) => setCard('tone', v)} path={`cards.${i}.tone`} ctx={ctx} />
+                            <ImageField label={t('homeBuilder.f.photo', { n: i + 1 })} pickerTitle="homeBuilder.f.pickImage" value={imageOf(card)} onChange={pickImage((id) => setCard('media_id', id))} path={`cards.${i}.media_id`} ctx={ctx} />
+                            <Bilingual content={card} prefix={`cards.${i}.`} keyName="alt" set={setCard} ctx={ctx} hint={t('homeBuilder.f.altHint')} />
+                        </>
+                    );
+                }}
+            </Rows>
+            <ListError ctx={ctx} path="cards" />
             <AddButton label={t('homeBuilder.f.addCard')} disabled={ctx.disabled || cards.length >= 8} onClick={() => set('cards', [...cards, { title: '', href: '', media_id: null, tone: TONES[[3, 0, 2, 1, 4, 5][cards.length % 6]!] }])} />
         </>
     );
@@ -157,23 +154,25 @@ export function PromoBannersForm({ kit }: { kit: FormKit }) {
     const items = rows(content.items);
     return (
         <>
-            {items.map((item, i) => {
-                const setItem = (key: string, value: unknown) => setRow('items', i, key, value);
-                return (
-                    <Repeater key={i} title={t('homeBuilder.f.banner', { n: i + 1 })} index={i} count={items.length} min={1} disabled={ctx.disabled} {...listOps('items')}>
-                        <Bilingual content={item} prefix={`items.${i}.`} keyName="title" set={setItem} ctx={ctx} />
-                        <Bilingual content={item} prefix={`items.${i}.`} keyName="overline" set={setItem} ctx={ctx} />
-                        <Bilingual content={item} prefix={`items.${i}.`} keyName="body" set={setItem} ctx={ctx} multiline />
-                        <Bilingual content={item} prefix={`items.${i}.`} keyName="cta_label" set={setItem} ctx={ctx} />
-                        <Bilingual content={item} prefix={`items.${i}.`} keyName="sticker" set={setItem} ctx={ctx} />
-                        <TextField label={t('homeBuilder.f.cta_href')} hint={t('homeBuilder.f.cta_hrefHint')} value={str(item.cta_href)} onChange={(v) => setItem('cta_href', v)} path={`items.${i}.cta_href`} ctx={ctx} mono />
-                        <ToneField label={t('homeBuilder.f.promoTone')} value={item.tone} fallback={i === 0 ? 'purple' : 'green'} onChange={(v) => setItem('tone', v)} path={`items.${i}.tone`} ctx={ctx} />
-                        <MediaField label={t('homeBuilder.f.image')} pickerTitle="homeBuilder.f.pickImage" value={imageOf(item)} onChange={pickImage((id) => setItem('media_id', id))} disabled={ctx.disabled} error={ctx.errors[`content.items.${i}.media_id`]} />
-                        <Bilingual content={item} prefix={`items.${i}.`} keyName="alt" set={setItem} ctx={ctx} hint={t('homeBuilder.f.altHint')} />
-                    </Repeater>
-                );
-            })}
-            <ListError kit={kit} path="items" />
+            <Rows list={items} path="items" title={(n) => t('homeBuilder.f.banner', { n })} min={1} ctx={ctx} {...listOps('items')}>
+                {(item, i) => {
+                    const setItem = (key: string, value: unknown) => setRow('items', i, key, value);
+                    return (
+                        <>
+                            <Bilingual content={item} prefix={`items.${i}.`} keyName="title" set={setItem} ctx={ctx} />
+                            <Bilingual content={item} prefix={`items.${i}.`} keyName="overline" set={setItem} ctx={ctx} />
+                            <Bilingual content={item} prefix={`items.${i}.`} keyName="body" set={setItem} ctx={ctx} multiline />
+                            <Bilingual content={item} prefix={`items.${i}.`} keyName="cta_label" set={setItem} ctx={ctx} />
+                            <Bilingual content={item} prefix={`items.${i}.`} keyName="sticker" set={setItem} ctx={ctx} />
+                            <TextField label={t('homeBuilder.f.cta_href')} hint={t('homeBuilder.f.cta_hrefHint')} value={str(item.cta_href)} onChange={(v) => setItem('cta_href', v)} path={`items.${i}.cta_href`} ctx={ctx} mono />
+                            <ToneField label={t('homeBuilder.f.promoTone')} value={item.tone} fallback={i === 0 ? 'purple' : 'green'} onChange={(v) => setItem('tone', v)} path={`items.${i}.tone`} ctx={ctx} />
+                            <ImageField label={t('homeBuilder.f.image')} pickerTitle="homeBuilder.f.pickImage" value={imageOf(item)} onChange={pickImage((id) => setItem('media_id', id))} path={`items.${i}.media_id`} ctx={ctx} />
+                            <Bilingual content={item} prefix={`items.${i}.`} keyName="alt" set={setItem} ctx={ctx} hint={t('homeBuilder.f.altHint')} />
+                        </>
+                    );
+                }}
+            </Rows>
+            <ListError ctx={ctx} path="items" />
             <AddButton label={t('homeBuilder.f.addBanner')} disabled={ctx.disabled || items.length >= 2} onClick={() => set('items', [...items, { title: '', cta_href: null, media_id: null, tone: items.length === 0 ? 'purple' : 'green' }])} />
         </>
     );
@@ -191,18 +190,20 @@ export function WhyBandForm({ kit }: { kit: FormKit }) {
             <Bilingual content={content} keyName="body" set={set} ctx={ctx} multiline />
             <p className="t-admin-body-strong text-fg-primary">{t('homeBuilder.f.stats')}</p>
             <p className="t-admin-caption text-fg-secondary">{t('homeBuilder.f.statsHint')}</p>
-            {stats.map((stat, i) => {
-                const setStat = (key: string, value: unknown) => setRow('stats', i, key, value);
-                return (
-                    <Repeater key={i} title={t('homeBuilder.f.stat', { n: i + 1 })} index={i} count={stats.length} min={0} disabled={ctx.disabled} {...listOps('stats')}>
-                        <TextField label={t('homeBuilder.f.statValue')} value={str(stat.value)} onChange={(v) => setStat('value', v)} path={`stats.${i}.value`} ctx={ctx} mono />
-                        <Bilingual content={stat} prefix={`stats.${i}.`} keyName="label" labelKey="statLabel" set={setStat} ctx={ctx} />
-                    </Repeater>
-                );
-            })}
-            <ListError kit={kit} path="stats" />
+            <Rows list={stats} path="stats" title={(n) => t('homeBuilder.f.stat', { n })} min={0} ctx={ctx} {...listOps('stats')}>
+                {(stat, i) => {
+                    const setStat = (key: string, value: unknown) => setRow('stats', i, key, value);
+                    return (
+                        <>
+                            <TextField label={t('homeBuilder.f.statValue')} value={str(stat.value)} onChange={(v) => setStat('value', v)} path={`stats.${i}.value`} ctx={ctx} mono />
+                            <Bilingual content={stat} prefix={`stats.${i}.`} keyName="label" labelKey="statLabel" set={setStat} ctx={ctx} />
+                        </>
+                    );
+                }}
+            </Rows>
+            <ListError ctx={ctx} path="stats" />
             <AddButton label={t('homeBuilder.f.addStat')} disabled={ctx.disabled || stats.length >= 4} onClick={() => set('stats', [...stats, { value: '', label: '' }])} />
-            <MediaField label={t('homeBuilder.f.image')} pickerTitle="homeBuilder.f.pickImage" value={imageOf(content)} onChange={pickImage((id) => set('media_id', id))} disabled={ctx.disabled} error={ctx.errors['content.media_id']} />
+            <ImageField label={t('homeBuilder.f.image')} pickerTitle="homeBuilder.f.pickImage" value={imageOf(content)} onChange={pickImage((id) => set('media_id', id))} path="media_id" ctx={ctx} />
             <Bilingual content={content} keyName="alt" set={set} ctx={ctx} hint={t('homeBuilder.f.altHint')} />
         </>
     );
@@ -226,23 +227,25 @@ export function VideoReelForm({ kit }: { kit: FormKit }) {
             <Bilingual content={content} keyName="see_all_label" set={set} ctx={ctx} />
             <TextField label={t('homeBuilder.f.see_all_href')} hint={t('homeBuilder.f.cta_hrefHint')} value={str(content.see_all_href)} onChange={(v) => set('see_all_href', v)} path="see_all_href" ctx={ctx} mono />
             <p className="t-admin-caption text-fg-secondary">{t('homeBuilder.f.reelHint')}</p>
-            {items.map((item, i) => {
-                const setItem = (key: string, value: unknown) => setRow('items', i, key, value);
-                const product = typeof item.product_id === 'number' ? [item.product_id] : [];
-                return (
-                    <Repeater key={i} title={t('homeBuilder.f.reel', { n: i + 1 })} index={i} count={items.length} min={0} disabled={ctx.disabled} {...listOps('items')}>
-                        <Bilingual content={item} prefix={`items.${i}.`} keyName="title" labelKey="itemTitle" set={setItem} ctx={ctx} />
-                        <TextField label={t('homeBuilder.f.videoUrl')} hint={t('homeBuilder.f.videoUrlHint')} value={str(item.video_url)} onChange={(v) => setItem('video_url', v)} path={`items.${i}.video_url`} ctx={ctx} mono />
-                        <MediaField label={t('homeBuilder.f.poster')} hint={t('homeBuilder.f.posterHint')} pickerTitle="homeBuilder.f.pickImage" ratio={[9, 16]} value={imageOf(item)} onChange={pickImage((id) => setItem('media_id', id))} disabled={ctx.disabled} error={ctx.errors[`content.items.${i}.media_id`]} />
-                        <Bilingual content={item} prefix={`items.${i}.`} keyName="alt" set={setItem} ctx={ctx} hint={t('homeBuilder.f.altHint')} />
-                        <TextField label={t('homeBuilder.f.duration')} hint={lengthHint(str(item.video_url))} value={str(item.duration)} onChange={(v) => setItem('duration', v)} path={`items.${i}.duration`} ctx={ctx} mono />
-                        <Bilingual content={item} prefix={`items.${i}.`} keyName="views" set={setItem} ctx={ctx} hint={t('homeBuilder.f.viewsHint')} />
-                        <p className="t-admin-caption text-fg-secondary">{t('homeBuilder.f.reelProduct')}</p>
-                        <ProductPicker picked={ids(product)} onChange={(next) => setItem('product_id', next[next.length - 1] ?? null)} ctx={ctx} path={`items.${i}.product_id`} max={1} />
-                    </Repeater>
-                );
-            })}
-            <ListError kit={kit} path="items" />
+            <Rows list={items} path="items" title={(n) => t('homeBuilder.f.reel', { n })} min={0} ctx={ctx} {...listOps('items')}>
+                {(item, i) => {
+                    const setItem = (key: string, value: unknown) => setRow('items', i, key, value);
+                    const product = typeof item.product_id === 'number' ? [item.product_id] : [];
+                    return (
+                        <>
+                            <Bilingual content={item} prefix={`items.${i}.`} keyName="title" labelKey="itemTitle" set={setItem} ctx={ctx} />
+                            <TextField label={t('homeBuilder.f.videoUrl')} hint={t('homeBuilder.f.videoUrlHint')} value={str(item.video_url)} onChange={(v) => setItem('video_url', v)} path={`items.${i}.video_url`} ctx={ctx} mono />
+                            <ImageField label={t('homeBuilder.f.poster')} hint={t('homeBuilder.f.posterHint')} pickerTitle="homeBuilder.f.pickImage" ratio={[9, 16]} value={imageOf(item)} onChange={pickImage((id) => setItem('media_id', id))} path={`items.${i}.media_id`} ctx={ctx} />
+                            <Bilingual content={item} prefix={`items.${i}.`} keyName="alt" set={setItem} ctx={ctx} hint={t('homeBuilder.f.altHint')} />
+                            <TextField label={t('homeBuilder.f.duration')} hint={lengthHint(str(item.video_url))} value={str(item.duration)} onChange={(v) => setItem('duration', v)} path={`items.${i}.duration`} ctx={ctx} mono />
+                            <Bilingual content={item} prefix={`items.${i}.`} keyName="views" set={setItem} ctx={ctx} hint={t('homeBuilder.f.viewsHint')} />
+                            <p className="t-admin-caption text-fg-secondary">{t('homeBuilder.f.reelProduct')}</p>
+                            <ProductPicker picked={ids(product)} onChange={(next) => setItem('product_id', next[next.length - 1] ?? null)} ctx={ctx} path={`items.${i}.product_id`} max={1} />
+                        </>
+                    );
+                }}
+            </Rows>
+            <ListError ctx={ctx} path="items" />
             <AddButton label={t('homeBuilder.f.addReel')} disabled={ctx.disabled || items.length >= 12} onClick={() => set('items', [...items, { title: '', video_url: '', media_id: null, product_id: null }])} />
         </>
     );

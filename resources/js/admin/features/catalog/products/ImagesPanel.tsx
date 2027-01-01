@@ -1,9 +1,11 @@
 import { useRef, useState } from 'react';
-import { ImageIcon, ImagesIcon, TrashIcon } from '@phosphor-icons/react';
+import { useQueryClient } from '@tanstack/react-query';
+import { ImageIcon, ImagesIcon, TrashIcon, VideoCameraIcon } from '@phosphor-icons/react';
 import { useI18n } from '@/i18n/I18nProvider';
 import { ImageUploader } from '@/features/catalog/media/ImageUploader';
-import { MAX_IMAGES, useInvalidateImages, useProductImages } from '@/features/catalog/media/api';
-import { attachMediaToProduct, problemMessage, type Media } from '@/features/media';
+import { hasVideo, videoProblem, VideoLinkAdder, VideoTile, VIDEO_TYPES, type VideoSlot } from '@/features/catalog/media/VideoTile';
+import { MAX_IMAGES, patchVideo, useInvalidateImages, useProductImages } from '@/features/catalog/media/api';
+import { attachMediaToProduct, attachVideoToProduct, problemMessage, type Media } from '@/features/media';
 import { MediaPickerModal, type InsertFailure, type MediaPickerContext } from '@/features/media/picker';
 import { Button } from '@/components/ui/Button';
 import { IconButton } from '@/components/ui/IconButton';
@@ -17,6 +19,10 @@ type Props = {
     /** Create page only: images chosen or uploaded before the product exists, attached right after it is created. */
     pending?: Media[];
     onPendingChange?: (next: Media[]) => void;
+    /** The product's one video, a tile of the same list. */
+    video: VideoSlot;
+    /** Create page only: hold (or drop, with null) a video file or library video until the product exists. */
+    onPendingVideo?: (file: File | Media | null) => void;
 };
 
 /**
@@ -27,14 +33,25 @@ type Props = {
  * product is created ({@link attachPendingImages}). Per-variant images and alt text are edited
  * after that, on the saved product.
  */
-export function ImagesPanel({ product, disabled, pending = [], onPendingChange }: Props) {
-    if (!product) return <PendingImagesPanel disabled={disabled || !onPendingChange} pending={pending} onChange={onPendingChange ?? (() => undefined)} />;
+export function ImagesPanel({ product, disabled, pending = [], onPendingChange, video, onPendingVideo }: Props) {
+    if (!product) return <PendingImagesPanel disabled={disabled || !onPendingChange} pending={pending} onChange={onPendingChange ?? (() => undefined)} video={video} onVideo={onPendingVideo ?? (() => undefined)} />;
 
-    return <SavedImagesPanel product={product} disabled={disabled} />;
+    return <SavedImagesPanel product={product} disabled={disabled} video={video} />;
 }
 
-function PendingImagesPanel({ disabled, pending, onChange }: { disabled: boolean; pending: Media[]; onChange: (next: Media[]) => void }) {
+type PendingProps = { disabled: boolean; pending: Media[]; onChange: (next: Media[]) => void; video: VideoSlot; onVideo: (file: File | Media | null) => void };
+
+function PendingImagesPanel({ disabled, pending, onChange, video, onVideo }: PendingProps) {
     const { t } = useI18n();
+    const [videoError, setVideoError] = useState<string | null>(null);
+    const videoInput = useRef<HTMLInputElement>(null);
+
+    function chooseVideo(file: File | undefined) {
+        if (!file) return;
+        const problem = videoProblem(file);
+        setVideoError(problem ? t(problem, { size: `${(file.size / 1048576).toFixed(1)} MB` }) : null);
+        if (!problem) onVideo(file);
+    }
     const [picking, setPicking] = useState(false);
     const room = MAX_IMAGES - pending.length;
 
@@ -46,8 +63,10 @@ function PendingImagesPanel({ disabled, pending, onChange }: { disabled: boolean
         ratio: [1, 1],
         minSize: 1200,
         multiple: true,
-        max: Math.max(room, 0),
-        kinds: ['image'],
+        max: Math.max(room, 0) + 1,
+        // One video per product: a picked one takes the place of the one there.
+        kinds: ['image', 'video'],
+        initialKind: room > 0 ? 'image' : 'video',
         defaultFolder: 'products',
         warnMissingAlt: true,
     };
@@ -55,9 +74,14 @@ function PendingImagesPanel({ disabled, pending, onChange }: { disabled: boolean
     /** Keep pick order (1 = primary), never the same image twice, never past the gallery limit. */
     async function add(picked: Media[]): Promise<InsertFailure[]> {
         const known = new Set(pending.map((m) => m.id));
-        const fresh = picked.filter((m) => !known.has(m.id)).slice(0, Math.max(room, 0));
-        if (fresh.length > 0) onChange([...pending, ...fresh]);
-        return [];
+        const [chosen, ...extra] = picked.filter((m) => m.kind === 'video');
+        const fresh = picked.filter((m) => m.kind === 'image' && !known.has(m.id));
+        if (fresh.length > 0) onChange([...pending, ...fresh.slice(0, Math.max(room, 0))]);
+        if (chosen) onVideo(chosen);
+        return [
+            ...extra.map((media) => ({ media, reason: t('images.videoOnlyOne') })),
+            ...fresh.slice(Math.max(room, 0)).map((media) => ({ media, reason: t('images.tooMany', { max: MAX_IMAGES }) })),
+        ];
     }
 
     return (
@@ -66,14 +90,14 @@ function PendingImagesPanel({ disabled, pending, onChange }: { disabled: boolean
             description={t('products.images.hint')}
             aside={
                 !disabled && (
-                    <Button variant="outline" size="sm" disabled={room <= 0} onClick={() => setPicking(true)}>
+                    <Button variant="outline" size="sm" onClick={() => setPicking(true)}>
                         <ImagesIcon size={16} aria-hidden />
                         {t('products.images.chooseOrUpload')}
                     </Button>
                 )
             }
         >
-            {pending.length === 0 ? (
+            {pending.length === 0 && !hasVideo(video) ? (
                 <div className="flex flex-col items-center gap-3 rounded-md border border-dashed border-line-strong bg-subtle p-8 text-center">
                     <ImageIcon size={24} aria-hidden className="text-fg-tertiary" />
                     <p className="t-admin-body text-fg-secondary">{t('products.images.pendingEmpty')}</p>
@@ -103,10 +127,39 @@ function PendingImagesPanel({ disabled, pending, onChange }: { disabled: boolean
                                 )}
                             </li>
                         ))}
+                        {hasVideo(video) && <VideoTile video={video} disabled={disabled} onRemove={() => (video.file ? onVideo(null) : video.onLinkChange(''))} />}
                     </ul>
                     <p className="t-admin-caption text-fg-tertiary">{t('products.images.pendingNote')}</p>
                 </div>
             )}
+            {!disabled && !hasVideo(video) && (
+                <div className="flex flex-wrap items-start gap-2">
+                    <Button variant="ghost" size="sm" onClick={() => videoInput.current?.click()}>
+                        <VideoCameraIcon size={16} aria-hidden />
+                        {t('products.images.uploadVideo')}
+                    </Button>
+                    <input
+                        ref={videoInput}
+                        type="file"
+                        accept={VIDEO_TYPES.join(',')}
+                        className="sr-only"
+                        tabIndex={-1}
+                        aria-hidden
+                        data-testid="video-file-input"
+                        onChange={(event) => {
+                            chooseVideo(event.target.files?.[0]);
+                            event.target.value = '';
+                        }}
+                    />
+                    <VideoLinkAdder onAdd={video.onLinkChange} />
+                </div>
+            )}
+            {videoError && (
+                <p role="alert" className="t-admin-caption text-fg-primary">
+                    {videoError}
+                </p>
+            )}
+            <p className="t-admin-caption text-fg-tertiary">{t('images.videoHelp')}</p>
             {picking && <MediaPickerModal context={context} onInsert={add} onClose={() => setPicking(false)} />}
         </FormSection>
     );
@@ -129,10 +182,11 @@ export async function attachPendingImages(productId: number, pending: Media[]): 
     return failed;
 }
 
-function SavedImagesPanel({ product, disabled }: { product: Product; disabled: boolean }) {
+function SavedImagesPanel({ product, disabled, video }: { product: Product; disabled: boolean; video: VideoSlot }) {
     const { t, locale } = useI18n();
     const toast = useToast();
     const images = useProductImages(product.id);
+    const client = useQueryClient();
     const invalidate = useInvalidateImages(product.id);
     const [picking, setPicking] = useState(false);
     const panel = useRef<HTMLDivElement>(null);
@@ -154,8 +208,10 @@ function SavedImagesPanel({ product, disabled }: { product: Product; disabled: b
         ratio: [1, 1],
         minSize: 1200,
         multiple: true,
-        max: Math.max(room, 0),
-        kinds: ['image'],
+        max: Math.max(room, 0) + 1,
+        // One video per product: a picked one takes the place of the one there.
+        kinds: ['image', 'video'],
+        initialKind: room > 0 ? 'image' : 'video',
         defaultFolder: 'products',
         warnMissingAlt: true,
     };
@@ -168,9 +224,20 @@ function SavedImagesPanel({ product, disabled }: { product: Product; disabled: b
     async function attach(picked: Media[]): Promise<InsertFailure[]> {
         const failures: InsertFailure[] = [];
         let added = 0;
+        let videoSet = false;
         for (const media of picked) {
+            if (media.kind === 'video' && videoSet) {
+                failures.push({ media, reason: t('images.videoOnlyOne') });
+                continue;
+            }
             try {
-                await attachMediaToProduct(product.id, media.id);
+                if (media.kind === 'video') {
+                    const { video_file } = await attachVideoToProduct(product.id, media.id);
+                    patchVideo(client, product.id, { video_file });
+                    videoSet = true;
+                } else {
+                    await attachMediaToProduct(product.id, media.id);
+                }
                 added += 1;
             } catch (error: unknown) {
                 failures.push({ media, reason: problemMessage(error, 'media_id') ?? String(error) });
@@ -199,9 +266,10 @@ function SavedImagesPanel({ product, disabled }: { product: Product; disabled: b
                 productName={product.name}
                 variants={variants}
                 disabled={disabled}
+                video={video}
                 headerAction={
                     !disabled && (
-                        <Button variant="outline" size="sm" disabled={!images.isSuccess || room <= 0} onClick={() => setPicking(true)}>
+                        <Button variant="outline" size="sm" disabled={!images.isSuccess} onClick={() => setPicking(true)}>
                             <ImagesIcon size={16} aria-hidden />
                             {t('picker.product.open')}
                         </Button>

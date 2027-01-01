@@ -142,6 +142,8 @@ export const contentBn: Record<keyof typeof contentEn, string> = {
     'content.menus.field.urlHint': '/ দিয়ে শুরু সাইটের পাথ বা পূর্ণ https:// ঠিকানা।',
     'content.menus.field.visible': 'স্টোরফ্রন্টে দেখাবে',
     'content.menus.field.newTab': 'নতুন ট্যাবে খুলবে',
+    'content.menus.field.noFollow': 'নো ফলো (No follow)',
+    'content.menus.field.noFollowHint': 'সার্চ ইঞ্জিনকে এই লিংক অনুসরণ না করতে বলে। পেইড বা পার্টনার সাইটের জন্য ব্যবহার করুন।',
     'content.menus.done': 'ঠিক আছে',
     'content.menus.error.label': 'একটি লেবেল দিন।',
     'content.menus.error.target': 'এই আইটেম কোথায় লিংক করবে বেছে নিন।',

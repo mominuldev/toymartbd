@@ -63,9 +63,9 @@ final class CmsHomeController extends ApiController
     }
 
     /** `DELETE /content/home/blocks/{block}` — removes it from the draft; published versions keep their copy. */
-    public function destroyBlock(CmsBlock $block, DeleteBlock $delete): Response
+    public function destroyBlock(Request $request, CmsBlock $block, DeleteBlock $delete): Response
     {
-        return $this->layoutDestroyBlock(LayoutKey::home(), $block, $delete);
+        return $this->layoutDestroyBlock(LayoutKey::home(), $request, $block, $delete);
     }
 
     /** `POST /content/home/blocks/{block}/duplicate` — a copy directly below. */
@@ -81,8 +81,9 @@ final class CmsHomeController extends ApiController
         return $this->layoutReorder(LayoutKey::home(), $request, $reorder, $draft);
     }
 
-    /** `POST /content/home/publish` — the draft goes live as the next version. */
-    #[OpenApiResponse(409, 'The draft has no unpublished changes (`conflict`)')]
+    /** `POST /content/home/publish` — the draft goes live as the next version; a scheduled publish is cancelled. */
+    #[OpenApiResponse(409, 'The draft has no unpublished changes (`conflict`), or changed since `lock_version` (`draft-conflict`)')]
+    #[OpenApiResponse(422, 'A new or changed section is not complete; `errors[].field` is `blocks.{index}.content.{path}` (`validation-error`)')]
     public function publish(PublishCmsLayoutRequest $request, PublishLayout $publish): JsonResponse
     {
         return $this->layoutPublish(LayoutKey::home(), $request, $publish);
@@ -103,6 +104,7 @@ final class CmsHomeController extends ApiController
      * goes live as a new version and 201 returns it; with `publish: false` only the draft is
      * replaced and 200 returns the draft.
      */
+    #[OpenApiResponse(409, 'The draft was changed since `lock_version` (`draft-conflict`); `draft` is the current one')]
     public function revert(RevertCmsLayoutRequest $request, CmsLayoutVersion $version, RevertLayout $revert, LayoutDraft $draft): JsonResponse|CmsHomeDraftResource
     {
         return $this->layoutRevert(LayoutKey::home(), $request, $version, $revert, $draft);

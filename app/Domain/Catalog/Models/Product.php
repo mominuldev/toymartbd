@@ -9,6 +9,8 @@ use App\Domain\Catalog\Enums\Gender;
 use App\Domain\Catalog\Enums\ProductStatus;
 use App\Domain\Catalog\Enums\ProductType;
 use App\Domain\Catalog\Enums\VariantStatus;
+use App\Domain\Catalog\Media\Models\Media;
+use App\Domain\Catalog\Services\MediaUrls;
 use Database\Factories\ProductFactory;
 use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Builder;
@@ -53,6 +55,13 @@ use Laravel\Scout\Searchable;
  * @property string|null $safety_note
  * @property string|null $safety_note_bn
  * @property int|null $warranty_months
+ * @property string|null $video_url link to the product page's video (YouTube, Facebook, Instagram, .mp4 / .webm)
+ * @property string|null $video_path media-disk key of the uploaded video, shown instead of the link
+ * @property string|null $video_name
+ * @property int|null $video_size bytes
+ * @property int|null $video_media_id the video chosen from the media library, instead of video_path
+ * @property-read Media|null $videoMedia
+ * @property int|null $video_position how many images come before the video; null: after them all
  * @property ProductStatus $status
  * @property bool $is_featured
  * @property bool $channel_online_store
@@ -98,7 +107,7 @@ final class Product extends Model
         'name', 'name_bn', 'slug', 'type', 'brand_id', 'primary_category_id',
         'short_description', 'short_description_bn', 'description', 'description_bn', 'specifications',
         'age_min_months', 'age_max_months', 'gender', 'is_educational', 'safety_note', 'safety_note_bn',
-        'warranty_months', 'status', 'is_featured', 'published_at',
+        'warranty_months', 'video_url', 'status', 'is_featured', 'published_at',
         'channel_online_store', 'channel_pos', 'channel_social', 'channel_google_merchant',
         'vat_rate', 'bsti_certificate_no', 'bsti_expires_on',
     ];
@@ -142,6 +151,9 @@ final class Product extends Model
             'vat_rate' => 'decimal:2',
             'bsti_expires_on' => 'date',
             'bsti_certificate_size' => 'integer',
+            'video_size' => 'integer',
+            'video_media_id' => 'integer',
+            'video_position' => 'integer',
         ];
     }
 
@@ -205,6 +217,31 @@ final class Product extends Model
     public function isActive(): bool
     {
         return $this->status === ProductStatus::Active;
+    }
+
+    /** @return BelongsTo<Media, $this> */
+    public function videoMedia(): BelongsTo
+    {
+        return $this->belongsTo(Media::class, 'video_media_id');
+    }
+
+    /**
+     * The video file the product page plays instead of the link: the library's, or the product's own upload.
+     *
+     * @return array{url: string, name: string, size_bytes: int}|null
+     */
+    public function videoFile(): ?array
+    {
+        $media = $this->video_media_id === null ? null : $this->videoMedia;
+        if ($media !== null) {
+            return ['url' => (string) $media->publicUrl(), 'name' => $media->filename, 'size_bytes' => $media->size_bytes];
+        }
+
+        return $this->video_path === null ? null : [
+            'url' => MediaUrls::url($this->video_path),
+            'name' => (string) $this->video_name,
+            'size_bytes' => (int) $this->video_size,
+        ];
     }
 
     /** Live on the storefront now: active with `published_at` reached (the `published` scope, for one row). */

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
-import { ArrowClockwiseIcon, ArrowSquareOutIcon, CopyIcon, DownloadSimpleIcon, FilePdfIcon, LockSimpleIcon, TrashIcon, WarningCircleIcon, XIcon } from '@phosphor-icons/react';
+import { ArrowClockwiseIcon, ArrowSquareOutIcon, CopyIcon, DownloadSimpleIcon, LockSimpleIcon, TrashIcon, WarningCircleIcon, XIcon } from '@phosphor-icons/react';
 import { Button } from '@/components/ui/Button';
 import { Field } from '@/components/ui/Field';
 import { IconButton, iconButtonClass } from '@/components/ui/IconButton';
@@ -10,8 +10,9 @@ import { Select } from '@/components/ui/Select';
 import { useToast } from '@/components/ui/Toast';
 import { useI18n } from '@/i18n/I18nProvider';
 import { ApiError } from '@/lib/api';
-import { SVG_MIME, inUseUsages, problemMessage, useDeleteMedia, useMedia, useReplaceMedia, useUpdateMedia, type MediaDetail, type MediaFolder, type MediaPatch, type MediaUsage } from './api';
+import { SVG_MIME, VIDEO_ACCEPT, inUseUsages, problemMessage, useDeleteMedia, useMedia, useReplaceMedia, useUpdateMedia, type MediaDetail, type MediaFolder, type MediaPatch, type MediaUsage } from './api';
 import { MediaDeleteDialog, adminRoute } from './MediaDeleteDialog';
+import { KindIcon } from './parts/KindIcon';
 import { aspectLabel, folderLabel, formatName, usageContext, usageTitle } from './parts/display';
 import { formatBytes, formatDhakaDateTime } from './parts/format';
 import { UsageIcon } from './parts/UsageIcon';
@@ -136,8 +137,10 @@ function DetailBody({ media, folders, canManage, canDelete, onDeleted }: { media
                     ) : (
                         <span className="grid size-full place-items-center t-admin-caption text-fg-tertiary">{t('media.detail.processing')}</span>
                     )
+                ) : media.kind === 'video' ? (
+                    <video src={media.public_url ?? undefined} title={media.filename} controls preload="metadata" playsInline className="size-full object-contain" />
                 ) : (
-                    <FilePdfIcon size={64} weight="fill" aria-hidden className="text-fg-primary" />
+                    <KindIcon kind={media.kind} size={64} className="text-fg-primary" />
                 )}
             </div>
 
@@ -170,7 +173,7 @@ function DetailBody({ media, folders, canManage, canDelete, onDeleted }: { media
                                 hidden
                                 aria-hidden
                                 tabIndex={-1}
-                                accept={isImage ? (media.mime === SVG_MIME ? SVG_MIME : 'image/jpeg,image/png,image/webp,image/avif') : 'application/pdf'}
+                                accept={isImage ? (media.mime === SVG_MIME ? SVG_MIME : 'image/jpeg,image/png,image/webp,image/avif') : media.kind === 'video' ? VIDEO_ACCEPT : 'application/pdf'}
                                 data-testid="media-replace-input"
                                 onChange={(e) => {
                                     onReplaceFile(e.target.files?.[0]);
@@ -199,7 +202,7 @@ function DetailBody({ media, folders, canManage, canDelete, onDeleted }: { media
 
             <dl className="flex flex-col gap-2">
                 <Fact label={t('media.detail.type')}>
-                    {isImage ? t('media.detail.typeImage', { format: formatName(media.mime), original: formatName(media.original_mime) }) : t('media.detail.typeDocument')}
+                    {isImage ? t('media.detail.typeImage', { format: formatName(media.mime), original: formatName(media.original_mime) }) : media.kind === 'video' ? t('media.detail.typeVideo', { format: formatName(media.mime) }) : t('media.detail.typeDocument')}
                 </Fact>
                 {isImage && media.width && media.height && (
                     <Fact label={t('media.detail.dimensions')}>{t('media.detail.dimensionsValue', { width: media.width, height: media.height, ratio: ratio ?? '' })}</Fact>

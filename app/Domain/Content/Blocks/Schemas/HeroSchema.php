@@ -139,15 +139,22 @@ final class HeroSchema extends BlockSchema
         ];
     }
 
-    /** @return array<string, mixed>|null Null when the row would show nothing. */
-    private static function proof(mixed $proof): ?array
+    /** Keeps a proof row that shows nothing yet (photos picked, no rating) and a rating over 5. */
+    public function normalizeDraft(array $content): array
+    {
+        return [...parent::normalizeDraft($content), 'proof' => self::proof($content['proof'] ?? null, draft: true)];
+    }
+
+    /** @return array<string, mixed>|null Null when the row would show nothing (not in a draft). */
+    private static function proof(mixed $proof, bool $draft = false): ?array
     {
         if (! is_array($proof)) {
             return null;
         }
         $out = [];
         self::copyText($proof, $out, 'label');
-        $out['rating'] = is_numeric($proof['rating'] ?? null) ? round(max(0.0, min(5.0, (float) $proof['rating'])), 1) : null;
+        $rating = is_numeric($proof['rating'] ?? null) ? round((float) $proof['rating'], 1) : null;
+        $out['rating'] = $rating === null || $draft ? $rating : max(0.0, min(5.0, $rating));
         $ids = [];
         foreach (is_array($proof['media_ids'] ?? null) ? $proof['media_ids'] : [] as $id) {
             if (is_numeric($id) && (int) $id > 0) {
@@ -156,6 +163,6 @@ final class HeroSchema extends BlockSchema
         }
         $out['media_ids'] = array_slice(array_values(array_unique($ids)), 0, self::MAX_AVATARS);
 
-        return $out['label'] === null && $out['rating'] === null ? null : $out;
+        return ! $draft && $out['label'] === null && $out['rating'] === null ? null : $out;
     }
 }

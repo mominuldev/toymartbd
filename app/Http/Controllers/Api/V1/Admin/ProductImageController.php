@@ -73,7 +73,7 @@ final class ProductImageController extends ApiController
     /** `POST /products/{product}/images/reorder` — returns the images in the new order. */
     public function reorder(ReorderProductImagesRequest $request, Product $product, ReorderProductImages $reorder): AnonymousResourceCollection
     {
-        $reorder->handle($product, $request->ids());
+        $reorder->handle($product, $request->ids(), $request->videoPosition());
 
         return ProductImageResource::collection($product->images()->get());
     }

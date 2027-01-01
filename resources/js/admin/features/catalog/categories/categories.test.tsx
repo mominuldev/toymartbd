@@ -175,6 +175,28 @@ describe('categories', () => {
         expect(screen.getByText('Category created.')).toBeTruthy();
     });
 
+    it('picks the icon from the grid, and keeps a name saved before there was one', async () => {
+        let patched: Record<string, unknown> | null = null;
+        mockApi((url, init) => {
+            if (url.endsWith('/auth/me')) return { status: 200, body: editor };
+            if (url.endsWith('/categories/3') && init?.method === 'PATCH') {
+                patched = JSON.parse(String(init.body)) as Record<string, unknown>;
+                return { status: 200, body: { ...books, icon: 'bicycle' } };
+            }
+            if (url.endsWith('/categories/3')) return { status: 200, body: { ...books, icon: 'rocket' } };
+            if (url.includes('/categories?tree=1')) return { status: 200, body: { data: tree } };
+            return { status: 404 };
+        });
+        renderApp('/products/categories/3');
+
+        fireEvent.click(await screen.findByRole('button', { name: 'Icon: rocket' }));
+        expect((screen.getByRole('radio', { name: 'rocket' }) as HTMLInputElement).checked).toBe(true);
+        fireEvent.click(screen.getByRole('radio', { name: 'Bicycle' }), { detail: 1 });
+        expect(screen.queryByRole('radio')).toBeNull();
+        fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+        await waitFor(() => expect(patched?.icon).toBe('bicycle'));
+    });
+
     it('shows the category image from the media library and clears it on save', async () => {
         let patched: Record<string, unknown> | null = null;
         const pictured = { ...books, image_media_id: 77, image_url: 'https://cdn.test/books-320.webp' };

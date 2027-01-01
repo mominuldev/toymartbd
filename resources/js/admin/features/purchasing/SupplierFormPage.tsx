@@ -12,6 +12,7 @@ import { Field, inputClass } from '@/components/ui/Field';
 import { Input } from '@/components/ui/Input';
 import { QueryError } from '@/components/ui/QueryError';
 import { useToast } from '@/components/ui/Toast';
+import { SwitchInput } from '@/components/ui/Switch';
 import { useArchiveSupplier, useSaveSupplier, useSupplier, type Supplier, type SupplierInput } from './api';
 import { TAKA } from './parts';
 
@@ -180,7 +181,7 @@ function SupplierForm({ id, supplier }: { id: number | null; supplier?: Supplier
                     </div>
                     {id !== null && (
                         <label className="flex min-h-touch-min items-center gap-3 t-admin-body text-fg-primary">
-                            <input type="checkbox" className="size-4 accent-brand" checked={values.active} onChange={(e) => set('active', e.target.checked)} />
+                            <SwitchInput checked={values.active} onChange={(e) => set('active', e.target.checked)} />
                             {t('suppliers.field.active')}
                         </label>
                     )}

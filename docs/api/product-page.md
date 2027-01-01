@@ -43,6 +43,16 @@ UI-UX spec §6.2).
 language). `breadcrumbs` is the primary category's active path, root first; empty if that category is
 archived. `specifications` is the free-form key/value list, empty values dropped.
 
+`video` is the product's one video or null: `{url, kind, src, position}`. An uploaded file wins over a link; `kind`
+is `youtube`, `facebook`, `instagram` (`src` is the provider's embed page, built by `VideoEmbed`) or
+`file` (`src` is the file). The uploaded file may be a media-library video
+(`POST …/video` with `media_id`). `position` is its place in the gallery: how many
+of `images` come before it (staff drag it among the images; `POST …/images/reorder` takes
+`video_position`). It plays in the photo stage, loading `src` only on play.
+Admin: `video_url` travels in the product document (omitted keeps it, null clears it); the file goes
+through `POST` / `DELETE /admin/products/{product}/video` (multipart `file`, MP4 or WebM by content,
+≤ 50 MB; H.264 in a QuickTime container, as CapCut exports it, counts as MP4 — PHP's `upload_max_filesize` and `post_max_size` must allow it).
+
 ## `related` — "Similar toys"
 
 Up to **8** `StorefrontProductCard`s, best first, each **live and in stock** (rule 25c), never the
@@ -68,3 +78,7 @@ variant (`?variant=<id>`) is page state, not part of the API URL, so all variant
 **Stock is in this response.** A stock change must purge `product:{slug}` (and `products`, for the
 cards), otherwise a sold-out variant stays selectable for up to the ISR hour. That is the inventory
 listener's job (StockLevelChanged → revalidate), see P4-CRT-05.
+
+**Publish date.** `published_at` in the product document takes any ISO 8601 offset (the admin sends
+Dhaka time) and is stored in UTC; null keeps the saved date. A future date hides an active product;
+`toymart:content:revalidate-scheduled` (every minute) refreshes its pages and search when it passes.

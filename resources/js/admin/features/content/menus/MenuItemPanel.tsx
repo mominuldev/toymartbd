@@ -8,6 +8,7 @@ import { FormSection } from '@/components/ui/FormSection';
 import { SearchField } from '@/components/ui/SearchField';
 import { Select } from '@/components/ui/Select';
 import { StatusChip } from '@/components/ui/StatusChip';
+import { SwitchInput } from '@/components/ui/Switch';
 import { useLinkTargets } from './api';
 import { isTargetType, linkTypes, type LinkType, type MenuNode, type NodeError } from './tree';
 
@@ -33,7 +34,7 @@ export const nodeErrorKey: Record<NodeError, MessageKey> = {
     treeTop: 'content.menus.error.treeTop',
 };
 
-/** An item's fields (the selected one, or the always-open add form): EN/বাংলা label, what it links to (with a target search), visibility, new tab. */
+/** An item's fields (the selected one, or the always-open add form): EN/বাংলা label, what it links to (with a target search), visibility, new tab, and no follow for a custom link. */
 export function MenuItemPanel({ node, depth, error, onChange, title, actionLabel, onDone, onCancel, actionDisabled, disabled }: Props) {
     const { t } = useI18n();
     const [search, setSearch] = useState('');
@@ -142,14 +143,25 @@ export function MenuItemPanel({ node, depth, error, onChange, title, actionLabel
                 </Field>
             )}
 
-            <label className="flex min-h-touch-min items-center gap-3 t-admin-body text-fg-primary">
-                <input type="checkbox" className="size-4 accent-brand" checked={node.is_visible} onChange={(e) => onChange({ is_visible: e.target.checked })} />
-                {t('content.menus.field.visible')}
-            </label>
-            <label className="flex min-h-touch-min items-center gap-3 t-admin-body text-fg-primary">
-                <input type="checkbox" className="size-4 accent-brand" checked={node.open_in_new_tab} onChange={(e) => onChange({ open_in_new_tab: e.target.checked })} />
-                {t('content.menus.field.newTab')}
-            </label>
+            <div className="flex flex-col">
+                <label className="flex min-h-touch-min items-center gap-3 lg:min-h-8 t-admin-body text-fg-primary">
+                    <SwitchInput checked={node.is_visible} onChange={(e) => onChange({ is_visible: e.target.checked })} />
+                    {t('content.menus.field.visible')}
+                </label>
+                <label className="flex min-h-touch-min items-center gap-3 lg:min-h-8 t-admin-body text-fg-primary">
+                    <SwitchInput checked={node.open_in_new_tab} onChange={(e) => onChange({ open_in_new_tab: e.target.checked })} />
+                    {t('content.menus.field.newTab')}
+                </label>
+                {node.link_type === 'custom' && (
+                    <label className="flex items-start gap-3 py-2.5 lg:py-1.5">
+                        <SwitchInput className="mt-0.5" checked={node.no_follow} onChange={(e) => onChange({ no_follow: e.target.checked })} />
+                        <span className="flex flex-col gap-0.5">
+                            <span className="t-admin-body text-fg-primary">{t('content.menus.field.noFollow')}</span>
+                            <span className="t-admin-caption text-fg-secondary">{t('content.menus.field.noFollowHint')}</span>
+                        </span>
+                    </label>
+                )}
+            </div>
             <div className="flex flex-wrap gap-2">
                 <Button variant="outline" onClick={onDone} disabled={actionDisabled}>
                     {actionLabel}

@@ -385,6 +385,7 @@ CI runs `npm run check --workspace=@toymart/tokens`, which fails if any output i
 | Chat components 202:1374–1560 | `features/inbox/components/…` |
 | ActivityFeed 203:1532 · PermissionMatrix 203:1610 · IntegrationCard 203:2257 | `features/activity/…` · `features/staff/…` · `features/settings/…` |
 | Admin icons (115, Phosphor) | `@phosphor-icons/react`, same glyph names — not re-drawn |
+| Icon field (owner request 2027-01-01, no Figma component) | `components/ui/IconPicker.tsx` — the one control for choosing an icon (page-builder sections, categories): a closed field that opens a grid of previews, names on hover and focus. Offer only icons the storefront can draw (its `scripts/extract-icons.mjs`) |
 
 **Storefront map.** Primitives (page 02) → `toymartbd-storefront/src/components/ui/`; composites (page 03) → `src/components/<area>/` (`product/`, `cart/`, `checkout/`, `account/` …). Filled in when the storefront scaffold lands in Phase 3.
 

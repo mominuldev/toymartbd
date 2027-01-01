@@ -26,8 +26,8 @@ const looks = {
     info: { icon: InfoIcon, tint: 'text-feedback-info' },
 } as const;
 
-/** Success and info leave on their own after this long; errors stay until closed. */
-const AUTO_DISMISS_MS = 5000;
+/** Every toast leaves on its own after this long; an error stays longer, as it asks for more reading. */
+const AUTO_DISMISS_MS = { success: 5000, info: 5000, danger: 10_000 } as const;
 /** At most this many are kept; the oldest beyond it are already hidden behind the stack. */
 const MAX_TOASTS = 5;
 /** Collapsed: how far each card behind the front one peeks out below it. */
@@ -97,7 +97,7 @@ type Timer = { handle: number | null; remaining: number; startedAt: number };
  * focusing the stack fans it out, and pauses every auto-dismiss timer while it is open — a message
  * never disappears while someone is reading it. A card swipes away sideways (a quick flick is
  * enough), its close button or the Delete key throws it off, and focus stays in the stack.
- * One polite live region; success and info dismiss after 5s, errors persist until closed.
+ * One polite live region; success and info dismiss after 5s, errors after 10s.
  */
 export function ToastProvider({ children }: { children: ReactNode }) {
     const { t } = useI18n();
@@ -168,10 +168,8 @@ export function ToastProvider({ children }: { children: ReactNode }) {
         (message, tone = 'success') => {
             const id = nextId++;
             setToasts((all) => [{ id, tone, message }, ...all].slice(0, MAX_TOASTS));
-            if (tone !== 'danger') {
-                timers.current.set(id, { handle: null, remaining: AUTO_DISMISS_MS, startedAt: 0 });
-                if (!paused.current) startTimer(id);
-            }
+            timers.current.set(id, { handle: null, remaining: AUTO_DISMISS_MS[tone], startedAt: 0 });
+            if (!paused.current) startTimer(id);
         },
         [startTimer],
     );
@@ -193,6 +191,27 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     const laidOut = toasts.filter((toast) => !leaving.has(toast.id));
     const expanded = (hovered || focused || dragging) && laidOut.length > 1;
     const open = hovered || focused || dragging;
+
+    // A card removed from under the pointer (its close button was clicked) sends no pointerleave, so
+    // the stack would stay "hovered" and no later toast would ever leave. The next move settles it.
+    useEffect(() => {
+        if (!hovered) return;
+        const onMove = (event: globalThis.PointerEvent) => {
+            if (!listRef.current?.contains(event.target as Node | null)) setHovered(false);
+        };
+        document.addEventListener('pointermove', onMove);
+        return () => document.removeEventListener('pointermove', onMove);
+    }, [hovered]);
+
+    // An empty stack is neither hovered, focused nor dragged, whatever the browser last reported.
+    const empty = laidOut.length === 0;
+    useEffect(() => {
+        if (!empty) return;
+        drag.current = null;
+        setHovered(false);
+        setFocused(false);
+        setDragging(false);
+    }, [empty]);
 
     // Pause every auto-dismiss while the stack is open; resume with the time each had left.
     useEffect(() => {

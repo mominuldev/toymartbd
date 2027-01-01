@@ -7,8 +7,7 @@ import { IconButton } from '@/components/ui/IconButton';
 import { SearchField } from '@/components/ui/SearchField';
 import { flatten, useCategoryTree } from '@/features/catalog/categories/api';
 import { useBrandOptions, useProductSearch, type Product } from '@/features/catalog/products/api';
-import type { FieldCtx } from './fields';
-import { moved } from './fields';
+import { FieldWarning, moved, type FieldCtx } from './fields';
 
 /*
  * Pickers for the block settings: categories and brands by checkbox (pick order is display
@@ -46,7 +45,7 @@ function PickedList({ items, onChange, ctx, path }: { items: Array<{ id: number;
 function CheckList({ legend, options, picked, onChange, ctx, path }: { legend: string; options: Array<{ id: number; name: string; depth?: number }>; picked: number[]; onChange: (ids: number[]) => void; ctx: FieldCtx; path: string }) {
     const error = ctx.errors[`content.${path}`];
     return (
-        <fieldset className="flex flex-col gap-1.5">
+        <fieldset data-field={path} className="flex flex-col gap-1.5 rounded-xs data-flash:shadow-focus">
             <legend className="t-admin-body-strong text-fg-primary">{legend}</legend>
             <ul className="flex max-h-56 flex-col gap-1 overflow-y-auto rounded-sm border border-line-default p-2">
                 {options.map((o) => {
@@ -69,6 +68,7 @@ function CheckList({ legend, options, picked, onChange, ctx, path }: { legend: s
                 })}
             </ul>
             {error && <p className="t-admin-caption text-fg-primary">{error}</p>}
+            <FieldWarning ctx={ctx} path={path} />
         </fieldset>
     );
 }
@@ -112,7 +112,7 @@ export function ProductPicker({ picked, onChange, ctx, path, max = 24 }: { picke
     });
 
     return (
-        <div className="flex flex-col gap-2">
+        <div data-field={path} className="flex flex-col gap-2 rounded-xs data-flash:shadow-focus">
             <SearchField label={t('homeBuilder.f.searchProducts')} placeholder={t('homeBuilder.f.searchProducts')} value={term} onChange={(e) => setTerm(e.target.value)} disabled={ctx.disabled} />
             {(results.data ?? []).length > 0 && (
                 <ul className="flex max-h-48 flex-col gap-1 overflow-y-auto rounded-sm border border-line-default p-1">
@@ -135,6 +135,7 @@ export function ProductPicker({ picked, onChange, ctx, path, max = 24 }: { picke
             <p className="t-admin-body-strong text-fg-primary">{t('homeBuilder.f.pickedProducts')}</p>
             <PickedList items={items} onChange={onChange} ctx={ctx} path={path} />
             {ctx.errors[`content.${path}`] && <p className="t-admin-caption text-fg-primary">{ctx.errors[`content.${path}`]}</p>}
+            <FieldWarning ctx={ctx} path={path} />
         </div>
     );
 }

@@ -25,6 +25,7 @@ import { KpiCard } from '@/components/ui/KpiCard';
 import { QueryError } from '@/components/ui/QueryError';
 import { StatusChip } from '@/components/ui/StatusChip';
 import { useToast } from '@/components/ui/Toast';
+import { SwitchInput } from '@/components/ui/Switch';
 import {
     useSearchConsolePerformance,
     useSearchConsoleSettings,
@@ -572,12 +573,10 @@ function SearchConsoleSettingsDrawer({ open, settings, canManage, onClose }: Dra
                                         {t('seo.console.field.activeHint')}
                                     </p>
                                 </div>
-                                <input
-                                    type="checkbox"
+                                <SwitchInput
                                     checked={enabled}
                                     onChange={(e) => setEnabled(e.target.checked)}
                                     disabled={!canManage}
-                                    className="size-4.5 rounded text-brand-default focus:ring-brand-default"
                                 />
                             </label>
 
@@ -592,12 +591,10 @@ function SearchConsoleSettingsDrawer({ open, settings, canManage, onClose }: Dra
                                         {t('seo.console.field.demoModeHint')}
                                     </p>
                                 </div>
-                                <input
-                                    type="checkbox"
+                                <SwitchInput
                                     checked={demoMode}
                                     onChange={(e) => setDemoMode(e.target.checked)}
                                     disabled={!canManage}
-                                    className="size-4.5 rounded text-brand-default focus:ring-brand-default"
                                 />
                             </label>
                         </div>

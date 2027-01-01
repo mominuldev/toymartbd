@@ -34,6 +34,7 @@ import { marketingEn } from './messages.marketing';
 import { retargetingEn } from './messages.retargeting';
 import { contentEn } from './messages.content';
 import { contentHomeEn } from './messages.contentHome';
+import { contentBuilderEn } from './messages.contentBuilder';
 import { blogEn } from './messages.blog';
 import { trackingEn } from './messages.tracking';
 import { invoicesEn } from './messages.invoices';
@@ -113,6 +114,7 @@ export const en = {
     ...retargetingEn,
     ...contentEn,
     ...contentHomeEn,
+    ...contentBuilderEn,
     ...blogEn,
     ...trackingEn,
     ...staffEn,
@@ -360,7 +362,25 @@ export const en = {
     'categories.field.taglineHint': 'Shown under the category on the homepage tiles, such as "Learn and play". Up to 60 characters.',
     'categories.field.taglineBn': 'Short line (Bangla)',
     'categories.field.icon': 'Icon',
-    'categories.field.iconHint': 'A Phosphor icon name, e.g. puzzle-piece. Shown in the storefront menu.',
+    'categories.field.iconHint': 'Shown in the storefront menu, and on the category until it has an image.',
+    'categories.icon.none': 'No icon',
+    'categories.icon.puzzle-piece': 'Puzzle piece',
+    'categories.icon.cube': 'Building block',
+    'categories.icon.car': 'Car',
+    'categories.icon.bicycle': 'Bicycle',
+    'categories.icon.soccer-ball': 'Football',
+    'categories.icon.baby': 'Baby',
+    'categories.icon.smiley': 'Smiley face',
+    'categories.icon.person-simple': 'Child',
+    'categories.icon.palette': 'Paint palette',
+    'categories.icon.paint-brush': 'Paint brush',
+    'categories.icon.book': 'Book',
+    'categories.icon.books': 'Books',
+    'categories.icon.graduation-cap': 'Learning',
+    'categories.icon.gift': 'Gift',
+    'categories.icon.heart': 'Heart',
+    'categories.icon.star-fill': 'Star',
+    'categories.icon.sparkle': 'Sparkle',
     'categories.field.showInMenu': 'Show in the storefront menu',
     'categories.field.featured': 'Featured on the home page',
     'categories.field.active': 'Visible on the storefront',

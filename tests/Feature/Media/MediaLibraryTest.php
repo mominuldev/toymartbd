@@ -125,8 +125,8 @@ it('refuses files by content with the cause, in English and Bangla, and stores n
         ->and(Storage::disk('local')->allFiles())->toBe([])
         ->and(Storage::disk('public')->allFiles())->toBe([]);
 })->with([
-    'a PHP script named .jpg' => ['<?php system($_GET["c"]); ?>', 'shell.jpg', 'Not a real image or PDF — the content is not JPG, PNG, WebP, AVIF, SVG or PDF.', 'আসল ছবি বা PDF নয় — ফাইলের ভেতরের ধরন JPG, PNG, WebP, AVIF, SVG বা PDF নয়।'],
-    'an MP4 video' => ["\x00\x00\x00\x18ftypmp42\x00\x00\x00\x00mp42isom".str_repeat("\x00", 64), 'clip.mp4', 'Not a real image or PDF — the content is not JPG, PNG, WebP, AVIF, SVG or PDF.', 'আসল ছবি বা PDF নয় — ফাইলের ভেতরের ধরন JPG, PNG, WebP, AVIF, SVG বা PDF নয়।'],
+    'a PHP script named .jpg' => ['<?php system($_GET["c"]); ?>', 'shell.jpg', 'Not a real image, PDF or video — the content is not JPG, PNG, WebP, AVIF, SVG, PDF, MP4 or WebM.', 'আসল ছবি, PDF বা ভিডিও নয় — ফাইলের ভেতরের ধরন JPG, PNG, WebP, AVIF, SVG, PDF, MP4 বা WebM নয়।'],
+    'an iPhone .mov video' => ["\x00\x00\x00\x14ftypqt  \x00\x00\x02\x00qt  ".str_repeat("\x00", 64), 'clip.mov', 'Only an MP4 or WebM video is accepted. Export an iPhone .mov as MP4 first.', 'শুধু MP4 বা WebM ভিডিও নেওয়া হয়। iPhone-এর .mov আগে MP4 করে নিন।'],
     'a JPEG/PHP polyglot' => [ImageFixtures::bytes('jpeg', 50, 50)."<?php system('id'); ?>", 'poly.jpg', 'The file contains embedded script or markup and was refused.', 'ফাইলের ভেতরে স্ক্রিপ্ট বা মার্কআপ আছে, তাই নেওয়া হয়নি।'],
     'a PDF with JavaScript' => ["%PDF-1.4\n1 0 obj << /Type /Catalog /OpenAction << /S /JavaScript /JS (app.alert(1)) >> >> endobj\n%%EOF", 'evil.pdf', 'The PDF contains scripts, attachments or interactive content. Export it again as a plain PDF.', 'PDF-এ স্ক্রিপ্ট, সংযুক্তি বা ইন্টারঅ্যাকটিভ অংশ আছে। সাধারণ PDF হিসেবে আবার এক্সপোর্ট করুন।'],
     'a PDF with an embedded file' => ["%PDF-1.4\n1 0 obj << /Type /EmbeddedFile >> stream\nMZ\nendstream endobj\n%%EOF", 'attach.pdf', 'The PDF contains scripts, attachments or interactive content. Export it again as a plain PDF.', 'PDF-এ স্ক্রিপ্ট, সংযুক্তি বা ইন্টারঅ্যাকটিভ অংশ আছে। সাধারণ PDF হিসেবে আবার এক্সপোর্ট করুন।'],
@@ -219,7 +219,7 @@ it('refuses an unlisted filter or sort and invalid values with 400', function (s
 })->with([
     'unknown filter' => 'filter[type]=video',
     'unknown sort' => 'sort=-created_at',
-    'video kind' => 'filter[kind]=video',
+    'audio kind' => 'filter[kind]=audio',
     'bad folder' => 'filter[folder]=abc',
     'bad missing_alt' => 'filter[missing_alt]=fr',
     'bad unused' => 'filter[unused]=yes',
@@ -248,7 +248,7 @@ it('counts the rail: folders, kinds, missing alt, unused, unfiled', function ():
     expect($data['all'])->toBe(4)
         ->and($data['unused'])->toBe(3)
         ->and($data['unfiled'])->toBe(2)
-        ->and($data['kinds'])->toBe(['image' => 3, 'document' => 1])
+        ->and($data['kinds'])->toBe(['image' => 3, 'document' => 1, 'video' => 0])
         ->and($data['missing_alt'])->toBe(['bn' => 1, 'en' => 1])
         ->and(collect($data['folders'])->firstWhere('id', $this->products)['count'])->toBe(2)
         ->and(collect($data['folders'])->firstWhere('id', MediaFolder::systemId(MediaFolder::PAGES))['count'])->toBe(0);

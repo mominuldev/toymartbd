@@ -7,7 +7,7 @@ return [
 
     'file' => [
         'empty' => 'The file is empty.',
-        'wrong_type' => 'Not a real image or PDF — the content is not JPG, PNG, WebP, AVIF, SVG or PDF.',
+        'wrong_type' => 'Not a real image, PDF or video — the content is not JPG, PNG, WebP, AVIF, SVG, PDF, MP4 or WebM.',
         'too_large' => ':size MB — over the :limit MB limit.',
         'too_wide' => ':width × :height px — over the :limit px limit per side.',
         'payload' => 'The file contains embedded script or markup and was refused.',
@@ -16,6 +16,7 @@ return [
         'active_content' => 'The PDF contains scripts, attachments or interactive content. Export it again as a plain PDF.',
         'replace_image' => 'Replace with an image: this file is an image.',
         'replace_document' => 'Replace with a PDF: this file is a PDF.',
+        'replace_video' => 'Replace with an MP4 or WebM video: this file is a video.',
         'replace_svg' => 'Replace with an SVG: this file is an SVG.',
         'replace_raster' => 'Replace with a JPG, PNG, WebP or AVIF image: this file is not an SVG.',
     ],
@@ -39,6 +40,7 @@ return [
 
     'attach' => [
         'not_image' => 'Only an image can be added to the gallery.',
+        'not_video' => 'Only a video can be the product video.',
         'svg' => 'An SVG cannot be a product photo. Use a JPG, PNG, WebP or AVIF image.',
         'already_attached' => 'This image is already in the product gallery.',
         'file_or_media' => 'Send either a file or a media_id, not both.',

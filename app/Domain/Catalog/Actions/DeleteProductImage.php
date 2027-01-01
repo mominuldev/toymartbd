@@ -35,6 +35,16 @@ final readonly class DeleteProductImage
             $path = $image->path;
             $mediaId = $image->media_id;
             $wasPrimary = $image->is_primary;
+
+            // The video keeps its place between the images that stay.
+            $before = ProductImage::query()->where('product_id', $product->id)
+                ->where(static fn ($q) => $q->where('position', '<', $image->position)->orWhere(static fn ($q) => $q->where('position', $image->position)->where('id', '<', $image->id)))
+                ->count();
+            if ($product->video_position !== null && $before < $product->video_position) {
+                $product->video_position--;
+                $product->save();
+            }
+
             $image->delete();
 
             // A product-origin file (uploaded through the product form) goes with its last

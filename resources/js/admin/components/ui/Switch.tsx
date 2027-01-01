@@ -1,4 +1,4 @@
-import type { MouseEvent } from 'react';
+import type { ComponentProps, MouseEvent } from 'react';
 
 type SwitchProps = {
     checked: boolean;
@@ -42,5 +42,21 @@ export function Switch({ checked, onChange, disabled, className, mirrorInRtl = f
                 className={`size-4 rounded-full bg-surface shadow-e1 transition-transform duration-150 ease-standard ${checked ? `translate-x-4${mirrorInRtl ? ' rtl:-translate-x-4' : ''}` : 'translate-x-0'}`}
             />
         </button>
+    );
+}
+
+/**
+ * The same toggle as a form field: a native checkbox drawn as the switch, for an on/off setting
+ * inside a `<label>` (`register('is_active')` works as it is). A checkbox stays a checkbox where
+ * several things are picked from a list, rows are selected, or a warning is acknowledged.
+ */
+export function SwitchInput({ className = '', ...input }: Omit<ComponentProps<'input'>, 'type' | 'role'>) {
+    return (
+        <input
+            {...input}
+            type="checkbox"
+            role="switch"
+            className={`inline-flex h-5 w-9 shrink-0 cursor-pointer appearance-none items-center rounded-full bg-line-strong p-0.5 transition-colors duration-150 ease-standard before:size-4 before:rounded-full before:bg-surface before:shadow-e1 before:transition-transform before:duration-150 before:ease-standard before:content-[''] checked:bg-brand checked:before:translate-x-4 disabled:cursor-not-allowed disabled:opacity-60 forced-colors:appearance-auto ${className}`}
+        />
     );
 }

@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
+import { useQueryClient } from '@tanstack/react-query';
 import { useForm, useWatch, type FieldPath } from 'react-hook-form';
 import { ArrowLeftIcon, ArrowSquareOutIcon, ArrowUUpLeftIcon, CaretDownIcon, ChartLineUpIcon, CheckIcon, CopyIcon, EyeIcon, PrinterIcon, WarningCircleIcon } from '@phosphor-icons/react';
 import { storeProductRequestSchema, updateProductRequestSchema } from '@toymart/api-types/zod';
+import { fromDhakaInput, toDhakaInput } from '@/lib/dhaka';
 import { ApiError } from '@/lib/api';
 import { useI18n } from '@/i18n/I18nProvider';
 import { can, useMe } from '@/lib/auth';
@@ -35,19 +37,20 @@ import {
     type RelationRow,
 } from './document';
 import { ProductStatusChip, TAKA } from './parts';
-import { Switch } from '@/components/ui/Switch';
+import { Switch, SwitchInput } from '@/components/ui/Switch';
 import { OPEN_SECTION_EVENT, ProductSection } from './ProductSection';
 import { VariantMatrixEditor, type StockMode } from './VariantMatrixEditor';
 import { GenerateBarcodesButton } from './GenerateBarcodesButton';
 import { RelationsEditor } from './RelationsEditor';
 import { ImagesPanel, attachPendingImages } from './ImagesPanel';
-import type { Media } from '@/features/media';
+import { attachVideoToProduct, type Media } from '@/features/media';
 import { SeoPanel } from './SeoPanel';
 import { DescriptionEditor } from './DescriptionEditor';
 import { WriteWithAiDialog, productFieldsFromCopy, type CopyTexts } from '@/features/ai/copy';
 import { CertificateFile, StockByBranchCard } from './RailCards';
 import { cleanSlug, type Section, sectionLabel, channels, notGeneral, anchor, statusOption, genderOption, URL_PREFIX, AGE_STEPS, noErrors, formatDhakaDateTime, formatDhakaDate, STICKY_OFFSET, SCROLL_KEYS, smoothScroll } from './productFormModel';
 import { inputProps, MoneyField } from './ProductFormFields';
+import { patchVideo, uploadVideo } from '@/features/catalog/media/api';
 
 /**
  * Product create / edit (B4, Figma "B · 12 Product edit" 241:37883; 768 · 230:22079).
@@ -102,6 +105,8 @@ function ProductForm({ id, product }: { id: number | null; product?: Product }) 
     const [matrix, setMatrix] = useState<MatrixState>(initialMatrix);
     const [relations, setRelations] = useState<RelationRow[]>(initialRelations);
     const [pendingImages, setPendingImages] = useState<Media[]>([]);
+    const client = useQueryClient();
+    const [pendingVideo, setPendingVideo] = useState<File | Media | null>(null);
     const [placed, setPlaced] = useState<PlacedErrors>(noErrors);
     const [confirming, setConfirming] = useState(false);
     const [leaving, setLeaving] = useState(false);
@@ -116,10 +121,13 @@ function ProductForm({ id, product }: { id: number | null; product?: Product }) 
     const ageMin = useWatch({ control, name: 'age_min_months' });
     const ageMax = useWatch({ control, name: 'age_max_months' });
     const featured = useWatch({ control, name: 'is_featured' });
+    const publishAt = useWatch({ control, name: 'published_at' });
+    const statusNow = useWatch({ control, name: 'status' });
     const salesChannels = useWatch({ control, name: 'sales_channels' });
     const vatRate = useWatch({ control, name: 'vat_rate' });
     const simpleValues = useWatch({ control, name: 'simple' });
     const slug = useWatch({ control, name: 'slug' });
+    const videoLink = useWatch({ control, name: 'video_url' });
     const expiresOn = useWatch({ control, name: 'bsti_expires_on' });
     const description = useWatch({ control, name: 'description' });
     const descriptionBn = useWatch({ control, name: 'description_bn' });
@@ -246,7 +254,7 @@ function ProductForm({ id, product }: { id: number | null; product?: Product }) 
     const seoKeys = Object.values(dirtyFields.seo ?? {}).filter(Boolean).length;
     const dirtySections: Record<Section, boolean> = {
         general: generalKeys.length > 0,
-        media: false,
+        media: Boolean(dirtyFields.video_url),
         pricing: simpleKeys > 0,
         variants: matrixDirty,
         inventory: false,
@@ -254,11 +262,11 @@ function ProductForm({ id, product }: { id: number | null; product?: Product }) 
         related: relationsDirty,
     };
     const dirtyCount = Object.values(dirtySections).filter(Boolean).length;
-    const changeCount = generalKeys.length + simpleKeys + seoKeys + (matrixDirty ? 1 : 0) + (relationsDirty ? 1 : 0);
+    const changeCount = generalKeys.length + simpleKeys + seoKeys + (dirtyFields.video_url ? 1 : 0) + (matrixDirty ? 1 : 0) + (relationsDirty ? 1 : 0);
 
     const errorSections: Record<Section, boolean> = {
         general: Object.keys(formState.errors).some((k) => !notGeneral.has(k)) || placed.other.length > 0,
-        media: false,
+        media: Boolean(formState.errors.video_url),
         pricing: Boolean(formState.errors.simple ?? formState.errors.vat_rate),
         variants: placed.matrix.length > 0 || Object.keys(placed.rows).length > 0,
         inventory: false,
@@ -271,11 +279,11 @@ function ProductForm({ id, product }: { id: number | null; product?: Product }) 
             const next = placeErrors(errors, getValues('type'), combos, relations);
             for (const { field, message } of next.form) setError(field as FieldPath<FormValues>, { message });
             setPlaced(next);
-            const owner = (field: string) => (field.startsWith('simple.') || field === 'vat_rate' ? 'pricing' : field.startsWith('seo.') ? 'seo' : 'general');
-            const first = (['general', 'pricing', 'variants', 'seo', 'related'] as Section[]).find((name) =>
+            const owner = (field: string) => (field.startsWith('simple.') || field === 'vat_rate' ? 'pricing' : field.startsWith('seo.') ? 'seo' : field === 'video_url' ? 'media' : 'general');
+            const first = (['general', 'media', 'pricing', 'variants', 'seo', 'related'] as Section[]).find((name) =>
                 name === 'general'
                     ? next.form.some((f) => owner(f.field) === 'general') || next.other.length > 0
-                    : name === 'pricing' || name === 'seo'
+                    : name === 'media' || name === 'pricing' || name === 'seo'
                       ? next.form.some((f) => owner(f.field) === name)
                       : name === 'variants'
                         ? next.matrix.length > 0 || Object.keys(next.rows).length > 0
@@ -416,6 +424,12 @@ function ProductForm({ id, product }: { id: number | null; product?: Product }) 
                     setPendingImages([]);
                     if (failed > 0) notify(t('products.images.attachFailed', { count: failed }), 'danger');
                 }
+                if (id === null && pendingVideo !== null) {
+                    await (pendingVideo instanceof File ? uploadVideo(saved.id, pendingVideo) : attachVideoToProduct(saved.id, pendingVideo.id))
+                        .then(({ video_file }) => patchVideo(client, saved.id, { video_file }))
+                        .catch(() => notify(t('products.images.videoFailed'), 'danger'));
+                    setPendingVideo(null);
+                }
                 if (another) {
                     if (id === null) {
                         // Same route, same form instance: start a fresh document.
@@ -480,6 +494,9 @@ function ProductForm({ id, product }: { id: number | null; product?: Product }) 
         return [...steps].sort((a, b) => a - b);
     };
 
+    const publishIso = fromDhakaInput(publishAt);
+    const scheduled = publishIso !== null && Date.parse(publishIso) > Date.now();
+    const savedScheduled = product?.status === 'active' && !product.is_live && product.published_at !== null && Date.parse(product.published_at) > Date.now();
     const publishedSince = product?.published_at ? formatDhakaDateTime(product.published_at, locale).split(',')[0] : null;
 
     // SlugField: a live product's URL change needs the redirect acknowledgement (the server enforces it too).
@@ -752,7 +769,7 @@ function ProductForm({ id, product }: { id: number | null; product?: Product }) 
                                                 )}
                                             </Field>
                                             <label className="flex h-10 items-center gap-3 t-admin-body text-fg-primary">
-                                                <input type="checkbox" className="size-4 accent-brand" {...register('is_educational')} />
+                                                <SwitchInput {...register('is_educational')} />
                                                 {t('products.field.educational')}
                                             </label>
                                         </div>
@@ -762,7 +779,23 @@ function ProductForm({ id, product }: { id: number | null; product?: Product }) 
 
                             {/* Media — ImageUploader 201:1035 */}
                             <div id={anchor('media')} className="scroll-mt-32">
-                                <ImagesPanel product={product} disabled={!editable} pending={pendingImages} onPendingChange={id === null ? setPendingImages : undefined} />
+                                <ImagesPanel
+                                    product={product}
+                                    disabled={!editable}
+                                    pending={pendingImages}
+                                    onPendingChange={id === null ? setPendingImages : undefined}
+                                    onPendingVideo={id === null ? setPendingVideo : undefined}
+                                    video={{
+                                        file: product ? (product.video_file ?? null) : pendingVideo && (pendingVideo instanceof File ? { name: pendingVideo.name, url: null } : { name: pendingVideo.filename, url: pendingVideo.public_url }),
+                                        link: videoLink,
+                                        position: product?.video_position ?? null,
+                                        linkError: errorOf('video_url'),
+                                        onLinkChange: (link) => {
+                                            clearErrors('video_url');
+                                            setValue('video_url', link, { shouldDirty: true });
+                                        },
+                                    }}
+                                />
                             </div>
 
                             {/* Pricing (FormSection 241:37938) — a simple product's one variant. */}
@@ -864,7 +897,7 @@ function ProductForm({ id, product }: { id: number | null; product?: Product }) 
 
                         {/* Rail (241:37941) */}
                         <aside className="flex min-w-0 flex-col gap-6">
-                            <ProductSection title={t('products.section.status')} forceOpen={Boolean(errorOf('status'))}>
+                            <ProductSection title={t('products.section.status')} forceOpen={Boolean(errorOf('status') ?? errorOf('published_at'))}>
                                 <div role="group" aria-label={t('products.channels')} className="flex flex-col gap-3.5">
                                     {channels.map(({ key, label }) => (
                                         <div key={key} className="flex items-center gap-2">
@@ -889,10 +922,27 @@ function ProductForm({ id, product }: { id: number | null; product?: Product }) 
                                         <Select {...inputProps(ids)} {...register('status')}>
                                             {productStatuses.map((value) => (
                                                 <option key={value} value={value}>
-                                                    {value === 'active' && publishedSince && product?.status === 'active' ? t('products.status.activeSince', { date: publishedSince }) : t(statusOption[value])}
+                                                    {value === 'active' && publishedSince && product?.status === 'active' ? t(savedScheduled ? 'products.status.scheduledFor' : 'products.status.activeSince', { date: publishedSince }) : t(statusOption[value])}
                                                 </option>
                                             ))}
                                         </Select>
+                                    )}
+                                </Field>
+                                <Field
+                                    label={t('products.field.publishedAt')}
+                                    hint={t(publishAt === '' ? 'products.field.publishedAtEmpty' : scheduled ? (statusNow === 'active' ? 'products.field.publishedAtScheduled' : 'products.field.publishedAtDraft') : 'products.field.publishedAtHint')}
+                                    error={errorOf('published_at')}
+                                >
+                                    {(ids) => (
+                                        <Input
+                                            {...inputProps(ids)}
+                                            type="datetime-local"
+                                            className="tabular-nums"
+                                            {...register('published_at', {
+                                                // A product that has a date keeps one: emptied, it goes back to the saved date.
+                                                onBlur: () => getValues('published_at') === '' && setValue('published_at', toDhakaInput(product?.published_at), { shouldDirty: true }),
+                                            })}
+                                        />
                                     )}
                                 </Field>
                             </ProductSection>

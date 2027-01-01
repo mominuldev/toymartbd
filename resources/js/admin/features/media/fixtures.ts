@@ -93,6 +93,20 @@ export const certificate: Media = {
     used_in_count: 1,
 };
 
+/** A library video: plays from its own URL, no alt text. */
+export const demoVideo: Media = {
+    ...certificate,
+    id: 45,
+    kind: 'video',
+    filename: 'toy-demo.mp4',
+    mime: 'video/mp4',
+    original_mime: 'video/mp4',
+    size_bytes: 12582912,
+    original_size_bytes: 12582912,
+    public_url: 'https://cdn.example.test/media/8a1c/video.mp4',
+    used_in_count: 0,
+};
+
 export const productUsage: MediaUsage = {
     type: 'product_image',
     subject_type: 'product',
@@ -135,7 +149,7 @@ export const counts: MediaCounts = {
         { id: 4, count: 64 },
         { id: 7, count: 0 },
     ],
-    kinds: { image: 1270, document: 14 },
+    kinds: { image: 1270, document: 14, video: 1 },
     missing_alt: { bn: 37, en: 5 },
 };
 

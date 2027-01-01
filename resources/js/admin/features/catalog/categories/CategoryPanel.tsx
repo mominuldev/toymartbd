@@ -12,11 +12,14 @@ import { IconButton } from '@/components/ui/IconButton';
 import { FormSection } from '@/components/ui/FormSection';
 import { Select } from '@/components/ui/Select';
 import { Field, inputClass, monoInputClass } from '@/components/ui/Field';
+import { IconPicker } from '@/components/ui/IconPicker';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { QueryError } from '@/components/ui/QueryError';
 import { useToast } from '@/components/ui/Toast';
+import { SwitchInput } from '@/components/ui/Switch';
 import { SeoPanel } from '@/features/seo';
 import { MediaField, type PickedImage } from '@/features/content/shared/MediaField';
+import { categoryIconChoices } from './categoryIcons';
 import {
     MAX_DEPTH,
     flatten,
@@ -270,15 +273,16 @@ function CategoryForm({ id, category, tree, parentId, onClose }: { id: number | 
                     />
 
                     <Field label={t('categories.field.icon')} hint={t('categories.field.iconHint')} error={errorOf('icon')} optional>
-                        {({ id: fieldId, describedBy, invalid }) => (
-                            <input
+                        {({ id: fieldId, ...field }) => (
+                            <IconPicker
                                 id={fieldId}
-                                spellCheck={false}
-                                autoCapitalize="none"
-                                aria-describedby={describedBy}
-                                aria-invalid={invalid || undefined}
-                                className={`h-10 md:max-w-80 ${monoInputClass}`}
-                                {...register('icon')}
+                                {...field}
+                                label={t('categories.field.icon')}
+                                value={form.watch('icon')}
+                                choices={categoryIconChoices(t, category?.icon ?? null)}
+                                onChange={(next) => form.setValue('icon', next ?? '', { shouldDirty: true })}
+                                disabled={locked}
+                                className="md:max-w-80"
                             />
                         )}
                     </Field>
@@ -286,7 +290,7 @@ function CategoryForm({ id, category, tree, parentId, onClose }: { id: number | 
                     <div className="space-y-1">
                         {(['show_in_menu', 'is_featured', 'is_active'] as const).map((flag) => (
                             <label key={flag} className="flex min-h-touch-min items-center gap-3 t-admin-body text-fg-primary">
-                                <input type="checkbox" className="size-4 accent-brand" {...register(flag)} />
+                                <SwitchInput {...register(flag)} />
                                 {t(flag === 'show_in_menu' ? 'categories.field.showInMenu' : flag === 'is_featured' ? 'categories.field.featured' : 'categories.field.active')}
                             </label>
                         ))}

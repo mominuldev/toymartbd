@@ -2,7 +2,7 @@ import type { ComponentType, ReactNode } from 'react';
 import {
     BrowserIcon,
     CircleDashedIcon,
-    FilePdfIcon,
+    FilePdfIcon, FileVideoIcon,
     ImageIcon,
     ImagesIcon,
     NewspaperIcon,
@@ -46,7 +46,7 @@ type MediaRailProps = {
     storage: MediaStorage | undefined;
     canManage: boolean;
     onFolder: (folder: number | 'unused' | null) => void;
-    onKind: (kind: 'image' | 'document' | null) => void;
+    onKind: (kind: 'image' | 'document' | 'video' | null) => void;
     onMissingAlt: (lang: 'bn' | 'en' | null) => void;
     onNewFolder: () => void;
 };
@@ -93,6 +93,13 @@ export function MediaRail({ filters, folders, counts, storage, canManage, onFold
                     count={count(counts?.kinds.document)}
                     active={filters.kind === 'document'}
                     onClick={() => onKind(filters.kind === 'document' ? null : 'document')}
+                />
+                <MediaFilterItem
+                    label={t('media.type.video')}
+                    icon={FileVideoIcon}
+                    count={count(counts?.kinds.video)}
+                    active={filters.kind === 'video'}
+                    onClick={() => onKind(filters.kind === 'video' ? null : 'video')}
                 />
             </RailCard>
 

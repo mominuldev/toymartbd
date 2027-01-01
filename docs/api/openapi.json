@@ -4396,6 +4396,105 @@
                 }
             }
         },
+        "/admin/products/{product}/video": {
+            "post": {
+                "operationId": "v1.admin.products.video.store",
+                "summary": "`POST /products/{product}/video` \u2014 attach or replace, with a `file` or a library `media_id`; needs catalog.update",
+                "tags": [
+                    "Admin"
+                ],
+                "parameters": [
+                    {
+                        "name": "product",
+                        "in": "path",
+                        "required": true,
+                        "description": "The product ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "multipart/form-data": {
+                            "schema": {
+                                "$ref": "#/components/schemas/StoreProductVideoRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "`ProductVideo`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProductVideo"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Not an MP4 or WebM video by content, or over 50 MB (`validation-error` on `file`)",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    }
+                }
+            },
+            "delete": {
+                "operationId": "v1.admin.products.video.destroy",
+                "summary": "`DELETE /products/{product}/video` \u2014 detach the upload (idempotent); needs catalog.update",
+                "tags": [
+                    "Admin"
+                ],
+                "parameters": [
+                    {
+                        "name": "product",
+                        "in": "path",
+                        "required": true,
+                        "description": "The product ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "`ProductVideo`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProductVideo"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
         "/admin/products/{product}/images": {
             "get": {
                 "operationId": "v1.admin.products.images.index",
@@ -4764,12 +4863,13 @@
                     {
                         "name": "filter[kind]",
                         "in": "query",
-                        "description": "image|document",
+                        "description": "image|document|video",
                         "schema": {
                             "type": "string",
                             "enum": [
                                 "image",
-                                "document"
+                                "document",
+                                "video"
                             ]
                         }
                     },
@@ -5043,11 +5143,15 @@
                                                         },
                                                         "document": {
                                                             "type": "integer"
+                                                        },
+                                                        "video": {
+                                                            "type": "integer"
                                                         }
                                                     },
                                                     "required": [
                                                         "image",
-                                                        "document"
+                                                        "document",
+                                                        "video"
                                                     ]
                                                 },
                                                 "missing_alt": {
@@ -35988,7 +36092,7 @@
         "/admin/content/home/publish": {
             "post": {
                 "operationId": "v1.admin.content.home.publish",
-                "summary": "`POST /content/home/publish` \u2014 the draft goes live as the next version",
+                "summary": "`POST /content/home/publish` \u2014 the draft goes live as the next version; a scheduled publish is cancelled",
                 "tags": [
                     "Admin"
                 ],
@@ -36016,13 +36120,20 @@
                         "$ref": "#/components/responses/AuthenticationException"
                     },
                     "422": {
-                        "$ref": "#/components/responses/ValidationException"
+                        "description": "A new or changed section is not complete; `errors[].field` is `blocks.{index}.content.{path}` (`validation-error`)",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            }
+                        }
                     },
                     "403": {
                         "$ref": "#/components/responses/AuthorizationException"
                     },
                     "409": {
-                        "description": "The draft has no unpublished changes (`conflict`)",
+                        "description": "The draft has no unpublished changes (`conflict`), or changed since `lock_version` (`draft-conflict`)",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -36129,6 +36240,16 @@
                     },
                     "403": {
                         "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "409": {
+                        "description": "The draft was changed since `lock_version` (`draft-conflict`); `draft` is the current one",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -36478,7 +36599,7 @@
         "/admin/content/pages/{page}/layout/publish": {
             "post": {
                 "operationId": "v1.admin.content.pages.layout.publish",
-                "summary": "`POST /content/pages/{page}/layout/publish` \u2014 the draft goes live as the next version",
+                "summary": "`POST /content/pages/{page}/layout/publish` \u2014 the draft goes live as the next version; a scheduled publish is cancelled",
                 "tags": [
                     "Admin"
                 ],
@@ -36520,13 +36641,20 @@
                         "$ref": "#/components/responses/AuthenticationException"
                     },
                     "422": {
-                        "$ref": "#/components/responses/ValidationException"
+                        "description": "A new or changed section is not complete; `errors[].field` is `blocks.{index}.content.{path}` (`validation-error`)",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            }
+                        }
                     },
                     "403": {
                         "$ref": "#/components/responses/AuthorizationException"
                     },
                     "409": {
-                        "description": "The draft has no unpublished changes (`conflict`)",
+                        "description": "The draft has no unpublished changes (`conflict`), or changed since `lock_version` (`draft-conflict`)",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -36656,6 +36784,16 @@
                     },
                     "403": {
                         "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "409": {
+                        "description": "The draft was changed since `lock_version` (`draft-conflict`); `draft` is the current one",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -36709,6 +36847,636 @@
                     },
                     "403": {
                         "$ref": "#/components/responses/AuthorizationException"
+                    }
+                }
+            }
+        },
+        "/admin/content/home/draft": {
+            "put": {
+                "operationId": "v1.admin.content.home.draft.save",
+                "summary": "`PUT /content/home/draft` \u2014 save the whole ordered draft; unfinished sections are accepted",
+                "tags": [
+                    "Admin"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/SaveCmsLayoutDraftRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "`CmsHomeDraft`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/CmsHomeDraft"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "409": {
+                        "description": "The draft was changed since `lock_version` (`draft-conflict`); `draft` is the current one",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/admin/content/home/lock": {
+            "post": {
+                "operationId": "v1.admin.content.home.lock.store",
+                "summary": "`POST /content/home/lock` \u2014 take, renew (every 30 s; it lapses after 90 s) or take over the editing lock",
+                "tags": [
+                    "Admin"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/CmsLayoutLockRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "`CmsLayoutLock`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/CmsLayoutLock"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    }
+                }
+            },
+            "delete": {
+                "operationId": "v1.admin.content.home.lock.destroy",
+                "summary": "`DELETE /content/home/lock` \u2014 release this tab's lock; another tab's is left alone",
+                "tags": [
+                    "Admin"
+                ],
+                "parameters": [
+                    {
+                        "name": "token",
+                        "in": "query",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No content"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    }
+                }
+            }
+        },
+        "/admin/content/pages/{page}/layout/draft": {
+            "put": {
+                "operationId": "v1.admin.content.pages.layout.draft.save",
+                "summary": "`PUT /content/pages/{page}/layout/draft` \u2014 save the whole ordered draft; unfinished sections are accepted",
+                "tags": [
+                    "Admin"
+                ],
+                "parameters": [
+                    {
+                        "name": "page",
+                        "in": "path",
+                        "required": true,
+                        "description": "The page ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/SaveCmsLayoutDraftRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "`CmsHomeDraft`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/CmsHomeDraft"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "409": {
+                        "description": "The draft was changed since `lock_version` (`draft-conflict`); `draft` is the current one",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/admin/content/pages/{page}/layout/lock": {
+            "post": {
+                "operationId": "v1.admin.content.pages.layout.lock.store",
+                "summary": "`POST /content/pages/{page}/layout/lock` \u2014 take, renew (every 30 s; it lapses after 90 s) or take over the editing lock",
+                "tags": [
+                    "Admin"
+                ],
+                "parameters": [
+                    {
+                        "name": "page",
+                        "in": "path",
+                        "required": true,
+                        "description": "The page ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/CmsLayoutLockRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "`CmsLayoutLock`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/CmsLayoutLock"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    }
+                }
+            },
+            "delete": {
+                "operationId": "v1.admin.content.pages.layout.lock.destroy",
+                "summary": "`DELETE /content/pages/{page}/layout/lock` \u2014 release this tab's lock; another tab's is left alone",
+                "tags": [
+                    "Admin"
+                ],
+                "parameters": [
+                    {
+                        "name": "page",
+                        "in": "path",
+                        "required": true,
+                        "description": "The page ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "token",
+                        "in": "query",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No content"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    }
+                }
+            }
+        },
+        "/admin/content/home/check": {
+            "get": {
+                "operationId": "v1.admin.content.home.check",
+                "summary": "`GET /content/home/check` \u2014 what stops a publish, what to look at, and what would change",
+                "tags": [
+                    "Admin"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "`CmsLayoutCheck`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/CmsLayoutCheck"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/admin/content/home/compare": {
+            "get": {
+                "operationId": "v1.admin.content.home.compare",
+                "summary": "`GET /content/home/compare` \u2014 `from` and `to` are `live`, `draft` or a version id",
+                "tags": [
+                    "Admin"
+                ],
+                "parameters": [
+                    {
+                        "name": "from",
+                        "in": "query",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "pattern": "^(?:live|draft|[1-9]\\d{0,17})$"
+                        }
+                    },
+                    {
+                        "name": "to",
+                        "in": "query",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "pattern": "^(?:live|draft|[1-9]\\d{0,17})$"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "`CmsLayoutComparison`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/CmsLayoutComparison"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    }
+                }
+            }
+        },
+        "/admin/content/home/schedule": {
+            "post": {
+                "operationId": "v1.admin.content.home.schedule.store",
+                "summary": "`POST /content/home/schedule` \u2014 freeze the draft now and publish it at `publish_at`; replaces a waiting one",
+                "tags": [
+                    "Admin"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/ScheduleCmsLayoutRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "`CmsLayoutSchedule`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/CmsLayoutSchedule"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "409": {
+                        "description": "The draft has no unpublished changes (`conflict`), or changed since `lock_version` (`draft-conflict`)",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "delete": {
+                "operationId": "v1.admin.content.home.schedule.destroy",
+                "summary": "`DELETE /content/home/schedule` \u2014 `cancelled` is false when nothing was waiting",
+                "tags": [
+                    "Admin"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "`CmsScheduleCancelled`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/CmsScheduleCancelled"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/admin/content/pages/{page}/layout/check": {
+            "get": {
+                "operationId": "v1.admin.content.pages.layout.check",
+                "summary": "`GET /content/pages/{page}/layout/check` \u2014 what stops a publish, what to look at, and what would change",
+                "tags": [
+                    "Admin"
+                ],
+                "parameters": [
+                    {
+                        "name": "page",
+                        "in": "path",
+                        "required": true,
+                        "description": "The page ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "`CmsLayoutCheck`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/CmsLayoutCheck"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/admin/content/pages/{page}/layout/compare": {
+            "get": {
+                "operationId": "v1.admin.content.pages.layout.compare",
+                "summary": "`GET /content/pages/{page}/layout/compare` \u2014 `from` and `to` are `live`, `draft` or a version id",
+                "tags": [
+                    "Admin"
+                ],
+                "parameters": [
+                    {
+                        "name": "page",
+                        "in": "path",
+                        "required": true,
+                        "description": "The page ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "from",
+                        "in": "query",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "pattern": "^(?:live|draft|[1-9]\\d{0,17})$"
+                        }
+                    },
+                    {
+                        "name": "to",
+                        "in": "query",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "pattern": "^(?:live|draft|[1-9]\\d{0,17})$"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "`CmsLayoutComparison`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/CmsLayoutComparison"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    }
+                }
+            }
+        },
+        "/admin/content/pages/{page}/layout/schedule": {
+            "post": {
+                "operationId": "v1.admin.content.pages.layout.schedule.store",
+                "summary": "`POST /content/pages/{page}/layout/schedule` \u2014 freeze the draft now and publish it at `publish_at`; replaces a waiting one",
+                "tags": [
+                    "Admin"
+                ],
+                "parameters": [
+                    {
+                        "name": "page",
+                        "in": "path",
+                        "required": true,
+                        "description": "The page ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/ScheduleCmsLayoutRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "`CmsLayoutSchedule`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/CmsLayoutSchedule"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "409": {
+                        "description": "The draft has no unpublished changes (`conflict`), or changed since `lock_version` (`draft-conflict`)",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "delete": {
+                "operationId": "v1.admin.content.pages.layout.schedule.destroy",
+                "summary": "`DELETE /content/pages/{page}/layout/schedule` \u2014 `cancelled` is false when nothing was waiting",
+                "tags": [
+                    "Admin"
+                ],
+                "parameters": [
+                    {
+                        "name": "page",
+                        "in": "path",
+                        "required": true,
+                        "description": "The page ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "`CmsScheduleCancelled`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/CmsScheduleCancelled"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
                     }
                 }
             }
@@ -42419,7 +43187,7 @@
         "/storefront/content/pages/preview": {
             "get": {
                 "operationId": "v1.storefront.content.pages.preview",
-                "summary": "`GET /content/pages/preview?locale=en|bn[&at=ISO]` \u2014 one page's DRAFT sections, whatever the\npage's status, for the builder's preview. The `X-Preview-Token` (from the admin's\n`POST /content/pages/{page}/layout/preview-token`) names the page. Never cache this response",
+                "summary": "`GET /content/pages/preview?locale=en|bn[&at=ISO][&editor=1]` \u2014 one page's DRAFT sections, whatever the\npage's status, for the builder's preview. The `X-Preview-Token` (from the admin's\n`POST /content/pages/{page}/layout/preview-token`) names the page. Never cache this response",
                 "tags": [
                     "Storefront"
                 ],
@@ -42452,6 +43220,15 @@
                         "description": "Preview the schedule at this instant (ISO 8601). Default: now.",
                         "schema": {
                             "type": "string"
+                        }
+                    },
+                    {
+                        "name": "editor",
+                        "in": "query",
+                        "description": "In the builder: list unfinished (`incomplete`) and switched-off (`hidden`) sections in place.",
+                        "schema": {
+                            "type": "string",
+                            "const": "1"
                         }
                     }
                 ],
@@ -42783,7 +43560,7 @@
         "/storefront/content/home/preview": {
             "get": {
                 "operationId": "v1.storefront.content.home.preview",
-                "summary": "`GET /content/home/preview?locale=en|bn[&at=ISO]` \u2014 the DRAFT, for the builder's live\npreview. Needs a valid, unexpired preview token from the admin in `X-Preview-Token`;\n`at` previews the schedule at another instant. Never cache this response",
+                "summary": "`GET /content/home/preview?locale=en|bn[&at=ISO][&editor=1]` \u2014 the DRAFT, for the builder's live\npreview. Needs a valid, unexpired preview token from the admin in `X-Preview-Token`;\n`at` previews the schedule at another instant. Never cache this response",
                 "tags": [
                     "Storefront"
                 ],
@@ -42816,6 +43593,15 @@
                         "description": "Preview the schedule at this instant (ISO 8601). Default: now.",
                         "schema": {
                             "type": "string"
+                        }
+                    },
+                    {
+                        "name": "editor",
+                        "in": "query",
+                        "description": "In the builder: list unfinished (`incomplete`) and switched-off (`hidden`) sections in place.",
+                        "schema": {
+                            "type": "string",
+                            "const": "1"
                         }
                     }
                 ],
@@ -53713,6 +54499,115 @@
                         "type": "string",
                         "description": "`home` or `page:{id}`."
                     },
+                    "lock_version": {
+                        "type": "integer"
+                    },
+                    "saved_at": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "saved_by": {
+                        "type": [
+                            "object",
+                            "null"
+                        ],
+                        "properties": {
+                            "id": {
+                                "type": "integer"
+                            },
+                            "name": {
+                                "type": "string"
+                            }
+                        },
+                        "required": [
+                            "id",
+                            "name"
+                        ]
+                    },
+                    "lock": {
+                        "type": [
+                            "object",
+                            "null"
+                        ],
+                        "description": "Whoever holds the editing lock; whether that is this tab is known only from `POST \u2026/lock`.",
+                        "properties": {
+                            "name": {
+                                "type": "string"
+                            },
+                            "mine": {
+                                "type": "boolean"
+                            }
+                        },
+                        "required": [
+                            "name",
+                            "mine"
+                        ]
+                    },
+                    "schedule": {
+                        "type": [
+                            "object",
+                            "null"
+                        ],
+                        "properties": {
+                            "id": {
+                                "type": "integer"
+                            },
+                            "publish_at": {
+                                "type": "string"
+                            },
+                            "note": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ]
+                            },
+                            "created_by": {
+                                "type": [
+                                    "object",
+                                    "null"
+                                ],
+                                "properties": {
+                                    "id": {
+                                        "type": "integer"
+                                    },
+                                    "name": {
+                                        "type": "string"
+                                    }
+                                },
+                                "required": [
+                                    "id",
+                                    "name"
+                                ]
+                            }
+                        },
+                        "required": [
+                            "id",
+                            "publish_at",
+                            "note",
+                            "created_by"
+                        ]
+                    },
+                    "schedule_failure": {
+                        "type": [
+                            "object",
+                            "null"
+                        ],
+                        "description": "The last scheduled publish, when it failed; null again once something is published or scheduled.",
+                        "properties": {
+                            "publish_at": {
+                                "type": "string"
+                            },
+                            "reason": {
+                                "type": "string"
+                            }
+                        },
+                        "required": [
+                            "publish_at",
+                            "reason"
+                        ]
+                    },
                     "blocks": {
                         "type": "array",
                         "items": {
@@ -53821,6 +54716,12 @@
                 },
                 "required": [
                     "placement",
+                    "lock_version",
+                    "saved_at",
+                    "saved_by",
+                    "lock",
+                    "schedule",
+                    "schedule_failure",
                     "blocks",
                     "live",
                     "has_unpublished_changes",
@@ -53829,6 +54730,382 @@
                     "video_lengths"
                 ],
                 "title": "CmsHomeDraft"
+            },
+            "CmsLayoutCheck": {
+                "type": "object",
+                "properties": {
+                    "lock_version": {
+                        "type": "integer"
+                    },
+                    "next_version": {
+                        "type": "integer"
+                    },
+                    "errors": {
+                        "type": "array",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "uuid": {
+                                    "type": [
+                                        "string",
+                                        "null"
+                                    ]
+                                },
+                                "type": {
+                                    "type": [
+                                        "string",
+                                        "null"
+                                    ]
+                                },
+                                "label": {
+                                    "type": [
+                                        "string",
+                                        "null"
+                                    ]
+                                },
+                                "path": {
+                                    "type": [
+                                        "string",
+                                        "null"
+                                    ]
+                                },
+                                "message": {
+                                    "type": "string"
+                                }
+                            },
+                            "required": [
+                                "uuid",
+                                "type",
+                                "label",
+                                "path",
+                                "message"
+                            ]
+                        }
+                    },
+                    "warnings": {
+                        "type": "array",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "uuid": {
+                                    "type": [
+                                        "string",
+                                        "null"
+                                    ]
+                                },
+                                "type": {
+                                    "type": [
+                                        "string",
+                                        "null"
+                                    ]
+                                },
+                                "label": {
+                                    "type": [
+                                        "string",
+                                        "null"
+                                    ]
+                                },
+                                "path": {
+                                    "type": [
+                                        "string",
+                                        "null"
+                                    ]
+                                },
+                                "message": {
+                                    "type": "string"
+                                }
+                            },
+                            "required": [
+                                "uuid",
+                                "type",
+                                "label",
+                                "path",
+                                "message"
+                            ]
+                        }
+                    },
+                    "changes": {
+                        "anyOf": [
+                            {
+                                "$ref": "#/components/schemas/CmsLayoutComparison"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ]
+                    },
+                    "schedule": {
+                        "type": [
+                            "object",
+                            "null"
+                        ],
+                        "properties": {
+                            "id": {
+                                "type": "integer"
+                            },
+                            "publish_at": {
+                                "type": "string"
+                            },
+                            "note": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ]
+                            },
+                            "created_by": {
+                                "type": [
+                                    "object",
+                                    "null"
+                                ],
+                                "properties": {
+                                    "id": {
+                                        "type": "integer"
+                                    },
+                                    "name": {
+                                        "type": "string"
+                                    }
+                                },
+                                "required": [
+                                    "id",
+                                    "name"
+                                ]
+                            }
+                        },
+                        "required": [
+                            "id",
+                            "publish_at",
+                            "note",
+                            "created_by"
+                        ]
+                    }
+                },
+                "required": [
+                    "lock_version",
+                    "next_version",
+                    "errors",
+                    "warnings",
+                    "changes",
+                    "schedule"
+                ],
+                "title": "CmsLayoutCheck"
+            },
+            "CmsLayoutComparison": {
+                "type": "object",
+                "properties": {
+                    "added": {
+                        "type": "array",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "uuid": {
+                                    "type": "string"
+                                },
+                                "type": {
+                                    "type": "string"
+                                },
+                                "label": {
+                                    "type": [
+                                        "string",
+                                        "null"
+                                    ]
+                                }
+                            },
+                            "required": [
+                                "uuid",
+                                "type",
+                                "label"
+                            ]
+                        }
+                    },
+                    "removed": {
+                        "type": "array",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "uuid": {
+                                    "type": "string"
+                                },
+                                "type": {
+                                    "type": "string"
+                                },
+                                "label": {
+                                    "type": [
+                                        "string",
+                                        "null"
+                                    ]
+                                }
+                            },
+                            "required": [
+                                "uuid",
+                                "type",
+                                "label"
+                            ]
+                        }
+                    },
+                    "moved": {
+                        "type": "array",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "uuid": {
+                                    "type": "string"
+                                },
+                                "type": {
+                                    "type": "string"
+                                },
+                                "label": {
+                                    "type": [
+                                        "string",
+                                        "null"
+                                    ]
+                                },
+                                "from": {
+                                    "type": "integer"
+                                },
+                                "to": {
+                                    "type": "integer"
+                                }
+                            },
+                            "required": [
+                                "uuid",
+                                "type",
+                                "label",
+                                "from",
+                                "to"
+                            ]
+                        }
+                    },
+                    "changed": {
+                        "type": "array",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "uuid": {
+                                    "type": "string"
+                                },
+                                "type": {
+                                    "type": "string"
+                                },
+                                "label": {
+                                    "type": [
+                                        "string",
+                                        "null"
+                                    ]
+                                },
+                                "changes": {
+                                    "type": "array",
+                                    "items": {
+                                        "type": "object",
+                                        "properties": {
+                                            "path": {
+                                                "type": "string"
+                                            },
+                                            "from": {},
+                                            "to": {}
+                                        },
+                                        "required": [
+                                            "path",
+                                            "from",
+                                            "to"
+                                        ]
+                                    }
+                                }
+                            },
+                            "required": [
+                                "uuid",
+                                "type",
+                                "label",
+                                "changes"
+                            ]
+                        }
+                    }
+                },
+                "required": [
+                    "added",
+                    "removed",
+                    "moved",
+                    "changed"
+                ],
+                "title": "CmsLayoutComparison"
+            },
+            "CmsLayoutLock": {
+                "type": "object",
+                "properties": {
+                    "name": {
+                        "type": "string"
+                    },
+                    "mine": {
+                        "type": "boolean"
+                    },
+                    "lock_version": {
+                        "type": "integer"
+                    }
+                },
+                "required": [
+                    "name",
+                    "mine",
+                    "lock_version"
+                ],
+                "title": "CmsLayoutLock"
+            },
+            "CmsLayoutLockRequest": {
+                "type": "object",
+                "description": "`POST {layout}/lock` \u2014 `token` is a uuid the browser tab made for itself; `force` takes the lock over.",
+                "properties": {
+                    "token": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "force": {
+                        "type": "boolean"
+                    }
+                },
+                "required": [
+                    "token"
+                ],
+                "title": "CmsLayoutLockRequest"
+            },
+            "CmsLayoutSchedule": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "integer"
+                    },
+                    "publish_at": {
+                        "type": "string"
+                    },
+                    "note": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "created_by": {
+                        "type": [
+                            "object",
+                            "null"
+                        ],
+                        "properties": {
+                            "id": {
+                                "type": "integer"
+                            },
+                            "name": {
+                                "type": "string"
+                            }
+                        },
+                        "required": [
+                            "id",
+                            "name"
+                        ]
+                    }
+                },
+                "required": [
+                    "id",
+                    "publish_at",
+                    "note",
+                    "created_by"
+                ],
+                "title": "CmsLayoutSchedule"
             },
             "CmsLayoutVersion": {
                 "type": "object",
@@ -54352,6 +55629,18 @@
                     "url"
                 ],
                 "title": "CmsPreviewToken"
+            },
+            "CmsScheduleCancelled": {
+                "type": "object",
+                "properties": {
+                    "cancelled": {
+                        "type": "boolean"
+                    }
+                },
+                "required": [
+                    "cancelled"
+                ],
+                "title": "CmsScheduleCancelled"
             },
             "CollectDueRequest": {
                 "type": "object",
@@ -70287,7 +71576,8 @@
                         "type": "string",
                         "enum": [
                             "image",
-                            "document"
+                            "document",
+                            "video"
                         ]
                     },
                     "filename": {
@@ -70492,7 +71782,8 @@
                         "type": "string",
                         "enum": [
                             "image",
-                            "document"
+                            "document",
+                            "video"
                         ]
                     },
                     "filename": {
@@ -70920,6 +72211,9 @@
                                 "open_in_new_tab": {
                                     "type": "boolean"
                                 },
+                                "no_follow": {
+                                    "type": "boolean"
+                                },
                                 "target": {
                                     "type": [
                                         "object",
@@ -70963,6 +72257,7 @@
                                 "url",
                                 "is_visible",
                                 "open_in_new_tab",
+                                "no_follow",
                                 "target",
                                 "children"
                             ]
@@ -78053,6 +79348,42 @@
                             "null"
                         ]
                     },
+                    "video_url": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "Link to the product page's video; `video_file` is shown instead of it when set."
+                    },
+                    "video_file": {
+                        "type": [
+                            "object",
+                            "null"
+                        ],
+                        "properties": {
+                            "url": {
+                                "type": "string"
+                            },
+                            "name": {
+                                "type": "string"
+                            },
+                            "size_bytes": {
+                                "type": "integer"
+                            }
+                        },
+                        "required": [
+                            "url",
+                            "name",
+                            "size_bytes"
+                        ]
+                    },
+                    "video_position": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ],
+                        "description": "How many images come before the video; null: after them all. Set with the image reorder."
+                    },
                     "is_featured": {
                         "type": "boolean"
                     },
@@ -78331,6 +79662,9 @@
                     "safety_note",
                     "safety_note_bn",
                     "warranty_months",
+                    "video_url",
+                    "video_file",
+                    "video_position",
                     "is_featured",
                     "is_live",
                     "storefront_url",
@@ -80182,6 +81516,37 @@
                 ],
                 "title": "ProductVariant"
             },
+            "ProductVideo": {
+                "type": "object",
+                "properties": {
+                    "video_file": {
+                        "type": [
+                            "object",
+                            "null"
+                        ],
+                        "properties": {
+                            "url": {
+                                "type": "string"
+                            },
+                            "name": {
+                                "type": "string"
+                            },
+                            "size_bytes": {
+                                "type": "integer"
+                            }
+                        },
+                        "required": [
+                            "url",
+                            "name",
+                            "size_bytes"
+                        ]
+                    }
+                },
+                "required": [
+                    "video_file"
+                ],
+                "title": "ProductVideo"
+            },
             "ProfitabilityReport": {
                 "type": "object",
                 "properties": {
@@ -80602,7 +81967,7 @@
             },
             "PublishCmsLayoutRequest": {
                 "type": "object",
-                "description": "`POST /content/home/publish` \u2014 an optional note for the version history.",
+                "description": "`POST /content/home/publish` \u2014 an optional note for the version history, and the `lock_version`\nof the draft the editor looked at (omitted: whatever the draft is now).",
                 "properties": {
                     "note": {
                         "type": [
@@ -80610,6 +81975,13 @@
                             "null"
                         ],
                         "maxLength": 191
+                    },
+                    "lock_version": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ],
+                        "minimum": 1
                     }
                 },
                 "title": "PublishCmsLayoutRequest"
@@ -82400,7 +83772,7 @@
             },
             "ReorderProductImagesRequest": {
                 "type": "object",
-                "description": "`POST /products/{product}/images/reorder` \u2014 `{ ids: [3, 1, 2] }`, every image id\nof the product exactly once, in display order. Needs catalog.update.",
+                "description": "`POST /products/{product}/images/reorder` \u2014 `{ ids: [3, 1, 2] }`, every image id\nof the product exactly once, in display order; `video_position` places the product's\nvideo among them. Needs catalog.update.",
                 "properties": {
                     "ids": {
                         "type": "array",
@@ -82409,6 +83781,12 @@
                         },
                         "maxItems": 100,
                         "uniqueItems": true
+                    },
+                    "video_position": {
+                        "type": "integer",
+                        "description": "How many images come before the product's video. Omitted: keep its place.",
+                        "minimum": 0,
+                        "maximum": 100
                     }
                 },
                 "required": [
@@ -82437,7 +83815,7 @@
             },
             "ReplaceMediaRequest": {
                 "type": "object",
-                "description": "`POST /media/{media}/replace` \u2014 `multipart/form-data`, `file` of the same kind as the\nmedia (image \u2194 image, PDF \u2194 PDF), \u2264 10 MB, checked by content. Needs media.manage.",
+                "description": "`POST /media/{media}/replace` \u2014 `multipart/form-data`, `file` of the same kind as the\nmedia (image \u2194 image, PDF \u2194 PDF, video \u2194 video), \u2264 10 MB (video 50 MB), checked by content. Needs media.manage.",
                 "properties": {
                     "file": {
                         "type": "string",
@@ -84125,10 +85503,17 @@
             },
             "RevertCmsLayoutRequest": {
                 "type": "object",
-                "description": "`POST /content/home/versions/{version}/revert` \u2014 `publish` (default true) puts the old\nversion live again as a new version; false only restores it into the draft.",
+                "description": "`POST /content/home/versions/{version}/revert` \u2014 `publish` (default true) puts the old\nversion live again as a new version; false only restores it into the draft. Either way the draft\nis replaced: `lock_version` is the draft the editor looked at (omitted: whatever it is now).",
                 "properties": {
                     "publish": {
                         "type": "boolean"
+                    },
+                    "lock_version": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ],
+                        "minimum": 1
                     }
                 },
                 "title": "RevertCmsLayoutRequest"
@@ -85922,6 +87307,85 @@
                 ],
                 "title": "SaveBdCourierAccountRequest"
             },
+            "SaveCmsLayoutDraftRequest": {
+                "type": "object",
+                "description": "`PUT {layout}/draft` \u2014 the whole ordered draft. Content is checked with the lenient rules of its\ntype (BlockSchema::draftRules()), so an unfinished section saves. Content equal to what is\nstored is not checked again: an old section must not stop every save of the page.",
+                "properties": {
+                    "lock_version": {
+                        "type": "integer",
+                        "minimum": 1
+                    },
+                    "blocks": {
+                        "type": "array",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "uuid": {
+                                    "type": "string",
+                                    "format": "uuid"
+                                },
+                                "type": {
+                                    "$ref": "#/components/schemas/BlockType"
+                                },
+                                "content": {
+                                    "type": "array",
+                                    "items": {
+                                        "type": "string"
+                                    }
+                                },
+                                "label": {
+                                    "type": [
+                                        "string",
+                                        "null"
+                                    ],
+                                    "maxLength": 120
+                                },
+                                "is_enabled": {
+                                    "type": "boolean"
+                                },
+                                "show_en": {
+                                    "type": "boolean"
+                                },
+                                "show_bn": {
+                                    "type": "boolean"
+                                },
+                                "show_mobile": {
+                                    "type": "boolean"
+                                },
+                                "show_desktop": {
+                                    "type": "boolean"
+                                },
+                                "starts_at": {
+                                    "type": [
+                                        "string",
+                                        "null"
+                                    ],
+                                    "format": "date-time"
+                                },
+                                "ends_at": {
+                                    "type": [
+                                        "string",
+                                        "null"
+                                    ],
+                                    "format": "date-time"
+                                }
+                            },
+                            "required": [
+                                "uuid",
+                                "type",
+                                "content"
+                            ]
+                        },
+                        "maxItems": 200,
+                        "uniqueItems": true
+                    }
+                },
+                "required": [
+                    "lock_version",
+                    "blocks"
+                ],
+                "title": "SaveCmsLayoutDraftRequest"
+            },
             "SaveCustomerChildRequest": {
                 "type": "object",
                 "description": "`POST /customers/{customer}/children` and `PATCH \u2026/children/{child}` (P8 batch 3) \u2014 staff add\nor edit a child as the parent told them. Children's data: customers.update AND\ncustomers.view_pii (rule 20). PATCH replaces every field.",
@@ -86397,6 +87861,34 @@
                     }
                 },
                 "title": "SaveSeoMetaRequest"
+            },
+            "ScheduleCmsLayoutRequest": {
+                "type": "object",
+                "description": "`POST /content/home/schedule` \u2014 publish the draft as it is now at `publish_at`. ISO 8601;\nwithout an offset (a datetime-local input) the time is Asia/Dhaka wall-clock time. It must be\nin the future, and within a year.",
+                "properties": {
+                    "publish_at": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "note": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 191
+                    },
+                    "lock_version": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ],
+                        "minimum": 1
+                    }
+                },
+                "required": [
+                    "publish_at"
+                ],
+                "title": "ScheduleCmsLayoutRequest"
             },
             "ScheduleInboxBroadcastRequest": {
                 "type": "object",
@@ -90845,7 +92337,7 @@
             },
             "StoreMediaRequest": {
                 "type": "object",
-                "description": "`POST /media` \u2014 `multipart/form-data`, one file: an image (JPEG, PNG, WebP, AVIF, SVG) or a\nPDF, by content, \u2264 10 MB; optional `folder_id`, `alt_text`, `alt_text_bn`, `caption`.\nNeeds media.manage.",
+                "description": "`POST /media` \u2014 `multipart/form-data`, one file: an image (JPEG, PNG, WebP, AVIF, SVG) or a\nPDF, by content, \u2264 10 MB, or a video (MP4, WebM) \u2264 50 MB; optional `folder_id`, `alt_text`, `alt_text_bn`, `caption`.\nNeeds media.manage.",
                 "properties": {
                     "file": {
                         "type": "string",
@@ -91335,6 +92827,14 @@
                         "minimum": 0,
                         "maximum": 120
                     },
+                    "video_url": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "The product page's video: a YouTube, Facebook or Instagram video link, or an https link\nto an .mp4 / .webm file. Omitted: keep the current link; null: clear it. An uploaded\nfile (`POST /products/{product}/video`) is shown instead of it.",
+                        "maxLength": 2048
+                    },
                     "is_featured": {
                         "type": "boolean"
                     },
@@ -91696,6 +93196,25 @@
                     "category_ids"
                 ],
                 "title": "StoreProductRequest"
+            },
+            "StoreProductVideoRequest": {
+                "type": "object",
+                "description": "`POST /products/{product}/video` \u2014 `multipart/form-data` with `file`: an MP4 or WebM video\n(by content, \u2264 50 MB); or `media_id`, a video of the media library. Replaces any previous one. Needs catalog.update.",
+                "properties": {
+                    "file": {
+                        "type": "string",
+                        "format": "binary",
+                        "contentMediaType": "application/octet-stream",
+                        "description": "MP4 or WebM, at most 50 MB. The type is checked by content in AttachProductVideo."
+                    },
+                    "media_id": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ]
+                    }
+                },
+                "title": "StoreProductVideoRequest"
             },
             "StorePromotionRequest": {
                 "type": "object",
@@ -94495,6 +96014,9 @@
                                         "open_in_new_tab": {
                                             "type": "boolean"
                                         },
+                                        "no_follow": {
+                                            "type": "boolean"
+                                        },
                                         "children": {
                                             "type": "array",
                                             "items": {}
@@ -94506,6 +96028,7 @@
                                         "type",
                                         "href",
                                         "open_in_new_tab",
+                                        "no_follow",
                                         "children"
                                     ]
                                 }
@@ -94547,6 +96070,9 @@
                                         "open_in_new_tab": {
                                             "type": "boolean"
                                         },
+                                        "no_follow": {
+                                            "type": "boolean"
+                                        },
                                         "children": {
                                             "type": "array",
                                             "items": {}
@@ -94558,6 +96084,7 @@
                                         "type",
                                         "href",
                                         "open_in_new_tab",
+                                        "no_follow",
                                         "children"
                                     ]
                                 }
@@ -94599,6 +96126,9 @@
                                         "open_in_new_tab": {
                                             "type": "boolean"
                                         },
+                                        "no_follow": {
+                                            "type": "boolean"
+                                        },
                                         "children": {
                                             "type": "array",
                                             "items": {}
@@ -94610,6 +96140,7 @@
                                         "type",
                                         "href",
                                         "open_in_new_tab",
+                                        "no_follow",
                                         "children"
                                     ]
                                 }
@@ -95751,6 +97282,39 @@
                             ]
                         }
                     },
+                    "video": {
+                        "type": [
+                            "object",
+                            "null"
+                        ],
+                        "description": "The product video: the uploaded file, else the link. `url` is a plain link to it;\n`src` is what the player loads \u2014 the provider's embed page, or the file itself.\n`position` is its place in the gallery: how many of `images` come before it.",
+                        "properties": {
+                            "url": {
+                                "type": "string"
+                            },
+                            "kind": {
+                                "type": "string",
+                                "enum": [
+                                    "youtube",
+                                    "facebook",
+                                    "instagram",
+                                    "file"
+                                ]
+                            },
+                            "src": {
+                                "type": "string"
+                            },
+                            "position": {
+                                "type": "integer"
+                            }
+                        },
+                        "required": [
+                            "url",
+                            "kind",
+                            "src",
+                            "position"
+                        ]
+                    },
                     "attributes": {
                         "type": "array",
                         "items": {
@@ -96026,6 +97590,7 @@
                     "in_stock",
                     "default_variant_id",
                     "images",
+                    "video",
                     "attributes",
                     "variants",
                     "flash_sale",
@@ -101370,6 +102935,14 @@
                         ],
                         "minimum": 0,
                         "maximum": 120
+                    },
+                    "video_url": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "The product page's video: a YouTube, Facebook or Instagram video link, or an https link\nto an .mp4 / .webm file. Omitted: keep the current link; null: clear it. An uploaded\nfile (`POST /products/{product}/video`) is shown instead of it.",
+                        "maxLength": 2048
                     },
                     "is_featured": {
                         "type": "boolean"

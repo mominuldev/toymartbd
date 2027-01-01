@@ -15,6 +15,7 @@ import { Select } from '@/components/ui/Select';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { QueryError } from '@/components/ui/QueryError';
 import { useToast } from '@/components/ui/Toast';
+import { SwitchInput } from '@/components/ui/Switch';
 import { DescriptionEditor } from '@/features/catalog/products/DescriptionEditor';
 import { useSeoMeasure } from '@/features/catalog/products/api';
 import { MediaPickerModal, type InsertFailure } from '@/features/media/picker';
@@ -370,7 +371,7 @@ function PostEditor({ id, post }: { id: number | null; post?: BlogPost }) {
                                 )}
                             </div>
                             <label className="flex min-h-touch-min items-center gap-3 t-admin-body text-fg-primary">
-                                <input type="checkbox" className="size-4 accent-brand" checked={form.is_featured} onChange={(e) => set('is_featured', e.target.checked)} />
+                                <SwitchInput checked={form.is_featured} onChange={(e) => set('is_featured', e.target.checked)} />
                                 {t('blog.settings.featured')}
                             </label>
                         </FormSection>

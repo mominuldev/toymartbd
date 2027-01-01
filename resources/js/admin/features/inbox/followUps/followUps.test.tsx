@@ -145,7 +145,7 @@ describe('Follow-ups page (F8)', () => {
         fireEvent.change(first, { target: { value: '1' } });
         fireEvent.change(within(card).getByLabelText('2nd reminder at 20 h'), { target: { value: '2' } });
         fireEvent.change(within(card).getByLabelText('Reminder at 20 h'), { target: { value: '3' } });
-        fireEvent.click(within(card).getByRole('checkbox', { name: 'Messenger' }));
+        fireEvent.click(within(card).getByRole('switch', { name: 'Messenger' }));
         expect(within(card).getByText('Never after 23 hours, never more than 2 per visit, never when a teammate has the chat, the customer ordered, or said no.')).toBeTruthy();
         fireEvent.click(within(card).getByRole('button', { name: 'Save follow-ups' }));
 

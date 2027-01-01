@@ -88,4 +88,15 @@ final class ProductRailSchema extends BlockSchema
 
         return $out;
     }
+
+    /** Keeps "no category / brand picked yet" as null, which `normalize()` stores as id 0. */
+    public function normalizeDraft(array $content): array
+    {
+        $out = parent::normalizeDraft($content);
+        foreach (['category_id', 'brand_id'] as $key) {
+            $out[$key] = self::mediaId($out[$key]);
+        }
+
+        return $out;
+    }
 }

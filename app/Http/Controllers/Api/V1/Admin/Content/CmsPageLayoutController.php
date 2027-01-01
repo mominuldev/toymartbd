@@ -63,9 +63,9 @@ final class CmsPageLayoutController extends ApiController
     }
 
     /** `DELETE /content/pages/{page}/layout/blocks/{block}` — removes it from the draft; published versions keep their copy. */
-    public function destroyBlock(CmsPage $page, CmsBlock $block, DeleteBlock $delete): Response
+    public function destroyBlock(CmsPage $page, Request $request, CmsBlock $block, DeleteBlock $delete): Response
     {
-        return $this->layoutDestroyBlock(LayoutKey::page($page->id), $block, $delete);
+        return $this->layoutDestroyBlock(LayoutKey::page($page->id), $request, $block, $delete);
     }
 
     /** `POST /content/pages/{page}/layout/blocks/{block}/duplicate` — a copy directly below. */
@@ -81,8 +81,9 @@ final class CmsPageLayoutController extends ApiController
         return $this->layoutReorder(LayoutKey::page($page->id), $request, $reorder, $draft);
     }
 
-    /** `POST /content/pages/{page}/layout/publish` — the draft goes live as the next version. */
-    #[OpenApiResponse(409, 'The draft has no unpublished changes (`conflict`)')]
+    /** `POST /content/pages/{page}/layout/publish` — the draft goes live as the next version; a scheduled publish is cancelled. */
+    #[OpenApiResponse(409, 'The draft has no unpublished changes (`conflict`), or changed since `lock_version` (`draft-conflict`)')]
+    #[OpenApiResponse(422, 'A new or changed section is not complete; `errors[].field` is `blocks.{index}.content.{path}` (`validation-error`)')]
     public function publish(CmsPage $page, PublishCmsLayoutRequest $request, PublishLayout $publish): JsonResponse
     {
         return $this->layoutPublish(LayoutKey::page($page->id), $request, $publish);
@@ -103,6 +104,7 @@ final class CmsPageLayoutController extends ApiController
      * goes live as a new version and 201 returns it; with `publish: false` only the draft is
      * replaced and 200 returns the draft.
      */
+    #[OpenApiResponse(409, 'The draft was changed since `lock_version` (`draft-conflict`); `draft` is the current one')]
     public function revert(CmsPage $page, RevertCmsLayoutRequest $request, CmsLayoutVersion $version, RevertLayout $revert, LayoutDraft $draft): JsonResponse|CmsHomeDraftResource
     {
         return $this->layoutRevert(LayoutKey::page($page->id), $request, $version, $revert, $draft);
