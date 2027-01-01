@@ -36,6 +36,8 @@ final class ShopperContext
 
     private const string ATTRIBUTE = 'shopper_context.ip';
 
+    private const string SERVER_ATTRIBUTE = 'shopper_context.server';
+
     /** The shopper's IP: the signed one when it verifies, else the request IP. */
     public static function ip(Request $request): string
     {
@@ -84,15 +86,24 @@ final class ShopperContext
             return null;
         }
 
-        return self::fromStorefrontServer($request) ? $ip : null;
+        return self::isStorefrontServer($request) ? $ip : null;
     }
 
     /**
      * The bearer token is the storefront server's own (not a customer's, not staff's). Looked up
      * from the token itself rather than the auth guard, so it holds wherever it is asked (a
-     * limiter, a FormRequest, middleware). Only reached once the signature has verified.
+     * limiter, a FormRequest, middleware). Memoised per request.
      */
-    private static function fromStorefrontServer(Request $request): bool
+    public static function isStorefrontServer(Request $request): bool
+    {
+        if (! $request->attributes->has(self::SERVER_ATTRIBUTE)) {
+            $request->attributes->set(self::SERVER_ATTRIBUTE, self::hasServerToken($request));
+        }
+
+        return $request->attributes->get(self::SERVER_ATTRIBUTE) === true;
+    }
+
+    private static function hasServerToken(Request $request): bool
     {
         $bearer = $request->bearerToken();
         if ($bearer === null || $bearer === '') {
