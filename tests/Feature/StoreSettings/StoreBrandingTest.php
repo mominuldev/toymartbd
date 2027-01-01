@@ -320,3 +320,38 @@ it('falls back to the default position when the saved value is not one we know',
 
     expect(app(StoreBranding::class)->cartButtonPosition()->value)->toBe('right_center');
 });
+
+it('saves where the product gallery thumbnails sit, serves it to the storefront, and keeps it when left out', function (): void {
+    Support::actingAs(Role::Manager);
+
+    $this->getJson(BRANDING_URL)->assertOk()->assertJsonPath('gallery_thumbnail_position', 'left');
+
+    foreach (['bottom', 'left', 'bottom'] as $position) {
+        $this->putJson(BRANDING_URL, brandingBody(['gallery_thumbnail_position' => $position]))->assertOk()->assertJsonPath('gallery_thumbnail_position', $position);
+    }
+    // An admin tab opened before this setting existed does not send it.
+    $this->putJson(BRANDING_URL, brandingBody())->assertOk()->assertJsonPath('gallery_thumbnail_position', 'bottom');
+    expect(app(StoreBranding::class)->galleryThumbnailPosition()->value)->toBe('bottom');
+
+    $this->putJson(BRANDING_URL, brandingBody(['gallery_thumbnail_position' => 'right']))->assertUnprocessable()->assertJsonPath('errors.0.field', 'gallery_thumbnail_position');
+});
+
+it('falls back to thumbnails on the left when the saved value is not one we know', function (): void {
+    Setting::put(StoreBranding::GALLERY_THUMBNAILS_KEY, 'top', SettingGroup::Store, false, null);
+
+    expect(app(StoreBranding::class)->galleryThumbnailPosition()->value)->toBe('left');
+});
+
+it('switches the product gallery zoom off and on, serves it to the storefront, and keeps it when left out', function (): void {
+    Support::actingAs(Role::Manager);
+
+    $this->getJson(BRANDING_URL)->assertOk()->assertJsonPath('gallery_zoom', true);
+
+    foreach ([false, true, false] as $on) {
+        $this->putJson(BRANDING_URL, brandingBody(['gallery_zoom' => $on]))->assertOk()->assertJsonPath('gallery_zoom', $on);
+    }
+    $this->putJson(BRANDING_URL, brandingBody())->assertOk()->assertJsonPath('gallery_zoom', false);
+    expect(app(StoreBranding::class)->galleryZoom())->toBeFalse();
+
+    $this->putJson(BRANDING_URL, brandingBody(['gallery_zoom' => 'sometimes']))->assertUnprocessable()->assertJsonPath('errors.0.field', 'gallery_zoom');
+});

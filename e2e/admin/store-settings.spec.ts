@@ -272,3 +272,22 @@ test('the topbar fits with Clear cache and View store, down to a small phone', a
         if (shots) await bar.screenshot({ path: `${shots}/topbar-${width}.png` });
     }
 });
+
+test('owner moves the product gallery’s thumbnails, turns its zoom off, and both stay', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 1000 });
+    await signIn(page);
+    await page.getByRole('navigation', { name: 'Store settings sections' }).getByRole('link', { name: /Site & branding/ }).click();
+    const card = page.getByRole('region', { name: 'Product gallery' });
+    await expect(card.getByRole('radio', { name: /Left/ })).toBeChecked();
+    if (process.env.SHOTS_DIR) await card.screenshot({ path: `${process.env.SHOTS_DIR}/admin-gallery-thumbnails.png` });
+
+    await card.getByText('Bottom', { exact: true }).click();
+    await expect(card.getByRole('radio', { name: /Bottom/ })).toBeChecked();
+    await card.getByRole('switch', { name: 'Zoom on hover' }).click();
+    if (process.env.SHOTS_DIR) await card.screenshot({ path: `${process.env.SHOTS_DIR}/admin-gallery-changed.png` });
+    await page.getByRole('button', { name: 'Save changes' }).click();
+    await expect(page.getByText('Saved', { exact: true })).toBeVisible();
+    await page.reload();
+    await expect(page.getByRole('region', { name: 'Product gallery' }).getByRole('radio', { name: /Bottom/ })).toBeChecked();
+    await expect(page.getByRole('switch', { name: 'Zoom on hover' })).not.toBeChecked();
+});

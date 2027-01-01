@@ -60499,6 +60499,15 @@
                 ],
                 "title": "FinishMessengerLoginRequest"
             },
+            "GalleryThumbnailPosition": {
+                "type": "string",
+                "description": "Where the product page's gallery thumbnails sit on desktop (Store settings \u203a Site & branding; owner request 2027-01-01). Phones always show them under the photo, so this has no effect there.\n| |\n|---|\n| `left` <br/> A column to the left of the main photo. |\n| `bottom` <br/> A row under the main photo. |",
+                "enum": [
+                    "left",
+                    "bottom"
+                ],
+                "title": "GalleryThumbnailPosition"
+            },
             "Gender": {
                 "type": "string",
                 "description": "`products.gender` \u2014 nullable: most toys need no gender at all.\n",
@@ -78051,6 +78060,10 @@
                         "type": "boolean",
                         "description": "Live on the storefront now (active and `published_at` reached): its slug\nchanges only with `acknowledge_slug_redirect`."
                     },
+                    "storefront_url": {
+                        "type": "string",
+                        "description": "The product's page in the shop (STOREFRONT_URL, Bangla). It answers 404 until the product is live."
+                    },
                     "sales_channels": {
                         "type": "object",
                         "description": "Where the product is sold (stored flags).",
@@ -78320,6 +78333,7 @@
                     "warranty_months",
                     "is_featured",
                     "is_live",
+                    "storefront_url",
                     "sales_channels",
                     "vat_rate",
                     "compliance",
@@ -89954,6 +89968,14 @@
                     "cart_button_position": {
                         "description": "Where the storefront's sticky cart button sits on desktop (`right_center` until one is saved).\n| |\n|---|\n| `right_center` <br/> A tab on the right edge, half-way down the window. |\n| `top_right` <br/> A pill at the top right, under the category bar. |\n| `bottom_right` <br/> A pill at the bottom right. |",
                         "$ref": "#/components/schemas/CartButtonPosition"
+                    },
+                    "gallery_thumbnail_position": {
+                        "description": "Where the product page's gallery thumbnails sit on desktop (`left` until one is saved).\n| |\n|---|\n| `left` <br/> A column to the left of the main photo. |\n| `bottom` <br/> A row under the main photo. |",
+                        "$ref": "#/components/schemas/GalleryThumbnailPosition"
+                    },
+                    "gallery_zoom": {
+                        "type": "boolean",
+                        "description": "Whether hovering the product page's main photo magnifies it on desktop (true until switched off)."
                     }
                 },
                 "required": [
@@ -89963,7 +89985,9 @@
                     "storefront_host",
                     "limits",
                     "payment_methods",
-                    "cart_button_position"
+                    "cart_button_position",
+                    "gallery_thumbnail_position",
+                    "gallery_zoom"
                 ],
                 "title": "StoreBranding"
             },
@@ -90544,6 +90568,14 @@
                     "cart_button_position": {
                         "description": "Where the sticky cart button sits on desktop (Site & branding, additive 2026-12-23).\n| |\n|---|\n| `right_center` <br/> A tab on the right edge, half-way down the window. |\n| `top_right` <br/> A pill at the top right, under the category bar. |\n| `bottom_right` <br/> A pill at the bottom right. |",
                         "$ref": "#/components/schemas/CartButtonPosition"
+                    },
+                    "gallery_thumbnail_position": {
+                        "description": "Where the product page's gallery thumbnails sit on desktop (Site & branding, additive 2027-01-01).\n| |\n|---|\n| `left` <br/> A column to the left of the main photo. |\n| `bottom` <br/> A row under the main photo. |",
+                        "$ref": "#/components/schemas/GalleryThumbnailPosition"
+                    },
+                    "gallery_zoom": {
+                        "type": "boolean",
+                        "description": "Whether hovering the product page's main photo magnifies it on desktop (Site & branding, additive 2027-01-01)."
                     }
                 },
                 "required": [
@@ -90576,7 +90608,9 @@
                     "share_image",
                     "icons",
                     "payment_methods",
-                    "cart_button_position"
+                    "cart_button_position",
+                    "gallery_thumbnail_position",
+                    "gallery_zoom"
                 ],
                 "title": "StoreInfoResource"
             },
@@ -102496,6 +102530,14 @@
                     "cart_button_position": {
                         "description": "Where the storefront's sticky cart button sits on desktop. Left out, the saved position stays.\n\n| |\n|---|\n| `right_center` <br/> A tab on the right edge, half-way down the window. |\n| `top_right` <br/> A pill at the top right, under the category bar. |\n| `bottom_right` <br/> A pill at the bottom right. |",
                         "$ref": "#/components/schemas/CartButtonPosition"
+                    },
+                    "gallery_thumbnail_position": {
+                        "description": "Where the product page's gallery thumbnails sit on desktop. Left out, the saved position stays.\n\n| |\n|---|\n| `left` <br/> A column to the left of the main photo. |\n| `bottom` <br/> A row under the main photo. |",
+                        "$ref": "#/components/schemas/GalleryThumbnailPosition"
+                    },
+                    "gallery_zoom": {
+                        "type": "boolean",
+                        "description": "Whether hovering the product page's main photo magnifies it (desktop). Left out, the saved choice stays."
                     }
                 },
                 "title": "UpdateStoreBrandingRequest"

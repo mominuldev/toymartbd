@@ -42,6 +42,8 @@ const branding: StoreBranding = {
     limits: { site_name: 60, tagline: 80, description: 160, copyright: 120 },
     payment_methods: ['cod', 'sslcommerz'],
     cart_button_position: 'right_center',
+    gallery_thumbnail_position: 'left',
+    gallery_zoom: true,
 };
 
 type Reply = { status: number; body?: unknown };
@@ -169,6 +171,8 @@ describe('site & branding', () => {
             icon_media_id: null,
             share_image_media_id: null,
             cart_button_position: 'right_center',
+            gallery_thumbnail_position: 'left',
+            gallery_zoom: true,
         });
         expect(screen.queryByRole('button', { name: 'Save changes' })).toBeNull();
     });
@@ -202,6 +206,34 @@ describe('site & branding', () => {
 
         fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
         await waitFor(() => expect(putBody(calls).cart_button_position).toBe('top_right'));
+        expect(updateStoreBrandingRequestSchema.safeParse(putBody(calls)).success).toBe(true);
+    });
+
+    it('chooses where the product gallery thumbnails sit and saves it', async () => {
+        const calls = brandingApi(owner);
+        renderApp('/settings/branding');
+
+        const card = await screen.findByRole('region', { name: 'Product gallery' });
+        expect((within(card).getByRole('radio', { name: /Left/ }) as HTMLInputElement).checked).toBe(true);
+        fireEvent.click(within(card).getByRole('radio', { name: /Bottom/ }));
+        expect(bar()!.textContent).toContain('Gallery thumbnails changed');
+
+        fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
+        await waitFor(() => expect(putBody(calls).gallery_thumbnail_position).toBe('bottom'));
+        expect(updateStoreBrandingRequestSchema.safeParse(putBody(calls)).success).toBe(true);
+    });
+
+    it('switches the product gallery zoom off and saves it', async () => {
+        const calls = brandingApi(owner);
+        renderApp('/settings/branding');
+
+        const zoom = await screen.findByRole('switch', { name: 'Zoom on hover' });
+        expect(zoom.getAttribute('aria-checked')).toBe('true');
+        fireEvent.click(zoom);
+        expect(bar()!.textContent).toContain('Gallery zoom changed');
+
+        fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
+        await waitFor(() => expect(putBody(calls).gallery_zoom).toBe(false));
         expect(updateStoreBrandingRequestSchema.safeParse(putBody(calls)).success).toBe(true);
     });
 

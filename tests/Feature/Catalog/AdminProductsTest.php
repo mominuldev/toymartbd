@@ -385,3 +385,12 @@ it('names both prices, in the admin language, when an upsell is not more expensi
     'English' => ['en', 'An upsell must cost more than this product: Toy Train costs ৳2450.00, this product costs ৳2450.00.'],
     'Bangla' => ['bn', 'আপসেলের দাম এই পণ্যের চেয়ে বেশি হতে হবে: খেলনা ট্রেন-এর দাম ৳2450.00, এই পণ্যের দাম ৳2450.00।'],
 ]);
+
+it('gives the product page in the shop on the configured storefront, live or not', function (): void {
+    config(['services.storefront.url' => 'https://shop.test/']);
+
+    $this->postJson('/api/v1/admin/products', adminProductPayload(['status' => 'draft']))
+        ->assertCreated()
+        ->assertJsonPath('is_live', false)
+        ->assertJsonPath('storefront_url', 'https://shop.test/products/wooden-train-set');
+});

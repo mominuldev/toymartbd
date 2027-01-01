@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { renderApp } from '@/test/renderApp';
 import type { Product } from './api';
 import { contentEditor, owner, product, productApi, sentBody, variant } from './fixtures';
+import { cleanSlug } from './productFormModel';
 
 afterEach(() => {
     cleanup();
@@ -90,6 +91,44 @@ describe('product form extras (P4 batch 5)', () => {
 
         await waitFor(() => expect(sentBody(calls, 'PUT')).not.toBeNull());
         expect(sentBody(calls, 'PUT')).toMatchObject({ slug: 'classic-brick-box-500', acknowledge_slug_redirect: true });
+    });
+
+    it('cleans up a custom slug as typed, and refuses one in another script', async () => {
+        const calls = productApi(owner, serve({ ...simple, status: 'draft', is_live: false }));
+        renderApp('/products/42');
+
+        const slug = (await screen.findByLabelText('Slug')) as HTMLInputElement;
+        expect(screen.getByText(/Change it any time/)).toBeTruthy();
+        fireEvent.change(slug, { target: { value: 'নতুন খেলনা' } });
+        fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
+        expect(await screen.findByText(/Use English letters, numbers and hyphens only/)).toBeTruthy();
+        expect(sentBody(calls, 'PUT')).toBeNull();
+
+        fireEvent.change(slug, { target: { value: ' My New  Toy! ' } });
+        fireEvent.blur(slug);
+        await waitFor(() => expect(slug.value).toBe('my-new-toy'));
+        fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
+        await waitFor(() => expect(sentBody(calls, 'PUT')).toMatchObject({ slug: 'my-new-toy' }));
+    });
+
+    it('formats a pasted title into the slug on save, without an error', async () => {
+        const calls = productApi(owner, serve({ ...simple, status: 'draft', is_live: false }));
+        renderApp('/products/42');
+
+        // Saved straight from the field (no blur), as Enter or ⌘S does.
+        const slug = await screen.findByLabelText('Slug');
+        fireEvent.change(slug, { target: { value: 'Mini Projector Flashlight with 6 Picture Discs' } });
+        fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
+        await waitFor(() => expect(sentBody(calls, 'PUT')).toMatchObject({ slug: 'mini-projector-flashlight-with-6-picture-discs' }));
+        expect(slug.getAttribute('aria-invalid')).not.toBe('true');
+        expect(screen.queryByText(/Use English letters/)).toBeNull();
+    });
+
+    it('shortens a slug that is too long at a whole word', () => {
+        const long = cleanSlug('Wooden Train '.repeat(12));
+        expect(long.length).toBeLessThanOrEqual(92);
+        expect(long).toMatch(/-(wooden|train)$/);
+        expect(cleanSlug('a'.repeat(120))).toBe('a'.repeat(92));
     });
 
     it('renders the SEO panel from the server: meter, checklist, tabs', async () => {

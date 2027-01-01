@@ -38,6 +38,12 @@ final readonly class UpdateStoreBranding
             if ($data->cartButton !== null) {
                 self::write(StoreBranding::CART_BUTTON_KEY, $data->cartButton->value, $userId);
             }
+            if ($data->galleryThumbnails !== null) {
+                self::write(StoreBranding::GALLERY_THUMBNAILS_KEY, $data->galleryThumbnails->value, $userId);
+            }
+            if ($data->galleryZoom !== null) {
+                self::write(StoreBranding::GALLERY_ZOOM_KEY, $data->galleryZoom, $userId);
+            }
 
             $after = $data->media['icon_media_id'] ?? null;
             if ($before === $after) {
@@ -49,7 +55,7 @@ final readonly class UpdateStoreBranding
         });
     }
 
-    private static function write(string $key, string|int|null $value, ?int $userId): void
+    private static function write(string $key, string|int|bool|null $value, ?int $userId): void
     {
         if ($value === null) {
             Setting::query()->whereKey($key)->delete();

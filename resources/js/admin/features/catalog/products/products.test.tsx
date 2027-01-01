@@ -235,6 +235,47 @@ describe('product form', () => {
         expect(screen.getByText('Copy created as a draft.')).toBeTruthy();
     });
 
+    it('links to the live product in the shop, in a new tab', async () => {
+        productApi(owner);
+        renderApp('/products/42');
+
+        const preview = await screen.findByRole('link', { name: /^Preview product/ });
+        expect(preview.getAttribute('href')).toBe('https://shop.test/products/brick-box-500');
+        expect(preview.getAttribute('target')).toBe('_blank');
+    });
+
+    it('says why a product that is not live has no preview', async () => {
+        productApi(owner, (url, init) => (/\/products\/42$/.test(url) && (init?.method ?? 'GET') === 'GET' ? { status: 200, body: { ...product, status: 'draft', is_live: false } } : undefined));
+        renderApp('/products/42');
+
+        fireEvent.click(await screen.findByRole('button', { name: 'Preview product' }));
+        expect(await screen.findByText(/not live in the shop yet/)).toBeTruthy();
+        expect(screen.queryByRole('link', { name: /^Preview product/ })).toBeNull();
+    });
+
+    it('goes back to the product list, asking first when there are unsaved edits', async () => {
+        productApi(owner);
+        renderApp('/products/42');
+
+        const name = await screen.findByDisplayValue('Brick Box 500');
+        fireEvent.change(name, { target: { value: 'Brick Box 600' } });
+        fireEvent.click(screen.getByRole('link', { name: 'Back to product list' }));
+        fireEvent.click(await screen.findByRole('button', { name: 'Keep editing' }));
+        expect(screen.getByDisplayValue('Brick Box 600')).toBeTruthy();
+
+        fireEvent.click(screen.getByRole('link', { name: 'Back to product list' }));
+        fireEvent.click(await screen.findByRole('button', { name: 'Discard changes' }));
+        expect(await screen.findByRole('table')).toBeTruthy();
+    });
+
+    it('goes straight back to the product list when nothing changed', async () => {
+        productApi(owner);
+        renderApp('/products/42');
+
+        fireEvent.click(await screen.findByRole('link', { name: 'Back to product list' }));
+        expect(await screen.findByRole('searchbox', { name: 'Search products' })).toBeTruthy();
+    });
+
     it('archives only after the product name is typed', async () => {
         let deleted = false;
         productApi(owner, (url, init) => {

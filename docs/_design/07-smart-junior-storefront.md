@@ -1724,3 +1724,16 @@ The placed home designs are now code (storefront repo, `phase-10/deep-surfaces`)
 **Footer bottom bar.** It has no menu links now, only the copyright and, on phones, the language switch. "Our story" is already in the link columns. "Cookie settings" closes the last link column, because it is how a shopper changes or withdraws consent.
 
 **Trade licence and BIN.** The line shows only the numbers saved in Settings › Store › Business, and disappears when neither is saved. It never says "to be confirmed".
+
+### 20.13 Product gallery: thumbnail position and zoom (owner request, 2027-01-01)
+
+**Desktop, from 1024.** The owner picks where the product page's thumbnails sit at Settings › Store › Site & branding (`gallery_thumbnail_position`, `docs/api/store-settings.md`). Phones and tablets always show them as a row under the photo. The `bottom` layout is built in code only; the Figma file does not have it yet.
+
+| Position | Look |
+|---|---|
+| `left` (default) | The Figma gallery `34:6405`: a column of 88 thumbs beside the 14:15 stage |
+| `bottom` | The stage takes the whole gallery column and is square, so it and the row of 88 thumbs under it fit a 900-tall window |
+
+In both, the strip scrolls to keep the current photo's thumb in view.
+
+**Zoom on hover** (`gallery_zoom`, on by default). Off, the 2× magnifier and its "Hover to zoom" hint are gone; the photo counter stays.

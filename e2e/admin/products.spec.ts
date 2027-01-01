@@ -114,3 +114,44 @@ test('Print labels opens as its own page from a row’s ⋯ menu', async ({ page
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
     if (shots) await page.screenshot({ path: `${shots}/labels-390.png`, fullPage: true });
 });
+
+test('the product form previews a live product and goes back to the list', async ({ page }) => {
+    await signIn(page);
+    await page.goto('/admin/products?status=active');
+    await page.getByRole('table').getByRole('link').first().click();
+    await expect(page).toHaveURL(/\/admin\/products\/\d+/);
+
+    const preview = page.getByRole('link', { name: /^Preview product/ });
+    await expect(preview).toHaveAttribute('href', /^https?:\/\/[^/]+\/products\/[a-z0-9-]+$/);
+    await expect(preview).toHaveAttribute('target', '_blank');
+    for (const width of [1440, 390]) {
+        await page.setViewportSize({ width, height: 900 });
+        await expect(page.getByRole('link', { name: 'Back to product list' })).toBeVisible();
+        expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+        if (process.env.SHOTS_DIR) await page.screenshot({ path: `${process.env.SHOTS_DIR}/product-form-${width}.png` });
+    }
+
+    await page.getByRole('link', { name: 'Back to product list' }).click();
+    await expect(page).toHaveURL(/\/admin\/products$/);
+    await expect(page.getByRole('heading', { name: 'Products', exact: true })).toBeVisible();
+});
+
+test('a live product’s custom slug can be changed again and again, each time confirming the redirect', async ({ page }) => {
+    await signIn(page);
+    await page.goto('/admin/products?status=active');
+    await page.getByRole('table').getByRole('link').first().click();
+    const slug = page.getByLabel('Slug', { exact: true });
+
+    for (const [typed, saved] of [['My Custom Toy', 'my-custom-toy'], ['second-custom-toy', 'second-custom-toy']] as const) {
+        await slug.fill(typed);
+        await slug.blur();
+        await expect(slug).toHaveValue(saved);
+        await page.getByRole('checkbox', { name: 'I understand the old URL will redirect' }).check();
+        const response = page.waitForResponse((r) => r.request().method() === 'PUT' && /\/products\/\d+$/.test(r.url()));
+        await page.getByRole('button', { name: 'Save changes' }).click();
+        expect((await response).status()).toBe(200);
+        await expect(page.getByRole('link', { name: /^Preview product/ })).toHaveAttribute('href', new RegExp(`/products/${saved}$`));
+        await page.reload();
+        await expect(slug).toHaveValue(saved);
+    }
+});

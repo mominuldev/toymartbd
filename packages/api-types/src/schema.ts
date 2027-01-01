@@ -13944,6 +13944,16 @@ export interface components {
             state: string;
         };
         /**
+         * GalleryThumbnailPosition
+         * @description Where the product page's gallery thumbnails sit on desktop (Store settings › Site & branding; owner request 2027-01-01). Phones always show them under the photo, so this has no effect there.
+         *     | |
+         *     |---|
+         *     | `left` <br/> A column to the left of the main photo. |
+         *     | `bottom` <br/> A row under the main photo. |
+         * @enum {string}
+         */
+        GalleryThumbnailPosition: "left" | "bottom";
+        /**
          * Gender
          * @description `products.gender` — nullable: most toys need no gender at all.
          * @enum {string}
@@ -18459,6 +18469,8 @@ export interface components {
              *     changes only with `acknowledge_slug_redirect`.
              */
             is_live: boolean;
+            /** @description The product's page in the shop (STOREFRONT_URL, Bangla). It answers 404 until the product is live. */
+            storefront_url: string;
             /** @description Where the product is sold (stored flags). */
             sales_channels: {
                 online_store: boolean;
@@ -21708,6 +21720,16 @@ export interface components {
              *     | `bottom_right` <br/> A pill at the bottom right. |
              */
             cart_button_position: components["schemas"]["CartButtonPosition"];
+            /**
+             * @description Where the product page's gallery thumbnails sit on desktop (`left` until one is saved).
+             *     | |
+             *     |---|
+             *     | `left` <br/> A column to the left of the main photo. |
+             *     | `bottom` <br/> A row under the main photo. |
+             */
+            gallery_thumbnail_position: components["schemas"]["GalleryThumbnailPosition"];
+            /** @description Whether hovering the product page's main photo magnifies it on desktop (true until switched off). */
+            gallery_zoom: boolean;
         };
         /**
          * StoreCartFollowUpRequest
@@ -21897,6 +21919,16 @@ export interface components {
              *     | `bottom_right` <br/> A pill at the bottom right. |
              */
             cart_button_position: components["schemas"]["CartButtonPosition"];
+            /**
+             * @description Where the product page's gallery thumbnails sit on desktop (Site & branding, additive 2027-01-01).
+             *     | |
+             *     |---|
+             *     | `left` <br/> A column to the left of the main photo. |
+             *     | `bottom` <br/> A row under the main photo. |
+             */
+            gallery_thumbnail_position: components["schemas"]["GalleryThumbnailPosition"];
+            /** @description Whether hovering the product page's main photo magnifies it on desktop (Site & branding, additive 2027-01-01). */
+            gallery_zoom: boolean;
         };
         /** StoreLocation */
         StoreLocation: {
@@ -25202,6 +25234,17 @@ export interface components {
              *     | `bottom_right` <br/> A pill at the bottom right. |
              */
             cart_button_position?: components["schemas"]["CartButtonPosition"];
+            /**
+             * @description Where the product page's gallery thumbnails sit on desktop. Left out, the saved position stays.
+             *
+             *     | |
+             *     |---|
+             *     | `left` <br/> A column to the left of the main photo. |
+             *     | `bottom` <br/> A row under the main photo. |
+             */
+            gallery_thumbnail_position?: components["schemas"]["GalleryThumbnailPosition"];
+            /** @description Whether hovering the product page's main photo magnifies it (desktop). Left out, the saved choice stays. */
+            gallery_zoom?: boolean;
         };
         /**
          * UpdateSupplierRequest

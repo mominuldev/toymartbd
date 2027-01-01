@@ -58,6 +58,9 @@ export type ExpenseRecurrence = z.infer<typeof expenseRecurrenceSchema>;
 export const failedDeliveryReasonSchema = z.enum(["customer_refused","customer_unreachable","wrong_address","customer_cancelled","damaged","other"]);
 export type FailedDeliveryReason = z.infer<typeof failedDeliveryReasonSchema>;
 
+export const galleryThumbnailPositionSchema = z.enum(["left","bottom"]);
+export type GalleryThumbnailPosition = z.infer<typeof galleryThumbnailPositionSchema>;
+
 export const genderSchema = z.enum(["boys","girls","unisex"]);
 export type Gender = z.infer<typeof genderSchema>;
 
@@ -2944,6 +2947,8 @@ export const updateStoreBrandingRequestSchema = z.object({
     "icon_media_id": z.number().int().nullable().optional(),
     "share_image_media_id": z.number().int().nullable().optional(),
     "cart_button_position": cartButtonPositionSchema.optional(),
+    "gallery_thumbnail_position": galleryThumbnailPositionSchema.optional(),
+    "gallery_zoom": z.boolean().optional(),
 });
 export type UpdateStoreBrandingRequestInput = z.input<typeof updateStoreBrandingRequestSchema>;
 

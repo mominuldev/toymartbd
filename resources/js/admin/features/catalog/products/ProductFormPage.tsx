@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
 import { useForm, useWatch, type FieldPath } from 'react-hook-form';
-import { ArrowSquareOutIcon, ArrowUUpLeftIcon, CaretDownIcon, ChartLineUpIcon, CheckIcon, CopyIcon, PrinterIcon, WarningCircleIcon } from '@phosphor-icons/react';
+import { ArrowLeftIcon, ArrowSquareOutIcon, ArrowUUpLeftIcon, CaretDownIcon, ChartLineUpIcon, CheckIcon, CopyIcon, EyeIcon, PrinterIcon, WarningCircleIcon } from '@phosphor-icons/react';
 import { storeProductRequestSchema, updateProductRequestSchema } from '@toymart/api-types/zod';
 import { ApiError } from '@/lib/api';
 import { useI18n } from '@/i18n/I18nProvider';
@@ -46,7 +46,7 @@ import { SeoPanel } from './SeoPanel';
 import { DescriptionEditor } from './DescriptionEditor';
 import { WriteWithAiDialog, productFieldsFromCopy, type CopyTexts } from '@/features/ai/copy';
 import { CertificateFile, StockByBranchCard } from './RailCards';
-import { type Section, sectionLabel, channels, notGeneral, anchor, statusOption, genderOption, URL_PREFIX, AGE_STEPS, noErrors, formatDhakaDateTime, formatDhakaDate, STICKY_OFFSET, SCROLL_KEYS, smoothScroll } from './productFormModel';
+import { cleanSlug, type Section, sectionLabel, channels, notGeneral, anchor, statusOption, genderOption, URL_PREFIX, AGE_STEPS, noErrors, formatDhakaDateTime, formatDhakaDate, STICKY_OFFSET, SCROLL_KEYS, smoothScroll } from './productFormModel';
 import { inputProps, MoneyField } from './ProductFormFields';
 
 /**
@@ -104,6 +104,7 @@ function ProductForm({ id, product }: { id: number | null; product?: Product }) 
     const [pendingImages, setPendingImages] = useState<Media[]>([]);
     const [placed, setPlaced] = useState<PlacedErrors>(noErrors);
     const [confirming, setConfirming] = useState(false);
+    const [leaving, setLeaving] = useState(false);
     const [aiOpen, setAiOpen] = useState(false);
     const [moreOpen, setMoreOpen] = useState(false);
     const addAnother = useRef(false);
@@ -394,7 +395,8 @@ function ProductForm({ id, product }: { id: number | null; product?: Product }) 
             }
         }
 
-        const payload = toPayload(values, { canCost, canOpeningStock: stockMode === 'opening', combos, matrix, relations, product });
+        // Enter and ⌘S save without leaving the field, so its blur clean-up has not run.
+        const payload = toPayload({ ...values, slug: cleanSlug(values.slug) }, { canCost, canOpeningStock: stockMode === 'opening', combos, matrix, relations, product });
         const another = addAnother.current;
         addAnother.current = false;
 
@@ -402,7 +404,7 @@ function ProductForm({ id, product }: { id: number | null; product?: Product }) 
         const schema = id === null ? storeProductRequestSchema : updateProductRequestSchema;
         const parsed = schema.safeParse(payload);
         if (!parsed.success) {
-            place(parsed.error.issues.map((issue) => ({ field: issue.path.join('.'), message: issue.message })));
+            place(parsed.error.issues.map((issue) => ({ field: issue.path.join('.'), message: issue.path[0] === 'slug' && issue.code === 'invalid_format' ? t('products.slug.invalid') : issue.message })));
             return;
         }
 
@@ -523,6 +525,33 @@ function ProductForm({ id, product }: { id: number | null; product?: Product }) 
                         </p>
                     )}
                 </div>
+                <Link
+                    to="/products"
+                    className={buttonClass('outline')}
+                    onClick={(event) => {
+                        // A new tab (⌘/Ctrl/Shift-click) leaves this page and its edits alone.
+                        if (dirtyCount === 0 || event.metaKey || event.ctrlKey || event.shiftKey) return;
+                        event.preventDefault();
+                        setLeaving(true);
+                    }}
+                >
+                    <ArrowLeftIcon size={16} aria-hidden />
+                    {t('products.back')}
+                </Link>
+                {product &&
+                    (product.is_live ? (
+                        <a href={product.storefront_url} target="_blank" rel="noopener" className={buttonClass('outline')} title={dirtyCount > 0 ? t('products.preview.saved') : undefined}>
+                            <EyeIcon size={16} aria-hidden />
+                            {t('products.preview')}
+                            <span className="sr-only"> {t('products.preview.newTab')}</span>
+                        </a>
+                    ) : (
+                        // The shop has no page for it yet (404): say why instead of opening one. Focusable, so the reason is reachable.
+                        <Button variant="outline" aria-disabled title={t('products.preview.notLive')} className="text-fg-disabled" onClick={() => notify(t('products.preview.notLive'))}>
+                            <EyeIcon size={16} aria-hidden />
+                            {t('products.preview')}
+                        </Button>
+                    ))}
                 {product && (
                     // Print labels is its own page with this product chosen. With unsaved edits it
                     // opens in a new tab, so leaving never throws the edits away; it prints saved data.
@@ -872,10 +901,10 @@ function ProductForm({ id, product }: { id: number | null; product?: Product }) 
                                 after Status (Figma has it in the main column under Search & social). */}
                             <ProductSection title={t('products.section.url')} forceOpen={Boolean(errorOf('slug'))}>
                             <div className="flex flex-col gap-2">
-                                <Field label={t('products.field.slugShort')} hint={slugChanged ? undefined : t('products.field.slugHint')} error={errorOf('slug')}>
+                                <Field label={t('products.field.slugShort')} hint={slugChanged ? undefined : t(product ? 'products.field.slugHintSaved' : 'products.field.slugHint')} error={errorOf('slug')}>
                                     {(ids) => (
                                         <span className="flex h-10 items-stretch overflow-hidden rounded-sm border border-line-default bg-surface focus-within:border-line-focus not-focus-within:has-aria-invalid:border-line-danger">
-                                            <input {...inputProps(ids)} spellCheck={false} autoCapitalize="none" className="min-w-0 flex-1 bg-transparent px-3 t-admin-mono text-fg-primary outline-none focus-visible:shadow-none" {...register('slug')} />
+                                            <input {...inputProps(ids)} spellCheck={false} autoCapitalize="none" className="min-w-0 flex-1 bg-transparent px-3 t-admin-mono text-fg-primary outline-none focus-visible:shadow-none" {...register('slug', { onBlur: () => setValue('slug', cleanSlug(getValues('slug')), { shouldDirty: true }) })} />
                                             {slugOk && (
                                                 <span className="flex items-center pe-3">
                                                     <CheckIcon size={16} aria-label={t('products.slug.ok')} className="text-feedback-success" />
@@ -887,7 +916,7 @@ function ProductForm({ id, product }: { id: number | null; product?: Product }) 
                                 {/* The full address, under the field: the rail is too narrow for the prefix inline. */}
                                 <p className="t-admin-mono-sm break-all text-fg-tertiary">
                                     {URL_PREFIX}
-                                    <span className="text-fg-secondary">{slug.trim() || t('products.slug.auto')}</span>
+                                    <span className="text-fg-secondary">{slug.trim() || (product?.slug ?? t('products.slug.auto'))}</span>
                                 </p>
                                 {slugChanged && product && (
                                     <div className="flex items-start gap-3 rounded-sm border border-feedback-warning bg-subtle p-4">
@@ -1001,6 +1030,16 @@ function ProductForm({ id, product }: { id: number | null; product?: Product }) 
                     )}
                 </FormActions>
             </form>
+
+            <ConfirmDialog
+                open={leaving}
+                title={t('products.leave.title')}
+                body={t('products.leave.body')}
+                confirmLabel={t('products.leave.discard')}
+                cancelLabel={t('products.leave.stay')}
+                onClose={() => setLeaving(false)}
+                onConfirm={() => navigate('/products')}
+            />
 
             {product && (
                 <ConfirmDialog
