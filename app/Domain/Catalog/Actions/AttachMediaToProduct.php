@@ -6,10 +6,10 @@ namespace App\Domain\Catalog\Actions;
 
 use App\Domain\Catalog\Events\ProductChanged;
 use App\Domain\Catalog\Media\Actions\UploadMedia;
-use App\Domain\Catalog\Media\Models\Media;
 use App\Domain\Catalog\Models\Product;
 use App\Domain\Catalog\Models\ProductImage;
 use App\Domain\Catalog\Models\ProductVariant;
+use App\Domain\Catalog\Services\ProductImageMedia;
 use App\Domain\Catalog\Services\ProductImageMediaMirror;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -25,7 +25,7 @@ use Illuminate\Validation\ValidationException;
  */
 final readonly class AttachMediaToProduct
 {
-    public function __construct(private ProductImageMediaMirror $mirror) {}
+    public function __construct(private ProductImageMedia $media, private ProductImageMediaMirror $mirror) {}
 
     /**
      * @param  array{alt_text?: string|null, alt_text_bn?: string|null, variant_id?: int|null}  $attributes
@@ -41,21 +41,7 @@ final readonly class AttachMediaToProduct
         return DB::transaction(function () use ($product, $mediaId, $attributes, $variantId): ProductImage {
             // Lock order: product, then media — the same order as every product-image write.
             Product::query()->whereKey($product->id)->lockForUpdate()->first();
-            $media = Media::query()->lockForUpdate()->find($mediaId);
-
-            if ($media === null) {
-                throw ValidationException::withMessages(['media_id' => (string) __('validation.exists', ['attribute' => 'media id'])]);
-            }
-
-            if (! $media->isImage()) {
-                throw ValidationException::withMessages(['media_id' => (string) __('media.attach.not_image')]);
-            }
-
-            // A gallery image is cropped, sent to Google Merchant and Meta feeds, and shown
-            // through renditions — all raster. SVG stays in the library for content blocks.
-            if ($media->isVector()) {
-                throw ValidationException::withMessages(['media_id' => (string) __('media.attach.svg')]);
-            }
+            $media = $this->media->usable($mediaId, 'media_id');
 
             $existing = ProductImage::query()->where('product_id', $product->id);
 

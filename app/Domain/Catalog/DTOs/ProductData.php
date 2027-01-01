@@ -23,6 +23,9 @@ use DateTimeInterface;
  * - `publishedAt` null: keep the current value, or stamp "now" on first activation.
  * - `salesChannels`, `vatRate`, `compliance` null: keep the current values (the
  *   column defaults on create), so older callers that do not send them change nothing.
+ * - `removedImageIds`, `replacedImages`, `videoMediaId`: images to delete, library images to put in an
+ *   image's place, and a library video to use, all with the save (update only). `imageOrder` and
+ *   `videoPosition` null: keep the gallery's order.
  * - `videoUrl` null: keep the current link; an empty string clears it.
  */
 final readonly class ProductData
@@ -33,6 +36,9 @@ final readonly class ProductData
      * @param  list<VariantOptionData>  $options
      * @param  list<VariantData>  $variants
      * @param  list<RelationData>|null  $relations
+     * @param  list<int>  $removedImageIds
+     * @param  array<int, int>  $replacedImages  image id → media id
+     * @param  list<int>|null  $imageOrder
      */
     public function __construct(
         public string $name,
@@ -65,5 +71,10 @@ final readonly class ProductData
         public ?string $vatRate = null,
         public ?ComplianceData $compliance = null,
         public ?string $videoUrl = null,
+        public array $removedImageIds = [],
+        public array $replacedImages = [],
+        public ?int $videoMediaId = null,
+        public ?array $imageOrder = null,
+        public ?int $videoPosition = null,
     ) {}
 }

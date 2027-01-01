@@ -92838,6 +92838,55 @@
                     "is_featured": {
                         "type": "boolean"
                     },
+                    "removed_image_ids": {
+                        "type": "array",
+                        "description": "Images to delete with this save (the form removes a tile at once, but the file goes only\nwhen the product is saved). An id that is already gone, or not this product's, is ignored.",
+                        "items": {
+                            "type": "integer"
+                        },
+                        "maxItems": 50
+                    },
+                    "replaced_images": {
+                        "type": "array",
+                        "description": "Library images that take an image's place with this save: its position, primary flag and variant stay.",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "id": {
+                                    "type": "integer"
+                                },
+                                "media_id": {
+                                    "type": "integer"
+                                }
+                            },
+                            "required": [
+                                "id",
+                                "media_id"
+                            ]
+                        },
+                        "maxItems": 50
+                    },
+                    "video_media_id": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ],
+                        "description": "A library video to use with this save, in place of the current one."
+                    },
+                    "image_order": {
+                        "type": "array",
+                        "description": "The gallery's new order. An id that is gone is ignored; an image not listed follows at the\nend. `video_position`: how many of them come before the product's video.",
+                        "items": {
+                            "type": "integer"
+                        },
+                        "maxItems": 50,
+                        "uniqueItems": true
+                    },
+                    "video_position": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 100
+                    },
                     "published_at": {
                         "type": [
                             "string",
@@ -102946,6 +102995,55 @@
                     },
                     "is_featured": {
                         "type": "boolean"
+                    },
+                    "removed_image_ids": {
+                        "type": "array",
+                        "description": "Images to delete with this save (the form removes a tile at once, but the file goes only\nwhen the product is saved). An id that is already gone, or not this product's, is ignored.",
+                        "items": {
+                            "type": "integer"
+                        },
+                        "maxItems": 50
+                    },
+                    "replaced_images": {
+                        "type": "array",
+                        "description": "Library images that take an image's place with this save: its position, primary flag and variant stay.",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "id": {
+                                    "type": "integer"
+                                },
+                                "media_id": {
+                                    "type": "integer"
+                                }
+                            },
+                            "required": [
+                                "id",
+                                "media_id"
+                            ]
+                        },
+                        "maxItems": 50
+                    },
+                    "video_media_id": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ],
+                        "description": "A library video to use with this save, in place of the current one."
+                    },
+                    "image_order": {
+                        "type": "array",
+                        "description": "The gallery's new order. An id that is gone is ignored; an image not listed follows at the\nend. `video_position`: how many of them come before the product's video.",
+                        "items": {
+                            "type": "integer"
+                        },
+                        "maxItems": 50,
+                        "uniqueItems": true
+                    },
+                    "video_position": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 100
                     },
                     "published_at": {
                         "type": [

@@ -86,14 +86,18 @@ export function useProduct(id: number | null) {
 }
 
 /** POST creates; PUT replaces the whole document (fields, categories, matrix, curated relations). */
-export function useSaveProduct(id: number | null) {
+/** `afterSave` is part of the save: it runs once the document is stored, before the save counts as done. */
+export function useSaveProduct(id: number | null, afterSave?: (product: Product) => Promise<void>) {
     const client = useQueryClient();
 
     return useMutation({
-        mutationFn: (input: ProductInput) =>
-            id === null
+        mutationFn: async (input: ProductInput) => {
+            const product = await (id === null
                 ? api<Product>('/products', { method: 'POST', body: JSON.stringify(input) })
-                : api<Product>(`/products/${id}`, { method: 'PUT', body: JSON.stringify(input) }),
+                : api<Product>(`/products/${id}`, { method: 'PUT', body: JSON.stringify(input) }));
+            await afterSave?.(product);
+            return product;
+        },
         onSuccess: (product) => {
             client.setQueryData(productKeys.one(product.id), product);
             void client.invalidateQueries({ queryKey: [...productKeys.all, 'list'] });

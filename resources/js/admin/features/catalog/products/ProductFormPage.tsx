@@ -50,7 +50,7 @@ import { WriteWithAiDialog, productFieldsFromCopy, type CopyTexts } from '@/feat
 import { CertificateFile, StockByBranchCard } from './RailCards';
 import { cleanSlug, type Section, sectionLabel, channels, notGeneral, anchor, statusOption, genderOption, URL_PREFIX, AGE_STEPS, noErrors, formatDhakaDateTime, formatDhakaDate, STICKY_OFFSET, SCROLL_KEYS, smoothScroll } from './productFormModel';
 import { inputProps, MoneyField } from './ProductFormFields';
-import { patchVideo, uploadVideo } from '@/features/catalog/media/api';
+import { imageEditCount, imageEditPayload, imageKeys, noImageEdits, patchVideo, uploadVideo, type ImageEdits } from '@/features/catalog/media/api';
 
 /**
  * Product create / edit (B4, Figma "B · 12 Product edit" 241:37883; 768 · 230:22079).
@@ -84,7 +84,12 @@ function ProductForm({ id, product }: { id: number | null; product?: Product }) 
     const [search, setSearch] = useSearchParams();
     const formId = useId();
 
-    const save = useSaveProduct(id);
+    const client = useQueryClient();
+    const [imageEdits, setImageEdits] = useState<ImageEdits>(noImageEdits);
+    // The edits stay on screen until the gallery has been read again, so no old tile flashes by.
+    const save = useSaveProduct(id, async (saved) => {
+        if (imageEditCount(imageEdits) > 0) await client.refetchQueries({ queryKey: imageKeys.list(saved.id) });
+    });
     const archive = useArchiveProduct(id ?? 0);
     const duplicate = useDuplicateProduct(id ?? 0);
     const attributes = useAttributes();
@@ -105,7 +110,6 @@ function ProductForm({ id, product }: { id: number | null; product?: Product }) 
     const [matrix, setMatrix] = useState<MatrixState>(initialMatrix);
     const [relations, setRelations] = useState<RelationRow[]>(initialRelations);
     const [pendingImages, setPendingImages] = useState<Media[]>([]);
-    const client = useQueryClient();
     const [pendingVideo, setPendingVideo] = useState<File | Media | null>(null);
     const [placed, setPlaced] = useState<PlacedErrors>(noErrors);
     const [confirming, setConfirming] = useState(false);
@@ -254,7 +258,7 @@ function ProductForm({ id, product }: { id: number | null; product?: Product }) 
     const seoKeys = Object.values(dirtyFields.seo ?? {}).filter(Boolean).length;
     const dirtySections: Record<Section, boolean> = {
         general: generalKeys.length > 0,
-        media: Boolean(dirtyFields.video_url),
+        media: Boolean(dirtyFields.video_url) || imageEditCount(imageEdits) > 0,
         pricing: simpleKeys > 0,
         variants: matrixDirty,
         inventory: false,
@@ -262,7 +266,7 @@ function ProductForm({ id, product }: { id: number | null; product?: Product }) 
         related: relationsDirty,
     };
     const dirtyCount = Object.values(dirtySections).filter(Boolean).length;
-    const changeCount = generalKeys.length + simpleKeys + seoKeys + (dirtyFields.video_url ? 1 : 0) + (matrixDirty ? 1 : 0) + (relationsDirty ? 1 : 0);
+    const changeCount = generalKeys.length + simpleKeys + seoKeys + (dirtyFields.video_url ? 1 : 0) + imageEditCount(imageEdits) + (matrixDirty ? 1 : 0) + (relationsDirty ? 1 : 0);
 
     const errorSections: Record<Section, boolean> = {
         general: Object.keys(formState.errors).some((k) => !notGeneral.has(k)) || placed.other.length > 0,
@@ -379,6 +383,7 @@ function ProductForm({ id, product }: { id: number | null; product?: Product }) 
         reset(toForm(product));
         setMatrix(initialMatrix);
         setRelations(initialRelations);
+        setImageEdits(noImageEdits);
         setPlaced(noErrors);
     };
 
@@ -404,7 +409,10 @@ function ProductForm({ id, product }: { id: number | null; product?: Product }) 
         }
 
         // Enter and ⌘S save without leaving the field, so its blur clean-up has not run.
-        const payload = toPayload({ ...values, slug: cleanSlug(values.slug) }, { canCost, canOpeningStock: stockMode === 'opening', combos, matrix, relations, product });
+        const payload = {
+            ...toPayload({ ...values, slug: cleanSlug(values.slug) }, { canCost, canOpeningStock: stockMode === 'opening', combos, matrix, relations, product }),
+            ...imageEditPayload(imageEdits),
+        };
         const another = addAnother.current;
         addAnother.current = false;
 
@@ -418,6 +426,7 @@ function ProductForm({ id, product }: { id: number | null; product?: Product }) 
 
         save.mutate(payload, {
             onSuccess: async (saved) => {
+                setImageEdits(noImageEdits);
                 notify(t(id === null ? 'products.created' : 'products.saved'));
                 if (id === null && pendingImages.length > 0) {
                     const failed = await attachPendingImages(saved.id, pendingImages);
@@ -781,12 +790,14 @@ function ProductForm({ id, product }: { id: number | null; product?: Product }) 
                             <div id={anchor('media')} className="scroll-mt-32">
                                 <ImagesPanel
                                     product={product}
-                                    disabled={!editable}
+                                    disabled={!editable || save.isPending}
+                                    edits={imageEdits}
+                                    onEditsChange={setImageEdits}
                                     pending={pendingImages}
                                     onPendingChange={id === null ? setPendingImages : undefined}
                                     onPendingVideo={id === null ? setPendingVideo : undefined}
                                     video={{
-                                        file: product ? (product.video_file ?? null) : pendingVideo && (pendingVideo instanceof File ? { name: pendingVideo.name, url: null } : { name: pendingVideo.filename, url: pendingVideo.public_url }),
+                                        file: imageEdits.video ? { name: imageEdits.video.filename, url: imageEdits.video.public_url } : product ? (product.video_file ?? null) : pendingVideo && (pendingVideo instanceof File ? { name: pendingVideo.name, url: null } : { name: pendingVideo.filename, url: pendingVideo.public_url }),
                                         link: videoLink,
                                         position: product?.video_position ?? null,
                                         linkError: errorOf('video_url'),

@@ -48,6 +48,8 @@ The URL is `MEDIA_CDN_URL` + `{base}/{w}.{fmt}` when that variable is set, other
 - `DELETE` removes the row. Positions close up and the next image is promoted to primary when needed. `DeleteMediaFiles` then removes `{base}` from both disks after commit. It skips a base that another row still references, because a duplicated product shares its source's files.
 - `POST …/images/{image}/crop` re-crops the current master. The rectangle is in the master's pixels, `width × height` on the resource. The result goes to a new base, the renditions regenerate, and the old base is deleted after commit. Crops compound: the original is not kept.
 
+- In the product form, Delete asks for no confirmation, Replace opens the media library and tiles are dragged into order, and **nothing reaches the server before the product is saved** (owner, 2027-01-02). The changes go in the document, `PUT /products/{product}`, in the same transaction, so a refused save changes none: `removed_image_ids`, `replaced_images` (`[{ id, media_id }]`), `video_media_id`, and `image_order` with `video_position` (the order the tiles were dragged into; an id that is gone is ignored, an image not listed follows at the end). A replaced image keeps its row, position, primary flag and variant. Its alt text is the library file's own; a language the file lacks takes the old image's. The old file is released as on `DELETE`.
+
 ## Admin API
 
 All routes sit under `/api/v1/admin/products/{product}/images`. `GET` needs catalog.view. Every write needs catalog.update.

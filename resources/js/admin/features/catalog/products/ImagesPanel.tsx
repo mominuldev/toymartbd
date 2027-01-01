@@ -4,7 +4,7 @@ import { ImageIcon, ImagesIcon, TrashIcon, VideoCameraIcon } from '@phosphor-ico
 import { useI18n } from '@/i18n/I18nProvider';
 import { ImageUploader } from '@/features/catalog/media/ImageUploader';
 import { hasVideo, videoProblem, VideoLinkAdder, VideoTile, VIDEO_TYPES, type VideoSlot } from '@/features/catalog/media/VideoTile';
-import { MAX_IMAGES, patchVideo, useInvalidateImages, useProductImages } from '@/features/catalog/media/api';
+import { MAX_IMAGES, patchVideo, useInvalidateImages, useProductImages, type ImageEdits } from '@/features/catalog/media/api';
 import { attachMediaToProduct, attachVideoToProduct, problemMessage, type Media } from '@/features/media';
 import { MediaPickerModal, type InsertFailure, type MediaPickerContext } from '@/features/media/picker';
 import { Button } from '@/components/ui/Button';
@@ -19,6 +19,9 @@ type Props = {
     /** Create page only: images chosen or uploaded before the product exists, attached right after it is created. */
     pending?: Media[];
     onPendingChange?: (next: Media[]) => void;
+    /** Saved product: deleted and replaced images, held by the form until it is saved. */
+    edits: ImageEdits;
+    onEditsChange: (next: ImageEdits) => void;
     /** The product's one video, a tile of the same list. */
     video: VideoSlot;
     /** Create page only: hold (or drop, with null) a video file or library video until the product exists. */
@@ -33,10 +36,10 @@ type Props = {
  * product is created ({@link attachPendingImages}). Per-variant images and alt text are edited
  * after that, on the saved product.
  */
-export function ImagesPanel({ product, disabled, pending = [], onPendingChange, video, onPendingVideo }: Props) {
+export function ImagesPanel({ product, disabled, pending = [], onPendingChange, edits, onEditsChange, video, onPendingVideo }: Props) {
     if (!product) return <PendingImagesPanel disabled={disabled || !onPendingChange} pending={pending} onChange={onPendingChange ?? (() => undefined)} video={video} onVideo={onPendingVideo ?? (() => undefined)} />;
 
-    return <SavedImagesPanel product={product} disabled={disabled} video={video} />;
+    return <SavedImagesPanel product={product} disabled={disabled} edits={edits} onEditsChange={onEditsChange} video={video} />;
 }
 
 type PendingProps = { disabled: boolean; pending: Media[]; onChange: (next: Media[]) => void; video: VideoSlot; onVideo: (file: File | Media | null) => void };
@@ -182,13 +185,14 @@ export async function attachPendingImages(productId: number, pending: Media[]): 
     return failed;
 }
 
-function SavedImagesPanel({ product, disabled, video }: { product: Product; disabled: boolean; video: VideoSlot }) {
+function SavedImagesPanel({ product, disabled, edits, onEditsChange, video }: { product: Product } & Pick<Props, 'disabled' | 'edits' | 'onEditsChange' | 'video'>) {
     const { t, locale } = useI18n();
     const toast = useToast();
     const images = useProductImages(product.id);
     const client = useQueryClient();
     const invalidate = useInvalidateImages(product.id);
-    const [picking, setPicking] = useState(false);
+    /** What the library is open for: adding, or the tile whose place the pick takes. */
+    const [picking, setPicking] = useState<'add' | 'video' | number | null>(null);
     const panel = useRef<HTMLDivElement>(null);
 
     const count = images.data?.length ?? 0;
@@ -215,6 +219,25 @@ function SavedImagesPanel({ product, disabled, video }: { product: Product; disa
         defaultFolder: 'products',
         warnMissingAlt: true,
     };
+
+    const order = [...(images.data ?? [])].sort((a, b) => a.position - b.position).filter((i) => !edits.removed.includes(i.id));
+    const replaceContext: MediaPickerContext = {
+        ...context,
+        title: picking === 'video' ? t('picker.product.replaceVideo') : t('picker.product.replaceTitle', { n: order.findIndex((i) => i.id === picking) + 1 }),
+        subtitle: name,
+        multiple: false,
+        max: 1,
+        kinds: [picking === 'video' ? 'video' : 'image'],
+        initialKind: picking === 'video' ? 'video' : 'image',
+        ...(picking === 'video' ? { hint: undefined, ratio: null, minSize: null, warnMissingAlt: false } : {}),
+    };
+
+    /** Held by the form like every other change: the server hears of it with "Save changes". */
+    function replace([media]: Media[]): Promise<InsertFailure[]> {
+        if (media && picking === 'video') onEditsChange({ ...edits, video: media });
+        else if (media && typeof picking === 'number') onEditsChange({ ...edits, replaced: { ...edits.replaced, [picking]: media } });
+        return Promise.resolve([]);
+    }
 
     /**
      * One request per file, in pick order, each after the previous one lands: the server
@@ -266,17 +289,21 @@ function SavedImagesPanel({ product, disabled, video }: { product: Product; disa
                 productName={product.name}
                 variants={variants}
                 disabled={disabled}
+                edits={edits}
+                onEditsChange={onEditsChange}
+                onReplace={setPicking}
                 video={video}
                 headerAction={
                     !disabled && (
-                        <Button variant="outline" size="sm" disabled={!images.isSuccess} onClick={() => setPicking(true)}>
+                        <Button variant="outline" size="sm" disabled={!images.isSuccess} onClick={() => setPicking('add')}>
                             <ImagesIcon size={16} aria-hidden />
                             {t('picker.product.open')}
                         </Button>
                     )
                 }
             />
-            {picking && <MediaPickerModal context={context} onInsert={attach} onAddAlt={attachThenFocusAlt} onClose={() => setPicking(false)} />}
+            {picking === 'add' && <MediaPickerModal context={context} onInsert={attach} onAddAlt={attachThenFocusAlt} onClose={() => setPicking(null)} />}
+            {picking !== null && picking !== 'add' && <MediaPickerModal context={replaceContext} onInsert={replace} onClose={() => setPicking(null)} />}
         </div>
     );
 }

@@ -22505,6 +22505,24 @@ export interface components {
              */
             video_url?: string | null;
             is_featured?: boolean;
+            /**
+             * @description Images to delete with this save (the form removes a tile at once, but the file goes only
+             *     when the product is saved). An id that is already gone, or not this product's, is ignored.
+             */
+            removed_image_ids?: number[];
+            /** @description Library images that take an image's place with this save: its position, primary flag and variant stay. */
+            replaced_images?: {
+                id: number;
+                media_id: number;
+            }[];
+            /** @description A library video to use with this save, in place of the current one. */
+            video_media_id?: number | null;
+            /**
+             * @description The gallery's new order. An id that is gone is ignored; an image not listed follows at the
+             *     end. `video_position`: how many of them come before the product's video.
+             */
+            image_order?: number[];
+            video_position?: number;
             /** Format: date-time */
             published_at?: string | null;
             options?: {
@@ -25333,6 +25351,24 @@ export interface components {
              */
             video_url?: string | null;
             is_featured?: boolean;
+            /**
+             * @description Images to delete with this save (the form removes a tile at once, but the file goes only
+             *     when the product is saved). An id that is already gone, or not this product's, is ignored.
+             */
+            removed_image_ids?: number[];
+            /** @description Library images that take an image's place with this save: its position, primary flag and variant stay. */
+            replaced_images?: {
+                id: number;
+                media_id: number;
+            }[];
+            /** @description A library video to use with this save, in place of the current one. */
+            video_media_id?: number | null;
+            /**
+             * @description The gallery's new order. An id that is gone is ignored; an image not listed follows at the
+             *     end. `video_position`: how many of them come before the product's video.
+             */
+            image_order?: number[];
+            video_position?: number;
             /** Format: date-time */
             published_at?: string | null;
             options?: {

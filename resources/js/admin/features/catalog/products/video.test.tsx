@@ -80,7 +80,7 @@ describe('product video in the image list', () => {
         await waitFor(() => expect(sentBody(calls, 'PUT')).toMatchObject({ video_url: 'https://youtu.be/Abc_def-123' }));
     });
 
-    it('moves among the images by drag and by keyboard, and saves its place', async () => {
+    it('moves among the images by drag and by keyboard, and saves its place with the product', async () => {
         const image = (id: number, position: number) => ({
             id, position, variant_id: null, url: '/i.webp', urls: { thumb: '/i.webp', medium: null, large: null }, srcset: { webp: null, avif: null },
             width: 1200, height: 1200, processing_status: 'ready', alt_text: 'a', alt_text_bn: 'আ', is_primary: position === 0,
@@ -88,10 +88,9 @@ describe('product video in the image list', () => {
         const data = [image(1, 0), image(2, 1)];
         const body = { ...simple, video_file: uploaded };
         const calls = productApi(owner, (url) => {
-            if (url.endsWith('/images') || url.endsWith('/images/reorder')) return { status: 200, body: { data } };
+            if (url.endsWith('/images')) return { status: 200, body: { data } };
             return url.endsWith('/products/42') ? { status: 200, body } : undefined;
         });
-        const sent = () => calls.mock.calls.filter(([url]) => String(url).endsWith('/images/reorder')).map(([, init]) => JSON.parse(String(init?.body)) as unknown);
         renderApp('/products/42');
         const region = within(await images());
         await region.findByRole('button', { name: 'Delete image 2' });
@@ -102,14 +101,17 @@ describe('product video in the image list', () => {
         const tile = (name: string | RegExp) => region.getByRole('button', { name }).closest('li')!;
         fireEvent.dragStart(tile(/^Reorder the video/), { dataTransfer });
         fireEvent.drop(tile('Delete image 1'), { dataTransfer });
-        await waitFor(() => expect(sent()).toEqual([{ ids: [1, 2], video_position: 0 }]));
-        await waitFor(() => expect(order()).toEqual(['video', 'image 1', 'image 2']));
+        expect(order()).toEqual(['video', 'image 1', 'image 2']);
 
         const handle = region.getByRole('button', { name: /^Reorder the video/ });
         fireEvent.keyDown(handle, { key: ' ' });
         fireEvent.keyDown(handle, { key: 'ArrowRight' });
-        await waitFor(() => expect(sent()[1]).toEqual({ ids: [1, 2], video_position: 1 }));
-        await waitFor(() => expect(order()).toEqual(['image 1', 'video', 'image 2']));
+        expect(order()).toEqual(['image 1', 'video', 'image 2']);
+        expect(region.getByText(/The new order will be saved when you save/)).toBeTruthy();
+        expect(calls.mock.calls.some(([url, init]) => String(url).endsWith('/reorder') || init?.method === 'PUT')).toBe(false);
+
+        fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
+        await waitFor(() => expect(sentBody(calls, 'PUT')).toMatchObject({ image_order: [1, 2], video_position: 1 }));
     });
 
     it('replaces the video a product already has, without removing it first', async () => {

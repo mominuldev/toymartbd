@@ -1,10 +1,12 @@
-import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { QueryClientProvider } from '@tanstack/react-query';
+import { useState } from 'react';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { I18nProvider, type Locale } from '@/i18n/I18nProvider';
 import { createQueryClient } from '@/lib/queryClient';
+import { brickBox } from '@/features/media/fixtures';
 import { mockApi } from '@/test/renderApp';
-import type { ProductImage } from './api';
+import { imageEditPayload, noImageEdits, type ImageEdits, type ProductImage } from './api';
 import { cropRect } from './CropDialog';
 import { ImageUploader } from './ImageUploader';
 
@@ -45,19 +47,27 @@ function renderUploader(images: ProductImage[], { locale = 'en' as Locale, disab
     const calls = mockApi((url, init) => {
         const method = init?.method ?? 'GET';
         if (url.endsWith('/products/9/images') && method === 'GET') return { status: 200, body: { data: images } };
-        if (url.endsWith('/images/reorder')) return { status: 200, body: { data: images } };
         if (method === 'PATCH') return { status: 200, body: images[0] };
-        if (method === 'DELETE') return { status: 204 };
         return { status: 404 };
     });
     const client = createQueryClient();
     client.setDefaultOptions({ queries: { ...client.getDefaultOptions().queries, retry: false } });
     const invalidate = vi.spyOn(client, 'invalidateQueries');
 
+    const edits: { current: ImageEdits } = { current: noImageEdits };
+    const onReplace = vi.fn();
+    let setEdits: (next: ImageEdits) => void = () => undefined;
+    function Form() {
+        const [value, setValue] = useState(noImageEdits);
+        edits.current = value;
+        setEdits = setValue;
+        return <ImageUploader productId={9} variants={variants} disabled={disabled} productName="Brick Box" edits={value} onEditsChange={setValue} onReplace={onReplace} />;
+    }
+
     render(
         <QueryClientProvider client={client}>
             <I18nProvider initialLocale={locale}>
-                <ImageUploader productId={9} variants={variants} disabled={disabled} productName="Brick Box" />
+                <Form />
             </I18nProvider>
         </QueryClientProvider>,
     );
@@ -67,7 +77,7 @@ function renderUploader(images: ProductImage[], { locale = 'en' as Locale, disab
             .filter(([, init]) => (init as RequestInit | undefined)?.method && (init as RequestInit).method !== 'GET')
             .map(([url, init]) => ({ url: String(url), method: (init as RequestInit).method, body: (init as RequestInit).body ? JSON.parse(String((init as RequestInit).body)) : undefined }));
 
-    return { calls, writes, invalidate, client };
+    return { calls, writes, invalidate, client, edits, onReplace, setEdits: (next: ImageEdits) => setEdits(next) };
 }
 
 describe('ImageUploader', () => {
@@ -117,39 +127,106 @@ describe('ImageUploader', () => {
     });
 
     it('reorders with the keyboard and announces the move', async () => {
-        const { writes } = renderUploader([image(1, 0), image(2, 1), image(3, 2)]);
+        const { writes, edits } = renderUploader([image(1, 0), image(2, 1), image(3, 2)]);
 
         const handle = await screen.findByRole('button', { name: /Reorder image 1/ });
         fireEvent.keyDown(handle, { key: ' ' });
         expect(handle.getAttribute('aria-pressed')).toBe('true');
         fireEvent.keyDown(handle, { key: 'ArrowRight' });
 
-        await waitFor(() => expect(writes()).toEqual([{ url: '/api/v1/admin/products/9/images/reorder', method: 'POST', body: { ids: [2, 1, 3] } }]));
+        expect(edits.current.order).toEqual([2, 1, 3]);
+        expect(writes()).toEqual([]);
         expect(screen.getByText('Image 1 of 3 moved to position 2.')).toBeTruthy();
     });
 
+    it('makes room while a tile is dragged, saves the order shown, and puts it back without a drop', async () => {
+        const { writes, edits } = renderUploader([image(1, 0), image(2, 1), image(3, 2)]);
+        await screen.findByRole('heading', { name: 'Images (3 of 10)' });
+        const shown = () => screen.getAllByRole('button', { name: /^Delete image/ }).map((b) => b.getAttribute('aria-label')!.slice(-1)).join('');
+        const tile = (n: number) => screen.getByRole('button', { name: `Delete image ${n}` }).closest('li')!;
+        const dataTransfer = { effectAllowed: '', dropEffect: '', types: [], files: [] };
+
+        fireEvent.dragStart(tile(1), { dataTransfer });
+        fireEvent.dragOver(tile(3), { dataTransfer });
+        expect(shown()).toBe('231');
+        expect(writes()).toEqual([]);
+        fireEvent.dragEnd(tile(1), { dataTransfer });
+        expect(shown()).toBe('123');
+
+        await new Promise((resolve) => setTimeout(resolve, 200)); // the tiles have slid
+        fireEvent.dragStart(tile(1), { dataTransfer });
+        fireEvent.dragOver(tile(2), { dataTransfer });
+        expect(shown()).toBe('213');
+        fireEvent.drop(tile(1), { dataTransfer }); // under the pointer now: the dragged tile itself
+        expect(edits.current.order).toEqual([2, 1, 3]);
+        expect(writes()).toEqual([]);
+
+        // Let go beside the list: the panel takes the drop (an unprevented dragenter cancels it), and keeps what is shown.
+        await new Promise((resolve) => setTimeout(resolve, 200));
+        const title = screen.getByRole('heading', { name: 'Images (3 of 10)' });
+        fireEvent.dragStart(tile(3), { dataTransfer });
+        fireEvent.dragOver(tile(1), { dataTransfer });
+        expect(fireEvent.dragEnter(title, { dataTransfer })).toBe(false);
+        fireEvent.drop(title, { dataTransfer });
+        expect(edits.current.order).toEqual([3, 2, 1]);
+    });
+
     it('moves the selected image with the touch buttons', async () => {
-        const { writes } = renderUploader([image(1, 0), image(2, 1)]);
+        const { writes, edits } = renderUploader([image(1, 0), image(2, 1)]);
 
         await screen.findByRole('heading', { name: 'Images (2 of 10)' });
         fireEvent.click(screen.getAllByRole('listitem')[1]!);
         fireEvent.click(screen.getByRole('button', { name: 'Move left' }));
 
-        await waitFor(() => expect(writes()[0]?.body).toEqual({ ids: [2, 1] }));
+        expect(edits.current.order).toEqual([2, 1]);
+        expect(writes()).toEqual([]);
     });
 
-    it('deletes only after the typed confirmation', async () => {
-        const { writes } = renderUploader([image(1, 0), image(2, 1)]);
+    it('takes a deleted image off the list without a dialog, and sends nothing before the save', async () => {
+        const { writes, edits } = renderUploader([image(1, 0), image(2, 1), image(3, 2)]);
 
-        fireEvent.click(await screen.findByRole('button', { name: 'Delete image 2' }));
-        const dialog = screen.getByRole('dialog');
-        const confirm = within(dialog).getByRole('button', { name: 'Delete image' });
-        expect((confirm as HTMLButtonElement).disabled).toBe(true);
+        fireEvent.click(await screen.findByRole('button', { name: 'Delete image 1' }));
+        expect(screen.queryByRole('dialog')).toBeNull();
+        expect(screen.getByRole('heading', { name: 'Images (2 of 10)' })).toBeTruthy();
+        // The next image slid into the same place, and leads now: a double click must not take it too.
+        expect(screen.getByRole('button', { name: 'Image 1 is primary' })).toBeTruthy();
+        fireEvent.click(screen.getByRole('button', { name: 'Delete image 1' }));
+        expect(edits.current.removed).toEqual([1]);
+        expect(screen.getByText(/1 image\(s\) will be deleted when you save\. If you leave without saving, nothing changes\./)).toBeTruthy();
+        expect(writes()).toEqual([]);
 
-        fireEvent.change(within(dialog).getByLabelText('Type “delete” to confirm'), { target: { value: 'delete' } });
-        fireEvent.click(confirm);
+        fireEvent.click(screen.getAllByRole('listitem')[0]!);
+        fireEvent.click(screen.getByRole('button', { name: 'Move right' }));
+        expect(imageEditPayload(edits.current)).toEqual({ removed_image_ids: [1], image_order: [3, 2] });
 
-        await waitFor(() => expect(writes()).toEqual([{ url: '/api/v1/admin/products/9/images/2', method: 'DELETE', body: undefined }]));
+        fireEvent.click(screen.getByRole('button', { name: 'Undo' }));
+        expect(screen.getByRole('heading', { name: 'Images (3 of 10)' })).toBeTruthy();
+    });
+
+    it('asks the library for a replacement, and shows it in place until the save', async () => {
+        const { writes, edits, onReplace, setEdits } = renderUploader([image(1, 0), image(2, 1)]);
+
+        fireEvent.click(await screen.findByRole('button', { name: 'Replace image 2' }));
+        expect(onReplace).toHaveBeenCalledWith(2);
+        act(() => setEdits({ ...noImageEdits, replaced: { 2: brickBox } }));
+        expect(screen.getByText('Not saved yet')).toBeTruthy();
+        expect(screen.getByText(/1 image\(s\) will be replaced when you save/)).toBeTruthy();
+        expect(screen.getByRole('heading', { name: 'Images (2 of 10)' })).toBeTruthy();
+
+        // Deleting the tile afterwards forgets the replacement.
+        fireEvent.click(screen.getByRole('button', { name: 'Delete image 2' }));
+        expect(edits.current).toEqual({ ...noImageEdits, removed: [2] });
+        expect(writes()).toEqual([]);
+    });
+
+    it('never picks a tile up by its text fields', async () => {
+        renderUploader([image(1, 0), image(2, 1)]);
+        const field = await screen.findByLabelText('Alt text (English), image 1');
+        const tile = field.closest('li')!;
+        fireEvent.pointerDown(field);
+        expect(tile.draggable).toBe(false);
+        fireEvent.pointerDown(tile);
+        expect(tile.draggable).toBe(true);
     });
 
     it('pre-checks type and size in the browser and uploads the rest with progress', async () => {

@@ -1788,6 +1788,14 @@ export const storeProductRequestSchema = z.object({
     "warranty_months": z.number().int().min(0).max(120).nullable().optional(),
     "video_url": z.string().max(2048).nullable().optional(),
     "is_featured": z.boolean().optional(),
+    "removed_image_ids": z.array(z.number().int()).max(50).optional(),
+    "replaced_images": z.array(z.object({
+    "id": z.number().int(),
+    "media_id": z.number().int(),
+})).max(50).optional(),
+    "video_media_id": z.number().int().nullable().optional(),
+    "image_order": z.array(z.number().int()).max(50).optional(),
+    "video_position": z.number().int().min(0).max(100).optional(),
     "published_at": z.string().nullable().optional(),
     "options": z.array(z.object({
     "attribute_id": z.number().int(),
@@ -2776,6 +2784,14 @@ export const updateProductRequestSchema = z.object({
     "warranty_months": z.number().int().min(0).max(120).nullable().optional(),
     "video_url": z.string().max(2048).nullable().optional(),
     "is_featured": z.boolean().optional(),
+    "removed_image_ids": z.array(z.number().int()).max(50).optional(),
+    "replaced_images": z.array(z.object({
+    "id": z.number().int(),
+    "media_id": z.number().int(),
+})).max(50).optional(),
+    "video_media_id": z.number().int().nullable().optional(),
+    "image_order": z.array(z.number().int()).max(50).optional(),
+    "video_position": z.number().int().min(0).max(100).optional(),
     "published_at": z.string().nullable().optional(),
     "options": z.array(z.object({
     "attribute_id": z.number().int(),
