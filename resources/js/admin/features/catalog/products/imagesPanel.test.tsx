@@ -51,21 +51,33 @@ describe('product images panel', () => {
         expect(Array.from(document.querySelectorAll('form form'))).toHaveLength(0);
     });
 
-    it('confirming an image delete never submits the product form', async () => {
+    it('deletes an image only with Save changes, and keeps it when the change is discarded', async () => {
+        let stored = [image];
         const calls = productApi(owner, (url, init) => {
-            if (/\/products\/42\/images$/.test(url)) return { status: 200, body: { data: [image] } };
-            if (url.endsWith('/images/501') && init?.method === 'DELETE') return { status: 204 };
+            if (/\/products\/42\/images$/.test(url)) return { status: 200, body: { data: stored } };
+            if (/\/products\/42$/.test(url) && init?.method === 'PUT') {
+                stored = [];
+                return { status: 200, body: product };
+            }
             return undefined;
         });
+        const puts = () => calls.mock.calls.filter(([, init]) => (init as RequestInit | undefined)?.method === 'PUT');
         renderApp('/products/42?tab=images');
 
         fireEvent.click(await screen.findByRole('button', { name: 'Delete image 1' }));
-        const dialog = await screen.findByRole('dialog');
-        fireEvent.change(within(dialog).getByRole('textbox'), { target: { value: 'delete' } });
-        fireEvent.click(within(dialog).getByRole('button', { name: 'Delete image' }));
+        expect(screen.queryByRole('dialog')).toBeNull();
+        expect(screen.queryByRole('button', { name: 'Delete image 1' })).toBeNull();
+        fireEvent.click(screen.getByRole('button', { name: 'Discard' }));
+        expect(screen.getByRole('button', { name: 'Delete image 1' })).toBeTruthy();
+        expect(calls.mock.calls.some(([, init]) => ['DELETE', 'PUT'].includes(String((init as RequestInit | undefined)?.method)))).toBe(false);
 
-        await waitFor(() => expect(calls.mock.calls.some(([url, init]) => String(url).endsWith('/images/501') && (init as RequestInit | undefined)?.method === 'DELETE')).toBe(true));
-        expect(calls.mock.calls.some(([url, init]) => /\/products\/42$/.test(String(url)) && (init as RequestInit | undefined)?.method === 'PUT')).toBe(false);
+        await new Promise((resolve) => setTimeout(resolve, 520)); // past the double-click guard
+        fireEvent.click(screen.getByRole('button', { name: 'Delete image 1' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
+        await waitFor(() => expect(puts()).toHaveLength(1));
+        expect(JSON.parse(String((puts()[0]![1] as RequestInit).body))).toMatchObject({ removed_image_ids: [501] });
+        await waitFor(() => expect(screen.queryByRole('button', { name: 'Undo' })).toBeNull());
+        expect(screen.queryByRole('button', { name: 'Delete image 1' })).toBeNull();
     });
 
     it('inserts library picks one request at a time, in pick order, then refreshes the gallery', async () => {

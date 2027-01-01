@@ -268,9 +268,9 @@ A `StatCard` whose number drills through is a real link (`<a>`), not a click han
 | Tile grid | Fill × Hug | Wrap, gap `spacing/4` | 4 per row at 744: tile W (744 − 3×16)/4 = **174**, H 174 + 96 meta = 270 |
 | Tile image box | 174 × 174 | — | `radius/md`, 1px `color/border/default`, `object-fit: cover`, reserved aspect so nothing reflows |
 | Tile `primary` | — | — | 2px `color/bg/brand` border + a chip at top-left: H 20, padding `spacing/1` `spacing/2`, `radius/sm`, bg `color/bg/brand`, text `color/text/on-brand` `admin/caption` "Primary" |
-| Tile overlay (hover) | 174 × 36, bottom | Horizontal, gap `spacing/1`, padding `spacing/1` | bg `color/bg/surface` at 92% opacity; four 28×28 `IconButton ghost`: `crop`, `star` (make primary), `grip-vertical` (drag), `trash-2` |
+| Tile overlay (hover) | 174 × 36, bottom | Horizontal, gap `spacing/1`, padding `spacing/1` | bg `color/bg/surface` at 92% opacity; five `IconButton ghost`: crop, star (make primary), drag handle, **replace** (opens the media library; the pick takes the same place) and delete. **Delete has no confirmation** (owner, 2027-01-02): the tile goes at once, a line under the grid says what the save will delete or replace, with Undo, and leaving without saving keeps every image |
 | Tile drag handle | 28×28 | — | `grip-vertical`; keyboard reorder: focus the tile, `Space` to lift, `←`/`→` to move, `Space` to drop, with `aria-live` "Image 2 of 5 moved to position 1" |
-| Tile `dragging` | — | — | `e3`, 4° rotation, 0.9 opacity; drop target shows a 2px `color/bg/brand` vertical insertion bar |
+| Tile `dragging` | — | — | **Live reorder (owner, 2027-01-02):** the other tiles slide aside while the tile is dragged, which keeps its gap at 0.4 opacity; what is shown is what a drop saves, and Escape or a drop outside the images panel puts it back; the order is saved with the product. No insertion bar |
 | Alt-text block | 174 × 96 | Vertical, gap `spacing/2`, padding `spacing/2` 0 | two stacked `Input xs` (H 32) |
 | Alt field EN | 174 × 32 | — | prefix chip "EN" 20×20 `radius/sm` bg `color/bg/subtle` `admin/caption`; placeholder is the auto-composed value, greyed: "Brick Box 500 — image 1" |
 | Alt field BN | 174 × 32 | — | prefix chip "বাং"; placeholder "ব্রিক বক্স ৫০০ — ছবি ১"; font `Hind Siliguri`, line-height ×1.15 per §3.2 |

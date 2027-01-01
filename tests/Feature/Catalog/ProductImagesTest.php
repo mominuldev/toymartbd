@@ -5,6 +5,8 @@ declare(strict_types=1);
 use App\Domain\Catalog\Enums\ImageProcessingStatus;
 use App\Domain\Catalog\Jobs\DeleteMediaFiles;
 use App\Domain\Catalog\Jobs\GenerateImageRenditions;
+use App\Domain\Catalog\Media\Models\Media;
+use App\Domain\Catalog\Models\Category;
 use App\Domain\Catalog\Models\Product;
 use App\Domain\Catalog\Models\ProductImage;
 use App\Domain\Catalog\Models\ProductVariant;
@@ -401,4 +403,81 @@ it('caps a product at media.max_per_product images', function (): void {
     ProductImage::factory()->count(2)->create(['product_id' => $product->id]);
 
     uploadImage($product, ImageFixtures::bytes())->assertStatus(422)->assertJsonPath('errors.0.field', 'file');
+});
+
+/** The product's own document, as the admin form sends it back. */
+function productDocument(Product $product, array $changes = []): array
+{
+    return [
+        'name' => $product->name, 'type' => $product->type->value, 'status' => $product->status->value,
+        'primary_category_id' => $product->primary_category_id, 'category_ids' => [$product->primary_category_id],
+        'variants' => [['price' => '500.00']], ...$changes,
+    ];
+}
+
+it('deletes the removed images with the save, and none when the save is refused', function (): void {
+    $category = Category::factory()->create();
+    $product = Product::factory()->create(['type' => 'simple', 'status' => 'draft', 'primary_category_id' => $category->id]);
+    foreach ([['alt_text' => 'One'], ['alt_text' => 'Two', 'alt_text_bn' => 'দুই']] as $alt) {
+        uploadImage($product, ImageFixtures::bytes(), $alt)->assertCreated();
+    }
+    [$first, $second] = ProductImage::query()->orderBy('position')->get()->all();
+    $foreign = ProductImage::factory()->create();
+    $url = "/api/v1/admin/products/{$product->id}";
+
+    $this->putJson($url, productDocument($product, ['name' => '', 'removed_image_ids' => [$first->id]]))->assertUnprocessable();
+    // Refused inside the transaction, after the image was deleted there: it comes back with the rollback.
+    $this->putJson($url, productDocument($product, ['status' => 'active', 'removed_image_ids' => [$second->id]]))->assertUnprocessable();
+    expect(ProductImage::query()->where('product_id', $product->id)->count())->toBe(2);
+    Storage::disk('local')->assertExists("{$second->path}/master.webp");
+
+    // The image without Bangla alt text goes in the same save that publishes.
+    $this->putJson($url, productDocument($product, ['status' => 'active', 'removed_image_ids' => [$first->id, $foreign->id, 999_999]]))->assertOk();
+    expect(ProductImage::query()->where('product_id', $product->id)->pluck('id')->all())->toBe([$second->id])
+        ->and($second->refresh()->is_primary)->toBeTrue()
+        ->and(ProductImage::query()->whereKey($foreign->id)->exists())->toBeTrue();
+    Storage::disk('local')->assertMissing("{$first->path}/master.webp");
+});
+
+it('puts a library image in an image\'s place with the save, also in a full gallery', function (): void {
+    config(['media.max_per_product' => 2]);
+    $category = Category::factory()->create();
+    [$product, $other] = Product::factory()->count(2)->create(['type' => 'simple', 'status' => 'draft', 'primary_category_id' => $category->id])->all();
+    $variant = ProductVariant::factory()->create(['product_id' => $product->id]);
+    uploadImage($product, ImageFixtures::bytes('jpeg', 400, 400), ['alt_text' => 'Old', 'alt_text_bn' => 'পুরোনো', 'variant_id' => $variant->id])->assertCreated();
+    uploadImage($product, ImageFixtures::bytes('png'), [], 'b.png', 'image/png')->assertCreated();
+    uploadImage($other, ImageFixtures::bytes('jpeg', 600, 500), ['alt_text' => 'New'])->assertCreated();
+    [$first, $second] = ProductImage::query()->where('product_id', $product->id)->orderBy('position')->get()->all();
+    $media = (int) ProductImage::query()->where('product_id', $other->id)->sole()->media_id;
+    [$oldPath, $oldMedia] = [$first->path, $first->media_id];
+    $url = "/api/v1/admin/products/{$product->id}";
+
+    // An image the gallery already shows, or a file that is no image: refused, and nothing changes.
+    $this->putJson($url, productDocument($product, ['replaced_images' => [['id' => $first->id, 'media_id' => $second->media_id]]]))->assertUnprocessable()->assertJsonPath('errors.0.field', 'replaced_images');
+    $this->putJson($url, productDocument($product, ['replaced_images' => [['id' => $first->id, 'media_id' => 999_999]]]))->assertUnprocessable();
+    expect($first->refresh()->media_id)->toBe($oldMedia);
+
+    $this->putJson($url, productDocument($product, ['replaced_images' => [['id' => $first->id, 'media_id' => $media]]]))->assertOk();
+
+    $first->refresh();
+    expect($first->media_id)->toBe($media)
+        ->and($first->position)->toBe(0)->and($first->is_primary)->toBeTrue()->and($first->variant_id)->toBe($variant->id)
+        ->and($first->alt_text)->toBe('New')->and($first->alt_text_bn)->toBe('পুরোনো')
+        ->and($first->width)->toBe(600)
+        ->and(Media::query()->whereKey($oldMedia)->exists())->toBeFalse();
+    Storage::disk('public')->assertExists("{$first->path}/320.webp");
+    Storage::disk('public')->assertMissing("{$oldPath}/320.webp");
+});
+
+it('saves the gallery order and the video\'s place with the document', function (): void {
+    $category = Category::factory()->create();
+    $product = Product::factory()->create(['type' => 'simple', 'status' => 'draft', 'primary_category_id' => $category->id, 'video_url' => 'https://youtu.be/Abc_def-123']);
+    [$a, $b, $c, $d] = collect(range(0, 3))->map(fn (int $position) => ProductImage::factory()->create(['product_id' => $product->id, 'position' => $position, 'is_primary' => $position === 0])->id)->all();
+
+    // $b goes in the same save, $d came in meanwhile and is not in the list, 999999 is long gone.
+    $this->putJson("/api/v1/admin/products/{$product->id}", productDocument($product, ['removed_image_ids' => [$b], 'image_order' => [$c, $b, 999_999, $a], 'video_position' => 1]))
+        ->assertOk()->assertJsonPath('video_position', 1);
+
+    expect($product->images()->pluck('id')->all())->toBe([$c, $a, $d]);
+    $this->postJson('/api/v1/admin/products', productDocument($product, ['name' => 'Another', 'image_order' => [$a]]))->assertUnprocessable()->assertJsonPath('errors.0.field', 'image_order');
 });

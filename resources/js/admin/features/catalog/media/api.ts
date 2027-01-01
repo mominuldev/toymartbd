@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
 import type { Schema } from '@toymart/api-types';
+import type { Media } from '@/features/media';
 import { api, apiLocale, ApiError, csrfToken, isProblem } from '@/lib/api';
 
 export type ProductImage = Schema<'ProductImage'>;
@@ -49,40 +50,33 @@ export function patchVideo(client: QueryClient, productId: number, patch: Partia
     client.setQueryData<Schema<'Product'>>(imageKeys.document(productId), (current) => (current ? { ...current, ...patch } : current));
 }
 
+/** A tile of the list: an image's id, or the one video. */
+export type TileId = number | 'video';
+
+/**
+ * What the form still has to save: images to delete, library images that take an image's place, a
+ * library video that takes the video's, and the new order of the tiles. Nothing of it reaches the server before "Save changes", so
+ * leaving the page keeps everything.
+ */
+export type ImageEdits = { removed: number[]; replaced: Record<number, Media>; video: Media | null; order: TileId[] | null };
+export const noImageEdits: ImageEdits = { removed: [], replaced: {}, video: null, order: null };
+export const imageEditCount = (edits: ImageEdits): number => edits.removed.length + Object.keys(edits.replaced).length + (edits.video ? 1 : 0) + (edits.order ? 1 : 0);
+
 /** `video_position`: how many images come before the product's video (sent only when it has one). */
-export type ImageOrder = { ids: number[]; video_position?: number };
-
-export function useReorderImages(productId: number) {
-    const client = useQueryClient();
-    const invalidate = useInvalidateImages(productId);
-    return useMutation({
-        mutationFn: (order: ImageOrder) => api<{ data: ProductImage[] }>(`${base(productId)}/reorder`, { method: 'POST', body: JSON.stringify(order) }),
-        // Optimistic: the tiles move at once; a failure refetches the server order.
-        onMutate: ({ ids, video_position }) => {
-            const previous = client.getQueryData<Schema<'Product'>>(imageKeys.document(productId))?.video_position ?? null;
-            if (video_position !== undefined) patchVideo(client, productId, { video_position });
-            const key = imageKeys.list(productId);
-            const current = client.getQueryData<ProductImage[]>(key);
-            if (current) {
-                const byId = new Map(current.map((i) => [i.id, i]));
-                client.setQueryData(key, ids.map((id, position) => ({ ...byId.get(id)!, position })));
-            }
-            return { previous };
-        },
-        onError: (_error, { video_position }, context) => {
-            if (video_position !== undefined && context) patchVideo(client, productId, { video_position: context.previous });
-        },
-        onSettled: invalidate,
-    });
+function orderPayload({ order, removed }: ImageEdits) {
+    if (!order) return {};
+    const kept = order.filter((id) => id === 'video' || !removed.includes(id));
+    const place = kept.indexOf('video');
+    return { image_order: kept.filter((id) => id !== 'video'), ...(place >= 0 ? { video_position: place } : {}) };
 }
 
-export function useDeleteImage(productId: number) {
-    const invalidate = useInvalidateImages(productId);
-    return useMutation({
-        mutationFn: (id: number) => api<void>(`${base(productId)}/${id}`, { method: 'DELETE' }),
-        onSettled: invalidate,
-    });
-}
+/** The edits as the product document carries them. */
+export const imageEditPayload = (edits: ImageEdits) => ({
+    ...orderPayload(edits),
+    ...(edits.removed.length > 0 ? { removed_image_ids: edits.removed } : {}),
+    ...(Object.keys(edits.replaced).length > 0 ? { replaced_images: Object.entries(edits.replaced).map(([id, media]) => ({ id: Number(id), media_id: media.id })) } : {}),
+    ...(edits.video ? { video_media_id: edits.video.id } : {}),
+});
 
 export function useCropImage(productId: number) {
     const invalidate = useInvalidateImages(productId);

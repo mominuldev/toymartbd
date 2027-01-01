@@ -109,6 +109,25 @@ abstract class ProductDocumentRequest extends ApiFormRequest
                 }
             }],
             'is_featured' => ['sometimes', 'boolean'],
+            /**
+             * Images to delete with this save (the form removes a tile at once, but the file goes only
+             * when the product is saved). An id that is already gone, or not this product's, is ignored.
+             */
+            'removed_image_ids' => ['sometimes', Rule::prohibitedIf($this->product() === null), 'array', 'max:50'],
+            'removed_image_ids.*' => ['integer'],
+            /** Library images that take an image's place with this save: its position, primary flag and variant stay. */
+            'replaced_images' => ['sometimes', Rule::prohibitedIf($this->product() === null), 'array', 'max:50'],
+            'replaced_images.*.id' => ['required', 'integer'],
+            'replaced_images.*.media_id' => ['required', 'integer'],
+            /** A library video to use with this save, in place of the current one. */
+            'video_media_id' => ['sometimes', Rule::prohibitedIf($this->product() === null), 'nullable', 'integer'],
+            /**
+             * The gallery's new order. An id that is gone is ignored; an image not listed follows at the
+             * end. `video_position`: how many of them come before the product's video.
+             */
+            'image_order' => ['sometimes', Rule::prohibitedIf($this->product() === null), 'array', 'max:50'],
+            'image_order.*' => ['integer', 'distinct'],
+            'video_position' => ['sometimes', Rule::prohibitedIf($this->product() === null), 'integer', 'min:0', 'max:100'],
             'published_at' => ['nullable', 'date'],
 
             'options' => ['sometimes', 'array', 'max:3'],
@@ -288,6 +307,11 @@ abstract class ProductDocumentRequest extends ApiFormRequest
                 bstiExpiresOn: isset($v['compliance']['bsti_expires_on']) ? Carbon::createFromFormat('!Y-m-d', (string) $v['compliance']['bsti_expires_on']) : null,
             ) : null,
             videoUrl: array_key_exists('video_url', $v) ? (string) $v['video_url'] : null,
+            removedImageIds: array_values(array_map(intval(...), (array) ($v['removed_image_ids'] ?? []))),
+            replacedImages: array_map(intval(...), array_column((array) ($v['replaced_images'] ?? []), 'media_id', 'id')),
+            videoMediaId: isset($v['video_media_id']) ? (int) $v['video_media_id'] : null,
+            imageOrder: isset($v['image_order']) ? array_values(array_map(intval(...), (array) $v['image_order'])) : null,
+            videoPosition: isset($v['video_position']) ? (int) $v['video_position'] : null,
         );
     }
 
