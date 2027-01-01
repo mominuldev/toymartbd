@@ -163,7 +163,7 @@ describe('Integrations › Facebook Page › Instagram', () => {
         expect(within(card).getByText('Connect Facebook first')).toBeTruthy();
         expect(within(card).queryByRole('switch')).toBeNull();
 
-        const box = screen.getByRole('checkbox', { name: /Also ask for Instagram permissions/ }) as HTMLInputElement;
+        const box = screen.getByRole('switch', { name: /Also ask for Instagram permissions/ }) as HTMLInputElement;
         expect(box.checked).toBe(true);
         expect(screen.getByText(/untick if there is no Instagram account; asking later costs a second sign-in/)).toBeTruthy();
         fireEvent.click(box);
@@ -244,7 +244,7 @@ describe('Follow-up settings', () => {
         renderApp('/inbox/follow-ups');
 
         const card = await screen.findByRole('region', { name: 'Follow-up settings' });
-        const box = (await within(card).findByRole('checkbox', { name: 'Instagram' })) as HTMLInputElement;
+        const box = (await within(card).findByRole('switch', { name: 'Instagram' })) as HTMLInputElement;
         expect(box.checked).toBe(false);
         fireEvent.click(box);
         fireEvent.click(within(card).getByRole('button', { name: 'Save follow-ups' }));

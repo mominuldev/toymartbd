@@ -4,7 +4,6 @@ import {
     ArrowRightIcon,
     CalendarCheckIcon,
     CheckIcon,
-    CheckSquareIcon,
     CircleDashedIcon,
     InfoIcon,
     LinkIcon,
@@ -13,7 +12,6 @@ import {
     PaperPlaneTiltIcon,
     PlugsConnectedIcon,
     ProhibitIcon,
-    SquareIcon,
     StorefrontIcon,
 } from '@phosphor-icons/react';
 import { storeRetargetingCampaignRequestSchema } from '@toymart/api-types/zod';
@@ -28,6 +26,7 @@ import { Select } from '@/components/ui/Select';
 import { StatusChip } from '@/components/ui/StatusChip';
 import { TakaAmount } from '@/components/ui/TakaAmount';
 import { useToast } from '@/components/ui/Toast';
+import { SwitchInput } from '@/components/ui/Switch';
 import { ApiError } from '@/lib/api';
 import { TAKA } from '@/lib/money';
 import { useCampaign, useOptions, useOverview, useReach, useSaveCampaign, useScheduleCampaign, useTestSend, type Audience, type Campaign, type CampaignInput, type LastOrder, type Options, type Reach } from './api';
@@ -708,11 +707,9 @@ function TimingStep({ draft, set, options, quiet, errors }: StepProps & { quiet:
 }
 
 function Check({ checked, onChange, label, disabled, locked }: { checked: boolean; onChange: (v: boolean) => void; label: string; disabled?: boolean; locked?: string }) {
-    const Box = checked ? CheckSquareIcon : SquareIcon;
     return (
         <label className={`flex items-center gap-2 ${disabled ? 'cursor-not-allowed' : 'cursor-pointer'}`}>
-            <input type="checkbox" className="sr-only" checked={checked} disabled={disabled} onChange={(e) => onChange(e.target.checked)} />
-            <Box size={18} aria-hidden weight={checked ? 'fill' : 'regular'} className={checked ? 'text-fg-brand' : 'text-fg-secondary'} />
+            <SwitchInput checked={checked} disabled={disabled} onChange={(e) => onChange(e.target.checked)} />
             <span className="t-admin-body text-fg-primary">{label}</span>
             {locked && (
                 <span title={locked}>

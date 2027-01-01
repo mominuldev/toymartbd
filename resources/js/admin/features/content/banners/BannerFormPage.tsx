@@ -16,6 +16,7 @@ import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { QueryError } from '@/components/ui/QueryError';
 import { StatusChip } from '@/components/ui/StatusChip';
 import { useToast } from '@/components/ui/Toast';
+import { SwitchInput } from '@/components/ui/Switch';
 import { flatten as flattenCategories, useCategoryTree } from '@/features/catalog/categories/api';
 import { MediaField } from '../shared/MediaField';
 import { issueFieldErrors, problemFieldErrors, type FieldErrors } from '@/lib/forms';
@@ -178,7 +179,7 @@ function BannerEditor({ id, banner }: { id: number | null; banner?: Banner }) {
                             {text('ends_at', 'content.banners.field.endsAt', { type: 'datetime-local', optional: true })}
                             {text('priority', 'content.banners.field.priority', { type: 'number', hint: t('content.banners.field.priorityHint') })}
                             <label className="flex min-h-touch-min items-center gap-3 t-admin-body text-fg-primary">
-                                <input type="checkbox" className="size-4 accent-brand" checked={form.is_active} onChange={(e) => set('is_active', e.target.checked)} />
+                                <SwitchInput checked={form.is_active} onChange={(e) => set('is_active', e.target.checked)} />
                                 {t('content.banners.field.active')}
                             </label>
                         </FormSection>

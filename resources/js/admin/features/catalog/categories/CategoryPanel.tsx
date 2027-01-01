@@ -16,6 +16,7 @@ import { IconPicker } from '@/components/ui/IconPicker';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { QueryError } from '@/components/ui/QueryError';
 import { useToast } from '@/components/ui/Toast';
+import { SwitchInput } from '@/components/ui/Switch';
 import { SeoPanel } from '@/features/seo';
 import { MediaField, type PickedImage } from '@/features/content/shared/MediaField';
 import { categoryIconChoices } from './categoryIcons';
@@ -289,7 +290,7 @@ function CategoryForm({ id, category, tree, parentId, onClose }: { id: number | 
                     <div className="space-y-1">
                         {(['show_in_menu', 'is_featured', 'is_active'] as const).map((flag) => (
                             <label key={flag} className="flex min-h-touch-min items-center gap-3 t-admin-body text-fg-primary">
-                                <input type="checkbox" className="size-4 accent-brand" {...register(flag)} />
+                                <SwitchInput {...register(flag)} />
                                 {t(flag === 'show_in_menu' ? 'categories.field.showInMenu' : flag === 'is_featured' ? 'categories.field.featured' : 'categories.field.active')}
                             </label>
                         ))}

@@ -484,7 +484,7 @@ describe('receive stock drawer', () => {
 
         fireEvent.click(await screen.findByRole('button', { name: 'Receive stock' }));
         const drawer = await screen.findByRole('dialog', { name: 'Receive stock' });
-        fireEvent.click(within(drawer).getByRole('checkbox', { name: /Add these costs to what I owe the supplier/ }));
+        fireEvent.click(within(drawer).getByRole('switch', { name: /Add these costs to what I owe the supplier/ }));
         const group = within(drawer).getByRole('group', { name: 'Who charged these costs' });
         fireEvent.change(within(group).getByRole('textbox', { name: /Paid to/ }), { target: { value: 'Sea Hawk Forwarders' } });
         fireEvent.change(within(group).getByRole('combobox', { name: /Paid via/ }), { target: { value: 'bkash' } });

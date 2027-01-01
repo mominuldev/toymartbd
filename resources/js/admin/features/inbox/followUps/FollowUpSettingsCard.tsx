@@ -7,7 +7,7 @@ import { Field } from '@/components/ui/Field';
 import { QueryError } from '@/components/ui/QueryError';
 import { Select } from '@/components/ui/Select';
 import { useToast } from '@/components/ui/Toast';
-import { Switch } from '@/components/ui/Switch';
+import { Switch, SwitchInput } from '@/components/ui/Switch';
 import type { SavedReply } from '../savedReplies/api';
 import { useFollowUpSettings, useSaveFollowUpSettings, type FollowUpSettings, type FollowUpSettingsInput } from './api';
 
@@ -126,32 +126,26 @@ function SettingsForm({ settings, replies }: { settings: FollowUpSettings; repli
                 <legend className="mb-1.5 t-admin-body-strong text-fg-primary">{t('inboxFollowUps.settings.channels')}</legend>
                 <div className="flex flex-col gap-2">
                     <label className="inline-flex items-center gap-2 t-admin-body text-fg-primary">
-                        <input
-                            type="checkbox"
+                        <SwitchInput
                             checked={draft.channels.whatsapp}
                             disabled={readOnly}
                             onChange={(e) => setDraft((d) => ({ ...d, channels: { ...d.channels, whatsapp: e.target.checked } }))}
-                            className="size-4 shrink-0 accent-brand"
                         />
                         {t('inboxFollowUps.settings.whatsapp')}
                     </label>
                     <label className="inline-flex items-center gap-2 t-admin-body text-fg-primary">
-                        <input
-                            type="checkbox"
+                        <SwitchInput
                             checked={draft.channels.messenger}
                             disabled={readOnly}
                             onChange={(e) => setDraft((d) => ({ ...d, channels: { ...d.channels, messenger: e.target.checked } }))}
-                            className="size-4 shrink-0 accent-brand"
                         />
                         {t('inboxFollowUps.settings.messenger')}
                     </label>
                     <label className="inline-flex items-center gap-2 t-admin-body text-fg-primary">
-                        <input
-                            type="checkbox"
+                        <SwitchInput
                             checked={draft.channels.instagram ?? false}
                             disabled={readOnly}
                             onChange={(e) => setDraft((d) => ({ ...d, channels: { ...d.channels, instagram: e.target.checked } }))}
-                            className="size-4 shrink-0 accent-brand"
                         />
                         {t('inboxInstagram.toggle')}
                     </label>

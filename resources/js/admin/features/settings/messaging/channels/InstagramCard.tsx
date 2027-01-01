@@ -7,6 +7,7 @@ import type { MessageKey } from '@/i18n/messages';
 import { Button } from '@/components/ui/Button';
 import { StatusChip } from '@/components/ui/StatusChip';
 import { useToast } from '@/components/ui/Toast';
+import { SwitchInput } from '@/components/ui/Switch';
 import { useTestInboxChannel, type InboxChannelSettings } from '../api';
 import { Switch } from '../Switch';
 import { useSetInstagramReplies } from './api';
@@ -108,7 +109,7 @@ export function InstagramPermissionCheckbox({ checked, onChange }: { checked: bo
     const id = useId();
     return (
         <label htmlFor={id} className="flex items-start gap-2 t-admin-caption text-fg-secondary">
-            <input id={id} type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} className="mt-0.5 size-4 shrink-0 accent-brand" />
+            <SwitchInput id={id} checked={checked} onChange={(e) => onChange(e.target.checked)} className="mt-0.5" />
             <span>
                 <span className="t-admin-caption-strong text-fg-primary">{t('inboxInstagram.ask')}</span> {t('inboxInstagram.askHint')}
             </span>

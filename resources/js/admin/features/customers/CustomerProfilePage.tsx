@@ -8,6 +8,7 @@ import { EmptyState } from '@/components/ui/EmptyState';
 import { QueryError } from '@/components/ui/QueryError';
 import { TabButton, TabList } from '@/components/ui/Tabs';
 import { useToast } from '@/components/ui/Toast';
+import { SwitchInput } from '@/components/ui/Switch';
 import { ApiError } from '@/lib/api';
 import { useAddCustomerNote, useCustomer, useCustomerConversations, useCustomerNotes, type CustomerNote } from './api';
 import { dhakaDayTime } from './format';
@@ -216,7 +217,7 @@ function Notes({ id, canAdd, focus }: { id: number; canAdd: boolean; focus: numb
                     />
                     <div className="flex flex-wrap items-center justify-between gap-2">
                         <label className="inline-flex items-center gap-2 t-admin-body text-fg-primary">
-                            <input type="checkbox" checked={pinned} onChange={(e) => setPinned(e.target.checked)} className="size-4 accent-brand" />
+                            <SwitchInput checked={pinned} onChange={(e) => setPinned(e.target.checked)} />
                             {t('customers.notes.pin')}
                         </label>
                         <Button type="submit" disabled={body.trim() === '' || add.isPending}>

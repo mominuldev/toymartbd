@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/Button';
 import { Field, inputClass } from '@/components/ui/Field';
 import { useToast } from '@/components/ui/Toast';
 import { Select } from '@/components/ui/Select';
+import { SwitchInput } from '@/components/ui/Switch';
 import { scheduledAutomations, useAutomationSettings, useSaveAutomationSettings, type AutomationSettingsInput } from './automationsApi';
 import { Panel } from './parts';
 
@@ -127,7 +128,7 @@ export function AutomationSchedulePanel({ templateKey }: { templateKey: string }
                     <fieldset className="flex flex-col gap-3.5 rounded-sm border border-line-default p-3.5">
                         <legend className="px-1 t-admin-body-strong text-fg-primary">{t('automations.offer.title')}</legend>
                         <label className="inline-flex items-start gap-2 t-admin-body text-fg-primary">
-                            <input type="checkbox" checked={offerOn} disabled={!editable} onChange={(e) => setOfferOn(e.target.checked)} className="mt-0.5 size-4 shrink-0 accent-brand" />
+                            <SwitchInput checked={offerOn} disabled={!editable} onChange={(e) => setOfferOn(e.target.checked)} className="mt-0.5" />
                             {t('automations.offer.enabled')}
                         </label>
                         {settings.data.birthday_offer.is_placeholder && (

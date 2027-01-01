@@ -35,7 +35,7 @@ import {
     type RelationRow,
 } from './document';
 import { ProductStatusChip, TAKA } from './parts';
-import { Switch } from '@/components/ui/Switch';
+import { Switch, SwitchInput } from '@/components/ui/Switch';
 import { OPEN_SECTION_EVENT, ProductSection } from './ProductSection';
 import { VariantMatrixEditor, type StockMode } from './VariantMatrixEditor';
 import { GenerateBarcodesButton } from './GenerateBarcodesButton';
@@ -752,7 +752,7 @@ function ProductForm({ id, product }: { id: number | null; product?: Product }) 
                                                 )}
                                             </Field>
                                             <label className="flex h-10 items-center gap-3 t-admin-body text-fg-primary">
-                                                <input type="checkbox" className="size-4 accent-brand" {...register('is_educational')} />
+                                                <SwitchInput {...register('is_educational')} />
                                                 {t('products.field.educational')}
                                             </label>
                                         </div>

@@ -366,7 +366,7 @@ describe('Welcome message (F3, Figma B · 48 Welcome message)', () => {
         expect((within(card).getByLabelText('Returning customers · optional') as HTMLSelectElement).value).toBe('1');
         expect((within(card).getByLabelText('Send again after') as HTMLInputElement).value).toBe('36');
         expect((within(card).getByRole('combobox', { name: 'Unit' }) as HTMLSelectElement).value).toBe('hours');
-        expect((within(card).getByRole('checkbox', { name: 'Messenger' }) as HTMLInputElement).checked).toBe(false);
+        expect((within(card).getByRole('switch', { name: 'Messenger' }) as HTMLInputElement).checked).toBe(false);
         // Only the team's live replies can welcome — never a private one.
         const options = within(within(card).getByLabelText('New customers')).getAllByRole('option').map((o) => o.textContent);
         expect(options).toEqual(['Choose a saved reply…', 'Delivery charge (/delivery)', 'How to pay (/pay)', 'LEGO Classic (/lego)']);
@@ -396,7 +396,7 @@ describe('Welcome message (F3, Figma B · 48 Welcome message)', () => {
         const card = await screen.findByRole('region', { name: '👋 Welcome message' });
         expect((await within(card).findByRole('switch', { name: 'Send a welcome message' }) as HTMLButtonElement).disabled).toBe(true);
         expect((within(card).getByLabelText('New customers') as HTMLSelectElement).disabled).toBe(true);
-        expect((within(card).getByRole('checkbox', { name: 'WhatsApp' }) as HTMLInputElement).disabled).toBe(true);
+        expect((within(card).getByRole('switch', { name: 'WhatsApp' }) as HTMLInputElement).disabled).toBe(true);
         expect(within(card).queryByRole('button', { name: 'Save welcome' })).toBeNull();
     });
 

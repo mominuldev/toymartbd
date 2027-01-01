@@ -9,6 +9,7 @@ import { Field } from '@/components/ui/Field';
 import { Input } from '@/components/ui/Input';
 import { Select } from '@/components/ui/Select';
 import { useToast } from '@/components/ui/Toast';
+import { SwitchInput } from '@/components/ui/Switch';
 import { locationTypes, useLocationDistricts, useSaveLocation, type LocationDistrict, type LocationType, type StoreLocation } from './api';
 import { useDialog } from './parts';
 import { issueFieldErrors, problemFieldErrors } from '@/lib/forms';
@@ -236,9 +237,7 @@ export function BranchDialog({ open, location, singleShop = false, onClose }: Br
                     {text('notes', { hint: t('storeSettings.branches.field.notesHint') })}
                     <div className="flex flex-col gap-1 sm:col-span-2">
                         <label className="flex items-center gap-2 t-admin-body-strong text-fg-primary">
-                            <input
-                                type="checkbox"
-                                className="size-4 accent-brand"
+                            <SwitchInput
                                 checked={values.is_active}
                                 disabled={lockActive || lockInactive}
                                 aria-describedby={`${titleId}-active-hint${errors.is_active ? ` ${titleId}-active-error` : ''}`}
