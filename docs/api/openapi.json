@@ -92873,6 +92873,10 @@
                         ],
                         "description": "A library video to use with this save, in place of the current one."
                     },
+                    "remove_video": {
+                        "type": "boolean",
+                        "description": "Remove the uploaded or library video with this save. A video link stays; `video_media_id` wins over this."
+                    },
                     "image_order": {
                         "type": "array",
                         "description": "The gallery's new order. An id that is gone is ignored; an image not listed follows at the\nend. `video_position`: how many of them come before the product's video.",
@@ -103030,6 +103034,10 @@
                             "null"
                         ],
                         "description": "A library video to use with this save, in place of the current one."
+                    },
+                    "remove_video": {
+                        "type": "boolean",
+                        "description": "Remove the uploaded or library video with this save. A video link stays; `video_media_id` wins over this."
                     },
                     "image_order": {
                         "type": "array",

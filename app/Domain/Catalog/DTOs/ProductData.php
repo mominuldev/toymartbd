@@ -24,7 +24,8 @@ use DateTimeInterface;
  * - `salesChannels`, `vatRate`, `compliance` null: keep the current values (the
  *   column defaults on create), so older callers that do not send them change nothing.
  * - `removedImageIds`, `replacedImages`, `videoMediaId`: images to delete, library images to put in an
- *   image's place, and a library video to use, all with the save (update only). `imageOrder` and
+ *   image's place, and a library video to use, all with the save (update only). `removeVideo`: drop the
+ *   uploaded or library video (a link stays); ignored when `videoMediaId` takes its place. `imageOrder` and
  *   `videoPosition` null: keep the gallery's order.
  * - `videoUrl` null: keep the current link; an empty string clears it.
  */
@@ -76,5 +77,6 @@ final readonly class ProductData
         public ?int $videoMediaId = null,
         public ?array $imageOrder = null,
         public ?int $videoPosition = null,
+        public bool $removeVideo = false,
     ) {}
 }

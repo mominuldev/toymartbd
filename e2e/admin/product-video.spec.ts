@@ -126,4 +126,18 @@ test('the image list: video upload, drag, replace from the library and delete, a
     await page.reload();
     await expect(list.getByText('capcut.mp4')).toBeVisible();
     await expect(remove).toHaveCount(0);
+
+    // The video likewise.
+    const removeVideo = list.getByRole('button', { name: 'Remove the video' });
+    await removeVideo.click();
+    await expect(removeVideo).toHaveCount(0);
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    if (shots) await list.screenshot({ path: `${shots}/admin-video-deleted.png` });
+    await page.reload();
+    await expect(removeVideo).toBeVisible();
+    await removeVideo.click();
+    await save();
+    await page.reload();
+    await expect(list.getByRole('button', { name: 'Add images or a video' })).toBeVisible();
+    await expect(removeVideo).toHaveCount(0);
 });

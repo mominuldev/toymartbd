@@ -22518,6 +22518,8 @@ export interface components {
             /** @description A library video to use with this save, in place of the current one. */
             video_media_id?: number | null;
             /**
+            /** @description Remove the uploaded or library video with this save. A video link stays; `video_media_id` wins over this. */
+            remove_video?: boolean;
              * @description The gallery's new order. An id that is gone is ignored; an image not listed follows at the
              *     end. `video_position`: how many of them come before the product's video.
              */
@@ -25364,6 +25366,8 @@ export interface components {
             /** @description A library video to use with this save, in place of the current one. */
             video_media_id?: number | null;
             /**
+            /** @description Remove the uploaded or library video with this save. A video link stays; `video_media_id` wins over this. */
+            remove_video?: boolean;
              * @description The gallery's new order. An id that is gone is ignored; an image not listed follows at the
              *     end. `video_position`: how many of them come before the product's video.
              */

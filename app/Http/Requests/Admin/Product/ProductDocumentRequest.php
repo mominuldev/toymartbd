@@ -121,6 +121,8 @@ abstract class ProductDocumentRequest extends ApiFormRequest
             'replaced_images.*.media_id' => ['required', 'integer'],
             /** A library video to use with this save, in place of the current one. */
             'video_media_id' => ['sometimes', Rule::prohibitedIf($this->product() === null), 'nullable', 'integer'],
+            /** Remove the uploaded or library video with this save. A video link stays; `video_media_id` wins over this. */
+            'remove_video' => ['sometimes', Rule::prohibitedIf($this->product() === null), 'boolean'],
             /**
              * The gallery's new order. An id that is gone is ignored; an image not listed follows at the
              * end. `video_position`: how many of them come before the product's video.
@@ -312,6 +314,7 @@ abstract class ProductDocumentRequest extends ApiFormRequest
             videoMediaId: isset($v['video_media_id']) ? (int) $v['video_media_id'] : null,
             imageOrder: isset($v['image_order']) ? array_values(array_map(intval(...), (array) $v['image_order'])) : null,
             videoPosition: isset($v['video_position']) ? (int) $v['video_position'] : null,
+            removeVideo: (bool) ($v['remove_video'] ?? false),
         );
     }
 

@@ -55,12 +55,12 @@ export type TileId = number | 'video';
 
 /**
  * What the form still has to save: images to delete, library images that take an image's place, a
- * library video that takes the video's, and the new order of the tiles. Nothing of it reaches the server before "Save changes", so
+ * library video that takes the video's, the video to delete, and the new order of the tiles. Nothing of it reaches the server before "Save changes", so
  * leaving the page keeps everything.
  */
-export type ImageEdits = { removed: number[]; replaced: Record<number, Media>; video: Media | null; order: TileId[] | null };
-export const noImageEdits: ImageEdits = { removed: [], replaced: {}, video: null, order: null };
-export const imageEditCount = (edits: ImageEdits): number => edits.removed.length + Object.keys(edits.replaced).length + (edits.video ? 1 : 0) + (edits.order ? 1 : 0);
+export type ImageEdits = { removed: number[]; replaced: Record<number, Media>; video: Media | null; videoRemoved: boolean; order: TileId[] | null };
+export const noImageEdits: ImageEdits = { removed: [], replaced: {}, video: null, videoRemoved: false, order: null };
+export const imageEditCount = (edits: ImageEdits): number => edits.removed.length + Object.keys(edits.replaced).length + (edits.video || edits.videoRemoved ? 1 : 0) + (edits.order ? 1 : 0);
 
 /** `video_position`: how many images come before the product's video (sent only when it has one). */
 function orderPayload({ order, removed }: ImageEdits) {
@@ -75,7 +75,7 @@ export const imageEditPayload = (edits: ImageEdits) => ({
     ...orderPayload(edits),
     ...(edits.removed.length > 0 ? { removed_image_ids: edits.removed } : {}),
     ...(Object.keys(edits.replaced).length > 0 ? { replaced_images: Object.entries(edits.replaced).map(([id, media]) => ({ id: Number(id), media_id: media.id })) } : {}),
-    ...(edits.video ? { video_media_id: edits.video.id } : {}),
+    ...(edits.video ? { video_media_id: edits.video.id } : edits.videoRemoved ? { remove_video: true } : {}),
 });
 
 export function useCropImage(productId: number) {
@@ -97,14 +97,6 @@ export const uploadImage = (productId: number, file: File, onProgress: (loaded: 
 /** The product's one video (MP4 / WebM): attaches at once, replacing any earlier upload. */
 export const uploadVideo = (productId: number, file: File, onProgress: (loaded: number, total: number) => void = () => undefined): Promise<Schema<'ProductVideo'>> =>
     uploadFile<Schema<'ProductVideo'>>(`/products/${productId}/video`, file, onProgress);
-
-export function useDeleteVideo(productId: number) {
-    const client = useQueryClient();
-    return useMutation({
-        mutationFn: () => api<Schema<'ProductVideo'>>(`/products/${productId}/video`, { method: 'DELETE' }),
-        onSuccess: ({ video_file }) => patchVideo(client, productId, { video_file, video_position: null }),
-    });
-}
 
 function uploadFile<T>(path: string, file: File, onProgress: (loaded: number, total: number) => void): Promise<T> {
     return new Promise((resolve, reject) => {

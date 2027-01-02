@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useRef, useState, type Dispatch, type SetStateAction } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { ImageIcon, ImagesIcon, TrashIcon, VideoCameraIcon } from '@phosphor-icons/react';
 import { useI18n } from '@/i18n/I18nProvider';
@@ -21,7 +21,7 @@ type Props = {
     onPendingChange?: (next: Media[]) => void;
     /** Saved product: deleted and replaced images, held by the form until it is saved. */
     edits: ImageEdits;
-    onEditsChange: (next: ImageEdits) => void;
+    onEditsChange: Dispatch<SetStateAction<ImageEdits>>;
     /** The product's one video, a tile of the same list. */
     video: VideoSlot;
     /** Create page only: hold (or drop, with null) a video file or library video until the product exists. */
@@ -234,7 +234,7 @@ function SavedImagesPanel({ product, disabled, edits, onEditsChange, video }: { 
 
     /** Held by the form like every other change: the server hears of it with "Save changes". */
     function replace([media]: Media[]): Promise<InsertFailure[]> {
-        if (media && picking === 'video') onEditsChange({ ...edits, video: media });
+        if (media && picking === 'video') onEditsChange({ ...edits, video: media, videoRemoved: false });
         else if (media && typeof picking === 'number') onEditsChange({ ...edits, replaced: { ...edits.replaced, [picking]: media } });
         return Promise.resolve([]);
     }
@@ -257,6 +257,8 @@ function SavedImagesPanel({ product, disabled, edits, onEditsChange, video }: { 
                 if (media.kind === 'video') {
                     const { video_file } = await attachVideoToProduct(product.id, media.id);
                     patchVideo(client, product.id, { video_file });
+                    // The one marked for deletion is gone; the save must not delete the new one.
+                    onEditsChange((current) => ({ ...current, videoRemoved: false }));
                     videoSet = true;
                 } else {
                     await attachMediaToProduct(product.id, media.id);

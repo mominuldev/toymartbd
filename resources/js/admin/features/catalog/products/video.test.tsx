@@ -35,10 +35,7 @@ function server(start: Product) {
     });
     const calls = productApi(owner, (url, init) => {
         if (url.endsWith('/products/42/images')) return { status: 200, body: { data: [] } };
-        if (url.endsWith('/products/42/video') && init?.method === 'DELETE') {
-            state.product = { ...state.product, video_file: null };
-            return { status: 200, body: { video_file: null } };
-        }
+        if (url.endsWith('/products/42') && init?.method === 'PUT' && JSON.parse(String(init.body)).remove_video) state.product = { ...state.product, video_file: null };
         if (url.endsWith('/products/42')) return { status: 200, body: state.product };
         return undefined;
     });
@@ -48,7 +45,7 @@ function server(start: Product) {
 const images = () => screen.findByRole('region', { name: 'Product images' });
 
 describe('product video in the image list', () => {
-    it('uploads a video through the image drop area as a tile, one per product, and removes it', async () => {
+    it('uploads a video through the image drop area as a tile, one per product', async () => {
         server(simple);
         renderApp('/products/42');
         const region = within(await images());
@@ -58,11 +55,42 @@ describe('product video in the image list', () => {
         expect(await region.findByText('One video per product. Remove the current one first.')).toBeTruthy();
         expect(await region.findByLabelText('Product video')).toBeTruthy();
         expect(mediaApi.uploadVideo).toHaveBeenCalledTimes(1);
+    });
 
-        fireEvent.click(region.getByRole('button', { name: 'Remove the video' }));
-        const dialog = await screen.findByRole('dialog', { name: 'Remove the video?' });
-        fireEvent.click(within(dialog).getByRole('button', { name: 'Remove the video' }));
-        await waitFor(() => expect(region.queryByLabelText('Product video')).toBeNull());
+    it('deletes the video without a dialog, only with the save, and can undo it', async () => {
+        const calls = server({ ...simple, video_file: uploaded });
+        renderApp('/products/42');
+        const region = within(await images());
+        const remove = { name: 'Remove the video' };
+
+        fireEvent.click(await region.findByRole('button', remove));
+        expect(region.queryByLabelText('Product video')).toBeNull();
+        expect(screen.queryByRole('dialog')).toBeNull();
+        expect(region.getByText(/The video will be deleted when you save/, { selector: '[role=status] p' })).toBeTruthy();
+        fireEvent.click(region.getByRole('button', { name: 'Undo' }));
+        expect(region.getByLabelText('Product video')).toBeTruthy();
+        expect(calls.mock.calls.some(([url, init]) => String(url).endsWith('/video') || init?.method === 'PUT')).toBe(false);
+
+        await new Promise((resolve) => setTimeout(resolve, 550)); // past the double-click guard
+        fireEvent.click(region.getByRole('button', remove));
+        fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
+        await waitFor(() => expect(sentBody(calls, 'PUT')).toMatchObject({ remove_video: true }));
+        await waitFor(() => expect(region.queryByText(/The video will be deleted/, { selector: '[role=status] p' })).toBeNull());
+        expect(region.queryByLabelText('Product video')).toBeNull();
+    });
+
+    it('keeps a video uploaded after the old one was deleted', async () => {
+        const calls = server({ ...simple, video_file: { ...uploaded, name: 'old.mp4' } });
+        renderApp('/products/42');
+        const region = within(await images());
+        fireEvent.click(await region.findByRole('button', { name: 'Remove the video' }));
+        fireEvent.change(region.getByTestId('image-file-input'), { target: { files: [mp4()] } });
+        expect(await region.findByText('toy-demo.mp4')).toBeTruthy();
+
+        fireEvent.change(screen.getByLabelText(/^Name \(English\)/), { target: { value: 'Renamed' } });
+        fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
+        await waitFor(() => expect(sentBody(calls, 'PUT')).toMatchObject({ name: 'Renamed' }));
+        expect(sentBody(calls, 'PUT')).not.toHaveProperty('remove_video');
     });
 
     it('adds a video link as a tile and sends it with the document', async () => {

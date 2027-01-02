@@ -228,3 +228,26 @@ it('takes H.264 in a QuickTime container as MP4, and refuses HEVC', function ():
     expect((string) $product->refresh()->video_path)->toEndWith('.mp4');
     uploadVideo($product, $file('hvc1'))->assertUnprocessable();
 });
+
+it('removes the video with the save, and keeps it when the save is refused', function (): void {
+    $product = Product::factory()->create(['type' => 'simple', 'status' => 'draft', 'video_url' => 'https://youtu.be/Abc_def-123']);
+    uploadVideo($product, videoFile())->assertOk();
+    $key = (string) $product->refresh()->video_path;
+
+    saveVideoDocument($product, ['remove_video' => true, 'name' => ''])->assertUnprocessable();
+    saveVideoDocument($product, ['remove_video' => true, 'variants' => [['price' => '-1']]])->assertUnprocessable();
+    saveVideoDocument($product, ['remove_video' => false])->assertOk();
+    expect($product->refresh()->video_path)->toBe($key);
+    Storage::disk(MediaUrls::disk())->assertExists($key);
+
+    Event::fake([ProductChanged::class]);
+    saveVideoDocument($product, ['remove_video' => true])->assertOk()
+        ->assertJsonPath('video_file', null)
+        ->assertJsonPath('video_url', 'https://youtu.be/Abc_def-123');
+    expect($product->refresh()->video_path)->toBeNull();
+    Storage::disk(MediaUrls::disk())->assertMissing($key);
+    Event::assertDispatched(ProductChanged::class);
+
+    saveVideoDocument($product, ['remove_video' => true])->assertOk(); // nothing left to remove
+    test()->postJson('/api/v1/admin/products', ['remove_video' => true])->assertUnprocessable()->assertJsonFragment(['field' => 'remove_video']);
+});
