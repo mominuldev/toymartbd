@@ -9,29 +9,30 @@ use App\Domain\Catalog\Events\ProductDeleting;
 use App\Domain\Catalog\Exceptions\CatalogConflict;
 use App\Domain\Catalog\Models\Product;
 use App\Domain\Catalog\Models\ProductVariant;
+use App\Domain\Catalog\Reviews\Models\Review;
 use App\Models\AuditSensitive;
 use App\Models\Enums\AuditAction;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Delete a product for good (owner request 2026-12-23) — only one that was never used, such
- * as a duplicate or a mistake. Anything with history is refused with a 409 and can only be
- * archived: orders, stock, purchases, reviews, flash sales and shoppers' carts keep pointing
- * at a real product.
+ * Delete a product for good (owner request 2026-12-23) — one that was never sold (owner
+ * decision 2027-01-02). An order line, a cancelled order's included, or a purchase line refuses
+ * it with a 409: it can only be archived, so sales, supplier bills and the ledger keep pointing
+ * at a real product. So does a stock adjustment still waiting for approval, until it is decided.
  *
- * The product and its variants are locked before the check. A new order line, stock movement
- * or cart line needs a shared lock on its variant (foreign key), so none can appear between
- * the check and the delete.
+ * Everything else goes with it: stock levels and movements, cart lines, flash-sale lines and
+ * reviews, each through its own domain's ProductDeleting listener. The audit row says how much.
+ *
+ * The product and its variants are locked before the check. A new order, purchase or cart line
+ * needs a shared lock on its variant (foreign key), so none can appear between the check and
+ * the delete. A writer that held the stock rows first can deadlock with this; it is retried.
  */
 final readonly class DeleteUnusedProduct
 {
     /** Reason (lang/catalog.php `delete_blocked.*`) → the tables holding a `variant_id` that prove it. */
     private const array VARIANT_HISTORY = [
         'orders' => ['order_items'],
-        'stock' => ['stock_movements', 'stock_adjustment_items', 'stock_transfer_items', 'inventory_alerts'],
         'purchases' => ['purchase_items', 'purchase_receipt_items'],
-        'flash_sales' => ['flash_sale_items'],
-        'carts' => ['cart_items'],
     ];
 
     public function __construct(
@@ -40,7 +41,7 @@ final readonly class DeleteUnusedProduct
         private RemoveProductVideo $removeVideo,
     ) {}
 
-    /** @throws CatalogConflict when the product has any history */
+    /** @throws CatalogConflict when the product was ever ordered or purchased, or has an adjustment to decide */
     public function handle(Product $product, ?int $actorId): void
     {
         DB::transaction(function () use ($product, $actorId): void {
@@ -55,7 +56,7 @@ final readonly class DeleteUnusedProduct
                 'action' => AuditAction::ProductDeleted,
                 'model_type' => $product->getMorphClass(),
                 'model_id' => $product->id,
-                'before' => ['name' => $product->name, 'slug' => $product->slug, 'sku' => $variants->pluck('sku')->all()],
+                'before' => ['name' => $product->name, 'slug' => $product->slug, 'sku' => $variants->pluck('sku')->all(), ...$this->erased($product->id, $variantIds)],
                 'after' => null,
             ]);
 
@@ -65,6 +66,7 @@ final readonly class DeleteUnusedProduct
             foreach ($product->images()->get() as $image) {
                 $this->deleteImage->handle($image);
             }
+            Review::query()->where('product_id', $product->id)->delete();
             $this->removeCertificate->handle($product);
             $this->removeVideo->handle($product);
 
@@ -72,7 +74,7 @@ final readonly class DeleteUnusedProduct
             $product->forceDelete();
 
             ProductChanged::dispatch($product->id, $product->slug);
-        });
+        }, attempts: 3);
     }
 
     /** @param  list<int>  $variantIds */
@@ -91,8 +93,34 @@ final readonly class DeleteUnusedProduct
             }
         }
 
-        if (DB::table('reviews')->where('product_id', $productId)->exists()) {
-            throw CatalogConflict::productInUse('reviews');
+        $undecided = DB::table('stock_adjustment_items')
+            ->join('stock_adjustments', 'stock_adjustments.id', '=', 'stock_adjustment_items.adjustment_id')
+            ->whereIn('stock_adjustment_items.variant_id', $variantIds)
+            ->where('stock_adjustments.status', 'pending')
+            ->exists();
+        if ($undecided) {
+            throw CatalogConflict::productInUse('pending_adjustment');
         }
+    }
+
+    /**
+     * What is about to be erased with the product, for the audit row; zeros are left out.
+     *
+     * @param  list<int>  $variantIds
+     * @return array<string, int>
+     */
+    private function erased(int $productId, array $variantIds): array
+    {
+        $of = static fn (string $table): int => DB::table($table)->whereIn('variant_id', $variantIds)->count();
+
+        return array_filter([
+            'stock_units' => (int) DB::table('stock_levels')->whereIn('variant_id', $variantIds)->sum('on_hand'),
+            'stock_movements' => $of('stock_movements'),
+            'stock_adjustment_lines' => $of('stock_adjustment_items'),
+            'stock_transfer_lines' => $of('stock_transfer_items'),
+            'flash_sale_lines' => $of('flash_sale_items'),
+            'cart_lines' => $of('cart_items'),
+            'reviews' => DB::table('reviews')->where('product_id', $productId)->count(),
+        ]);
     }
 }

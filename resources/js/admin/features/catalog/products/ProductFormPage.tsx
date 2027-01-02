@@ -797,7 +797,8 @@ function ProductForm({ id, product }: { id: number | null; product?: Product }) 
                                     onPendingChange={id === null ? setPendingImages : undefined}
                                     onPendingVideo={id === null ? setPendingVideo : undefined}
                                     video={{
-                                        file: imageEdits.video ? { name: imageEdits.video.filename, url: imageEdits.video.public_url } : product ? (product.video_file ?? null) : pendingVideo && (pendingVideo instanceof File ? { name: pendingVideo.name, url: null } : { name: pendingVideo.filename, url: pendingVideo.public_url }),
+                                        file: imageEdits.video ? { name: imageEdits.video.filename, url: imageEdits.video.public_url } : imageEdits.videoRemoved ? null : product ? (product.video_file ?? null) : pendingVideo && (pendingVideo instanceof File ? { name: pendingVideo.name, url: null } : { name: pendingVideo.filename, url: pendingVideo.public_url }),
+                                        stored: Boolean(product?.video_file),
                                         link: videoLink,
                                         position: product?.video_position ?? null,
                                         linkError: errorOf('video_url'),

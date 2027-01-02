@@ -10,7 +10,7 @@ use App\Models\User;
 
 /**
  * Products (catalog). `delete` is the archive ability; `forceDelete` removes a product that
- * was never used (DeleteUnusedProduct refuses any other). Both need catalog.archive.
+ * was never sold (DeleteUnusedProduct refuses any other). Both need catalog.archive.
  *
  * Two field-level abilities sit on top of create/update:
  * - `updatePrice` (catalog.update_price): change a selling price (price,

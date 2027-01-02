@@ -139,11 +139,12 @@ final class ProductController extends ApiController
     }
 
     /**
-     * `DELETE /products/{product}/permanently` — deletes an unused product, its variants and
-     * images for good; needs catalog.archive. Refused while the product has any order, stock,
-     * purchase, review, flash-sale or cart history: archive it instead.
+     * `DELETE /products/{product}/permanently` — deletes a never-sold product for good, with
+     * its variants, images, stock records, reviews, cart and flash-sale lines; needs catalog.archive.
+     * Refused when it is on any order or purchase (archive it instead), or on a stock adjustment
+     * waiting for approval.
      */
-    #[OpenApiResponse(409, 'The product has history and can only be archived (`conflict`; `detail` says which)')]
+    #[OpenApiResponse(409, 'The product is on an order, a purchase or an undecided stock adjustment (`conflict`; `detail` says which)')]
     public function destroyPermanently(Request $request, Product $product, DeleteUnusedProduct $deleteProduct): Response
     {
         $this->authorize('forceDelete', $product);

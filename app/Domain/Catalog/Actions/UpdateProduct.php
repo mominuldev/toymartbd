@@ -30,6 +30,7 @@ final readonly class UpdateProduct
         private DeleteProductImage $deleteImage,
         private ReplaceProductImage $replaceImage,
         private AttachLibraryVideo $attachVideo,
+        private RemoveProductVideo $removeVideo,
         private ReorderProductImages $reorderImages,
     ) {}
 
@@ -62,7 +63,7 @@ final readonly class UpdateProduct
 
     private function writeMedia(Product $product, ProductData $data): void
     {
-        if ($data->removedImageIds === [] && $data->replacedImages === [] && $data->videoMediaId === null && $data->imageOrder === null) {
+        if ($data->removedImageIds === [] && $data->replacedImages === [] && $data->videoMediaId === null && ! $data->removeVideo && $data->imageOrder === null) {
             return;
         }
 
@@ -78,6 +79,8 @@ final readonly class UpdateProduct
 
         if ($data->videoMediaId !== null) {
             $this->attachVideo->handle($product, $data->videoMediaId);
+        } elseif ($data->removeVideo) {
+            $this->removeVideo->handle($product);
         }
 
         if ($data->imageOrder !== null) {

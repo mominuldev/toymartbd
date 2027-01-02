@@ -2670,7 +2670,7 @@
         "/admin/products/{product}/permanently": {
             "delete": {
                 "operationId": "v1.admin.products.destroy-permanently",
-                "summary": "`DELETE /products/{product}/permanently` \u2014 deletes an unused product, its variants and\nimages for good; needs catalog.archive. Refused while the product has any order, stock,\npurchase, review, flash-sale or cart history: archive it instead",
+                "summary": "`DELETE /products/{product}/permanently` \u2014 deletes a never-sold product for good, with\nits variants, images, stock records, reviews, cart and flash-sale lines; needs catalog.archive.\nRefused when it is on any order or purchase (archive it instead), or on a stock adjustment\nwaiting for approval",
                 "tags": [
                     "Admin"
                 ],
@@ -2690,7 +2690,7 @@
                         "description": "No content"
                     },
                     "409": {
-                        "description": "The product has history and can only be archived (`conflict`; `detail` says which)",
+                        "description": "The product is on an order, a purchase or an undecided stock adjustment (`conflict`; `detail` says which)",
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -92873,6 +92873,10 @@
                         ],
                         "description": "A library video to use with this save, in place of the current one."
                     },
+                    "remove_video": {
+                        "type": "boolean",
+                        "description": "Remove the uploaded or library video with this save. A video link stays; `video_media_id` wins over this."
+                    },
                     "image_order": {
                         "type": "array",
                         "description": "The gallery's new order. An id that is gone is ignored; an image not listed follows at the\nend. `video_position`: how many of them come before the product's video.",
@@ -103030,6 +103034,10 @@
                             "null"
                         ],
                         "description": "A library video to use with this save, in place of the current one."
+                    },
+                    "remove_video": {
+                        "type": "boolean",
+                        "description": "Remove the uploaded or library video with this save. A video link stays; `video_media_id` wins over this."
                     },
                     "image_order": {
                         "type": "array",

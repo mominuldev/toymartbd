@@ -43,6 +43,22 @@ final readonly class CartPricing
     public function priceAndStore(Cart $cart): PricedCart
     {
         $priced = $this->price($cart);
+        $cart->extendLifetime();
+        $this->store($cart, $priced);
+
+        return $priced;
+    }
+
+    /** Refresh the cached totals after a change the shopper did not make: the cart gets no newer. Inside a transaction. */
+    public function refreshStored(Cart $cart): void
+    {
+        $cart->timestamps = false;
+        $this->store($cart, $this->price($cart));
+        $cart->timestamps = true;
+    }
+
+    private function store(Cart $cart, PricedCart $priced): void
+    {
         $breakdown = $priced->breakdown;
 
         $totals = [];
@@ -59,9 +75,6 @@ final readonly class CartPricing
         $cart->shipping_total = $breakdown->shippingCharge ?? Money::zero();
         $cart->grand_total = $breakdown->grandTotal;
         $cart->item_count = $breakdown->itemCount();
-        $cart->extendLifetime();
         $cart->save();
-
-        return $priced;
     }
 }

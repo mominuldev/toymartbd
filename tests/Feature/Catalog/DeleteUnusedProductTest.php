@@ -9,10 +9,14 @@ use App\Domain\Catalog\Models\ProductImage;
 use App\Domain\Catalog\Models\ProductRelation;
 use App\Domain\Catalog\Models\ProductVariant;
 use App\Domain\Catalog\Reviews\Models\Review;
+use App\Domain\Inventory\Actions\ReconcileStockLevels;
 use App\Domain\Inventory\Enums\StockMovementType;
 use App\Domain\Inventory\Models\StockLevel;
 use App\Domain\Inventory\Models\StockLocation;
 use App\Domain\Inventory\Services\StockLedger;
+use App\Domain\Marketing\Enums\PromotionType;
+use App\Domain\Marketing\Events\PromotionChanged;
+use App\Domain\Marketing\Models\Promotion;
 use App\Domain\Ordering\Models\OrderItem;
 use App\Domain\Seo\Models\SeoMeta;
 use App\Domain\Seo\Models\SlugHistory;
@@ -25,8 +29,8 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 
 /*
- * DELETE /products/{product}/permanently — a never-used product goes for good with everything
- * it owns; one with any history is a 409 that names the reason, and nothing changes.
+ * DELETE /products/{product}/permanently — a never-sold product goes for good with everything
+ * it owns; one on an order or a purchase is a 409 that names the reason, and nothing changes.
  */
 
 beforeEach(function (): void {
@@ -73,7 +77,71 @@ it('deletes an unused product with its variants, images, SEO fields, redirects a
     deletePermanently($product)->assertNotFound();
 });
 
-it('refuses a product with history, says why and changes nothing', function (string $reason, Closure $use): void {
+function purchaseLine(ProductVariant $variant): void
+{
+    $supplier = DB::table('suppliers')->insertGetId(['name' => 'Toy Importer']);
+    $purchase = DB::table('purchases')->insertGetId(['supplier_id' => $supplier, 'location_id' => StockLocation::defaultId(), 'order_date' => '2027-01-02']);
+    DB::table('purchase_items')->insert(['purchase_id' => $purchase, 'variant_id' => $variant->id, 'quantity_ordered' => 5, 'unit_cost' => '10', 'line_total' => '50']);
+}
+
+function adjustmentLine(ProductVariant $variant, string $status): int
+{
+    $id = DB::table('stock_adjustments')->insertGetId(['location_id' => StockLocation::defaultId(), 'reason' => 'damage', 'status' => $status, 'created_at' => now()]);
+    DB::table('stock_adjustment_items')->insert(['adjustment_id' => $id, 'variant_id' => $variant->id, 'requested_change' => -1, 'quantity_before' => 3, 'quantity_after' => 2]);
+
+    return $id;
+}
+
+it('deletes a never-sold product with its stock, reviews, cart and flash-sale lines, and nothing of another product', function (): void {
+    $product = Product::factory()->create();
+    $other = Product::factory()->create();
+    $variant = $product->defaultVariant()->sole();
+    $kept = $other->defaultVariant()->sole();
+    foreach ([$variant, $kept] as $v) {
+        DB::transaction(fn () => app(StockLedger::class)->recordOne($v->id, StockMovementType::OpeningBalance, 3));
+        Review::factory()->create(['product_id' => $v->product_id]);
+    }
+    $adjustment = adjustmentLine($variant, 'applied');
+
+    $this->travel(-2)->days();
+    $cart = Cart::factory()->create(['expires_at' => now()->addDays(30)]);
+    $this->travelBack();
+    $before = $cart->refresh()->only(['updated_at', 'expires_at']);
+    foreach ([$variant, $kept] as $v) {
+        $cart->items()->create(['variant_id' => $v->id, 'quantity' => 1, 'unit_price' => $v->price, 'line_total' => $v->price, 'added_at' => now()]);
+    }
+    $sale = Promotion::factory()->create(['type' => PromotionType::FlashSale]);
+    foreach ([$variant, $kept] as $v) {
+        $sale->flashItems()->create(['variant_id' => $v->id, 'sale_price' => '10.00', 'allotment' => 5]);
+    }
+    Event::fake([PromotionChanged::class]);
+
+    deletePermanently($product)->assertNoContent();
+
+    foreach (['stock_levels', 'stock_movements', 'stock_adjustment_items', 'cart_items', 'flash_sale_items'] as $table) {
+        expect(DB::table($table)->where('variant_id', $variant->id)->count())->toBe(0, $table);
+    }
+    foreach (['stock_levels', 'stock_movements', 'cart_items', 'flash_sale_items'] as $table) {
+        expect(DB::table($table)->where('variant_id', $kept->id)->count())->toBe(1, $table);
+    }
+    expect(DB::table('reviews')->pluck('product_id')->all())->toBe([$other->id])
+        ->and(DB::table('stock_adjustments')->where('id', $adjustment)->exists())->toBeTrue()
+        ->and(DB::table('promotions')->where('id', $sale->id)->exists())->toBeTrue();
+    Event::assertDispatched(PromotionChanged::class, 1);
+
+    // The cart's stored totals follow, and it looks no newer to the abandoned-cart follow-up.
+    $cart->refresh();
+    expect($cart->item_count)->toBe(1)
+        ->and($cart->subtotal->toDecimal())->toBe($kept->price->toDecimal())
+        ->and($cart->only(['updated_at', 'expires_at']))->toEqual($before);
+
+    // The ledger still sums to the levels.
+    expect(app(ReconcileStockLevels::class)->handle()['drift_count'])->toBe(0);
+    expect(AuditSensitive::query()->where('action', AuditAction::ProductDeleted->value)->sole()->before)
+        ->toMatchArray(['stock_units' => 3, 'stock_movements' => 1, 'stock_adjustment_lines' => 1, 'cart_lines' => 1, 'flash_sale_lines' => 1, 'reviews' => 1]);
+});
+
+it('refuses a product that was ordered or purchased, says why and changes nothing', function (string $reason, Closure $use): void {
     $product = Product::factory()->create();
     $use($product->defaultVariant()->sole());
 
@@ -87,9 +155,8 @@ it('refuses a product with history, says why and changes nothing', function (str
 })->with([
     'an order' => ['orders', fn (ProductVariant $v) => OrderItem::factory()->create(['variant_id' => $v->id])],
     'an order whose variant is gone' => ['orders', fn (ProductVariant $v) => OrderItem::factory()->create(['variant_id' => $v->id])->forceFill(['variant_id' => null])->saveQuietly()],
-    'stock' => ['stock', fn (ProductVariant $v) => DB::transaction(fn () => app(StockLedger::class)->recordOne($v->id, StockMovementType::OpeningBalance, 3))],
-    'a review' => ['reviews', fn (ProductVariant $v) => Review::factory()->create(['product_id' => $v->product_id])],
-    'a cart' => ['carts', fn (ProductVariant $v) => DB::table('cart_items')->insert(['cart_id' => Cart::factory()->create()->id, 'variant_id' => $v->id, 'quantity' => 1, 'unit_price' => '10.00', 'line_total' => '10.00', 'added_at' => now()])],
+    'a purchase' => ['purchases', fn (ProductVariant $v) => purchaseLine($v)],
+    'an adjustment waiting for approval' => ['pending_adjustment', fn (ProductVariant $v) => adjustmentLine($v, 'pending')],
 ]);
 
 it('knows every table that references a variant or product without cascading', function (): void {

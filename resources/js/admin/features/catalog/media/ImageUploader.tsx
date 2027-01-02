@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState, type DragEvent, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type Dispatch, type DragEvent, type KeyboardEvent, type PointerEvent, type ReactNode, type SetStateAction } from 'react';
 import {
     ArrowLeftIcon,
     ArrowRightIcon,
@@ -12,7 +12,6 @@ import {
     WarningIcon,
 } from '@phosphor-icons/react';
 import { Button } from '@/components/ui/Button';
-import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { IconButton } from '@/components/ui/IconButton';
 import { Input } from '@/components/ui/Input';
 import { Select } from '@/components/ui/Select';
@@ -28,7 +27,6 @@ import {
     uploadImage,
     uploadVideo,
     useCropImage,
-    useDeleteVideo,
     useInvalidateImages,
     useProductImages,
     useUpdateImage,
@@ -50,7 +48,7 @@ export interface ImageUploaderProps {
     headerAction?: ReactNode;
     /** Deleted and replaced images, saved with the product: the parent holds them until then. */
     edits: ImageEdits;
-    onEditsChange: (next: ImageEdits) => void;
+    onEditsChange: Dispatch<SetStateAction<ImageEdits>>;
     /** Opens the media library to choose what takes this tile's place. */
     onReplace: (target: number | 'video') => void;
     /** The product's one video: a tile after the images, added through the same drop area. Omitted: images only. */
@@ -96,7 +94,6 @@ export function ImageUploader({ productId, variants, disabled = false, productNa
     const invalidate = useInvalidateImages(productId);
     const update = useUpdateImage(productId);
     const crop = useCropImage(productId);
-    const removeVideo = useDeleteVideo(productId);
 
     const stored = [...(query.data ?? [])].sort((a, b) => a.position - b.position);
     // Every tile in display order: the images by position, the video after `video.position` of them,
@@ -121,7 +118,6 @@ export function ImageUploader({ productId, variants, disabled = false, productNa
     const [lifted, setLifted] = useState<TileId | null>(null);
     const [selected, setSelected] = useState<TileId | null>(null);
     const [announcement, setAnnouncement] = useState('');
-    const [confirmingVideo, setConfirmingVideo] = useState(false);
     const [cropping, setCropping] = useState<ProductImage | null>(null);
     const fileInput = useRef<HTMLInputElement>(null);
     const lastDelete = useRef(-Infinity);
@@ -140,6 +136,7 @@ export function ImageUploader({ productId, variants, disabled = false, productNa
     if (swapped > 0) editNotes.push(t('images.willReplace', { count: swapped }));
     if (edits.order) editNotes.push(t('images.willReorder'));
     if (edits.video) editNotes.push(t('images.willReplaceVideo'));
+    if (edits.videoRemoved) editNotes.push(t('images.willDeleteVideo'));
     editNotes.push(t('images.untilSaved'));
     const full = room <= 0;
     if (full && edits.removed.length > 0) editNotes.push(t('images.saveForRoom'));
@@ -171,6 +168,8 @@ export function ImageUploader({ productId, variants, disabled = false, productNa
     async function sendVideo(id: number, file: File, onProgress: (loaded: number) => void) {
         const { video_file } = await uploadVideo(id, file, onProgress);
         patchVideo(client, id, { video_file });
+        // The one marked for deletion is gone; the save must not delete the new one.
+        onEditsChange((current) => ({ ...current, videoRemoved: false }));
     }
 
     /** Why this file cannot be a product image (UX only; the server checks the bytes), or null. */
@@ -179,18 +178,35 @@ export function ImageUploader({ productId, variants, disabled = false, productNa
         return file.size > MAX_BYTES ? t('images.tooLarge', { size: megabytes(file.size) }) : null;
     }
 
-    /** No confirmation (owner, 2027-01-02): the tile goes at once, the image itself when the product is saved. */
-    function deleteImage(id: number) {
+    /** False for the second click of a double click: another tile is under the pointer by then. */
+    function startDelete(id: TileId): boolean {
         const now = performance.now();
-        if (now - lastDelete.current < DELETE_GUARD_MS) return;
+        if (now - lastDelete.current < DELETE_GUARD_MS) return false;
         lastDelete.current = now;
         const index = tiles.indexOf(id);
         // Focus stays in the list: on the neighbour's handle, never on another delete button.
         const neighbour = tiles[index + 1] ?? tiles[index - 1];
         if (neighbour !== undefined) handles.current.get(neighbour)?.focus();
+        return true;
+    }
+
+    /** No confirmation (owner, 2027-01-02): the tile goes at once, the image itself when the product is saved. */
+    function deleteImage(id: number) {
+        if (!startDelete(id)) return;
         setAnnouncement(t('images.deleted', { n: images.findIndex((i) => i.id === id) + 1 }));
         const { [id]: _media, ...replaced } = edits.replaced;
         onEditsChange({ ...edits, removed: [...edits.removed, id], replaced });
+    }
+
+    /** The video likewise: an uploaded or library file goes with the save, and a link is a field of the form. */
+    function deleteVideo() {
+        if (!video || !startDelete('video')) return;
+        setAnnouncement(t('images.willDeleteVideo'));
+        if (!video.file) return video.onLinkChange('');
+        // Its place goes with it; images left in their saved order are no change.
+        const kept = edits.order?.filter((id) => id !== 'video') ?? null;
+        const order = kept?.join() === saved.filter((id) => id !== 'video').join() ? null : kept;
+        onEditsChange({ ...edits, video: null, videoRemoved: video.stored === true, order });
     }
 
     function addFiles(files: File[]) {
@@ -386,8 +402,8 @@ export function ImageUploader({ productId, variants, disabled = false, productNa
                                     <VideoTile
                                         key="video"
                                         video={video}
-                                        disabled={disabled || removeVideo.isPending}
-                                        onRemove={() => (edits.video ? onEditsChange({ ...edits, video: null }) : video.file ? setConfirmingVideo(true) : video.onLinkChange(''))}
+                                        disabled={disabled}
+                                        onRemove={deleteVideo}
                                         onReplace={() => onReplace('video')}
                                         className={`${dragId === 'video' ? 'opacity-40' : ''}`}
                                         lifted={lifted === 'video'}
@@ -687,16 +703,6 @@ export function ImageUploader({ productId, variants, disabled = false, productNa
             <p className="sr-only" aria-live="polite">
                 {announcement}
             </p>
-
-            <ConfirmDialog
-                open={confirmingVideo}
-                title={t('images.videoDeleteTitle')}
-                body={t('images.videoDeleteBody')}
-                confirmLabel={t('images.videoRemove')}
-                pending={removeVideo.isPending}
-                onClose={() => setConfirmingVideo(false)}
-                onConfirm={() => removeVideo.mutate(undefined, { onSettled: () => setConfirmingVideo(false) })}
-            />
 
             {cropping && (
                 <CropDialog

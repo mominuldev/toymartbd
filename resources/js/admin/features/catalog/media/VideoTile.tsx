@@ -9,6 +9,8 @@ import { useI18n } from '@/i18n/I18nProvider';
 export interface VideoSlot {
     /** The uploaded file (or, before the product exists, the one waiting to be uploaded). It plays instead of a link. */
     file: { name: string; url: string | null } | null;
+    /** The saved product has a video file, also while the form holds a replacement or its removal. */
+    stored?: boolean;
     /** A YouTube, Facebook, Instagram or .mp4 / .webm link: part of the product document, saved with the form. */
     link: string;
     linkError?: string;

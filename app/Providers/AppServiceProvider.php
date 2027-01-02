@@ -170,6 +170,8 @@ class AppServiceProvider extends ServiceProvider
         // P8 batch 3: an edit after issue gets a credit note / supplementary invoice; a courier return (RTO) a credit note.
         Event::listen(\App\Domain\Ordering\Events\OrderEdited::class, \App\Domain\Invoicing\Listeners\IssueDocumentsOnOrderEdited::class);
         Event::listen(\App\Domain\Ordering\Events\OrderReturned::class, \App\Domain\Invoicing\Listeners\IssueCreditNoteOnOrderReturned::class);
+        Event::listen(\App\Domain\Catalog\Events\ProductDeleting::class, \App\Domain\Cart\Listeners\DropDeletedProductLines::class);
+        Event::listen(\App\Domain\Catalog\Events\ProductDeleting::class, \App\Domain\Marketing\Listeners\DropDeletedProductFromFlashSales::class);
         Event::listen(\App\Domain\Marketing\Events\PromotionChanged::class, \App\Domain\Content\Listeners\RevalidatePromotionPages::class);
         Event::listen(\App\Domain\Catalog\Events\ProductCopurchasesRebuilt::class, \App\Domain\Content\Listeners\RevalidateCopurchasePages::class);
         Event::listen(OrderPlaced::class, \App\Domain\Notification\Listeners\MarkCartRecoveredOnOrderPlaced::class);
