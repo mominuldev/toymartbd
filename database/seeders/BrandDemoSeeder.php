@@ -10,7 +10,7 @@ use Illuminate\Database\Seeder;
 
 /**
  * Demo brands for local development and E2E — the 16 brands of the approved design's
- * catalogue (docs/_design/03-storefront-spec.md PART C, C1), then Zayan and LittleStar, the brands
+ * catalogue (docs/_design/03-storefront-spec.md PART C, C1), then Zayan, LittleStar and YJ Toys, the brands
  * printed on the owner's own products (their country is not stated, so it is unset). DATABASE-DESIGN §7: Bangla
  * names in every seed. Local/testing only — called from DatabaseSeeder behind an
  * environment check. Idempotent on slug.
@@ -37,6 +37,7 @@ class BrandDemoSeeder extends Seeder
         ['name' => 'Melissa & Doug', 'name_bn' => 'মেলিসা অ্যান্ড ডাগ', 'slug' => 'melissa-doug', 'description' => 'Wooden pretend-play sets.', 'description_bn' => 'কাঠের রোল-প্লে সেট।', 'country' => 'US'],
         ['name' => 'Zayan', 'name_bn' => 'জায়ান', 'slug' => 'zayan', 'description' => 'Talking books and early-learning books.', 'description_bn' => 'কথা বলা বই ও প্রাথমিক শিক্ষার বই।'],
         ['name' => 'LittleStar', 'name_bn' => 'লিটলস্টার', 'slug' => 'littlestar', 'description' => 'Talking flash cards for first words.', 'description_bn' => 'প্রথম শব্দ শেখার কথা বলা ফ্ল্যাশ কার্ড।'],
+        ['name' => 'YJ Toys', 'name_bn' => 'YJ টয়েজ', 'slug' => 'yj-toys', 'description' => 'Light-up musical toy cars.', 'description_bn' => 'আলো ও মিউজিকের খেলনা গাড়ি।'],
     ];
 
     public function run(): void

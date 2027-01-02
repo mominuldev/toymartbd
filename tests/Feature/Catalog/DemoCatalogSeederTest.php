@@ -47,9 +47,9 @@ it('succeeds as a real `migrate:fresh --seed` on a throwaway SQLite file', funct
         config(['database.connections.demo_seed' => ['driver' => 'sqlite', 'database' => $file, 'prefix' => '', 'foreign_key_constraints' => true]]);
         $db = DB::connection('demo_seed');
 
-        expect($db->table('products')->count())->toBe(25)
-            ->and($db->table('product_variants')->count())->toBe(39)
-            ->and($db->table('product_variants')->where('is_default', true)->count())->toBe(25)
+        expect($db->table('products')->count())->toBe(26)
+            ->and($db->table('product_variants')->count())->toBe(40)
+            ->and($db->table('product_variants')->where('is_default', true)->count())->toBe(26)
             ->and($db->table('product_images')->count())->toBe(0); // DEMO_SEED_IMAGES unset → off outside local
     } finally {
         DB::purge('demo_seed');
@@ -67,7 +67,7 @@ it('seeds the PART C catalogue through DatabaseSeeder', function (): void {
     // The owner's own products have no invented rating, and a brand only when the box names one.
     $designed = $products->whereNotIn('slug', DemoCatalogSeeder::OWNER_PRODUCTS);
 
-    expect($products)->toHaveCount(25)
+    expect($products)->toHaveCount(26)
         ->and($products->every(fn (Product $p): bool => $p->name_bn !== null && $p->categories->contains('id', $p->primary_category_id)))->toBeTrue()
         ->and($products->every(fn (Product $p): bool => $p->variants->where('is_default', true)->count() === 1))->toBeTrue()
         ->and($products->every(fn (Product $p): bool => $p->age_min_months !== null && $p->age_min_months <= $p->age_max_months))->toBeTrue()
@@ -139,7 +139,21 @@ it('seeds the owner\'s own products with their own description in both languages
     'Zayan Intelligence Book' => ['zayan-intelligence-book-magic-water-book', ['science-learning'], 'zayan'],
     'Zayan Learning Combo' => ['zayan-learning-combo-book-lcd-tablet-projector', ['science-learning', 'art-craft'], 'zayan'],
     'LittleStar Smart Learning Cards' => ['littlestar-smart-learning-cards-talking-flash-cards', ['flash-cards', 'science-learning'], 'littlestar'],
+    'YJ Toys Concept Racing Car' => ['yj-toys-concept-racing-car-musical-light-up-gears', ['cars-rc'], 'yj-toys'],
 ]);
+
+it('says the Concept Racing Car has its rechargeable battery installed and charges by Type-C, in both languages', function (): void {
+    $this->seed(DemoCatalogSeeder::class);
+
+    $car = Product::query()->where('slug', 'yj-toys-concept-racing-car-musical-light-up-gears')->sole();
+
+    expect($car->short_description)->toContain('already installed')->toContain('Type-C')
+        ->and($car->short_description_bn)->toContain('লাগানোই আছে')->toContain('Type-C')
+        ->and($car->description)->toContain('Type-C')->not->toContain('AA batter')
+        ->and($car->description_bn)->toContain('Type-C')->not->toContain('AA ব্যাটারি')
+        ->and($car->safety_note)->toContain('adult')
+        ->and($car->safety_note_bn)->toContain('বড়রা');
+});
 
 it('warns about the magnets in the Education Board tiles, in both languages', function (): void {
     $this->seed(DemoCatalogSeeder::class);
@@ -185,10 +199,24 @@ it('is idempotent', function (): void {
     $this->seed(DemoCatalogSeeder::class);
     $this->seed(DemoCatalogSeeder::class);
 
-    expect(Product::query()->count())->toBe(25)
-        ->and(ProductVariant::query()->count())->toBe(19 + 6 + 3 + 3 + 2 + 3 + 3)
+    expect(Product::query()->count())->toBe(26)
+        ->and(ProductVariant::query()->count())->toBe(20 + 6 + 3 + 3 + 2 + 3 + 3)
         ->and(ProductImage::query()->count())->toBe(0)
         ->and(ProductRelation::query()->count())->toBe(24);
+});
+
+it('leaves a product alone when its slug was changed in admin, and still adds the ones missing', function (): void {
+    $this->seed(DemoCatalogSeeder::class);
+    Product::query()->where('slug', 'mini-projector-flashlight-3-picture-discs')->update(['slug' => 'mini-projector-flashlight-6-picture-discs', 'name' => 'Edited in admin']);
+    $car = Product::query()->where('slug', 'yj-toys-concept-racing-car-musical-light-up-gears')->sole();
+    ProductVariant::query()->where('product_id', $car->id)->update(['sku' => 'TMB-OTHER']);
+    $car->update(['slug' => 'another-car']);
+
+    $this->seed(DemoCatalogSeeder::class);
+
+    expect(Product::query()->where('slug', 'mini-projector-flashlight-3-picture-discs')->exists())->toBeFalse()
+        ->and(Product::query()->where('slug', 'mini-projector-flashlight-6-picture-discs')->value('name'))->toBe('Edited in admin')
+        ->and(Product::query()->where('slug', 'yj-toys-concept-racing-car-musical-light-up-gears')->exists())->toBeTrue();
 });
 
 it('attaches images only when enabled: on in local by default, off elsewhere, DEMO_SEED_IMAGES overrides', function (): void {
@@ -253,7 +281,7 @@ it('adds gallery shots after the primary photo, once, for the gallery SKUs only'
         ->and(Product::query()->where('slug', 'animal-shaped-tower-wooden-stacking-toy')->sole()->images()->orderBy('position')->pluck('is_primary')->all())->toBe([true, false])
         ->and(Product::query()->where('slug', 'education-board-whiteboard-blackboard')->sole()->images()->orderBy('position')->pluck('is_primary')->all())->toBe([true, false, false, false, false])
         ->and(Product::query()->where('slug', 'magnetic-lacing-and-fishing-box-toy-set')->sole()->images()->with('variant')->orderBy('position')->get()->map(fn (ProductImage $i) => $i->variant?->name)->all())->toBe([null, null, 'Sea Animals', 'Vegetables', 'Food'])
-        ->and(ProductImage::query()->count())->toBe(25 + array_sum(array_map(count(...), DemoCatalogSeeder::GALLERY)));
+        ->and(ProductImage::query()->count())->toBe(26 + array_sum(array_map(count(...), DemoCatalogSeeder::GALLERY)));
 })->group('slow');
 
 it('adds the seeded relations a product lacks and keeps the ones curated in admin', function (): void {
@@ -287,7 +315,7 @@ it('seeds opening stock through the ledger, with sold-out and low-stock demo sta
         ->and($stock('barbie-dreamhouse-pool-party-doll'))->toBe([3])
         ->and($stock('rubiks-cube-3x3-original'))->toBe([24])
         ->and(app(App\Domain\Inventory\Services\StockAvailability::class)->inStockProductIds(Product::query()->pluck('id')->all()))
-        ->toHaveCount(24);
+        ->toHaveCount(25);
 
     $lego = Product::query()->where('slug', 'lego-classic-creative-bricks-484')->sole();
     $byName = $lego->variants->mapWithKeys(fn (ProductVariant $v) => [(string) $v->name => app(App\Domain\Inventory\Services\StockAvailability::class)->forVariants([$v->id])[$v->id]]);

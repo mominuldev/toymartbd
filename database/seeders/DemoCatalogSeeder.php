@@ -58,7 +58,7 @@ use RuntimeException;
  * elsewhere, so PHPUnit and the E2E seeds stay fast.
  *
  * Written through CreateProduct, so the demo data obeys the same rules as admin
- * writes. Idempotent on slug: an existing product is left as it is (it only gains
+ * writes. Idempotent on slug, then SKU: a product whose slug was changed in admin is skipped, and an existing product is left as it is (it only gains
  * its photo and gallery shots it lacks, when images are on, and the seeded relations it lacks). ProductChanged is silenced
  * while seeding — a fresh database has no storefront cache to purge.
  *
@@ -76,6 +76,7 @@ class DemoCatalogSeeder extends Seeder
         'nine-hole-shape-cage-wooden-shape-sorter', 'zayan-intelligence-book-magic-water-book',
         'zayan-learning-combo-book-lcd-tablet-projector', 'littlestar-smart-learning-cards-talking-flash-cards',
         'magnetic-lacing-and-fishing-box-toy-set', 'mini-projector-flashlight-3-picture-discs',
+        'yj-toys-concept-racing-car-musical-light-up-gears',
     ];
 
     /** Where the Figma product exports live: `NN-{SKU}.png`. */
@@ -111,6 +112,7 @@ class DemoCatalogSeeder extends Seeder
         'TMB-LIS-CARDS' => 'talking-flash-cards-01.webp',
         'TMB-MAG-LACE' => 'magnetic-lacing-fishing-box-01.webp',
         'TMB-MIN-PROJ' => 'mini-projector-flashlight-01.webp',
+        'TMB-YJT-RACER' => 'transparent-gear-racing-car-01.webp',
     ];
 
     /**
@@ -483,6 +485,41 @@ class DemoCatalogSeeder extends Seeder
             'safety' => 'Contains small parts. Not for children under 3 years. Do not shine the flashlight into eyes.',
             'safety_bn' => 'ছোট অংশ আছে। 3 বছরের কম বয়সী শিশুর জন্য নয়। ফ্ল্যাশলাইটের আলো চোখে ফেলবেন না।',
         ],
+        // Price, weight and the upper age are placeholders until the owner confirms them. Size and the bump-and-go drive come from
+        // another shop's listing of the same toy (rokomari.com/product/507513, 2027-01-02). That listing says 3 AA batteries; the owner's
+        // car comes with a rechargeable battery installed, charged with a phone's Type-C charger (owner, 2027-01-02).
+        'yj-toys-concept-racing-car-musical-light-up-gears' => [
+            'name' => 'YJ Toys Concept Racing Car with Music, Lights and Moving Gears', 'name_bn' => 'মিউজিক, লাইট ও ঘুরন্ত গিয়ারসহ YJ টয়েজ কনসেপ্ট রেসিং কার',
+            'brand' => 'yj-toys', 'category' => 'cars-rc', 'also' => [], 'age' => [36, 96], 'educational' => true,
+            'price' => '599.00', 'sku' => 'TMB-YJT-RACER', 'weight' => 350,
+            'short' => 'A see-through racing car with colourful moving gears, flashing lights and music. It bumps, turns and drives on by itself. The rechargeable battery is already installed: charge it with a mobile Type-C charger.', 'short_bn' => 'রঙিন ঘুরন্ত গিয়ার, ঝলমলে আলো আর মিউজিকসহ স্বচ্ছ রেসিং কার। ধাক্কা লাগলে নিজেই ঘুরে আবার চলে। রিচার্জেবল ব্যাটারি লাগানোই আছে, মোবাইলের Type-C চার্জার দিয়েই চার্জ হয়।',
+            'description' => '<p>What makes a car go? Here, children can look right through the clear body and see. Turn it on and the colourful gears spin, the lights glow and the music plays as the car sets off across the floor.</p>'
+                .'<h3>Why children love it</h3>'
+                .'<ul><li><strong>See-through body:</strong> watch the orange, pink, green and blue gears at work</li><li><strong>Bump and go:</strong> when it hits something, it turns and drives off another way</li><li><strong>360° turns:</strong> it spins and changes direction by itself</li><li><strong>Lights and music:</strong> a colourful show that looks best in a dim room</li><li><strong>No remote needed:</strong> turn it on, put it down and follow it</li></ul>'
+                .'<h3>Rechargeable battery already installed</h3>'
+                .'<p>No batteries to buy and none to fit. The rechargeable battery is already in the car, and it charges with the same Type-C charger you use for your mobile phone. When the car slows down, charge it and play again.</p>'
+                .'<ul><li>An adult should plug in and unplug the charger</li><li>Turn the car off before charging, and do not play with it while it charges</li><li>Charge it on a hard, dry surface, and unplug it when it is full</li><li>Do not use a damaged cable or charger</li></ul>'
+                .'<h3>What children practise</h3>'
+                .'<ul><li>Curiosity about how gears and machines move</li><li>Following a moving toy with their eyes</li><li>Guessing which way the car will turn next</li><li>Naming colours</li></ul>'
+                .'<h3>Good to know</h3>'
+                .'<ul><li><strong>Size:</strong> about 20.5 × 8.5 × 6 cm</li><li><strong>Material:</strong> plastic</li><li><strong>Power:</strong> rechargeable battery, already installed</li><li><strong>Charging:</strong> mobile Type-C charger</li><li><strong>Best on:</strong> a smooth, flat indoor floor, away from stairs and water</li></ul>'
+                .'<h3>In the box</h3>'
+                .'<ul><li>1 Concept Racing car with its rechargeable battery installed</li></ul>',
+            'description_bn' => '<p>গাড়ি চলে কীভাবে? এই গাড়ির স্বচ্ছ বডির ভেতর দিয়ে শিশু নিজেই তা দেখতে পায়। চালু করলেই রঙিন গিয়ার ঘোরে, আলো জ্বলে, মিউজিক বাজে, আর গাড়ি ছুটে চলে মেঝেজুড়ে।</p>'
+                .'<h3>শিশুরা কেন ভালোবাসে</h3>'
+                .'<ul><li><strong>স্বচ্ছ বডি:</strong> ভেতরে কমলা, গোলাপি, সবুজ ও নীল গিয়ারের কাজ দেখা যায়</li><li><strong>বাম্প অ্যান্ড গো:</strong> কোথাও ধাক্কা লাগলে নিজেই ঘুরে অন্য দিকে চলে</li><li><strong>360° ঘোরে:</strong> নিজে নিজেই ঘোরে ও দিক বদলায়</li><li><strong>আলো ও মিউজিক:</strong> কম আলোর ঘরে দেখতে সবচেয়ে সুন্দর</li><li><strong>রিমোট লাগে না:</strong> চালু করে মেঝেতে ছেড়ে দিলেই হলো</li></ul>'
+                .'<h3>রিচার্জেবল ব্যাটারি লাগানোই আছে</h3>'
+                .'<p>আলাদা ব্যাটারি কেনা বা লাগানোর ঝামেলা নেই। গাড়ির ভেতরেই রিচার্জেবল ব্যাটারি আছে, আর মোবাইলের Type-C চার্জার দিয়েই তা চার্জ হয়। গাড়ির গতি কমে এলে চার্জ দিন, তারপর আবার খেলা শুরু।</p>'
+                .'<ul><li>চার্জার লাগানো ও খোলার কাজ বড়রা করবেন</li><li>চার্জ দেওয়ার আগে গাড়ি বন্ধ করুন, চার্জের সময় খেলতে দেবেন না</li><li>শক্ত ও শুকনো জায়গায় রেখে চার্জ দিন, চার্জ পূর্ণ হলে খুলে ফেলুন</li><li>নষ্ট কেবল বা চার্জার ব্যবহার করবেন না</li></ul>'
+                .'<h3>খেলতে খেলতে যা শেখে</h3>'
+                .'<ul><li>গিয়ার ও যন্ত্র কীভাবে চলে, তা নিয়ে কৌতূহল</li><li>চলন্ত খেলনা চোখ দিয়ে অনুসরণ করা</li><li>গাড়ি এবার কোন দিকে ঘুরবে, তা আন্দাজ করা</li><li>রঙের নাম</li></ul>'
+                .'<h3>জেনে রাখুন</h3>'
+                .'<ul><li><strong>মাপ:</strong> প্রায় 20.5 × 8.5 × 6 সেমি</li><li><strong>উপাদান:</strong> প্লাস্টিক</li><li><strong>পাওয়ার:</strong> রিচার্জেবল ব্যাটারি, লাগানোই আছে</li><li><strong>চার্জ:</strong> মোবাইলের Type-C চার্জার</li><li><strong>যেখানে ভালো চলে:</strong> ঘরের মসৃণ ও সমান মেঝেতে, সিঁড়ি ও পানি থেকে দূরে</li></ul>'
+                .'<h3>বক্সে যা আছে</h3>'
+                .'<ul><li>রিচার্জেবল ব্যাটারি লাগানো 1টি কনসেপ্ট রেসিং কার</li></ul>',
+            'safety' => 'Contains small parts. Not for children under 3 years. An adult should charge the car. Do not play with it while it is charging, and keep it away from water.',
+            'safety_bn' => 'ছোট অংশ আছে। 3 বছরের কম বয়সী শিশুর জন্য নয়। গাড়ি চার্জ দেওয়ার কাজ বড়রা করবেন। চার্জের সময় খেলতে দেবেন না এবং পানি থেকে দূরে রাখুন।',
+        ],
     ];
 
     /** Opening on-hand for every demo variant unless DEMO_STOCK says otherwise. */
@@ -521,7 +558,7 @@ class DemoCatalogSeeder extends Seeder
         'education-board-whiteboard-blackboard', 'geometric-four-column-set-wooden-shape-sorter', 'nine-hole-shape-cage-wooden-shape-sorter',
         'zayan-intelligence-book-magic-water-book', 'zayan-learning-combo-book-lcd-tablet-projector',
         'littlestar-smart-learning-cards-talking-flash-cards', 'magnetic-lacing-and-fishing-box-toy-set',
-        'mini-projector-flashlight-3-picture-discs',
+        'mini-projector-flashlight-3-picture-discs', 'yj-toys-concept-racing-car-musical-light-up-gears',
     ];
 
     /**
@@ -627,6 +664,7 @@ class DemoCatalogSeeder extends Seeder
             [2, 'a hand shining an elephant picture on the wall', 'হাতে ধরে দেয়ালে হাতির ছবি ফেলা হচ্ছে'],
             [3, 'the flashlight and six sample pictures', 'ফ্ল্যাশলাইট ও ছয়টি নমুনা ছবি'],
         ],
+        'TMB-YJT-RACER' => [[2, 'the car beside its box', 'বক্সের পাশে গাড়িটি']],
     ];
 
     private ?CarbonImmutable $now = null;
@@ -641,6 +679,11 @@ class DemoCatalogSeeder extends Seeder
 
             foreach (self::PRODUCTS as $slug => $p) {
                 $product = Product::withTrashed()->where('slug', $slug)->first();
+
+                // Its slug was changed in admin: the SKU still says it is here, so it is left alone.
+                if ($product === null && ProductVariant::query()->where('sku', $p['sku'])->exists()) {
+                    continue;
+                }
 
                 if ($product === null) {
                     $product = $create->handle($this->document($slug));
