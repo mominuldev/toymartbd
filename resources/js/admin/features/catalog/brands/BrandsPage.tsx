@@ -1,9 +1,10 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router';
-import { PlusIcon } from '@phosphor-icons/react';
+import { PlusIcon, TrashIcon } from '@phosphor-icons/react';
 import { useI18n } from '@/i18n/I18nProvider';
 import { can, useMe } from '@/lib/auth';
 import { Button, buttonClass } from '@/components/ui/Button';
+import { IconButton } from '@/components/ui/IconButton';
 import { SearchField } from '@/components/ui/SearchField';
 import { TabButton } from '@/components/ui/Tabs';
 import { EmptyState } from '@/components/ui/EmptyState';
@@ -12,7 +13,8 @@ import { ContentHeader } from '@/components/shell/ContentHeader';
 import { StatusChip } from '@/components/ui/StatusChip';
 import { QueryError } from '@/components/ui/QueryError';
 import { formatDhakaDate } from '@/lib/format';
-import { useBrands, type BrandStatus } from './api';
+import { useBrands, type Brand, type BrandStatus } from './api';
+import { DeleteBrandDialog } from './DeleteBrandDialog';
 import { useDebouncedValue } from '@/lib/useDebouncedValue';
 
 const statuses: { value: BrandStatus; label: 'common.all' | 'common.active' | 'common.archived' }[] = [
@@ -30,6 +32,7 @@ export function BrandsPage() {
     const { data: me } = useMe();
     const [search, setSearch] = useState('');
     const [status, setStatus] = useState<BrandStatus>('active');
+    const [deleting, setDeleting] = useState<Brand | null>(null);
     const query = useBrands(useDebouncedValue(search.trim(), 250), status);
     const brands = useMemo(() => query.data?.pages.flatMap((page) => page.data) ?? [], [query.data]);
 
@@ -77,6 +80,7 @@ export function BrandsPage() {
                             <tr>
                                 <th scope="col" className={dataTable.th}>{t('brands.col.name')}</th>
                                 <th scope="col" className={dataTable.th}>{t('brands.col.slug')}</th>
+                                <th scope="col" className={dataTable.th}>{t('brands.col.products')}</th>
                                 <th scope="col" className={dataTable.th}>{t('brands.col.status')}</th>
                                 <th scope="col" className={dataTable.th}>{t('brands.col.updated')}</th>
                                 <th scope="col" className={dataTable.th}><span className="sr-only">{t('common.actions')}</span></th>
@@ -96,17 +100,31 @@ export function BrandsPage() {
                                         )}
                                     </td>
                                     <td className={`${dataTable.td} t-admin-mono-sm text-fg-tertiary max-md:h-auto max-md:p-0`}>{brand.slug}</td>
+                                    <td className={`${dataTable.td} tabular max-md:h-auto max-md:p-0`}>
+                                        {/* The products behind the number; the word shows only on cards, which have no header row. */}
+                                        <Link to={`/products?brand=${brand.id}`} aria-label={`${brand.name} — ${t('catalog.productCount', { count: brand.products_count })}`} className="t-admin-body text-fg-primary hover:underline">
+                                            <span className="md:hidden">{t('catalog.productCount', { count: brand.products_count })}</span>
+                                            <span className="max-md:hidden">{brand.products_count}</span>
+                                        </Link>
+                                    </td>
                                     <td className={`${dataTable.td} max-md:h-auto max-md:p-0`}>
                                         <StatusChip active={brand.is_active} label={t(brand.is_active ? 'common.active' : 'common.archived')} />
                                     </td>
                                     <td className={`${dataTable.td} t-admin-caption text-fg-secondary tabular max-md:h-auto max-md:p-0`}>{formatDhakaDate(brand.updated_at, locale)}</td>
                                     <td className={`ms-auto ${dataTable.td} max-md:h-auto max-md:p-0 md:text-end`}>
-                                        {can(me, 'catalog.update') && (
-                                            <Link to={`/products/brands/${brand.id}`} className={buttonClass('ghost', 'sm')}>
-                                                {t('common.edit')}
-                                                <span className="sr-only"> {brand.name}</span>
-                                            </Link>
-                                        )}
+                                        <div className="flex items-center justify-end gap-1">
+                                            {can(me, 'catalog.update') && (
+                                                <Link to={`/products/brands/${brand.id}`} className={buttonClass('ghost', 'sm')}>
+                                                    {t('common.edit')}
+                                                    <span className="sr-only"> {brand.name}</span>
+                                                </Link>
+                                            )}
+                                            {can(me, 'catalog.archive') && (
+                                                <IconButton size="sm" aria-label={`${t('brands.delete')}: ${brand.name}`} title={t('brands.delete')} onClick={() => setDeleting(brand)}>
+                                                    <TrashIcon size={16} aria-hidden />
+                                                </IconButton>
+                                            )}
+                                        </div>
                                     </td>
                                 </tr>
                             ))}
@@ -121,6 +139,8 @@ export function BrandsPage() {
                     </DataTableFooter>
                 </div>
             )}
+
+            {deleting && <DeleteBrandDialog brand={deleting} onClose={() => setDeleting(null)} />}
         </section>
     );
 }

@@ -1586,6 +1586,50 @@
                 }
             }
         },
+        "/admin/brands/{brand}/permanently": {
+            "delete": {
+                "operationId": "v1.admin.brands.destroy-permanently",
+                "summary": "`DELETE /brands/{brand}/permanently` \u2014 deletes a brand no product uses for good, with its\nSEO fields and old-slug redirects; needs catalog.archive. Refused while any product,\narchived ones included, has the brand (change their brand, or archive this one instead)",
+                "tags": [
+                    "Admin"
+                ],
+                "parameters": [
+                    {
+                        "name": "brand",
+                        "in": "path",
+                        "required": true,
+                        "description": "The brand ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No content"
+                    },
+                    "409": {
+                        "description": "Products still use the brand (`conflict`; `detail` says how many)",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
         "/admin/products/export": {
             "get": {
                 "operationId": "v1.admin.products.export",
@@ -6368,6 +6412,50 @@
                                 }
                             }
                         }
+                    }
+                }
+            }
+        },
+        "/admin/categories/{category}/permanently": {
+            "delete": {
+                "operationId": "v1.admin.categories.destroy-permanently",
+                "summary": "`DELETE /categories/{category}/permanently` \u2014 deletes an empty category for good, with its\nSEO fields and old-slug redirects; needs catalog.archive. Refused while it has\nsubcategories or products (archived ones included) or a banner of its own",
+                "tags": [
+                    "Admin"
+                ],
+                "parameters": [
+                    {
+                        "name": "category",
+                        "in": "path",
+                        "required": true,
+                        "description": "The category ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No content"
+                    },
+                    "409": {
+                        "description": "The category has subcategories, products or a banner (`conflict`; `detail` says which and how many)",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetails"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
                     }
                 }
             }
@@ -50406,6 +50494,8 @@
                             "price_changed",
                             "cost_changed",
                             "product_deleted",
+                            "brand_deleted",
+                            "category_deleted",
                             "refund_created",
                             "refund_approved",
                             "staff_added",
@@ -52328,6 +52418,10 @@
                             "null"
                         ]
                     },
+                    "products_count": {
+                        "type": "integer",
+                        "description": "Every product of the brand, drafts and archived ones included."
+                    },
                     "created_at": {
                         "type": "string",
                         "format": "date-time",
@@ -52348,6 +52442,7 @@
                     "description_bn",
                     "is_active",
                     "logo_url",
+                    "products_count",
                     "created_at",
                     "updated_at"
                 ],
@@ -53837,6 +53932,10 @@
                     "position": {
                         "type": "integer"
                     },
+                    "products_count": {
+                        "type": "integer",
+                        "description": "Products in this category itself (not its subcategories), drafts and archived ones included."
+                    },
                     "depth": {
                         "type": "integer"
                     },
@@ -53874,6 +53973,7 @@
                     "show_in_menu",
                     "is_active",
                     "position",
+                    "products_count",
                     "depth",
                     "created_at",
                     "updated_at"

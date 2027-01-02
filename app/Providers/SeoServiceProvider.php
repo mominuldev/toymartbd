@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace App\Providers;
 
 use App\Domain\Catalog\Events\BrandChanged;
+use App\Domain\Catalog\Events\BrandDeleting;
 use App\Domain\Catalog\Events\CategoryChanged;
+use App\Domain\Catalog\Events\CategoryDeleting;
 use App\Domain\Catalog\Events\ProductChanged;
 use App\Domain\Catalog\Events\ProductDeleting;
 use App\Domain\Content\Events\CmsPageChanged;
@@ -17,7 +19,7 @@ use App\Domain\Seo\Contracts\SeoSubjectProvider;
 use App\Domain\Seo\Events\SeoPagesStale;
 use App\Domain\Seo\Events\SitemapStale;
 use App\Domain\Seo\Events\SlugChanged;
-use App\Domain\Seo\Listeners\ForgetDeletedProduct;
+use App\Domain\Seo\Listeners\ForgetDeletedSubject;
 use App\Domain\Seo\Listeners\QueueSitemapRebuild;
 use App\Domain\Seo\Listeners\RecordSlugChanges;
 use App\Domain\Seo\Services\SeoSubjects;
@@ -50,7 +52,9 @@ final class SeoServiceProvider extends ServiceProvider
         Event::listen(CategoryChanged::class, [RecordSlugChanges::class, 'onCategory']);
         Event::listen(BrandChanged::class, [RecordSlugChanges::class, 'onBrand']);
         Event::listen(SeoPagesStale::class, RevalidateSeoPages::class);
-        Event::listen(ProductDeleting::class, ForgetDeletedProduct::class);
+        Event::listen(ProductDeleting::class, [ForgetDeletedSubject::class, 'onProduct']);
+        Event::listen(BrandDeleting::class, [ForgetDeletedSubject::class, 'onBrand']);
+        Event::listen(CategoryDeleting::class, [ForgetDeletedSubject::class, 'onCategory']);
 
         // Content changes → a debounced sitemap rebuild (docs/api/seo.md §5).
         foreach ([ProductChanged::class, CategoryChanged::class, BrandChanged::class, CmsPageChanged::class, SitemapStale::class, SeoPagesStale::class] as $event) {

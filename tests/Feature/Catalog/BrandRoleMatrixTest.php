@@ -61,6 +61,10 @@ it('guards DELETE /brands/{brand} with catalog.archive', function (): void {
     expect($brand->refresh()->isActive())->toBeFalse();
 });
 
+it('guards DELETE /brands/{brand}/permanently with catalog.archive', function (): void {
+    RoleMatrix::assert($this, Permission::CatalogArchive, fn () => $this->deleteJson('/api/v1/admin/brands/'.Brand::factory()->create()->id.'/permanently'), 204);
+});
+
 it('leaves a brand active for a role without catalog.archive', function (): void {
     $brand = Brand::factory()->create();
 
@@ -81,4 +85,5 @@ it('refuses a guest with 401 on every admin brands endpoint', function (string $
     ['GET', '/api/v1/admin/brands/{id}'],
     ['PATCH', '/api/v1/admin/brands/{id}'],
     ['DELETE', '/api/v1/admin/brands/{id}'],
+    ['DELETE', '/api/v1/admin/brands/{id}/permanently'],
 ]);

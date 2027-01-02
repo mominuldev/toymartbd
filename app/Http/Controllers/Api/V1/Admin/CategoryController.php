@@ -6,6 +6,7 @@ namespace App\Http\Controllers\Api\V1\Admin;
 
 use App\Domain\Catalog\Actions\ArchiveCategory;
 use App\Domain\Catalog\Actions\CreateCategory;
+use App\Domain\Catalog\Actions\DeleteUnusedCategory;
 use App\Domain\Catalog\Actions\MoveCategory;
 use App\Domain\Catalog\Actions\UpdateCategory;
 use App\Domain\Catalog\Enums\CategoryStatus;
@@ -28,8 +29,9 @@ use Spatie\QueryBuilder\QueryBuilder;
 use Symfony\Component\HttpKernel\Exception\BadRequestHttpException;
 
 /**
- * Categories (P4-CAT-08): a nested set at most three levels deep. Archive, never
- * delete: `DELETE` archives, and is a 409 while active subcategories remain.
+ * Categories (P4-CAT-08): a nested set at most three levels deep. `DELETE`
+ * archives, and is a 409 while active subcategories remain; `DELETE …/permanently`
+ * removes an empty one.
  * Reparenting and reordering go through `POST /categories/{category}/move`.
  */
 final class CategoryController extends ApiController
@@ -67,7 +69,7 @@ final class CategoryController extends ApiController
                 throw new BadRequestHttpException('Filters, sorts and cursors do not apply to ?tree=1.');
             }
 
-            $all = Category::query()->withTreeDepth()->inTreeOrder()->with('imageMedia')->limit(self::MAX_TREE)->get();
+            $all = Category::query()->withTreeDepth()->inTreeOrder()->with('imageMedia')->withCount('products')->limit(self::MAX_TREE)->get();
 
             return CategoryResource::collection($tree->nest($all, PHP_INT_MAX));
         }
@@ -75,7 +77,7 @@ final class CategoryController extends ApiController
         $sort = $request->query('sort');
         $descending = is_string($sort) && str_starts_with($sort, '-');
 
-        $categories = QueryBuilder::for(Category::query()->withTreeDepth()->with('imageMedia'), $request)
+        $categories = QueryBuilder::for(Category::query()->withTreeDepth()->with('imageMedia')->withCount('products'), $request)
             ->allowedFilters(
                 AllowedFilter::callback('search', static function (Builder $query, mixed $value): void {
                     $term = is_array($value) ? implode(',', array_map(strval(...), $value)) : (string) $value;
@@ -161,6 +163,21 @@ final class CategoryController extends ApiController
         $this->authorize('delete', $category);
 
         $archiveCategory->handle($category);
+
+        return response()->noContent();
+    }
+
+    /**
+     * `DELETE /categories/{category}/permanently` — deletes an empty category for good, with its
+     * SEO fields and old-slug redirects; needs catalog.archive. Refused while it has
+     * subcategories or products (archived ones included) or a banner of its own.
+     */
+    #[OpenApiResponse(409, 'The category has subcategories, products or a banner (`conflict`; `detail` says which and how many)')]
+    public function destroyPermanently(Request $request, Category $category, DeleteUnusedCategory $deleteCategory): Response
+    {
+        $this->authorize('forceDelete', $category);
+
+        $deleteCategory->handle($category, $request->user()?->id);
 
         return response()->noContent();
     }

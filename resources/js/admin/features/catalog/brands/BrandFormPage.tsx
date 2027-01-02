@@ -14,6 +14,7 @@ import { QueryError } from '@/components/ui/QueryError';
 import { useToast } from '@/components/ui/Toast';
 import { SwitchInput } from '@/components/ui/Switch';
 import { useArchiveBrand, useBrand, useSaveBrand, type Brand, type BrandInput } from './api';
+import { DeleteBrandDialog } from './DeleteBrandDialog';
 import { SeoPanel } from '@/features/seo';
 
 type FormValues = {
@@ -81,6 +82,7 @@ function BrandForm({ id, brand }: { id: number | null; brand?: Brand }) {
     const save = useSaveBrand(id);
     const archive = useArchiveBrand(id ?? 0);
     const [confirming, setConfirming] = useState(false);
+    const [deleting, setDeleting] = useState(false);
     const editable = can(me, id === null ? 'catalog.create' : 'catalog.update');
 
     const form = useForm<FormValues>({
@@ -179,10 +181,17 @@ function BrandForm({ id, brand }: { id: number | null; brand?: Brand }) {
 
                 {/* Figma FormActions 198:1085: 64 high, destructive far left, buttons 12 apart. */}
                 <div className="sticky bottom-0 z-10 -mx-4 -mb-4 flex min-h-16 flex-wrap items-center justify-between gap-3 border-t border-line-default bg-surface px-4 py-3.5 shadow-e4 md:-mx-5 md:-mb-10 md:px-5 xl:-mx-6 xl:px-6">
-                    {id !== null && brand && can(me, 'catalog.archive') && brand.is_active ? (
-                        <Button variant="danger" onClick={() => setConfirming(true)}>
-                            {t('brands.archive')}
-                        </Button>
+                    {brand && can(me, 'catalog.archive') ? (
+                        <div className="flex flex-wrap items-center gap-3">
+                            <Button variant="danger" onClick={() => setDeleting(true)}>
+                                {t('brands.delete')}
+                            </Button>
+                            {brand.is_active && (
+                                <Button variant="outline" onClick={() => setConfirming(true)}>
+                                    {t('brands.archive')}
+                                </Button>
+                            )}
+                        </div>
                     ) : (
                         <span />
                     )}
@@ -205,6 +214,8 @@ function BrandForm({ id, brand }: { id: number | null; brand?: Brand }) {
                     <SeoPanel type="brand" id={brand.id} />
                 </div>
             )}
+
+            {brand && deleting && <DeleteBrandDialog brand={brand} onClose={() => setDeleting(false)} onDeleted={() => navigate('/products/brands', { replace: true })} />}
 
             {brand && (
                 <ConfirmDialog

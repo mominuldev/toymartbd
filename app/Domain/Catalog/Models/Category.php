@@ -12,6 +12,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Carbon;
 use Kalnoy\Nestedset\NodeTrait;
@@ -19,8 +20,8 @@ use Kalnoy\Nestedset\QueryBuilder;
 
 /**
  * A catalog category (DATABASE-DESIGN §3.1), stored as a nested set so the mega
- * menu and breadcrumbs are one indexed range query. Archived, never hard-deleted:
- * products hold `primary_category_id`. The slug is ASCII and shared by both
+ * menu and breadcrumbs are one indexed range query. Archived while anything
+ * uses it; only an empty category can be deleted (DeleteUnusedCategory). The slug is ASCII and shared by both
  * locales (rule 37).
  *
  * Sibling order is the nested-set order itself (`_lft`), changed only through
@@ -53,6 +54,7 @@ use Kalnoy\Nestedset\QueryBuilder;
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  * @property Carbon|null $deleted_at
+ * @property-read int|null $products_count
  */
 final class Category extends Model
 {
@@ -103,6 +105,16 @@ final class Category extends Model
     public function imageMedia(): BelongsTo
     {
         return $this->belongsTo(Media::class, 'image_media_id');
+    }
+
+    /**
+     * Products placed in this very category (primary or extra), not in the ones below it.
+     *
+     * @return BelongsToMany<Product, $this>
+     */
+    public function products(): BelongsToMany
+    {
+        return $this->belongsToMany(Product::class, 'category_product');
     }
 
     public function isActive(): bool

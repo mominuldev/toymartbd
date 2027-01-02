@@ -6,6 +6,7 @@ namespace App\Http\Controllers\Api\V1\Admin;
 
 use App\Domain\Catalog\Actions\ArchiveBrand;
 use App\Domain\Catalog\Actions\CreateBrand;
+use App\Domain\Catalog\Actions\DeleteUnusedBrand;
 use App\Domain\Catalog\Actions\UpdateBrand;
 use App\Domain\Catalog\Enums\BrandStatus;
 use App\Domain\Catalog\Models\Brand;
@@ -25,8 +26,8 @@ use Spatie\QueryBuilder\QueryBuilder;
 use Symfony\Component\HttpKernel\Exception\BadRequestHttpException;
 
 /**
- * Brands (P3-ADM-04). Archive, never delete: `DELETE` sets the brand archived,
- * which hides it from the storefront and from `filter[status]=active`.
+ * Brands (P3-ADM-04). `DELETE` archives: the brand leaves the storefront and
+ * `filter[status]=active`. `DELETE …/permanently` removes one that no product uses.
  */
 final class BrandController extends ApiController
 {
@@ -50,7 +51,7 @@ final class BrandController extends ApiController
         $sort = $request->query('sort');
         $descending = is_string($sort) && str_starts_with($sort, '-');
 
-        $brands = QueryBuilder::for(Brand::class, $request)
+        $brands = QueryBuilder::for(Brand::query()->withCount('products'), $request)
             ->allowedFilters(
                 AllowedFilter::callback('search', static function (Builder $query, mixed $value): void {
                     $term = is_array($value) ? implode(',', array_map(strval(...), $value)) : (string) $value;
@@ -110,6 +111,21 @@ final class BrandController extends ApiController
         $this->authorize('delete', $brand);
 
         $archiveBrand->handle($brand);
+
+        return response()->noContent();
+    }
+
+    /**
+     * `DELETE /brands/{brand}/permanently` — deletes a brand no product uses for good, with its
+     * SEO fields and old-slug redirects; needs catalog.archive. Refused while any product,
+     * archived ones included, has the brand (change their brand, or archive this one instead).
+     */
+    #[OpenApiResponse(409, 'Products still use the brand (`conflict`; `detail` says how many)')]
+    public function destroyPermanently(Request $request, Brand $brand, DeleteUnusedBrand $deleteBrand): Response
+    {
+        $this->authorize('forceDelete', $brand);
+
+        $deleteBrand->handle($brand, $request->user()?->id);
 
         return response()->noContent();
     }

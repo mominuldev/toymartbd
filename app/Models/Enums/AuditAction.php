@@ -11,6 +11,10 @@ enum AuditAction: string
     case CostChanged = 'cost_changed';
     /** An unused product deleted for good; its name, slug and SKUs are in `before`. */
     case ProductDeleted = 'product_deleted';
+    /** A brand no product uses deleted for good; its names and slug are in `before`. */
+    case BrandDeleted = 'brand_deleted';
+    /** An empty category deleted for good; its names, slug and parent are in `before`. */
+    case CategoryDeleted = 'category_deleted';
     case RefundCreated = 'refund_created';
     case RefundApproved = 'refund_approved';
     case RoleAssigned = 'role_assigned';
@@ -51,7 +55,7 @@ enum AuditAction: string
     public function area(bool $staffSubject = false): string
     {
         return match ($this) {
-            self::PriceChanged, self::CostChanged, self::ProductDeleted => 'catalog',
+            self::PriceChanged, self::CostChanged, self::ProductDeleted, self::BrandDeleted, self::CategoryDeleted => 'catalog',
             self::RefundCreated, self::RefundApproved => 'refunds',
             self::RoleAssigned, self::RoleRevoked, self::RolePermissionsChanged => 'staff',
             self::CredentialChanged => $staffSubject ? 'staff' : 'integrations',

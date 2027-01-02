@@ -52,6 +52,8 @@ export const auditBn: Record<keyof typeof auditEn, string> = {
     'audit.kind.price_changed': '{subject}-এর দাম বদলেছেন',
     'audit.kind.cost_changed': '{subject}-এর ক্রয়মূল্য বদলেছেন',
     'audit.kind.product_deleted': '{subject} পণ্যটি মুছে ফেলেছেন',
+    'audit.kind.brand_deleted': '{subject} ব্র্যান্ডটি মুছে ফেলেছেন',
+    'audit.kind.category_deleted': '{subject} ক্যাটাগরিটি মুছে ফেলেছেন',
     'audit.kind.refund_created': 'অর্ডার {subject}-এ রিফান্ড তৈরি করেছেন',
     'audit.kind.refund_approved': 'অর্ডার {subject}-এর রিফান্ড অনুমোদন করেছেন',
     'audit.kind.staff_added': '{subject}-কে স্টাফ হিসেবে যোগ করেছেন',

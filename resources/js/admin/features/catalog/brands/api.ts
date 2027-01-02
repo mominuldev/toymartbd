@@ -72,3 +72,17 @@ export function useArchiveBrand(id: number) {
         onSuccess: () => void client.invalidateQueries({ queryKey: keys.all }),
     });
 }
+
+/** Deletes a brand no product uses for good; any other is a 409 whose `detail` says why. */
+export function useDeleteBrand() {
+    const client = useQueryClient();
+
+    return useMutation({
+        mutationFn: (id: number) => api<void>(`/brands/${id}/permanently`, { method: 'DELETE' }),
+        onSuccess: (_, id) => {
+            // Dropped, not invalidated: an open form would ask for the deleted row again and get a 404.
+            client.removeQueries({ queryKey: keys.one(id) });
+            void client.invalidateQueries({ queryKey: keys.all, predicate: (query) => query.queryKey[1] !== 'one' });
+        },
+    });
+}

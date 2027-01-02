@@ -10,7 +10,7 @@ async function signIn(page: Page) {
     await expect(page.getByRole('heading', { name: 'Brands' })).toBeVisible();
 }
 
-test('owner signs in, then creates, edits and archives a brand', async ({ page }) => {
+test('owner signs in, then creates, edits, archives and deletes a brand', async ({ page }) => {
     await signIn(page);
 
     // Seeded demo data is listed, with its Bangla name.
@@ -52,6 +52,20 @@ test('owner signs in, then creates, edits and archives a brand', async ({ page }
 
     await page.getByRole('button', { name: 'Archived' }).click();
     await expect(page.getByRole('table').getByRole('link', { name: 'Rainbow Blocks Junior', exact: true })).toBeVisible();
+
+    // Delete for good — no product uses it. A brand in use is refused with the reason.
+    await page.getByRole('button', { name: 'Delete permanently: Rainbow Blocks Junior' }).click();
+    await dialog.getByLabel('Type Rainbow Blocks Junior to confirm').fill('Rainbow Blocks Junior');
+    await dialog.getByRole('button', { name: 'Delete permanently' }).click();
+    await expect(page.getByText('Brand deleted.')).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Rainbow Blocks Junior', exact: true })).toHaveCount(0);
+
+    await page.getByRole('button', { name: 'Active', exact: true }).click();
+    await page.getByRole('button', { name: 'Delete permanently: LEGO', exact: true }).click();
+    await dialog.getByLabel('Type LEGO to confirm').fill('LEGO');
+    await dialog.getByRole('button', { name: 'Delete permanently' }).click();
+    await expect(page.getByText(/use this brand|uses this brand/)).toBeVisible();
+    await expect(page.getByRole('link', { name: 'LEGO', exact: true })).toBeVisible();
 });
 
 test('the same screens work in Bangla', async ({ page }) => {

@@ -12,8 +12,8 @@ use App\Domain\Catalog\Services\CategoryTree;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Archive a category: it leaves the storefront menu and pages, but the row stays
- * (never hard-deleted — products reference it). Refused with a 409 while it has
+ * Archive a category: it leaves the storefront menu and pages, but the row stays,
+ * because products reference it (an empty one can go for good: DeleteUnusedCategory). Refused with a 409 while it has
  * active subcategories, so archiving never silently orphans a branch of the menu.
  * Idempotent: re-archiving changes nothing and fires nothing.
  */

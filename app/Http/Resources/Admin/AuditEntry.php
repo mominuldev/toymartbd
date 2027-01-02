@@ -71,6 +71,8 @@ final readonly class AuditEntry
             AuditAction::PriceChanged => 'price_changed',
             AuditAction::CostChanged => 'cost_changed',
             AuditAction::ProductDeleted => 'product_deleted',
+            AuditAction::BrandDeleted => 'brand_deleted',
+            AuditAction::CategoryDeleted => 'category_deleted',
             AuditAction::RefundCreated => 'refund_created',
             AuditAction::RefundApproved => 'refund_approved',
             AuditAction::RoleAssigned => ($after['created'] ?? false) === true

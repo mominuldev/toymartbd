@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Domain\Catalog\Enums\BrandStatus;
 use App\Domain\Catalog\Models\Brand;
+use App\Domain\Catalog\Models\Product;
 use App\Models\Enums\Role;
 use App\Models\User;
 use Database\Seeders\RolesAndPermissionsSeeder;
@@ -44,7 +45,7 @@ it('creates a brand and returns the Brand shape', function (): void {
         ->assertJsonPath('logo_url', null);
 
     expect(array_keys($response->json()))->toBe([
-        'id', 'name', 'name_bn', 'slug', 'description', 'description_bn', 'is_active', 'logo_url', 'created_at', 'updated_at',
+        'id', 'name', 'name_bn', 'slug', 'description', 'description_bn', 'is_active', 'logo_url', 'products_count', 'created_at', 'updated_at',
     ])->and($response->json('id'))->toBeInt()
         ->and($response->json('created_at'))->toMatch('/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/');
 
@@ -204,4 +205,14 @@ it('cursor-paginates 25 per page', function (): void {
 
     expect($second->json('data.0.name'))->toBe('Brand 26')
         ->and($second->json('meta.next_cursor'))->toBeNull();
+});
+
+it('counts every product of a brand, archived ones included', function (): void {
+    $brand = Brand::factory()->create(['name' => 'Aardvark']);
+    Brand::factory()->create(['name' => 'Zebra']);
+    Product::factory()->create(['brand_id' => $brand->id]);
+    Product::factory()->create(['brand_id' => $brand->id, 'status' => 'archived']);
+
+    $this->getJson('/api/v1/admin/brands')->assertOk()->assertJsonPath('data.0.products_count', 2)->assertJsonPath('data.1.products_count', 0);
+    $this->getJson("/api/v1/admin/brands/{$brand->id}")->assertOk()->assertJsonPath('products_count', 2);
 });

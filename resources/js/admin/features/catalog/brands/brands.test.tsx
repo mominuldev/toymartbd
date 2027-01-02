@@ -24,6 +24,7 @@ const lego: Brand = {
     description_bn: null,
     is_active: true,
     logo_url: null,
+    products_count: 7,
     created_at: '2026-11-10T18:30:00Z',
     updated_at: '2026-11-10T18:30:00Z',
 };
@@ -47,6 +48,7 @@ describe('brands', () => {
         const table = await screen.findByRole('table');
         expect(within(table).getByRole('link', { name: 'LEGO' })).toBeTruthy();
         expect(within(table).getByText('লেগো')).toBeTruthy();
+        expect(within(table).getByRole('link', { name: 'LEGO — Products: 7' }).getAttribute('href')).toContain('/products?brand=1');
 
         fireEvent.change(screen.getByRole('searchbox', { name: 'Search brands' }), { target: { value: 'fun' } });
 
@@ -136,6 +138,60 @@ describe('brands', () => {
         expect(await screen.findByText('Brand archived.')).toBeTruthy();
     });
 
+    it('deletes for good from the list only after the name is typed, and says why when refused', async () => {
+        const detail = '2 products use this brand, so it cannot be deleted.';
+        let refuse = true;
+        mockApi((url, init) => {
+            if (url.endsWith('/auth/me')) return { status: 200, body: editor };
+            if (url.endsWith('/brands/1/permanently') && init?.method === 'DELETE') {
+                return refuse ? { status: 409, body: { type: 'https://smartjunior.com.bd/problems/conflict', title: 'Conflict', status: 409, detail } } : { status: 204 };
+            }
+            if (url.includes('/brands')) return { status: 200, body: page([lego]) };
+            return { status: 404 };
+        });
+        renderApp('/products/brands');
+
+        const attempt = async () => {
+            fireEvent.click(await screen.findByRole('button', { name: 'Delete permanently: LEGO' }));
+            const confirm = await screen.findByRole('button', { name: 'Delete permanently' });
+            expect(confirm.hasAttribute('disabled')).toBe(true);
+            fireEvent.change(screen.getByLabelText('Type LEGO to confirm'), { target: { value: 'LEGO' } });
+            fireEvent.click(confirm);
+        };
+
+        await attempt();
+        expect(await screen.findByText(detail)).toBeTruthy();
+        expect(screen.queryByLabelText('Type LEGO to confirm')).toBeNull();
+
+        refuse = false;
+        await attempt();
+        expect(await screen.findByText('Brand deleted.')).toBeTruthy();
+    });
+
+    it('deletes an archived brand from its page and returns to the list', async () => {
+        let deleted = false;
+        mockApi((url, init) => {
+            if (url.endsWith('/auth/me')) return { status: 200, body: editor };
+            if (url.endsWith('/brands/1/permanently') && init?.method === 'DELETE') {
+                deleted = true;
+                return { status: 204 };
+            }
+            if (url.endsWith('/brands/1')) return deleted ? { status: 404 } : { status: 200, body: { ...lego, is_active: false } };
+            if (url.includes('/brands')) return { status: 200, body: page([]) };
+            return { status: 404 };
+        });
+        renderApp('/products/brands/1');
+
+        fireEvent.click(await screen.findByRole('button', { name: 'Delete permanently' }));
+        expect(screen.queryByRole('button', { name: 'Archive brand' })).toBeNull();
+        const dialog = within(screen.getByRole('dialog'));
+        fireEvent.change(dialog.getByLabelText('Type LEGO to confirm'), { target: { value: 'LEGO' } });
+        fireEvent.click(dialog.getByRole('button', { name: 'Delete permanently' }));
+
+        expect(await screen.findByText('Brand deleted.')).toBeTruthy();
+        expect(await screen.findByText('No brands match.')).toBeTruthy();
+    });
+
     it('hides create and edit from a read-only role', async () => {
         mockApi((url) => {
             if (url.endsWith('/auth/me')) return { status: 200, body: viewer };
@@ -148,5 +204,6 @@ describe('brands', () => {
         await screen.findByRole('table');
         expect(screen.queryByRole('link', { name: 'New brand' })).toBeNull();
         expect(screen.queryByRole('link', { name: /Edit/ })).toBeNull();
+        expect(screen.queryByRole('button', { name: /Delete permanently/ })).toBeNull();
     });
 });

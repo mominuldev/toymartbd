@@ -444,6 +444,27 @@ export interface paths {
         patch: operations["v1.admin.brands.update"];
         trace?: never;
     };
+    "/admin/brands/{brand}/permanently": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * `DELETE /brands/{brand}/permanently` — deletes a brand no product uses for good, with its
+         *     SEO fields and old-slug redirects; needs catalog.archive. Refused while any product,
+         *     archived ones included, has the brand (change their brand, or archive this one instead)
+         */
+        delete: operations["v1.admin.brands.destroy-permanently"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/products/export": {
         parameters: {
             query?: never;
@@ -1441,6 +1462,27 @@ export interface paths {
          */
         post: operations["v1.admin.categories.move"];
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/categories/{category}/permanently": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * `DELETE /categories/{category}/permanently` — deletes an empty category for good, with its
+         *     SEO fields and old-slug redirects; needs catalog.archive. Refused while it has
+         *     subcategories or products (archived ones included) or a banner of its own
+         */
+        delete: operations["v1.admin.categories.destroy-permanently"];
         options?: never;
         head?: never;
         patch?: never;
@@ -11330,7 +11372,7 @@ export interface components {
             /** @description `App\Models\Enums\AuditAction` */
             action: string;
             /** @enum {string} */
-            kind: "price_changed" | "cost_changed" | "product_deleted" | "refund_created" | "refund_approved" | "staff_added" | "staff_reactivated" | "role_changed" | "staff_deactivated" | "permissions_changed" | "rider_recorded" | "report_resent" | "capital_drawing_recorded" | "capital_contribution_recorded" | "capital_entry_reversed" | "supplier_payment_reversed" | "capital_holder_added" | "capital_holder_changed" | "ad_spend_added" | "ad_spend_changed" | "ad_spend_deleted" | "loyalty_points_deducted" | "loyalty_points_added" | "loyalty_settings_changed" | "password_reset" | "two_factor_enabled" | "two_factor_disabled" | "two_factor_reset" | "two_factor_recovery_used" | "two_factor_codes_regenerated" | "two_factor_changed" | "two_factor_required" | "two_factor_optional" | "messaging_settings" | "tracking_settings" | "connection_tested" | "courier_credentials" | "credentials_changed";
+            kind: "price_changed" | "cost_changed" | "product_deleted" | "brand_deleted" | "category_deleted" | "refund_created" | "refund_approved" | "staff_added" | "staff_reactivated" | "role_changed" | "staff_deactivated" | "permissions_changed" | "rider_recorded" | "report_resent" | "capital_drawing_recorded" | "capital_contribution_recorded" | "capital_entry_reversed" | "supplier_payment_reversed" | "capital_holder_added" | "capital_holder_changed" | "ad_spend_added" | "ad_spend_changed" | "ad_spend_deleted" | "loyalty_points_deducted" | "loyalty_points_added" | "loyalty_settings_changed" | "password_reset" | "two_factor_enabled" | "two_factor_disabled" | "two_factor_reset" | "two_factor_recovery_used" | "two_factor_codes_regenerated" | "two_factor_changed" | "two_factor_required" | "two_factor_optional" | "messaging_settings" | "tracking_settings" | "connection_tested" | "courier_credentials" | "credentials_changed";
             /** @enum {string} */
             area: "catalog" | "refunds" | "staff" | "integrations" | "fulfilment" | "reports" | "finance" | "loyalty";
             actor: {
@@ -11838,6 +11880,8 @@ export interface components {
             description_bn: string | null;
             is_active: boolean;
             logo_url: string | null;
+            /** @description Every product of the brand, drafts and archived ones included. */
+            products_count: number;
             /**
              * Format: date-time
              * @description ISO 8601, UTC.
@@ -12262,6 +12306,8 @@ export interface components {
             show_in_menu: boolean;
             is_active: boolean;
             position: number;
+            /** @description Products in this category itself (not its subcategories), drafts and archived ones included. */
+            products_count: number;
             depth: number;
             /**
              * Format: date-time
@@ -26983,6 +27029,39 @@ export interface operations {
             422: components["responses"]["ValidationException"];
         };
     };
+    "v1.admin.brands.destroy-permanently": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The brand ID */
+                brand: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            /** @description Products still use the brand (`conflict`; `detail` says how many) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
     "v1.admin.products.export": {
         parameters: {
             query?: {
@@ -29558,6 +29637,39 @@ export interface operations {
                 };
             };
             422: components["responses"]["ValidationException"];
+        };
+    };
+    "v1.admin.categories.destroy-permanently": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The category ID */
+                category: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            /** @description The category has subcategories, products or a banner (`conflict`; `detail` says which and how many) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
         };
     };
     "v1.admin.attributes.index": {

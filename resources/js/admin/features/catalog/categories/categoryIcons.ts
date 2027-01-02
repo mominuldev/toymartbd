@@ -23,6 +23,11 @@ const CATEGORY_ICONS: Record<string, IconGlyph> = {
     sparkle: [SparkleIcon],
 };
 
+/** The glyph of a saved icon name; a puzzle piece for a name the list does not know, as on the storefront. */
+export function categoryGlyph(icon: string | null): IconGlyph | null {
+    return icon ? (CATEGORY_ICONS[icon] ?? [PuzzlePieceIcon]) : null;
+}
+
 /** The choices for a category. A saved name outside the list (typed in before there was one) stays choosable. */
 export function categoryIconChoices(t: (key: MessageKey) => string, saved: string | null): [IconChoice, ...IconChoice[]] {
     return [
