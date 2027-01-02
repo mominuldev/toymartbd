@@ -15,7 +15,8 @@ use Illuminate\Support\Facades\Storage;
 
 /**
  * A brand in the admin: `{ id, name, name_bn, slug, description, description_bn,
- * is_active, logo_url, created_at, updated_at }`. `is_active` is false once archived.
+ * is_active, logo_url, products_count, created_at, updated_at }`. `is_active` is false once
+ * archived. Load `products_count` with the query on lists.
  *
  * @property Brand $resource
  */
@@ -23,7 +24,7 @@ use Illuminate\Support\Facades\Storage;
 final class BrandResource extends ApiResource
 {
     /**
-     * @return array{id: int, name: string, name_bn: string|null, slug: string, description: string|null, description_bn: string|null, is_active: bool, logo_url: string|null, created_at: string, updated_at: string}
+     * @return array{id: int, name: string, name_bn: string|null, slug: string, description: string|null, description_bn: string|null, is_active: bool, logo_url: string|null, products_count: int, created_at: string, updated_at: string}
      */
     public function toArray(Request $request): array
     {
@@ -39,6 +40,12 @@ final class BrandResource extends ApiResource
             'is_active' => $brand->isActive(),
             /** @var string|null */
             'logo_url' => self::logoUrl($brand),
+            /**
+             * Every product of the brand, drafts and archived ones included.
+             *
+             * @var int
+             */
+            'products_count' => $brand->products_count ?? $brand->products()->count(),
             /**
              * ISO 8601, UTC.
              *

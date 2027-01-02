@@ -7,6 +7,9 @@ import {
     ArrowUpIcon,
     CaretDownIcon,
     CaretRightIcon,
+    EyeSlashIcon,
+    FolderIcon,
+    PackageIcon,
     PlusIcon,
     SlidersHorizontalIcon,
     TagIcon,
@@ -15,17 +18,15 @@ import { ApiError } from '@/lib/api';
 import { useI18n } from '@/i18n/I18nProvider';
 import { can, useMe } from '@/lib/auth';
 import { StatusChip } from '@/components/ui/StatusChip';
-import { buttonClass } from '@/components/ui/Button';
+import { Button, buttonClass } from '@/components/ui/Button';
 import { IconButton, iconButtonClass } from '@/components/ui/IconButton';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { ContentHeader } from '@/components/shell/ContentHeader';
 import { QueryError } from '@/components/ui/QueryError';
 import { useToast } from '@/components/ui/Toast';
 import { CategoryPanel } from './CategoryPanel';
-import { MAX_DEPTH, heightOf, useCategoryTree, useMoveCategory, type Category, type MoveInput } from './api';
-
-/** Indentation per tree level (Tailwind spacing tokens). */
-const indents = ['ps-2.5', 'ps-8.5', 'ps-14.5', 'ps-20.5'];
+import { categoryGlyph } from './categoryIcons';
+import { MAX_DEPTH, flatten, heightOf, useCategoryTree, useMoveCategory, type Category, type MoveInput } from './api';
 
 type Action = 'up' | 'down' | 'indent' | 'outdent';
 
@@ -49,6 +50,16 @@ function moveFor(action: Action, siblings: Category[], index: number, parent: Ca
             return { parent_id: parent.parent_id, position: grandSiblings.findIndex((c) => c.id === parent.id) + 1 };
         }
     }
+}
+
+/** The category's picture, else its icon, else a folder. Decorative: the name is beside it. */
+function CategoryTile({ node }: { node: Category }) {
+    const [Glyph, weight] = categoryGlyph(node.icon) ?? [FolderIcon];
+    return (
+        <span aria-hidden className={`grid size-9 shrink-0 place-items-center overflow-hidden rounded-sm border border-line-default bg-subtle text-fg-secondary ${node.is_active ? '' : 'opacity-50'}`}>
+            {node.image_url ? <img src={node.image_url} alt="" loading="lazy" className="size-full object-cover" /> : <Glyph size={18} weight={weight} />}
+        </span>
+    );
 }
 
 /**
@@ -122,11 +133,13 @@ export function CategoriesPage() {
         });
 
     const renderLevel = (siblings: Category[], parent: Category | null, grandSiblings: Category[] | null, depth: number) => (
-        <ul className="flex flex-col gap-0.5">
+        // A guide line runs down from the middle of the parent's caret, so each branch reads as one group.
+        <ul className={`flex flex-col gap-0.5 ${depth === 0 ? '' : 'ms-5 border-s border-line-default ps-2'}`}>
             {siblings.map((node, index) => {
                 const children = node.children ?? [];
                 const open = !collapsed.has(node.id);
                 const selected = node.id === selectedId;
+                const products = t('catalog.productCount', { count: node.products_count });
                 const actions: { action: Action; icon: typeof ArrowUpIcon; label: string }[] = [
                     { action: 'up', icon: ArrowUpIcon, label: t('categories.moveUp', { name: node.name }) },
                     { action: 'down', icon: ArrowDownIcon, label: t('categories.moveDown', { name: node.name }) },
@@ -136,46 +149,75 @@ export function CategoriesPage() {
 
                 return (
                     <li key={node.id} className="flex flex-col gap-0.5">
-                        {/* Figma Categories 212:7132 tree row: radius/sm, 8 gap, 24 indent per level; the
-                            open row is bg/brand-subtle. Move buttons show on hover, focus and the open row. */}
-                        <div
-                            className={`group flex min-h-9.5 items-center gap-2 rounded-sm pe-1 ${indents[Math.min(depth, indents.length - 1)]} ${
-                                selected ? 'bg-brand-subtle' : 'hover:bg-subtle'
-                            }`}
-                        >
-                            {children.length > 0 ? (
-                                <IconButton
-                                    size="sm"
-                                    aria-expanded={open}
-                                    aria-label={t(open ? 'categories.collapse' : 'categories.expand', { name: node.name })}
-                                    onClick={() => toggle(node.id)}
-                                    className="-ms-2 size-8"
-                                >
-                                    {open ? <CaretDownIcon size={14} aria-hidden /> : <CaretRightIcon size={14} aria-hidden />}
-                                </IconButton>
-                            ) : (
-                                <span className="-ms-2 inline-block size-8 shrink-0" aria-hidden />
-                            )}
-                            <div className="flex min-w-0 flex-1 items-baseline gap-x-2 overflow-hidden py-2">
-                                <Link
-                                    data-focus-key={`${node.id}:link`}
-                                    to={`/products/categories/${node.id}`}
-                                    aria-current={selected ? 'page' : undefined}
-                                    className={`shrink-0 ${depth === 0 ? 't-admin-body-strong' : 't-admin-body'} max-w-full truncate text-fg-primary hover:underline`}
-                                >
-                                    {node.name}
-                                </Link>
-                                {node.name_bn && (
-                                    <span lang="bn" className="min-w-0 truncate t-admin-caption text-fg-tertiary">
-                                        {node.name_bn}
-                                    </span>
+                        {/* Figma Categories 212:7132 tree row, restyled on the owner's request (2027-01-02):
+                            picture tile, name over its details, product count at the end. The move buttons
+                            lie over the row's end on hover and focus, and sit under the open row, so they
+                            never squeeze the name. */}
+                        <div className={`group relative flex flex-col rounded-sm transition-colors duration-150 ease-standard ${selected ? 'bg-brand-subtle' : 'hover:bg-subtle'}`}>
+                            <div className="flex min-h-13 items-center gap-2.5 px-1 py-1.5">
+                                {children.length > 0 ? (
+                                    <IconButton
+                                        size="sm"
+                                        aria-expanded={open}
+                                        aria-label={t(open ? 'categories.collapse' : 'categories.expand', { name: node.name })}
+                                        onClick={() => toggle(node.id)}
+                                        className="-me-1.5"
+                                    >
+                                        {open ? <CaretDownIcon size={14} aria-hidden /> : <CaretRightIcon size={14} aria-hidden />}
+                                    </IconButton>
+                                ) : (
+                                    <span className="-me-1.5 inline-block size-8 shrink-0" aria-hidden />
                                 )}
+                                <CategoryTile node={node} />
+                                <div className="flex min-w-0 flex-1 flex-col">
+                                    <div className="flex min-w-0 items-center gap-1.5">
+                                        <Link
+                                            data-focus-key={`${node.id}:link`}
+                                            to={`/products/categories/${node.id}`}
+                                            aria-current={selected ? 'page' : undefined}
+                                            title={node.name}
+                                            className={`min-w-0 truncate ${depth === 0 ? 't-admin-body-strong' : 't-admin-body'} ${node.is_active ? 'text-fg-primary' : 'text-fg-secondary'} hover:underline`}
+                                        >
+                                            {node.name}
+                                        </Link>
+                                        {node.is_active && !node.show_in_menu && (
+                                            <span className="shrink-0 text-fg-tertiary" title={t('categories.hiddenFromMenu')}>
+                                                <EyeSlashIcon size={14} aria-hidden />
+                                                <span className="sr-only">{t('categories.hiddenFromMenu')}</span>
+                                            </span>
+                                        )}
+                                    </div>
+                                    {(node.name_bn || children.length > 0) && (
+                                        <div className="flex min-w-0 items-center gap-1.5 t-admin-caption text-fg-tertiary">
+                                            {node.name_bn && (
+                                                <span lang="bn" className="min-w-0 truncate">
+                                                    {node.name_bn}
+                                                </span>
+                                            )}
+                                            {node.name_bn && children.length > 0 && <span aria-hidden>·</span>}
+                                            {children.length > 0 && <span className="shrink-0 tabular">{t('categories.childCount', { count: children.length })}</span>}
+                                        </div>
+                                    )}
+                                </div>
+                                {!node.is_active && <StatusChip tone="neutral" label={t('common.archived')} />}
+                                {/* This category's own products; the link opens exactly those. */}
+                                <Link
+                                    to={`/products?category=${node.id}`}
+                                    aria-label={`${node.name} — ${products}`}
+                                    title={products}
+                                    className={`me-1 inline-flex h-6 min-w-11 shrink-0 items-center justify-center gap-1 rounded-xs border border-line-default bg-surface px-1.5 t-admin-caption-strong tabular hover:text-fg-brand ${node.products_count === 0 ? 'text-fg-tertiary' : 'text-fg-primary'}`}
+                                >
+                                    <PackageIcon size={14} aria-hidden />
+                                    {node.products_count}
+                                </Link>
                             </div>
-                            {!node.is_active && <StatusChip tone="neutral" label={t('common.archived')} />}
-                            {node.is_active && !node.show_in_menu && <StatusChip tone="neutral" label={t('categories.hiddenFromMenu')} />}
                             {editable && (
                                 <div
-                                    className={`items-center ${selected ? 'flex' : 'hidden group-focus-within:flex group-hover:flex pointer-coarse:flex'}`}
+                                    className={`items-center ${
+                                        selected
+                                            ? 'mx-2 flex border-t border-line-default py-1'
+                                            : 'absolute inset-y-0 end-0 hidden rounded-sm bg-subtle px-1 group-focus-within:flex group-hover:flex'
+                                    }`}
                                 >
                                     {can(me, 'catalog.create') && (
                                         <Link
@@ -184,7 +226,7 @@ export function CategoriesPage() {
                                             title={t('categories.addChild', { name: node.name })}
                                             aria-disabled={depth + 1 > MAX_DEPTH || undefined}
                                             onClick={(event) => depth + 1 > MAX_DEPTH && event.preventDefault()}
-                                            className={`${iconButtonClass('ghost', 'sm')} size-8 aria-disabled:cursor-not-allowed aria-disabled:text-fg-disabled`}
+                                            className={`${iconButtonClass('ghost', 'sm')} aria-disabled:cursor-not-allowed aria-disabled:text-fg-disabled`}
                                         >
                                             <PlusIcon size={14} aria-hidden />
                                         </Link>
@@ -200,19 +242,12 @@ export function CategoriesPage() {
                                                 title={label}
                                                 disabled={target === null || move.isPending}
                                                 onClick={() => target && runMove(node, action, target)}
-                                                className=""
                                             >
                                                 <Icon size={14} aria-hidden />
                                             </IconButton>
                                         );
                                     })}
                                 </div>
-                            )}
-                            {children.length > 0 && (
-                                <span className="min-w-5 text-end t-admin-caption text-fg-tertiary tabular" title={t('categories.childCount', { count: children.length })}>
-                                    <span aria-hidden>{children.length}</span>
-                                    <span className="sr-only">{t('categories.childCount', { count: children.length })}</span>
-                                </span>
                             )}
                         </div>
                         {children.length > 0 && open && renderLevel(children, node, siblings, depth + 1)}
@@ -222,7 +257,9 @@ export function CategoriesPage() {
         </ul>
     );
 
-    const total = (nodes: Category[]): number => nodes.reduce((sum, node) => sum + 1 + total(node.children ?? []), 0);
+    const all = flatten(tree.data ?? []).map(({ node }) => node);
+    const branches = all.filter((node) => (node.children ?? []).length > 0).map((node) => node.id);
+    const allCollapsed = branches.every((id) => collapsed.has(id));
 
     return (
         <section className="flex flex-col gap-6">
@@ -274,14 +311,21 @@ export function CategoriesPage() {
                     }
                 />
             ) : (
-                <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)] xl:grid-cols-[minmax(0,25rem)_minmax(0,1fr)]">
-                    <div ref={container} role="region" aria-label={t('categories.treeLabel')} className="flex min-w-0 flex-col gap-0.5 rounded-md border border-line-default bg-surface p-5 shadow-e1">
-                        <div className="mb-2 flex flex-col gap-0.5">
-                            <h2 className="t-admin-section text-fg-primary">{t('categories.treeLabel')}</h2>
-                            <p className="t-admin-caption text-fg-tertiary">{t('categories.treeCount', { top: tree.data.length, total: total(tree.data) })}</p>
-                            {editable && <p className="t-admin-caption text-fg-tertiary">{t('categories.treeHint')}</p>}
+                <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,24rem)_minmax(0,1fr)] xl:grid-cols-[minmax(0,28rem)_minmax(0,1fr)]">
+                    <div ref={container} role="region" aria-label={t('categories.treeLabel')} className="flex min-w-0 flex-col rounded-md border border-line-default bg-surface shadow-e1">
+                        <div className="flex items-start justify-between gap-3 border-b border-line-default px-5 py-4">
+                            <div className="flex min-w-0 flex-col gap-0.5">
+                                <h2 className="t-admin-section text-fg-primary">{t('categories.treeLabel')}</h2>
+                                <p className="t-admin-caption text-fg-tertiary">{t('categories.treeCount', { top: tree.data.length, total: all.length })}</p>
+                                {editable && <p className="t-admin-caption text-fg-tertiary">{t('categories.treeHint')}</p>}
+                            </div>
+                            {branches.length > 0 && (
+                                <Button variant="outline" size="sm" onClick={() => setCollapsed(new Set(allCollapsed ? [] : branches))}>
+                                    {t(allCollapsed ? 'categories.expandAll' : 'categories.collapseAll')}
+                                </Button>
+                            )}
                         </div>
-                        {renderLevel(tree.data, null, null, 0)}
+                        <div className="p-2">{renderLevel(tree.data, null, null, 0)}</div>
                     </div>
                     {/* The panel stacks under the tree below 1024 (Figma has no narrow Categories frame). */}
                     {panelOpen ? (

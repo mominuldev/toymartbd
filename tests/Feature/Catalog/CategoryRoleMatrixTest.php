@@ -66,6 +66,10 @@ it('guards DELETE /categories/{category} with catalog.archive', function (): voi
     expect($category->refresh()->isActive())->toBeFalse();
 });
 
+it('guards DELETE /categories/{category}/permanently with catalog.archive', function (): void {
+    RoleMatrix::assert($this, Permission::CatalogArchive, fn () => $this->deleteJson('/api/v1/admin/categories/'.Category::factory()->create()->id.'/permanently'), 204);
+});
+
 it('refuses a guest with 401 on every admin categories endpoint', function (string $method, string $uri): void {
     $category = Category::factory()->create();
 
@@ -79,4 +83,5 @@ it('refuses a guest with 401 on every admin categories endpoint', function (stri
     ['PATCH', '/api/v1/admin/categories/{id}'],
     ['POST', '/api/v1/admin/categories/{id}/move'],
     ['DELETE', '/api/v1/admin/categories/{id}'],
+    ['DELETE', '/api/v1/admin/categories/{id}/permanently'],
 ]);

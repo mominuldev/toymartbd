@@ -37,6 +37,17 @@ final class CatalogConflict extends ConflictHttpException
         return new self('This attribute has values used by product variants and cannot be deleted.');
     }
 
+    public static function brandInUse(int $products): self
+    {
+        return new self(trans_choice('catalog.brand_in_use', $products, ['count' => $products]));
+    }
+
+    /** @param  'subcategories'|'products'|'banners'  $by */
+    public static function categoryInUse(string $by, int $count): self
+    {
+        return new self(trans_choice("catalog.category_in_use.{$by}", $count, ['count' => $count]));
+    }
+
     /** @param  'orders'|'purchases'|'pending_adjustment'  $reason */
     public static function productInUse(string $reason): self
     {

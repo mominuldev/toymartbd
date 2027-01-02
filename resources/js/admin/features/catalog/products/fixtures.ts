@@ -56,6 +56,7 @@ export const category: Category = {
     description_bn: null,
     tagline: null,
     tagline_bn: null,
+    products_count: 0,
     icon: null,
     image_url: null,
     image_media_id: null,

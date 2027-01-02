@@ -33,6 +33,7 @@ const node = (id: number, name: string, extra: Partial<Category> = {}): Category
     is_active: true,
     position: 0,
     depth: 0,
+    products_count: 0,
     created_at: '2026-11-10T18:30:00Z',
     updated_at: '2026-11-10T18:30:00Z',
     children: [],
@@ -284,6 +285,55 @@ describe('categories', () => {
 
         await waitFor(() => expect(deleted).toBe(true));
         expect(await screen.findByText('Category archived.')).toBeTruthy();
+    });
+
+    it.each([
+        ['deletes an empty category for good after the name is typed', { status: 204 }, 'Category deleted.'],
+        [
+            'says why a category in use was not deleted',
+            { status: 409, body: { type: 'https://smartjunior.com.bd/problems/conflict', title: 'Conflict', status: 409, detail: '3 products are in this category.' } },
+            '3 products are in this category.',
+        ],
+    ])('%s', async (_, answer, message) => {
+        mockApi((url, init) => {
+            if (url.endsWith('/auth/me')) return { status: 200, body: editor };
+            if (url.endsWith('/categories/3/permanently') && init?.method === 'DELETE') return answer;
+            if (url.endsWith('/categories/3')) return { status: 200, body: books };
+            if (url.includes('/categories?tree=1')) return { status: 200, body: { data: tree } };
+            return { status: 404 };
+        });
+        renderApp('/products/categories/3');
+
+        fireEvent.click(await screen.findByRole('button', { name: 'Delete permanently' }));
+        const dialog = within(screen.getByRole('dialog'));
+        const confirm = dialog.getByRole('button', { name: 'Delete permanently' });
+        expect(confirm.hasAttribute('disabled')).toBe(true);
+        fireEvent.change(dialog.getByLabelText('Type Books to confirm'), { target: { value: 'Books' } });
+        fireEvent.click(confirm);
+
+        expect(await screen.findByText(message)).toBeTruthy();
+        expect(screen.queryByRole('dialog')).toBeNull();
+    });
+
+    it('collapses and expands the whole tree at once', async () => {
+        treeApi();
+        renderApp('/products/categories');
+
+        fireEvent.click(await screen.findByRole('button', { name: 'Collapse all' }));
+        expect(screen.queryByRole('link', { name: 'Puzzles' })).toBeNull();
+        fireEvent.click(screen.getByRole('button', { name: 'Expand all' }));
+        expect(screen.getByRole('link', { name: 'Puzzles' })).toBeTruthy();
+    });
+
+    it('shows each category’s own product count, linked to those products', async () => {
+        mockApi((url) => {
+            if (url.endsWith('/auth/me')) return { status: 200, body: editor };
+            if (url.includes('/categories?tree=1')) return { status: 200, body: { data: [{ ...books, products_count: 12 }] } };
+            return { status: 404 };
+        });
+        renderApp('/products/categories');
+
+        expect((await screen.findByRole('link', { name: 'Books — Products: 12' })).getAttribute('href')).toContain('/products?category=3');
     });
 
     it('opens a row in the side panel, focuses its heading, and returns focus to the row on close', async () => {

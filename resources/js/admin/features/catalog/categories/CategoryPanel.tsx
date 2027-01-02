@@ -26,6 +26,7 @@ import {
     heightOf,
     useArchiveCategory,
     useCategory,
+    useDeleteCategory,
     useMoveCategory,
     useSaveCategory,
     type Category,
@@ -116,8 +117,10 @@ function CategoryForm({ id, category, tree, parentId, onClose }: { id: number | 
     const save = useSaveCategory(id);
     const move = useMoveCategory();
     const archive = useArchiveCategory(id ?? 0);
+    const remove = useDeleteCategory();
     const [confirming, setConfirming] = useState(false);
-    // Set just before a navigation this form starts itself (after save or archive).
+    const [deleting, setDeleting] = useState(false);
+    // Set just before a navigation this form starts itself (after save, archive or delete).
     const leaving = useRef(false);
     const editable = can(me, id === null ? 'catalog.create' : 'catalog.update');
 
@@ -325,10 +328,17 @@ function CategoryForm({ id, category, tree, parentId, onClose }: { id: number | 
 
             {/* Figma FormActions 198:1085, scoped to the panel: destructive far left, then Discard and Save. */}
             <div className="sticky bottom-4 z-10 flex min-h-16 flex-wrap items-center justify-between gap-3 rounded-md border border-line-default bg-surface px-5 py-3.5 shadow-e4">
-                {id !== null && category && can(me, 'catalog.archive') && category.is_active ? (
-                    <Button variant="danger" onClick={() => setConfirming(true)}>
-                        {t('categories.archive')}
-                    </Button>
+                {category && can(me, 'catalog.archive') ? (
+                    <div className="flex flex-wrap items-center gap-3">
+                        <Button variant="danger" onClick={() => setDeleting(true)}>
+                            {t('categories.delete')}
+                        </Button>
+                        {category.is_active && (
+                            <Button variant="outline" onClick={() => setConfirming(true)}>
+                                {t('categories.archive')}
+                            </Button>
+                        )}
+                    </div>
                 ) : (
                     <span />
                 )}
@@ -368,6 +378,33 @@ function CategoryForm({ id, category, tree, parentId, onClose }: { id: number | 
                             },
                             onError: (error) => {
                                 setConfirming(false);
+                                fail(error);
+                            },
+                        })
+                    }
+                />
+            )}
+
+            {category && deleting && (
+                <ConfirmDialog
+                    open
+                    title={t('categories.deleteTitle', { name: category.name })}
+                    body={t('categories.deleteBody')}
+                    confirmLabel={t('categories.delete')}
+                    confirmText={category.name}
+                    typePrompt={t('categories.archivePrompt', { name: category.name })}
+                    pending={remove.isPending}
+                    onClose={() => setDeleting(false)}
+                    onConfirm={() =>
+                        remove.mutate(category.id, {
+                            onSuccess: () => {
+                                setDeleting(false);
+                                notify(t('categories.deleted'));
+                                leaving.current = true;
+                                navigate('/products/categories', { replace: true });
+                            },
+                            onError: (error) => {
+                                setDeleting(false);
                                 fail(error);
                             },
                         })

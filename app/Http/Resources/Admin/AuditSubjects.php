@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\Admin;
 
+use App\Domain\Catalog\Models\Brand;
+use App\Domain\Catalog\Models\Category;
 use App\Domain\Catalog\Models\Product;
 use App\Domain\Catalog\Models\ProductVariant;
 use App\Domain\Customer\Models\Customer;
@@ -35,6 +37,8 @@ final class AuditSubjects
     private const array TYPES = [
         Product::class => 'product',
         ProductVariant::class => 'variant',
+        Brand::class => 'brand',
+        Category::class => 'category',
         User::class => 'user',
         Role::class => 'role',
         Refund::class => 'refund',
@@ -84,8 +88,8 @@ final class AuditSubjects
         $type = self::typeOf($row->model_type) ?? 'other';
         $id = $row->model_id;
 
-        // The product is gone by definition: the row itself keeps its name.
-        if ($row->action === AuditAction::ProductDeleted) {
+        // The product, brand or category is gone by definition: the row itself keeps its name.
+        if (in_array($row->action, [AuditAction::ProductDeleted, AuditAction::BrandDeleted, AuditAction::CategoryDeleted], true)) {
             return ['type' => $type, 'id' => $id, 'label' => is_string($row->before['name'] ?? null) ? $row->before['name'] : null];
         }
 

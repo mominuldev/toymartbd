@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Domain\Catalog\Enums\CategoryStatus;
 use App\Domain\Catalog\Models\Category;
+use App\Domain\Catalog\Models\Product;
 use App\Models\Enums\Role;
 use App\Models\User;
 use Database\Seeders\RolesAndPermissionsSeeder;
@@ -61,7 +62,7 @@ it('creates a root category and returns the Category shape', function (): void {
 
     expect(array_keys($response->json()))->toBe([
         'id', 'parent_id', 'name', 'name_bn', 'slug', 'description', 'description_bn', 'tagline', 'tagline_bn', 'icon', 'image_url', 'image_media_id',
-        'is_featured', 'show_in_menu', 'is_active', 'position', 'depth', 'created_at', 'updated_at',
+        'is_featured', 'show_in_menu', 'is_active', 'position', 'products_count', 'depth', 'created_at', 'updated_at',
     ]);
 });
 
@@ -341,4 +342,17 @@ it('sets a category image from the media library, serves its rendition to the st
 
     $this->patchJson("/api/v1/admin/categories/{$category->id}", ['image_media_id' => null])->assertOk()->assertJsonPath('image_url', null);
     $this->deleteJson('/api/v1/admin/media/'.$image->id)->assertSuccessful();
+});
+
+it('counts the products of each category itself, not of its subcategories', function (): void {
+    $root = $this->postJson('/api/v1/admin/categories', ['name' => 'Toys'])->assertJsonPath('products_count', 0)->json('id');
+    $child = $this->postJson('/api/v1/admin/categories', ['name' => 'Puzzles', 'parent_id' => $root])->json('id');
+    Product::factory()->create(['primary_category_id' => $child]);
+    Product::factory()->create(['primary_category_id' => $child, 'status' => 'archived']);
+
+    $this->getJson('/api/v1/admin/categories?tree=1')->assertOk()
+        ->assertJsonPath('data.0.products_count', 0)
+        ->assertJsonPath('data.0.children.0.products_count', 2);
+    $this->getJson('/api/v1/admin/categories?filter[search]=puzz')->assertOk()->assertJsonPath('data.0.products_count', 2);
+    $this->getJson("/api/v1/admin/categories/{$child}")->assertOk()->assertJsonPath('products_count', 2);
 });

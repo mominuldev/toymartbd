@@ -57,6 +57,12 @@ final class CategoryResource extends ApiResource
             'show_in_menu' => $category->show_in_menu,
             'is_active' => $category->isActive(),
             'position' => $category->position,
+            /**
+             * Products in this category itself (not its subcategories), drafts and archived ones included.
+             *
+             * @var int
+             */
+            'products_count' => $category->products_count ?? $category->products()->count(),
             /** @var int */
             'depth' => is_numeric($depth) ? (int) $depth : Category::query()->treeAncestorsOf($category)->count(),
             /**

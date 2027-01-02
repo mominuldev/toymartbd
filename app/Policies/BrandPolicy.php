@@ -9,8 +9,8 @@ use App\Models\Enums\Permission;
 use App\Models\User;
 
 /**
- * Brands (catalog). Archived, never deleted — `delete` is the archive ability and
- * needs catalog.archive.
+ * Brands (catalog). `delete` is the archive ability; `forceDelete` removes a brand no product
+ * uses (DeleteUnusedBrand refuses any other). Both need catalog.archive.
  */
 final class BrandPolicy extends Policy
 {
@@ -35,6 +35,11 @@ final class BrandPolicy extends Policy
     }
 
     public function delete(User $user, Brand $brand): bool
+    {
+        return $this->allows($user, Permission::CatalogArchive);
+    }
+
+    public function forceDelete(User $user, Brand $brand): bool
     {
         return $this->allows($user, Permission::CatalogArchive);
     }

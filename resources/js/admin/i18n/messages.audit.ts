@@ -54,6 +54,8 @@ export const auditEn = {
     'audit.kind.price_changed': 'changed the price of {subject}',
     'audit.kind.cost_changed': 'changed cost price on {subject}',
     'audit.kind.product_deleted': 'deleted the product {subject}',
+    'audit.kind.brand_deleted': 'deleted the brand {subject}',
+    'audit.kind.category_deleted': 'deleted the category {subject}',
     'audit.kind.refund_created': 'created a refund on order {subject}',
     'audit.kind.refund_approved': 'approved a refund on order {subject}',
     'audit.kind.staff_added': 'added {subject} as staff',

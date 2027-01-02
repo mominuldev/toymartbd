@@ -112,12 +112,13 @@ Route::middleware(['auth:sanctum', EnsureActiveStaffSession::class, EnsureTwoFac
     Route::get('/dashboard', [App\Http\Controllers\Api\V1\Admin\DashboardController::class, 'show'])->name('dashboard');
     Route::get('/dashboard/export', [App\Http\Controllers\Api\V1\Admin\DashboardController::class, 'export'])->name('dashboard.export');
 
-    // Catalog. DELETE archives (a brand is never hard-deleted; products reference it).
+    // Catalog. DELETE archives; only a brand no product uses can be deleted permanently.
     Route::get('/brands', [BrandController::class, 'index'])->name('brands.index');
     Route::post('/brands', [BrandController::class, 'store'])->name('brands.store');
     Route::get('/brands/{brand}', [BrandController::class, 'show'])->name('brands.show');
     Route::patch('/brands/{brand}', [BrandController::class, 'update'])->name('brands.update');
     Route::delete('/brands/{brand}', [BrandController::class, 'destroy'])->name('brands.destroy');
+    Route::delete('/brands/{brand}/permanently', [BrandController::class, 'destroyPermanently'])->whereNumber('brand')->name('brands.destroy-permanently');
 
     // Products: one document (fields, categories, variant matrix, relations) per PUT.
     // DELETE archives; variants and SKUs are never deleted.
@@ -219,6 +220,7 @@ Route::middleware(['auth:sanctum', EnsureActiveStaffSession::class, EnsureTwoFac
     Route::patch('/categories/{category}', [CategoryController::class, 'update'])->name('categories.update');
     Route::post('/categories/{category}/move', [CategoryController::class, 'move'])->name('categories.move');
     Route::delete('/categories/{category}', [CategoryController::class, 'destroy'])->name('categories.destroy');
+    Route::delete('/categories/{category}/permanently', [CategoryController::class, 'destroyPermanently'])->whereNumber('category')->name('categories.destroy-permanently');
 
     // Product attributes and their values. DELETE refuses (409) while a variant uses a value.
     Route::get('/attributes', [AttributeController::class, 'index'])->name('attributes.index');

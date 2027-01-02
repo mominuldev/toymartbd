@@ -81,6 +81,20 @@ export function useArchiveCategory(id: number) {
     });
 }
 
+/** Deletes an empty category for good; any other is a 409 whose `detail` says why. */
+export function useDeleteCategory() {
+    const client = useQueryClient();
+
+    return useMutation({
+        mutationFn: (id: number) => api<void>(`/categories/${id}/permanently`, { method: 'DELETE' }),
+        onSuccess: (_, id) => {
+            // Dropped, not invalidated: an open form would ask for the deleted row again and get a 404.
+            client.removeQueries({ queryKey: keys.one(id) });
+            void client.invalidateQueries({ queryKey: keys.all, predicate: (query) => query.queryKey[1] !== 'one' });
+        },
+    });
+}
+
 /** Tree nodes in display order with their depth, for selects and lookups. */
 export function flatten(nodes: Category[], depth = 0): { node: Category; depth: number }[] {
     return nodes.flatMap((node) => [{ node, depth }, ...flatten(node.children ?? [], depth + 1)]);
