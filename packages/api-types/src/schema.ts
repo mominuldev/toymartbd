@@ -684,9 +684,10 @@ export interface paths {
         put?: never;
         post?: never;
         /**
-         * `DELETE /products/{product}/permanently` — deletes an unused product, its variants and
-         *     images for good; needs catalog.archive. Refused while the product has any order, stock,
-         *     purchase, review, flash-sale or cart history: archive it instead
+         * `DELETE /products/{product}/permanently` — deletes a never-sold product for good, with
+         *     its variants, images, stock records, reviews, cart and flash-sale lines; needs catalog.archive.
+         *     Refused when it is on any order or purchase (archive it instead), or on a stock adjustment
+         *     waiting for approval
          */
         delete: operations["v1.admin.products.destroy-permanently"];
         options?: never;
@@ -22517,9 +22518,9 @@ export interface components {
             }[];
             /** @description A library video to use with this save, in place of the current one. */
             video_media_id?: number | null;
-            /**
             /** @description Remove the uploaded or library video with this save. A video link stays; `video_media_id` wins over this. */
             remove_video?: boolean;
+            /**
              * @description The gallery's new order. An id that is gone is ignored; an image not listed follows at the
              *     end. `video_position`: how many of them come before the product's video.
              */
@@ -25365,9 +25366,9 @@ export interface components {
             }[];
             /** @description A library video to use with this save, in place of the current one. */
             video_media_id?: number | null;
-            /**
             /** @description Remove the uploaded or library video with this save. A video link stays; `video_media_id` wins over this. */
             remove_video?: boolean;
+            /**
              * @description The gallery's new order. An id that is gone is ignored; an image not listed follows at the
              *     end. `video_position`: how many of them come before the product's video.
              */
@@ -27562,7 +27563,7 @@ export interface operations {
             401: components["responses"]["AuthenticationException"];
             403: components["responses"]["AuthorizationException"];
             404: components["responses"]["ModelNotFoundException"];
-            /** @description The product has history and can only be archived (`conflict`; `detail` says which) */
+            /** @description The product is on an order, a purchase or an undecided stock adjustment (`conflict`; `detail` says which) */
             409: {
                 headers: {
                     [name: string]: unknown;

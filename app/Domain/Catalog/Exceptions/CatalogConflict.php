@@ -37,7 +37,7 @@ final class CatalogConflict extends ConflictHttpException
         return new self('This attribute has values used by product variants and cannot be deleted.');
     }
 
-    /** @param  'orders'|'stock'|'purchases'|'reviews'|'flash_sales'|'carts'  $reason */
+    /** @param  'orders'|'purchases'|'pending_adjustment'  $reason */
     public static function productInUse(string $reason): self
     {
         return new self((string) __("catalog.delete_blocked.{$reason}"));

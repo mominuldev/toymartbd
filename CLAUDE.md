@@ -51,7 +51,7 @@ These encode decisions already argued in the docs. Changing one requires updatin
 ### Data
 6. **Money is `DECIMAL(14,2)`** with the `Money` cast. Never float, never a bare int.
 7. **`order_items.cost_price_snapshot` is written once at order creation and never recalculated.** The entire finance module depends on this.
-8. **`stock_movements` and `financial_transactions` are append-only.** No updates, no deletes. Current state is a rebuildable projection.
+8. **`stock_movements` and `financial_transactions` are append-only.** No updates, no deletes. Current state is a rebuildable projection. One exception (owner decision 2027-01-02): permanently deleting a product that was never ordered or purchased erases its stock rows with it (`DeleteUnusedProduct`, `DATABASE-DESIGN.md` "Deleting a product").
 9. **Stock changes require `SELECT … FOR UPDATE`, always ordered by ascending `variant_id`** to avoid deadlock.
 10. **Revenue and cash are separate.** Revenue is recognised on delivery; cash on courier remittance. Never conflate them. `is_recognised_revenue` and `is_cash_movement` on the ledger carry this.
 11. **Daily reports bucket by Dhaka date, not UTC date.**

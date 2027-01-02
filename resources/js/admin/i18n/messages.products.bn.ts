@@ -237,7 +237,7 @@ export const productsBn: Record<ProductsMessageKey, string> = {
     'products.archived': 'পণ্য আর্কাইভ করা হয়েছে।',
     'products.delete': 'স্থায়ীভাবে মুছুন',
     'products.deleteTitle': '“{name}” স্থায়ীভাবে মুছবেন?',
-    'products.deleteBody': 'পণ্যটি, এর ভ্যারিয়েন্ট ও ছবি মুছে যাবে এবং আর ফেরত আনা যাবে না। অর্ডার, স্টক বা অন্য ইতিহাস আছে এমন পণ্য মোছা যায় না; বদলে আর্কাইভ করুন।',
+    'products.deleteBody': 'পণ্যটি, এর ভ্যারিয়েন্ট, ছবি, স্টকের হিসাব ও রিভিউ মুছে যাবে এবং আর ফেরত আনা যাবে না। ক্রেতার কার্ট ও ফ্ল্যাশ সেল থেকেও সরে যাবে। কোনো অর্ডার বা ক্রয়ে আছে এমন পণ্য মোছা যায় না; বদলে আর্কাইভ করুন।',
     'products.deleted': 'পণ্য মুছে ফেলা হয়েছে।',
     'products.tab.inventory': 'ইনভেন্টরি',
     'products.tab.seo': 'SEO',
